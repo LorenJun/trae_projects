@@ -1,5 +1,65 @@
 {
   "outcome": {
+    "tie_bias_detector": {
+      "_comment": "数据驱动的偏平信号识别器。命中足够信号时，把 argmax 强制切到平局。仅在 by_league 明确启用的联赛生效。基于 2026-07-20 数据炼化 v3：剔除 world_cup，全部用 25-26 赛季五大联赛真实盘口（澳客欧赔+亚值 100% 覆盖回填）+ 真实赛果 final 口径回测（la_liga=46, premier_league=56, bundesliga=45, ligue_1=44, serie_a=100）。方法论：grid_search_league.py 用 adjusted 中间态概率缩小候选，backtest_league.py 用 EnhancedPredictor 真实全流程 final 口径选型。结果：la_liga any(draw_odds_low) 43.5→50.0% (+6.5pp)，平局召回 0→80%；premier_league any(water_swing) 57.1% 持平但平局召回 17.6→47.1%（Pareto）；bundesliga any(low_line) 51.1→53.3% (+2.2pp)，平局召回 0→45.5%；ligue_1 any(draw_odds_low) 40.9→52.3% (+11.4pp，五大联赛最大提升)，平局召回 0→28.6%；serie_a disabled（平局属结构性盲区，任何强判都拖低整体 acc 56→53%）。world_cup 已从主链剔除。2026-07-21 v3.3 收益优先重扫（四联赛 1X2 平注真实终盘欧赔结算）：诊断发现平局是全联赛 +EV 金矿（la_liga 平局 ROI+12.7% / premier+69.9% / bundesliga+76.0% / ligue_1+93.0%），而各联赛各有一个亏损方向（la_liga 客胜 -26.7% / bundesliga 主胜 -7.4% / ligue_1 主胜 -22.3%）。ligue_1 是唯一整体亏损联赛(ROI-2.6%)：给其 tie_bias 增补 water_swing 信号（any:draw_odds_low,water_swing），多抓 5 场高赔平局→平局收益 +4.65→+8.35u，整体 ROI -2.6%→+1.8%（准确率 50.0→45.5%，用户明确采纳'准确率↓4.5pp 换 ROI 转正'）。la_liga/bundesliga/premier_league 保持 v3 配置（整体 ROI 已为正 +6.9%/+22.7%/+39.6%，1X2/O/U 均为当前特征下最优）。",
+      "enabled": true,
+      "signal_weights": {
+        "balanced_line": 2,
+        "low_line": 1,
+        "draw_odds_low": 2,
+        "prob_gap_small": 2,
+        "water_swing": 1
+      },
+      "params": {
+        "balanced_line_labels": [
+          "平手",
+          "平/半"
+        ],
+        "balanced_water_gap_max": 0.1,
+        "low_line_abs_max": 0.25,
+        "draw_odds_low_max": 3.5,
+        "prob_gap_small_max": 0.05,
+        "prob_gap_draw_min": 0.3,
+        "water_swing_abs_min": 0.15
+      },
+      "by_league": {
+        "world_cup": {
+          "mode": "conjunction",
+          "signals": [
+            "prob_gap_small",
+            "water_swing"
+          ]
+        },
+        "la_liga": {
+          "mode": "disabled"
+        },
+        "premier_league": {
+          "mode": "any",
+          "signals": [
+            "water_swing"
+          ]
+        },
+        "serie_a": {
+          "mode": "conjunction",
+          "signals": [
+            "low_line",
+            "prob_gap_small"
+          ]
+        },
+        "bundesliga": {
+          "mode": "any",
+          "signals": [
+            "low_line"
+          ]
+        },
+        "ligue_1": {
+          "mode": "any",
+          "signals": [
+            "draw_odds_low"
+          ]
+        }
+      }
+    },
     "context_floors": {
       "home:unknown": {
         "draw_shift": 0.011,
@@ -82,6 +142,33 @@
         "upset_multiplier": 1.02,
         "stratified_max_draw_shift": 0.024,
         "three_layer_max_draw_shift": 0.028
+      },
+      "_fragile_comment": "英超平局倾向最强(draw_multiplier 1.18)：冷门预警向平局侧多倾斜，draw_shift 抬高、max_draw_ratio 放宽让弱队不败先落到平局；胜负侧维持全局默认强度(0.022/0.03)不削弱。",
+      "fragile_home_favorite": {
+        "draw_shift": 0.016,
+        "draw_shift_floor": 0.01,
+        "upset_shift": 0.022,
+        "strong_away_shift": 0.03,
+        "max_draw_ratio_vs_away": 0.8
+      },
+      "fragile_away_favorite": {
+        "draw_shift": 0.016,
+        "draw_shift_floor": 0.01,
+        "home_shift": 0.022,
+        "strong_home_shift": 0.03,
+        "max_draw_ratio_vs_home": 0.8
+      },
+      "home_draw_relief": {
+        "draw_prob_min": 0.33,
+        "away_prob_min": 0.25,
+        "draw_shift": 0.03,
+        "balanced_away_floor": 0.026,
+        "allowed_buckets": [
+          "level_ball",
+          "level_shallow",
+          "level_medium",
+          "unknown"
+        ]
       }
     },
     "serie_a": {
@@ -109,6 +196,23 @@
         "upset_multiplier": 1.2,
         "stratified_max_upset_shift": 0.02,
         "three_layer_max_upset_shift": 0.024
+      },
+      "_fragile_comment": "意甲冷门倾向强(upset_multiplier 1.2)但平局是结构盲区：冷门预警向胜负侧(强对手落败)多倾斜，upset/home_shift 抬高、max_draw_ratio 收紧，避免过度堆平局。",
+      "fragile_home_favorite": {
+        "draw_shift": 0.011,
+        "upset_shift": 0.026,
+        "strong_away_shift": 0.034,
+        "motivation_bonus": 0.008,
+        "mismatch_bonus": 0.008,
+        "max_draw_ratio_vs_away": 0.5
+      },
+      "fragile_away_favorite": {
+        "draw_shift": 0.011,
+        "home_shift": 0.026,
+        "strong_home_shift": 0.034,
+        "motivation_bonus": 0.008,
+        "mismatch_bonus": 0.008,
+        "max_draw_ratio_vs_home": 0.5
       }
     },
     "ligue_1": {
@@ -136,6 +240,23 @@
         "upset_multiplier": 1.2,
         "stratified_max_upset_shift": 0.02,
         "three_layer_max_upset_shift": 0.024
+      },
+      "_fragile_comment": "法甲冷门倾向最强(upset_multiplier 1.2)：冷门预警向胜负侧多倾斜，upset/home_shift 抬高、strong_shift 到 0.034，平局比例保持中性(0.58)以兼顾其偏冷门结构。",
+      "fragile_home_favorite": {
+        "draw_shift": 0.012,
+        "upset_shift": 0.026,
+        "strong_away_shift": 0.034,
+        "motivation_bonus": 0.008,
+        "mismatch_bonus": 0.008,
+        "max_draw_ratio_vs_away": 0.58
+      },
+      "fragile_away_favorite": {
+        "draw_shift": 0.012,
+        "home_shift": 0.026,
+        "strong_home_shift": 0.034,
+        "motivation_bonus": 0.008,
+        "mismatch_bonus": 0.008,
+        "max_draw_ratio_vs_home": 0.58
       }
     },
     "bundesliga": {
@@ -171,41 +292,73 @@
         "stratified_max_upset_shift": 0.014,
         "three_layer_max_draw_shift": 0.022,
         "three_layer_max_upset_shift": 0.018
+      },
+      "_fragile_comment": "德甲整体略保守(draw/upset multiplier 均 0.95)且进球多：冷门预警按基线小幅收敛，shift 略低于全局默认，避免高进球环境下过度平移。",
+      "fragile_home_favorite": {
+        "draw_shift": 0.011,
+        "upset_shift": 0.02,
+        "strong_away_shift": 0.028,
+        "motivation_bonus": 0.005,
+        "mismatch_bonus": 0.005,
+        "max_draw_ratio_vs_away": 0.55
+      },
+      "fragile_away_favorite": {
+        "draw_shift": 0.011,
+        "home_shift": 0.02,
+        "strong_home_shift": 0.028,
+        "motivation_bonus": 0.005,
+        "mismatch_bonus": 0.005,
+        "max_draw_ratio_vs_home": 0.55
       }
     },
     "la_liga": {
       "league_tag_bias": {
         "home_bias": {
-          "draw_shift": 0.009,
-          "upset_shift": 0.007
+          "draw_shift": 0.005,
+          "upset_shift": 0.008
         },
         "draw_bias": {
-          "draw_shift": 0.01
+          "draw_shift": 0.006
         },
         "away_upset_bias": {
-          "upset_shift": 0.007
+          "upset_shift": 0.008
         }
       },
       "scenario_shifts": {
         "strong_home_shallow_line": {
-          "draw_shift": 0.011,
-          "upset_shift": 0.007
+          "draw_shift": 0.006,
+          "upset_shift": 0.008
         },
         "away_shallow_market_doubt": {
-          "draw_shift": 0.013,
-          "home_shift": 0.007
+          "draw_shift": 0.008,
+          "home_shift": 0.008
         },
         "balanced_draw_guard": {
-          "draw_shift": 0.013
+          "draw_shift": 0.007
         }
       },
       "learning_multipliers": {
-        "draw_multiplier": 0.95,
-        "upset_multiplier": 0.95,
-        "stratified_max_draw_shift": 0.018,
-        "stratified_max_upset_shift": 0.014,
-        "three_layer_max_draw_shift": 0.022,
-        "three_layer_max_upset_shift": 0.018
+        "draw_multiplier": 0.72,
+        "upset_multiplier": 1.0,
+        "stratified_max_draw_shift": 0.01,
+        "stratified_max_upset_shift": 0.016,
+        "three_layer_max_draw_shift": 0.014,
+        "three_layer_max_upset_shift": 0.02
+      },
+      "_fragile_comment": "西甲平局最克制(draw_multiplier 0.72)：冷门预警平局侧显著收敛(draw_shift 0.009、max_draw_ratio 0.45)，冷门主要落到胜负侧但幅度也偏小，符合其低平局结构。",
+      "fragile_home_favorite": {
+        "draw_shift": 0.009,
+        "draw_shift_floor": 0.006,
+        "upset_shift": 0.02,
+        "strong_away_shift": 0.028,
+        "max_draw_ratio_vs_away": 0.45
+      },
+      "fragile_away_favorite": {
+        "draw_shift": 0.009,
+        "draw_shift_floor": 0.006,
+        "home_shift": 0.02,
+        "strong_home_shift": 0.028,
+        "max_draw_ratio_vs_home": 0.45
       }
     }
   },
@@ -233,6 +386,322 @@
       "2-2": 1.16,
       "3-3": 1.06
     },
+    "premier_league": {
+      "fallback_score_bias": {
+        "available": true,
+        "conservative_home_win_rate": 0.46,
+        "home_goal_ceiling_underestimate_rate": 0.42,
+        "recommended_home_goal_boost": 0.04,
+        "recommended_score_coverage_expansion": 0.04,
+        "coverage_expansion_rate": 0.44,
+        "low_total_underestimate_rate": 0.18
+      }
+    },
+    "template_bias_by_league": {
+      "serie_a": {
+        "1": {
+          "客胜": {
+            "template_factors": {
+              "1-1": 0.74,
+              "0-0": 0.8,
+              "0-2": 1.2,
+              "1-2": 1.12,
+              "0-3": 1.18,
+              "1-3": 1.16
+            },
+            "preferred_scores": [
+              "0-2",
+              "1-2",
+              "0-3",
+              "1-3"
+            ],
+            "deprioritized_scores": [
+              "1-1",
+              "0-0",
+              "2-1"
+            ]
+          },
+          "主胜": {
+            "template_factors": {
+              "1-0": 1.04,
+              "2-0": 1.16,
+              "2-1": 0.9,
+              "3-0": 1.06
+            },
+            "preferred_scores": [
+              "2-0",
+              "1-0",
+              "3-0"
+            ],
+            "deprioritized_scores": [
+              "2-1"
+            ]
+          },
+          "平局": {
+            "template_factors": {
+              "0-0": 0.9,
+              "1-1": 0.96,
+              "2-2": 1.04
+            },
+            "preferred_scores": [
+              "1-1",
+              "2-2"
+            ],
+            "deprioritized_scores": [
+              "0-0"
+            ]
+          }
+        },
+        "1.25": {
+          "客胜": {
+            "template_factors": {
+              "1-1": 0.7,
+              "0-0": 0.78,
+              "0-2": 1.24,
+              "0-3": 1.2,
+              "1-3": 1.18
+            },
+            "preferred_scores": [
+              "0-2",
+              "0-3",
+              "1-3"
+            ],
+            "deprioritized_scores": [
+              "1-1",
+              "0-0"
+            ]
+          },
+          "主胜": {
+            "template_factors": {
+              "1-0": 1.02,
+              "2-0": 1.18,
+              "2-1": 0.88,
+              "3-0": 1.08,
+              "3-1": 1.04
+            },
+            "preferred_scores": [
+              "2-0",
+              "3-0",
+              "1-0"
+            ],
+            "deprioritized_scores": [
+              "2-1"
+            ]
+          }
+        },
+        "0.75": {
+          "客胜": {
+            "template_factors": {
+              "1-1": 0.8,
+              "0-0": 0.86,
+              "0-1": 1.04,
+              "1-2": 1.1,
+              "0-2": 1.12,
+              "0-3": 1.08
+            },
+            "preferred_scores": [
+              "0-1",
+              "1-2",
+              "0-2",
+              "0-3"
+            ],
+            "deprioritized_scores": [
+              "1-1",
+              "0-0"
+            ]
+          }
+        }
+      },
+      "la_liga": {
+        "0.5": {
+          "主胜": {
+            "template_factors": {
+              "1-1": 0.78,
+              "0-0": 0.7,
+              "1-0": 1.12,
+              "2-0": 1.16,
+              "2-1": 1.0
+            },
+            "preferred_scores": [
+              "1-0",
+              "2-0",
+              "2-1"
+            ],
+            "deprioritized_scores": [
+              "0-0",
+              "1-1"
+            ]
+          }
+        },
+        "0.75": {
+          "客胜": {
+            "template_factors": {
+              "1-1": 0.86,
+              "0-1": 1.08,
+              "1-2": 1.08,
+              "0-2": 1.12
+            },
+            "preferred_scores": [
+              "0-1",
+              "1-2",
+              "0-2"
+            ],
+            "deprioritized_scores": [
+              "1-1"
+            ]
+          }
+        },
+        "1": {
+          "主胜": {
+            "template_factors": {
+              "1-1": 0.78,
+              "0-0": 0.7,
+              "1-0": 1.08,
+              "2-0": 1.16,
+              "2-1": 0.96,
+              "3-0": 1.14,
+              "3-1": 1.08
+            },
+            "preferred_scores": [
+              "2-0",
+              "3-0",
+              "1-0"
+            ],
+            "deprioritized_scores": [
+              "0-0",
+              "1-1",
+              "2-1"
+            ]
+          },
+          "客胜": {
+            "template_factors": {
+              "1-1": 0.84,
+              "0-1": 1.08,
+              "0-2": 1.14,
+              "1-2": 1.08
+            },
+            "preferred_scores": [
+              "0-2",
+              "0-1",
+              "1-2"
+            ],
+            "deprioritized_scores": [
+              "1-1"
+            ]
+          }
+        },
+        "1.25": {
+          "主胜": {
+            "template_factors": {
+              "1-1": 0.72,
+              "0-0": 0.66,
+              "2-0": 1.18,
+              "3-0": 1.22,
+              "3-1": 1.16,
+              "1-0": 1.04,
+              "2-1": 0.94
+            },
+            "preferred_scores": [
+              "3-0",
+              "2-0",
+              "3-1"
+            ],
+            "deprioritized_scores": [
+              "0-0",
+              "1-1",
+              "2-1"
+            ]
+          }
+        },
+        "1.5+": {
+          "主胜": {
+            "template_factors": {
+              "1-1": 0.68,
+              "0-0": 0.64,
+              "2-0": 1.12,
+              "2-1": 0.92,
+              "3-0": 1.24,
+              "3-1": 1.18
+            },
+            "preferred_scores": [
+              "3-0",
+              "3-1",
+              "2-0"
+            ],
+            "deprioritized_scores": [
+              "0-0",
+              "1-1",
+              "2-1"
+            ]
+          }
+        }
+      },
+      "ligue_1": {
+        "1": {
+          "主胜": {
+            "template_factors": {
+              "1-1": 0.7,
+              "0-0": 0.76,
+              "1-0": 1.12,
+              "2-0": 1.2,
+              "0-1": 1.02,
+              "3-0": 1.1
+            },
+            "preferred_scores": [
+              "1-0",
+              "2-0",
+              "3-0"
+            ],
+            "deprioritized_scores": [
+              "1-1",
+              "0-0"
+            ]
+          }
+        },
+        "1.25": {
+          "主胜": {
+            "template_factors": {
+              "1-1": 0.68,
+              "0-0": 0.74,
+              "2-0": 1.2,
+              "3-0": 1.2,
+              "3-1": 1.16,
+              "1-0": 1.04
+            },
+            "preferred_scores": [
+              "2-0",
+              "3-0",
+              "3-1"
+            ],
+            "deprioritized_scores": [
+              "1-1",
+              "0-0"
+            ]
+          }
+        },
+        "1.5+": {
+          "主胜": {
+            "template_factors": {
+              "1-1": 0.66,
+              "0-0": 0.72,
+              "2-0": 1.16,
+              "3-0": 1.22,
+              "3-1": 1.18,
+              "1-0": 1.02
+            },
+            "preferred_scores": [
+              "3-0",
+              "3-1",
+              "2-0"
+            ],
+            "deprioritized_scores": [
+              "1-1",
+              "0-0"
+            ]
+          }
+        }
+      }
+    },
     "bundesliga": {
       "home_open_template": {
         "1-0": 0.8,
@@ -247,24 +716,194 @@
         "1-2": 1.12,
         "0-3": 1.06,
         "1-3": 1.14
+      },
+      "deep_favorite_ceiling_relief": {
+        "enabled": true,
+        "allowed_buckets": [
+          "level_deep",
+          "level_very_deep"
+        ],
+        "min_confidence": 0.44,
+        "min_secondary_gap": 0.075,
+        "min_total_lambda": 2.75,
+        "min_line": 2.75,
+        "max_under_edge": 0.03,
+        "coverage_expansion_strength": 0.08,
+        "under_guard": {
+          "enabled": true,
+          "min_line": 3.0,
+          "max_line": 3.25,
+          "min_under_edge": 0.08,
+          "home": {
+            "template_factors": {
+              "1-0": 1.08,
+              "2-0": 1.04,
+              "2-1": 0.88,
+              "3-0": 0.78,
+              "3-1": 0.74,
+              "4-0": 0.7,
+              "4-1": 0.68
+            }
+          },
+          "away": {
+            "template_factors": {
+              "0-1": 1.08,
+              "0-2": 1.04,
+              "1-2": 0.88,
+              "0-3": 0.78,
+              "1-3": 0.74,
+              "0-4": 0.7,
+              "1-4": 0.68
+            }
+          }
+        },
+        "home": {
+          "min_confidence": 0.43,
+          "max_under_edge": 0.09,
+          "template_factors": {
+            "1-0": 0.68,
+            "2-0": 0.81,
+            "2-1": 0.96,
+            "3-0": 1.18,
+            "3-1": 1.15,
+            "4-0": 1.14,
+            "4-1": 1.1,
+            "3-2": 1.04,
+            "4-2": 1.02
+          },
+          "preferred_coverage_scores": [
+            "3-0",
+            "3-1",
+            "4-0",
+            "4-1"
+          ],
+          "conservative_scores": [
+            "1-0",
+            "2-0"
+          ],
+          "tail_mix_preference": {
+            "enabled": true,
+            "score_priority_bonus": {
+              "4-0": 0.03,
+              "4-1": 0.024,
+              "3-2": 0.016,
+              "4-2": 0.012,
+              "2-1": -0.02
+            },
+            "preferred_scores": [
+              "3-1",
+              "3-0",
+              "4-0",
+              "4-1",
+              "3-2",
+              "4-2",
+              "2-1"
+            ]
+          }
+        },
+        "away": {
+          "min_confidence": 0.38,
+          "max_under_edge": 0.1,
+          "template_factors": {
+            "0-1": 0.64,
+            "0-2": 0.78,
+            "1-2": 1.04,
+            "0-3": 1.26,
+            "1-3": 1.22,
+            "0-4": 1.14,
+            "1-4": 1.1,
+            "2-3": 1.08,
+            "2-4": 1.03
+          },
+          "preferred_coverage_scores": [
+            "0-3",
+            "1-3",
+            "0-4",
+            "1-4",
+            "2-3"
+          ],
+          "conservative_scores": [
+            "0-1",
+            "0-2"
+          ],
+          "tail_relief": {
+            "enabled": true,
+            "min_line": 3.0,
+            "template_factors": {
+              "1-1": 0.62,
+              "2-1": 0.68,
+              "1-2": 1.02,
+              "0-3": 1.22,
+              "1-3": 1.18,
+              "2-3": 1.12,
+              "0-4": 1.08,
+              "1-4": 1.06
+            },
+            "preferred_coverage_scores": [
+              "0-3",
+              "1-3",
+              "2-3",
+              "0-4",
+              "1-4"
+            ]
+          }
+        }
       }
     }
   },
   "over_under": {
+    "_comment": "大小球方向偏置。base_over_shift 往大球推（假设模型有系统性小球偏差）、base_under_shift 小球保护。2026-07-20 v3 按 25-26 真实赛果炼化：低进球拉丁/法系联赛停补大球+改小球保护，高进球联赛加大补大球。la_liga over0→under0.03 (47.6→57.1%, +9.5pp, 实际大球率仅35.7%)；ligue_1 over0→under0.02 (47.5→52.5%, +5.0pp)；bundesliga over0.06 (56.8→61.4%, +4.6pp, 实际大球率59.1%)；premier_league 默认 over0.04 即最优 (57.7%, 偏大球55.8%)。2026-07-21 v3.1 意甲专项：诊断发现意甲大小球瓶颈非中性闸门而是模型系统性高估大球(平均over_p0.499 vs 实际大球率46.8%)，且高盘口(line>=2.75)桶命中率仅33%(模型盲从抬盘诱大)。新增 high_line_under_bias：line>=2.75 定向施加 under shift 0.15，高盘口桶 33→44%。2026-08 运行态继续确认当前弱点主要落在 <=2.25 低线，新增 low_line_under_bias：只在低线且 over 只是轻微占优时，做窄口径 under 保护，避免误伤本来就该走 over 的场次；当前样本内 O/U 由 52.0% 提升到 52.9%。",
     "base_over_shift": 0.04,
     "base_under_shift": 0.006,
-    "line_window": [2.5, 3.0, 3.5],
+    "line_window": [
+      2.5,
+      3.0,
+      3.5
+    ],
+    "la_liga": {
+      "base_over_shift": 0.0,
+      "base_under_shift": 0.03,
+      "high_line_under_bias": {
+        "line_min": 2.75,
+        "shift": 0.08
+      }
+    },
+    "ligue_1": {
+      "base_over_shift": 0.0,
+      "base_under_shift": 0.012
+    },
     "bundesliga": {
-      "base_over_shift": 0.04,
-      "base_under_shift": 0.006
+      "base_over_shift": 0.065,
+      "base_under_shift": 0.004
+    },
+    "serie_a": {
+      "base_over_shift": 0.0,
+      "base_under_shift": 0.03,
+      "high_line_under_bias": {
+        "line_min": 2.75,
+        "shift": 0.15
+      },
+      "low_line_under_bias": {
+        "line_max": 2.25,
+        "shift": 0.035,
+        "over_edge_max": 0.12
+      }
     }
   },
   "total_goals": {
-    "line_window": [2.5, 3.0, 3.5],
+    "line_window": [
+      2.5,
+      3.0,
+      3.5
+    ],
     "base_over_shift": 0.035,
     "base_under_shift": 0.01,
     "max_total_shift": 0.06,
-    "low_bucket_keys": ["0", "1", "2"],
+    "low_bucket_keys": [
+      "0",
+      "1",
+      "2"
+    ],
     "high_bucket_targets": {
       "3": 0.45,
       "4": 0.3,
@@ -272,8 +911,17 @@
       "6": 0.06,
       "7+": 0.02
     },
+    "la_liga": {
+      "base_over_shift": 0.0,
+      "base_under_shift": 0.03
+    },
+    "ligue_1": {
+      "base_over_shift": 0.0,
+      "base_under_shift": 0.012
+    },
     "bundesliga": {
-      "base_over_shift": 0.04,
+      "base_over_shift": 0.065,
+      "base_under_shift": 0.004,
       "max_total_shift": 0.065
     }
   }

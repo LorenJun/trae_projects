@@ -65,6 +65,22 @@ class ReviewBiasService:
                     }
                 },
             },
+            "fragile_away_favorite": {
+                # 对称版「脆弱客队热门」：预测客胜(top=away_win)但实力-盘口错配指向
+                # 主队(弱队)不败/平局时，把概率从客胜平移到平局/主胜，让冷门预警方向
+                # 真正进入最终胜平负权重（而非仅旁路展示）。数值镜像 fragile_home_favorite。
+                "enabled": True,
+                "lead_max": 0.12,
+                "min_evidence": 2,
+                "draw_shift": 0.012,
+                "draw_shift_floor": 0.008,
+                "home_shift": 0.022,
+                "strong_home_shift": 0.03,
+                "max_draw_ratio_vs_home": 0.58,
+                "motivation_bonus": 0.006,
+                "mismatch_bonus": 0.006,
+                "euro_support_buckets": ["market_opposes", "draw_guarded", "draw_live", "draw_soft", "unknown"],
+            },
             "learning_multipliers": {
                 "draw_multiplier": 1.0,
                 "upset_multiplier": 1.0,
@@ -328,7 +344,46 @@ class ReviewBiasService:
         adjusted = dict(over_under)
         effect = ""
         shift = 0.0
-        if near_focus_line and under_prob >= over_prob:
+        # 高盘口小球偏置：当盘口被抬高（line >= high_line_under_bias.line_min）时，
+        # 部分低进球联赛（如意甲）模型会盲目跟随「抬盘诱大」判 over，但实际防守型
+        # 联赛在高盘口下 under 命中率显著更高。这里对高盘口场施加定向 under 推移，
+        # 优先于常规 near_focus_line 分支。仅在联赛显式配置该块时生效。
+        #
+        # 低盘口小球保护：2026-08 的意甲回测显示，高盘口问题已被 high_line_under_bias
+        # 基本修掉，新的主要拖累转移到 <=2.25 的低线场。这里增加一个更窄的 low_line_under_bias：
+        # 只在 low line 且 over 只是轻微占优时，把模型从轻微 over 拉回 under；若 over edge 已显著，
+        # 则直接放弃这条保护，不覆盖本来就该走 over 的低线比赛。
+        high_line_cfg = ou_cfg.get("high_line_under_bias") if isinstance(ou_cfg.get("high_line_under_bias"), dict) else {}
+        high_line_min = self._safe_float(high_line_cfg.get("line_min"))
+        high_line_shift = self._safe_float(high_line_cfg.get("shift"))
+        low_line_cfg = ou_cfg.get("low_line_under_bias") if isinstance(ou_cfg.get("low_line_under_bias"), dict) else {}
+        low_line_max = self._safe_float(low_line_cfg.get("line_max"))
+        low_line_shift = self._safe_float(low_line_cfg.get("shift"))
+        low_line_margin_max = self._safe_float(low_line_cfg.get("over_edge_max"))
+        if high_line_min is not None and high_line_shift and line > high_line_min:
+            shift = float(high_line_shift)
+            adjusted["over"] = max(0.0, over_prob - shift)
+            adjusted["under"] = min(1.0, under_prob + shift)
+            effect = "review-bias-high-line-under"
+            diag["signals"].append("review-ou-high-line-under-bias")
+        elif low_line_max is not None and line <= low_line_max:
+            if (
+                low_line_shift
+                and over_prob >= under_prob
+                and (
+                    low_line_margin_max is None
+                    or (over_prob - under_prob) <= low_line_margin_max
+                )
+            ):
+                shift = float(low_line_shift)
+                adjusted["over"] = max(0.0, over_prob - shift)
+                adjusted["under"] = min(1.0, under_prob + shift)
+                effect = "review-bias-low-line-under"
+                diag["signals"].append("review-ou-low-line-under-bias")
+            else:
+                diag["reason"] = "review_low_line_not_triggered"
+                return adjusted, diag
+        elif near_focus_line and under_prob >= over_prob:
             if suppress_over_shift:
                 # 市场已明确「钱压小球」（小球侧底水 / 大小球盘口显式偏小）：
                 # 禁用复盘纠偏的「补大球」上抬，避免把已压到小球侧的 over 概率重新顶回大球。

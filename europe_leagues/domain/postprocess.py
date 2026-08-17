@@ -7,8 +7,20 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from domain.draw_risk import assess_draw_risk
+from domain.odds import (
+    classify_handicap_depth_bucket,
+    normalize_handicap_quarter_bucket,
+    format_handicap_bucket_label,
+)
 from domain.review_bias import ReviewBiasService
 from domain.review_learning import PredictionReviewLearningService
+from domain.league_strategies import LeagueStrategyRegistry
+from domain.league_strategies.types import (
+    OutcomeAdjustmentContext,
+    OutcomeAdjustmentPlanResult,
+    ScoreRerankContext,
+    ScoreRerankResult,
+)
 
 
 OUTCOME_LABELS = (
@@ -23,6 +35,7 @@ class PredictionPostprocessService:
         self.league_config = league_config
         self.base_dir = base_dir
         self.review_bias = ReviewBiasService(league_config, base_dir)
+        self.strategy_registry = LeagueStrategyRegistry
 
     @staticmethod
     def _safe_float(value: Any) -> Optional[float]:
@@ -89,6 +102,8 @@ class PredictionPostprocessService:
         beta_total_goals: float = 0.5,
         beta_margin: float = 0.5,
         min_sample: int = 5,
+        competition_stage_name: str = '',
+        world_cup_stage_bucket: str = '',
     ) -> Tuple[List[Tuple[str, float]], Dict[str, Any]]:
         """用 RAG 召回的"总进球档/净胜球档"经验分布 tilt 泊松全网格，修正"方向准但比分偏低"。
 
@@ -109,6 +124,11 @@ class PredictionPostprocessService:
             'beta_total_goals': beta_total_goals,
             'beta_margin': beta_margin,
             'promoted_scores': [],
+            'competition_stage_name': str(competition_stage_name or '').strip(),
+            'world_cup_stage_bucket': str(world_cup_stage_bucket or '').strip(),
+            'stage_filter_applied': False,
+            'stage_filter_target': None,
+            'stage_compatible_sample_count': 0,
         }
         base = [
             (str(score).strip(), float(prob or 0.0))
@@ -123,15 +143,31 @@ class PredictionPostprocessService:
         if isinstance(retrieved_memory, dict):
             summary = retrieved_memory.get('summary') if isinstance(retrieved_memory.get('summary'), dict) else {}
         direction_ou = summary.get('direction_ou_priority') if isinstance(summary.get('direction_ou_priority'), dict) else {}
-        rag_sample_count = int(direction_ou.get('empirical_sample_count') or 0)
-        rag_tg = direction_ou.get('total_goals_distribution') if isinstance(direction_ou.get('total_goals_distribution'), dict) else {}
-        rag_mg = direction_ou.get('margin_distribution') if isinstance(direction_ou.get('margin_distribution'), dict) else {}
+        stage_bucket = str(world_cup_stage_bucket or '').strip()
+        stage_empirical = direction_ou.get('empirical_by_stage') if isinstance(direction_ou.get('empirical_by_stage'), dict) else {}
+        if stage_bucket:
+            diag['stage_filter_applied'] = True
+            diag['stage_filter_target'] = stage_bucket
+            stage_payload = stage_empirical.get(stage_bucket) if isinstance(stage_empirical.get(stage_bucket), dict) else None
+            if isinstance(stage_payload, dict):
+                rag_sample_count = int(stage_payload.get('empirical_sample_count') or 0)
+                rag_tg = stage_payload.get('total_goals_distribution') if isinstance(stage_payload.get('total_goals_distribution'), dict) else {}
+                rag_mg = stage_payload.get('margin_distribution') if isinstance(stage_payload.get('margin_distribution'), dict) else {}
+                diag['stage_compatible_sample_count'] = rag_sample_count
+            else:
+                rag_sample_count = 0
+                rag_tg = {}
+                rag_mg = {}
+        else:
+            rag_sample_count = int(direction_ou.get('empirical_sample_count') or 0)
+            rag_tg = direction_ou.get('total_goals_distribution') if isinstance(direction_ou.get('total_goals_distribution'), dict) else {}
+            rag_mg = direction_ou.get('margin_distribution') if isinstance(direction_ou.get('margin_distribution'), dict) else {}
 
         if rag_sample_count >= int(min_sample) and (rag_tg or rag_mg):
             emp_tg, emp_mg, sample_count, source = rag_tg, rag_mg, rag_sample_count, 'rag_similar'
         else:
             diag['sample_count'] = rag_sample_count
-            diag['reason'] = 'insufficient_rag_samples'
+            diag['reason'] = 'insufficient_stage_rag_samples' if diag['stage_filter_applied'] else 'insufficient_rag_samples'
             return base[:target], diag
         diag['sample_count'] = sample_count
         diag['sample_source'] = source
@@ -257,6 +293,203 @@ class PredictionPostprocessService:
                 rescaled[score] /= norm
         return rescaled
 
+
+    def rebalance_score_probs_before_rerank(
+        self,
+        score_probs: Optional[Dict[str, float]],
+        *,
+        league_code: Optional[str],
+        predicted_outcome_label: str,
+        ranked_probabilities: Optional[List[Tuple[str, float]]] = None,
+        home_lambda: float,
+        away_lambda: float,
+        over_under: Optional[Dict[str, Any]],
+        strength_diff: Any,
+        confidence: float,
+        current_odds: Optional[Dict[str, Any]],
+        review_learning: Optional[Dict[str, Any]],
+        score_distribution_profile: Optional[Dict[str, Any]] = None,
+        match_intelligence: Optional[Dict[str, Any]] = None,
+        upset_potential: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[Dict[str, float], Dict[str, Any]]:
+        diag: Dict[str, Any] = {"applied": False, "reason": "not_triggered", "signals": []}
+        if not isinstance(score_probs, dict) or not score_probs:
+            diag["reason"] = "missing_score_probs"
+            return score_probs or {}, diag
+        if league_code != 'serie_a' or predicted_outcome_label != '客胜':
+            diag["reason"] = "league_or_outcome_not_supported"
+            return dict(score_probs), diag
+        profile = score_distribution_profile if isinstance(score_distribution_profile, dict) else {}
+        away_shape_profile = profile.get('away_shape') if isinstance(profile.get('away_shape'), dict) else {}
+        if not profile.get('enabled', False) or not away_shape_profile:
+            diag['reason'] = 'score_distribution_profile_disabled'
+            return dict(score_probs), diag
+
+        context = self.build_three_layer_runtime_context(
+            predicted_outcome_label=predicted_outcome_label,
+            strength_diff=strength_diff,
+            current_odds=current_odds,
+            review_learning=review_learning,
+        )
+        motivation_risk: Dict[str, Any] = {}
+        if isinstance(upset_potential, dict) and isinstance(upset_potential.get('motivation_risk'), dict):
+            motivation_risk = upset_potential.get('motivation_risk') or {}
+        elif isinstance(match_intelligence, dict):
+            motivation = match_intelligence.get('motivation') if isinstance(match_intelligence.get('motivation'), dict) else {}
+            if isinstance(motivation.get('risk_signal'), dict):
+                motivation_risk = motivation.get('risk_signal') or {}
+
+        line = self._safe_float((over_under or {}).get('line')) if isinstance(over_under, dict) else None
+        over_prob = self._safe_float((over_under or {}).get('over')) if isinstance(over_under, dict) else None
+        under_prob = self._safe_float((over_under or {}).get('under')) if isinstance(over_under, dict) else None
+        open_match_total_threshold = float((self.review_bias.section('score', league_code) or {}).get('open_match_total_threshold') or 2.8)
+        open_match = bool(
+            (line is not None and line >= 2.75)
+            or (over_prob is not None and under_prob is not None and over_prob > under_prob)
+            or (home_lambda + away_lambda >= open_match_total_threshold)
+        )
+        low_tempo_guard = bool(
+            line is not None and line <= 2.75 and over_prob is not None and under_prob is not None and under_prob - over_prob >= 0.06
+        )
+        strength_value = self._safe_float(strength_diff)
+        handicap_depth_bucket = str(context.get('handicap_depth_bucket') or '').strip()
+        allowed_buckets = {
+            str(item).strip()
+            for item in (away_shape_profile.get('allowed_buckets') or [])
+            if str(item).strip()
+        }
+        min_strength_diff = self._safe_float(away_shape_profile.get('min_strength_diff'))
+        strong_away_shape = bool(
+            strength_value is not None
+            and (min_strength_diff is None or strength_value <= min_strength_diff)
+            and handicap_depth_bucket in allowed_buckets
+        )
+        away_support = bool(
+            (
+                bool(motivation_risk.get('supports_upset'))
+                and str(motivation_risk.get('favored_side') or '').strip() == 'away'
+                and str(motivation_risk.get('pressure_side') or '').strip() == 'home'
+                and float(motivation_risk.get('score') or 0.0) >= 8.0
+            )
+            or (strength_value is not None and strength_value <= -10)
+        )
+        if not away_support:
+            diag["reason"] = "away_support_missing"
+            return dict(score_probs), diag
+
+        away_scores = {
+            str(score).strip(): float(prob or 0.0)
+            for score, prob in score_probs.items()
+            if self._score_matches_outcome(str(score).strip(), '客胜')
+        }
+        if len(away_scores) < 3:
+            diag["reason"] = "insufficient_away_scores"
+            return dict(score_probs), diag
+        away_ranked = sorted(away_scores.items(), key=lambda item: item[1], reverse=True)
+        away_profile = self._build_score_selection_profile(away_ranked[:4], predicted_outcome_label='客胜')
+        top_away_scores = [score for score, _prob in away_ranked[:4]]
+        tail_scores = {
+            str(item).strip()
+            for item in (away_shape_profile.get('tail_scores') or ['0-2', '1-2', '0-3', '1-3'])
+            if str(item).strip()
+        }
+        tail_share = sum(float(away_scores.get(score) or 0.0) for score in tail_scores) / max(sum(away_scores.values()), 1e-9)
+        anchor_scores = {
+            str(item).strip()
+            for item in (away_shape_profile.get('anchor_scores') or ['0-1', '1-2'])
+            if str(item).strip()
+        }
+        conservative_anchor = bool(away_ranked and away_ranked[0][0] in anchor_scores)
+        if not away_ranked:
+            diag["reason"] = "insufficient_away_scores"
+            return dict(score_probs), diag
+        line_max = self._safe_float(away_shape_profile.get('line_max'))
+        require_under_lean = bool(away_shape_profile.get('require_under_lean', False))
+        min_tail_share = self._safe_float(away_shape_profile.get('min_tail_share'))
+        soft_under_lean = bool(
+            line is not None
+            and line <= (line_max if line_max is not None else 2.5)
+            and over_prob is not None
+            and under_prob is not None
+            and under_prob >= over_prob
+        )
+        under_tail_guard = bool(not require_under_lean or low_tempo_guard or soft_under_lean)
+        away_low_template_hits = sum(
+            1 for score, _prob in away_ranked[:4]
+            if self._is_low_conservative_template(score, '客胜')
+        )
+        proactive_away_tail_case = bool(
+            strong_away_shape
+            and conservative_anchor
+            and (line_max is None or (line is not None and line <= line_max))
+            and under_tail_guard
+            and (min_tail_share is None or tail_share < min_tail_share)
+        )
+        near_crowded_away_shape = bool(
+            conservative_anchor
+            and away_low_template_hits >= 3
+            and (line_max is None or (line is not None and line <= line_max))
+            and under_tail_guard
+            and (min_tail_share is None or tail_share < (min_tail_share + 0.08))
+        )
+        if not proactive_away_tail_case:
+            if not conservative_anchor:
+                diag["reason"] = "away_shape_not_conservative"
+                return dict(score_probs), diag
+            if not (away_profile.get('all_low_templates') or int(away_profile.get('max_winner_goals') or 0) <= 2 or near_crowded_away_shape):
+                diag["reason"] = "away_shape_not_crowded"
+                return dict(score_probs), diag
+
+        factors: Dict[str, float]
+        if proactive_away_tail_case:
+            factors = {
+                str(score).strip(): float(value)
+                for score, value in (away_shape_profile.get('template_factors') or {}).items()
+                if str(score).strip()
+            }
+            diag['signals'].append('serie_a_pre_rerank_proactive_away_tail')
+        elif near_crowded_away_shape:
+            factors = {'0-1': 0.9, '0-2': 1.16, '1-2': 1.08, '0-3': 1.10, '1-3': 1.12}
+            diag['signals'].append('serie_a_pre_rerank_near_crowded_away_tail')
+        elif low_tempo_guard or (line is not None and line <= 2.25):
+            factors = {'0-1': 0.88, '0-2': 1.18, '1-2': 1.06, '0-3': 1.10}
+            diag['signals'].append('serie_a_pre_rerank_low_line_away_rebalance')
+        elif open_match:
+            factors = {'0-1': 0.9, '0-2': 1.12, '1-2': 1.06, '1-3': 1.18, '0-3': 1.12}
+            diag['signals'].append('serie_a_pre_rerank_open_away_rebalance')
+        else:
+            diag['reason'] = 'no_rebalance_context'
+            return dict(score_probs), diag
+
+        adjusted = dict(score_probs)
+        away_total_before = sum(away_scores.values())
+        changed_scores = []
+        for score, factor in factors.items():
+            if score in adjusted and score in away_scores:
+                adjusted[score] = max(0.0, float(adjusted.get(score) or 0.0) * float(factor))
+                changed_scores.append(score)
+        if not changed_scores:
+            diag['reason'] = 'target_scores_missing'
+            return dict(score_probs), diag
+        away_total_after = sum(float(adjusted.get(score) or 0.0) for score in away_scores.keys())
+        if away_total_after > 0:
+            rescale = away_total_before / away_total_after
+            for score in away_scores.keys():
+                adjusted[score] = float(adjusted.get(score) or 0.0) * rescale
+        norm = sum(max(0.0, float(prob or 0.0)) for prob in adjusted.values())
+        if norm > 0:
+            for score in list(adjusted.keys()):
+                adjusted[score] = max(0.0, float(adjusted.get(score) or 0.0)) / norm
+        diag.update({
+            'applied': True,
+            'reason': 'serie_a_pre_rerank_away_rebalance',
+            'changed_scores': changed_scores,
+            'away_top_before': top_away_scores,
+            'tail_share_before': round(tail_share, 6),
+            'proactive_away_tail_case': proactive_away_tail_case,
+            'away_total_preserved': round(away_total_before, 6),
+        })
+        return adjusted, diag
 
     @staticmethod
     def build_market_snapshot(current_odds: Optional[Dict[str, Any]]) -> Dict[str, Any]:
@@ -494,6 +727,42 @@ class PredictionPostprocessService:
                     'fraction': round(float(fraction), 6),
                 }
         return result
+
+    @staticmethod
+    def apply_market_staking_overlay(
+        staking: Dict[str, Any],
+        *,
+        recommended_market: str = '',
+        market_caution: bool = False,
+        market_avoid: bool = False,
+    ) -> Dict[str, Any]:
+        updated = dict(staking) if isinstance(staking, dict) else {}
+        kelly = dict(updated.get('kelly') or {}) if isinstance(updated.get('kelly'), dict) else {}
+        recommended = dict(updated.get('recommended') or {}) if isinstance(updated.get('recommended'), dict) else {}
+        if market_avoid:
+            if kelly:
+                kelly['available'] = False
+                kelly['reason'] = 'market_avoid'
+                kelly['recommended'] = {}
+                for slot in (kelly.get('by_outcome') or {}).values():
+                    if isinstance(slot, dict):
+                        slot['half_cap5'] = 0.0 if isinstance(slot.get('half_cap5'), (int, float)) else slot.get('half_cap5')
+                        slot['quarter_cap3'] = 0.0 if isinstance(slot.get('quarter_cap3'), (int, float)) else slot.get('quarter_cap3')
+                        slot['full'] = 0.0 if isinstance(slot.get('full'), (int, float)) else slot.get('full')
+            updated['kelly'] = kelly
+            updated['recommended'] = {}
+            updated['market_staking_overlay'] = {'applied': True, 'mode': 'avoid'}
+            return updated
+        if market_caution and recommended and isinstance(recommended.get('fraction'), (int, float)):
+            recommended['fraction'] = round(float(recommended['fraction']) * 0.5, 6)
+            recommended['market_caution_scaled'] = 0.5
+        updated['kelly'] = kelly
+        updated['recommended'] = recommended
+        updated['market_staking_overlay'] = {
+            'applied': bool(market_caution or (recommended_market and recommended_market != '1x2')),
+            'mode': 'caution' if market_caution else 'reference_only' if recommended_market and recommended_market != '1x2' else 'none',
+        }
+        return updated
 
     @staticmethod
     def _parse_snapshot_ts(raw: Any) -> Optional[datetime]:
@@ -1078,7 +1347,8 @@ class PredictionPostprocessService:
             if 'handicap' in asian_final
             else asian_final.get('盘口值')
         )
-        handicap_depth_bucket = PredictionReviewLearningService._classify_handicap_depth(asian_line)
+        handicap_depth_bucket = classify_handicap_depth_bucket(asian_line)
+        handicap_line_bucket = normalize_handicap_quarter_bucket(asian_line)
         strength_value = self._safe_float(strength_diff)
         strength_gap_bucket = (
             PredictionReviewLearningService._classify_strength_gap_bucket(strength_value)
@@ -1124,6 +1394,7 @@ class PredictionPostprocessService:
             'predicted_winner': predicted_winner,
             'predicted_outcome_label': predicted_outcome_label,
             'handicap_depth_bucket': handicap_depth_bucket,
+            'handicap_line_bucket': handicap_line_bucket,
             'strength_gap_bucket': strength_gap_bucket,
             'euro_support_bucket': euro_support_bucket,
             'scenario_name': scenario_name,
@@ -1153,6 +1424,7 @@ class PredictionPostprocessService:
         review_learning: Optional[Dict[str, Any]],
         match_intelligence: Optional[Dict[str, Any]] = None,
         upset_potential: Optional[Dict[str, Any]] = None,
+        strategy_policy: Optional[Dict[str, Any]] = None,
     ) -> Tuple[Dict[str, float], Dict[str, Any]]:
         probabilities = self._normalize_prob_triplet(final_probabilities or {})
         ranked = sorted(probabilities.items(), key=lambda item: item[1], reverse=True)
@@ -1190,6 +1462,7 @@ class PredictionPostprocessService:
         draw_shift = 0.0
         away_shift = 0.0
         home_shift = 0.0
+        policy = strategy_policy if isinstance(strategy_policy, dict) else {}
         top_prob = float(probabilities.get(top_key) or 0.0)
         runner_up = float(sorted((value for key, value in probabilities.items() if key != top_key), reverse=True)[0] if len(probabilities) > 1 else 0.0)
         top_lead = top_prob - runner_up
@@ -1214,6 +1487,10 @@ class PredictionPostprocessService:
         if '平局防守不足' in league_tags_text and top_key in {'home_win', 'away_win'}:
             draw_shift = max(draw_shift, self._outcome_shift_value(draw_bias_cfg, 'draw_shift'))
             signals.append('review-draw-gap-correction')
+        la_liga_draw_bias_dampen = float(policy.get('draw_bias_dampen') or 0.0) if league_code == 'la_liga' else 0.0
+        if la_liga_draw_bias_dampen > 0 and top_key in {'home_win', 'away_win'} and draw_shift > 0:
+            draw_shift = max(0.0, draw_shift - la_liga_draw_bias_dampen)
+            signals.append('review-league-la-liga-draw-bias-dampen')
         if '客胜冷门敏感度不足' in league_tags_text and top_key == 'home_win':
             away_shift = max(away_shift, self._outcome_shift_value(away_upset_bias_cfg, 'upset_shift'))
             signals.append('review-away-upset-correction')
@@ -1348,6 +1625,51 @@ class PredictionPostprocessService:
                 for item in evidence:
                     if item not in home_bias_gate['evidence']:
                         home_bias_gate['evidence'].append(item)
+        # 对称版：脆弱客队热门。预测客胜(top=away_win)但实力-盘口错配指向主队(弱队)不败/平局
+        # 时，把概率从客胜平移到平局/主胜——让冷门预警方向进入最终胜平负权重。
+        fragile_away_cfg = outcome_bias.get('fragile_away_favorite') if isinstance(outcome_bias.get('fragile_away_favorite'), dict) else {}
+        if fragile_away_cfg.get('enabled', True) and top_key == 'away_win':
+            away_fav_evidence: List[str] = []
+            away_lead_max = float(fragile_away_cfg.get('lead_max') or 0.12)
+            away_euro_support_buckets = {
+                str(item).strip()
+                for item in (fragile_away_cfg.get('euro_support_buckets') or [])
+                if str(item).strip()
+            }
+            mismatch_points_home = (
+                bool(handicap_mismatch.get('mismatch_detected'))
+                and str(handicap_mismatch.get('weak_side') or '').strip() == 'home'
+            )
+            if top_lead <= away_lead_max:
+                away_fav_evidence.append('limited_probability_edge')
+            if context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'}:
+                away_fav_evidence.append('shallow_market')
+            if str(context.get('euro_support_bucket') or '').strip() in away_euro_support_buckets:
+                away_fav_evidence.append('fragile_euro_support')
+            if supports_upset and pressure_side == 'home' and risk_score >= float(motivation_bias_cfg.get('min_score') or 8.0):
+                away_fav_evidence.append('home_motivation_pressure')
+            if mismatch_points_home:
+                away_fav_evidence.append('handicap_strength_mismatch')
+            if runner_up >= max(0.24, top_prob - 0.06):
+                away_fav_evidence.append('runner_up_close')
+            # 方向触发集只含"错配指向主队/主队动机承压"这类真正的方向信号；
+            # runner_up_close/limited_probability_edge 仅作辅助上下文，不单独触发，
+            # 避免纯接近盘（无冷门方向）被误修正。
+            away_pressure_evidence = {'home_motivation_pressure', 'handicap_strength_mismatch'}
+            if len(away_fav_evidence) >= int(fragile_away_cfg.get('min_evidence') or 2) and any(item in away_pressure_evidence for item in away_fav_evidence):
+                base_draw_shift = float(fragile_away_cfg.get('draw_shift') or 0.012)
+                base_home_shift = float(fragile_away_cfg.get('home_shift') or 0.022)
+                strong_home_shift = float(fragile_away_cfg.get('strong_home_shift') or base_home_shift)
+                draw_shift = max(draw_shift, float(fragile_away_cfg.get('draw_shift_floor') or 0.008), base_draw_shift)
+                home_shift = max(home_shift, base_home_shift)
+                if 'home_motivation_pressure' in away_fav_evidence:
+                    home_shift = max(home_shift, strong_home_shift, home_shift + float(fragile_away_cfg.get('motivation_bonus') or 0.0))
+                if 'handicap_strength_mismatch' in away_fav_evidence:
+                    home_shift = max(home_shift, home_shift + float(fragile_away_cfg.get('mismatch_bonus') or 0.0))
+                max_draw_ratio_home = float(fragile_away_cfg.get('max_draw_ratio_vs_home') or 0.58)
+                if home_shift > 0 and draw_shift > home_shift * max_draw_ratio_home:
+                    draw_shift = home_shift * max_draw_ratio_home
+                signals.append('review-fragile-away-favorite-correction')
         narrow_away_cfg = fragile_home_cfg.get('narrow_away_bump') if isinstance(fragile_home_cfg.get('narrow_away_bump'), dict) else {}
         target_buckets = {str(item).strip() for item in (narrow_away_cfg.get('target_buckets') or []) if str(item).strip()}
         blocked_euro_support = {
@@ -1374,87 +1696,110 @@ class PredictionPostprocessService:
             if away_shift > 0 and draw_shift > away_shift * float(fragile_home_cfg.get('max_draw_ratio_vs_away') or 0.58):
                 draw_shift = away_shift * float(fragile_home_cfg.get('max_draw_ratio_vs_away') or 0.58)
 
+        if (
+            league_code == 'premier_league'
+            and top_key == 'home_win'
+            and context.get('handicap_depth_bucket') == 'level_ball'
+            and 'review-fragile-home-favorite-correction' in signals
+        ):
+            conflict_cap_applied = False
+            if 'review-motivation-risk-correction' in signals and away_shift > 0:
+                away_shift = min(away_shift, 0.02)
+                conflict_cap_applied = True
+            if 'review-narrow-away-bump' in signals and away_shift > 0:
+                away_shift = min(away_shift, 0.022)
+                conflict_cap_applied = True
+            if conflict_cap_applied:
+                draw_cap_base = max(0.012, away_shift * 0.72)
+                if draw_shift > draw_cap_base:
+                    draw_shift = draw_cap_base
+                signals.append('review-premier-level-ball-conflict-cap')
+
         premier_home_draw_relief = outcome_bias.get('home_draw_relief') if isinstance(outcome_bias.get('home_draw_relief'), dict) else {}
         premier_follow_through_cfg = (
             premier_home_draw_relief.get('follow_through')
             if isinstance(premier_home_draw_relief.get('follow_through'), dict)
             else {}
         )
-        premier_strong_away_upset = bool(
-            supports_upset
-            and favored_side == 'away'
-            and pressure_side == 'home'
-            and risk_score >= max(12.0, float(motivation_bias_cfg.get('min_score') or 8.0))
-        )
-        premier_home_prob_max = float(premier_home_draw_relief.get('home_prob_max') or 0.38)
-        premier_draw_prob_min = float(premier_home_draw_relief.get('draw_prob_min') or 0.33)
-        premier_away_prob_min = float(premier_home_draw_relief.get('away_prob_min') or 0.29)
-        if premier_strong_away_upset:
-            premier_home_prob_max += 0.015
-            premier_draw_prob_min = max(0.0, premier_draw_prob_min - 0.04)
-            premier_away_prob_min = max(0.0, premier_away_prob_min - 0.02)
-        premier_balanced_unknown_case = bool(
-            context.get('handicap_depth_bucket') == 'unknown'
-            and top_prob <= 0.43
-            and float(probabilities.get('draw', 0.0)) >= 0.30
-            and float(probabilities.get('away_win', 0.0)) >= 0.27
-            and top_lead <= 0.12
-        )
-        premier_balanced_medium_case = bool(
-            context.get('handicap_depth_bucket') == 'level_medium'
-            and top_prob <= 0.405
-            and float(probabilities.get('draw', 0.0)) >= 0.31
-            and float(probabilities.get('away_win', 0.0)) >= 0.255
-            and top_lead <= 0.07
-            and str(context.get('euro_support_bucket') or '').strip() in {'strong_support', 'unknown', 'market_opposes'}
-        )
-        premier_balanced_guard_case = bool(
-            str(context.get('scenario_name') or '').strip() == 'balanced_draw_guard'
-            and context.get('handicap_depth_bucket') in {'level_ball', 'level_medium'}
-            and top_prob <= 0.405
-            and float(probabilities.get('draw', 0.0)) >= 0.265
-            and float(probabilities.get('away_win', 0.0)) >= 0.275
-            and top_lead <= 0.09
-        )
-        premier_balanced_case = premier_balanced_unknown_case or premier_balanced_medium_case or premier_balanced_guard_case
-        premier_allowed_buckets = {
-            str(item).strip() for item in (premier_home_draw_relief.get('allowed_buckets') or []) if str(item).strip()
+        strategy = self.strategy_registry.get(league_code)
+        runtime_context = {
+            'top_prob': top_prob,
+            'top_lead': top_lead,
+            'supports_upset': supports_upset,
+            'pressure_side': pressure_side,
+            'favored_side': favored_side,
+            'risk_score': risk_score,
+            'motivation_min_score': float(motivation_bias_cfg.get('min_score') or 8.0),
+            'handicap_depth_bucket': context.get('handicap_depth_bucket'),
+            'euro_support_bucket': context.get('euro_support_bucket'),
+            'scenario_name': context.get('scenario_name'),
+            'premier_home_draw_relief': dict(premier_home_draw_relief or {}),
         }
-        if (
-            top_key == 'home_win'
-            and league_code == 'premier_league'
-            and premier_home_draw_relief.get('enabled', True)
-            and float(probabilities.get('home_win', 0.0)) <= premier_home_prob_max
-            and (
-                float(probabilities.get('draw', 0.0)) >= premier_draw_prob_min
-                or premier_balanced_case
+
+        def outcome_plan_fallback(_ctx: OutcomeAdjustmentContext) -> OutcomeAdjustmentPlanResult:
+            return OutcomeAdjustmentPlanResult(
+                plan={
+                    'draw_shift': draw_shift,
+                    'away_shift': away_shift,
+                    'home_shift': home_shift,
+                },
+                diag={
+                    'owner': 'shared',
+                    'phase': 'fallback',
+                    'signals': list(signals),
+                },
             )
-            and (
-                float(probabilities.get('away_win', 0.0)) >= premier_away_prob_min
-                or premier_balanced_case
-            )
-            and context.get('handicap_depth_bucket') in premier_allowed_buckets
-        ):
-            draw_shift = max(draw_shift, float(premier_home_draw_relief.get('draw_shift') or 0.028))
-            signals.append('review-league-premier-home-draw-relief')
-            if premier_strong_away_upset:
-                away_shift = max(away_shift, float(premier_home_draw_relief.get('strong_away_shift') or 0.026), 0.026)
-                signals.append('review-league-premier-away-upset-support')
-            elif premier_balanced_case:
-                away_shift = max(away_shift, float(premier_home_draw_relief.get('balanced_away_floor') or 0.022), 0.022)
-                signals.append('review-league-premier-balanced-away-floor')
-            max_draw_ratio = float(premier_home_draw_relief.get('max_draw_ratio_vs_away') or 1.0)
-            if away_shift > 0 and draw_shift > away_shift * max_draw_ratio:
-                draw_shift = away_shift * max_draw_ratio
+
+        outcome_plan_context = OutcomeAdjustmentContext(
+            league_code=str(league_code or '').strip(),
+            probabilities=dict(probabilities),
+            top_key=top_key,
+            strength_diff=strength_diff,
+            current_odds=current_odds,
+            asian_handicap=asian_handicap,
+            review_learning=review_learning,
+            match_intelligence=match_intelligence,
+            upset_potential=upset_potential,
+            runtime_context=runtime_context,
+            strategy_policy=policy,
+            call_reason='primary',
+        )
+        outcome_plan = strategy.build_outcome_adjustment_plan(outcome_plan_context, fallback=outcome_plan_fallback)
+        plan = outcome_plan.plan if isinstance(outcome_plan, OutcomeAdjustmentPlanResult) else {}
+        draw_shift = float(plan.get('draw_shift') or 0.0)
+        away_shift = float(plan.get('away_shift') or 0.0)
+        home_shift = float(plan.get('home_shift') or 0.0)
+        if isinstance(outcome_plan, OutcomeAdjustmentPlanResult) and isinstance(outcome_plan.diag, dict):
+            signals = list(dict.fromkeys(outcome_plan.diag.get('signals') or signals))
 
         ligue_home_away_relief = outcome_bias.get('home_away_relief') if isinstance(outcome_bias.get('home_away_relief'), dict) else {}
+        ligue_relief_home_prob_max = float(
+            policy.get('ligue1_home_away_relief_home_prob_max')
+            if league_code == 'ligue_1' and policy.get('ligue1_home_away_relief_home_prob_max') is not None
+            else (ligue_home_away_relief.get('home_prob_max') or 0.41)
+        )
+        ligue_relief_draw_prob_min = float(
+            policy.get('ligue1_home_away_relief_draw_prob_min')
+            if league_code == 'ligue_1' and policy.get('ligue1_home_away_relief_draw_prob_min') is not None
+            else (ligue_home_away_relief.get('draw_prob_min') or 0.32)
+        )
+        ligue_relief_away_prob_min = float(
+            policy.get('ligue1_home_away_relief_away_prob_min')
+            if league_code == 'ligue_1' and policy.get('ligue1_home_away_relief_away_prob_min') is not None
+            else (ligue_home_away_relief.get('away_prob_min') or 0.24)
+        )
+        ligue_relief_lead_max = float(
+            policy.get('ligue1_home_away_relief_lead_max')
+            if league_code == 'ligue_1' and policy.get('ligue1_home_away_relief_lead_max') is not None
+            else (ligue_home_away_relief.get('lead_max') or 0.08)
+        )
         ligue_balanced_home_case = bool(
             top_key == 'home_win'
             and league_code == 'ligue_1'
-            and float(probabilities.get('home_win', 0.0)) <= float(ligue_home_away_relief.get('home_prob_max') or 0.41)
-            and float(probabilities.get('draw', 0.0)) >= float(ligue_home_away_relief.get('draw_prob_min') or 0.32)
-            and float(probabilities.get('away_win', 0.0)) >= float(ligue_home_away_relief.get('away_prob_min') or 0.24)
-            and top_lead <= float(ligue_home_away_relief.get('lead_max') or 0.08)
+            and float(probabilities.get('home_win', 0.0)) <= ligue_relief_home_prob_max
+            and float(probabilities.get('draw', 0.0)) >= ligue_relief_draw_prob_min
+            and float(probabilities.get('away_win', 0.0)) >= ligue_relief_away_prob_min
+            and top_lead <= ligue_relief_lead_max
             and context.get('handicap_depth_bucket') in {
                 str(item).strip() for item in (ligue_home_away_relief.get('allowed_buckets') or []) if str(item).strip()
             }
@@ -1474,6 +1819,7 @@ class PredictionPostprocessService:
 
         draw_to_away_relief = 0.0
         draw_to_away_trim = 0.0
+        model_draw_attribution = match_intelligence.get('model_draw_attribution') if isinstance(match_intelligence, dict) and isinstance(match_intelligence.get('model_draw_attribution'), dict) else {}
         near_tie_trim_cfg = narrow_away_cfg.get('near_tie_draw_trim') if isinstance(narrow_away_cfg.get('near_tie_draw_trim'), dict) else {}
         ou_market_signal = self.extract_over_under_market_signal(current_odds) if isinstance(current_odds, dict) else {'available': False}
         ou_signal_names = {
@@ -1495,6 +1841,135 @@ class PredictionPostprocessService:
         projected_home_guard_top_key = projected_home_guard_ranked[0][0] if projected_home_guard_ranked else ''
         projected_home_guard_runner_up = float(projected_home_guard_ranked[1][1] if len(projected_home_guard_ranked) > 1 else 0.0)
         projected_home_guard_top_lead = float(projected_home_guard_ranked[0][1] if projected_home_guard_ranked else 0.0) - projected_home_guard_runner_up
+        other_side_key = 'away_win' if top_key == 'home_win' else 'home_win' if top_key == 'away_win' else ''
+        other_side_prob = float(probabilities.get(other_side_key, 0.0)) if other_side_key else 0.0
+        draw_prob = float(probabilities.get('draw', 0.0))
+        la_liga_near_draw_lift = bool(
+            top_key in {'home_win', 'away_win'}
+            and league_code == 'la_liga'
+            and not supports_upset
+            and str(context.get('strength_gap_bucket') or '').strip() == 'balanced'
+            and context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow', 'level_medium'}
+            and str(context.get('euro_support_bucket') or '').strip() in {'strong_support', 'soft_support', 'draw_guarded', 'market_opposes'}
+            and goal_pressure in {'under', 'balanced', ''}
+            and (
+                (
+                    context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'}
+                    and draw_prob >= 0.32
+                    and other_side_prob >= 0.30
+                    and top_prob <= 0.37
+                    and top_lead <= 0.05
+                )
+                or (
+                    context.get('handicap_depth_bucket') == 'level_medium'
+                    and draw_prob >= 0.31
+                    and other_side_prob >= 0.28
+                    and top_prob <= 0.38
+                    and top_lead <= 0.03
+                )
+            )
+        )
+        if la_liga_near_draw_lift:
+            la_liga_pre_draw_shift = min(
+                0.05 if context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'} else 0.03,
+                max(0.0, top_lead + 0.0012),
+                max(0.0, top_prob - 0.02),
+            )
+            if la_liga_pre_draw_shift > 0:
+                draw_shift = max(draw_shift, la_liga_pre_draw_shift)
+                signals.append('review-league-la-liga-near-draw-lift')
+        competing_side_shift = away_shift if top_key == 'home_win' else home_shift if top_key == 'away_win' else 0.0
+        la_liga_medium_gap_draw_lift = bool(
+            not la_liga_near_draw_lift
+            and top_key in {'home_win', 'away_win'}
+            and league_code == 'la_liga'
+            and not supports_upset
+            and str(context.get('strength_gap_bucket') or '').strip() == 'balanced'
+            and context.get('handicap_depth_bucket') in {'level_shallow', 'level_medium'}
+            and str(context.get('euro_support_bucket') or '').strip() in {'strong_support', 'soft_support', 'draw_guarded', 'market_opposes'}
+            and goal_pressure in {'under', 'balanced', ''}
+            and (
+                (
+                    context.get('handicap_depth_bucket') == 'level_shallow'
+                    and float(probabilities.get('draw', 0.0)) >= 0.29
+                    and other_side_prob >= 0.29
+                    and top_prob <= (
+                        0.41 if str(context.get('euro_support_bucket') or '').strip() == 'market_opposes' else 0.375
+                    )
+                    and top_lead <= (
+                        0.09 if str(context.get('euro_support_bucket') or '').strip() == 'market_opposes' else 0.06
+                    )
+                )
+                or (
+                    context.get('handicap_depth_bucket') == 'level_medium'
+                    and float(probabilities.get('draw', 0.0)) >= 0.30
+                    and other_side_prob >= 0.27
+                    and top_prob <= 0.395
+                    and top_lead <= 0.06
+                )
+            )
+        )
+        if la_liga_medium_gap_draw_lift:
+            la_liga_pre_draw_shift = min(
+                0.06 if context.get('handicap_depth_bucket') == 'level_shallow' else 0.04,
+                max(
+                    0.018 if context.get('handicap_depth_bucket') == 'level_shallow' else 0.014,
+                    max(0.0, top_lead + 0.0012),
+                    max(0.0, competing_side_shift + max(0.0, other_side_prob - float(probabilities.get('draw', 0.0))) + 0.0008),
+                ),
+                max(0.0, top_prob - 0.02),
+            )
+            if la_liga_pre_draw_shift > 0:
+                draw_shift = max(draw_shift, la_liga_pre_draw_shift)
+                signals.append('review-league-la-liga-medium-gap-draw-lift')
+        weakest_draw_source = str(model_draw_attribution.get('weakest_draw_source') or '').strip()
+        weakest_draw_value = float(model_draw_attribution.get('weakest_draw_value') or 0.0) if model_draw_attribution.get('weakest_draw_value') not in (None, '') else 0.0
+        market_draw_support = float(model_draw_attribution.get('market_draw') or 0.0) if model_draw_attribution.get('market_draw') not in (None, '') else 0.0
+        model_only_draw_support = float(model_draw_attribution.get('model_only_draw') or 0.0) if model_draw_attribution.get('model_only_draw') not in (None, '') else 0.0
+        fusion_final_draw_support = float(model_draw_attribution.get('fusion_final_draw') or 0.0) if model_draw_attribution.get('fusion_final_draw') not in (None, '') else 0.0
+        la_liga_source_aware_draw_lift = bool(
+            top_key in {'home_win', 'away_win'}
+            and league_code == 'la_liga'
+            and not supports_upset
+            and str(context.get('strength_gap_bucket') or '').strip() == 'balanced'
+            and context.get('handicap_depth_bucket') in {'level_shallow', 'level_medium'}
+            and str(context.get('euro_support_bucket') or '').strip() in {'strong_support', 'soft_support', 'draw_guarded', 'market_opposes'}
+            and goal_pressure in {'under', 'balanced', ''}
+            and float(probabilities.get('draw', 0.0)) >= 0.28
+            and top_lead <= 0.08
+            and weakest_draw_source in {'elo', 'glicko'}
+            and weakest_draw_value <= 0.19
+            and market_draw_support >= 0.27
+            and model_only_draw_support >= 0.19
+            and market_draw_support - fusion_final_draw_support >= 0.005
+            and model_only_draw_support - weakest_draw_value >= 0.04
+        )
+        if la_liga_source_aware_draw_lift:
+            la_liga_source_draw_shift = min(
+                0.032,
+                max(0.012, top_lead + 0.001),
+                max(0.0, top_prob - 0.02),
+            )
+            if la_liga_source_draw_shift > 0:
+                draw_shift = max(draw_shift, la_liga_source_draw_shift)
+                signals.append('review-league-la-liga-source-aware-draw-lift')
+        la_liga_micro_gap_draw_lift = bool(
+            top_key == 'home_win'
+            and league_code == 'la_liga'
+            and not supports_upset
+            and str(context.get('strength_gap_bucket') or '').strip() == 'balanced'
+            and context.get('handicap_depth_bucket') in {'level_ball', 'level_medium'}
+            and str(context.get('euro_support_bucket') or '').strip() in {'strong_support', 'soft_support', 'draw_guarded'}
+            and goal_pressure in {'under', 'balanced', ''}
+            and float(probabilities.get('draw', 0.0)) >= (0.29 if context.get('handicap_depth_bucket') == 'level_ball' else 0.3)
+            and float(probabilities.get('away_win', 0.0)) >= (0.24 if context.get('handicap_depth_bucket') == 'level_ball' else 0.27)
+            and top_prob <= (0.39 if context.get('handicap_depth_bucket') == 'level_ball' else 0.38)
+            and top_lead <= (0.03 if context.get('handicap_depth_bucket') == 'level_ball' else 0.035)
+        )
+        if la_liga_micro_gap_draw_lift:
+            la_liga_pre_draw_shift = 0.008 if context.get('handicap_depth_bucket') == 'level_ball' else 0.006
+            draw_shift = max(draw_shift, la_liga_pre_draw_shift)
+            signals.append('review-league-la-liga-micro-gap-draw-lift')
         serie_a_home_draw_guard_near_tie_case = bool(
             top_key == 'home_win'
             and league_code == 'serie_a'
@@ -1535,7 +2010,6 @@ class PredictionPostprocessService:
             )
             signals.append('review-league-serie-a-home-draw-guard-entry')
             signals.append('review-league-serie-a-home-draw-guard-near-tie')
-
         adjusted = dict(probabilities)
         if top_key == 'home_win':
             adjusted = self._shift_from_side_to_targets(adjusted, from_key='home_win', draw_shift=draw_shift, away_shift=away_shift)
@@ -1571,10 +2045,13 @@ class PredictionPostprocessService:
         )
         if la_liga_low_tempo_draw_retention or la_liga_medium_home_draw_retention:
             base_target_margin = 0.0015 if la_liga_low_tempo_draw_retention else 0.0012
+            draw_retention_cap = float(policy.get('draw_retention_cap') or 0.0) if league_code == 'la_liga' else 0.0
+            draw_retention_trim_max = float(policy.get('draw_retention_trim_max') or 0.0) if league_code == 'la_liga' else 0.0
             draw_retention_trim = min(
                 max(0.0, float(adjusted.get('home_win', 0.0)) - float(adjusted.get('draw', 0.0)) + base_target_margin),
                 max(0.0, float(adjusted.get('home_win', 0.0)) - 0.02),
-                0.018 if la_liga_low_tempo_draw_retention else 0.02,
+                draw_retention_cap if draw_retention_cap > 0 else (0.018 if la_liga_low_tempo_draw_retention else 0.02),
+                draw_retention_trim_max if draw_retention_trim_max > 0 else (0.018 if la_liga_low_tempo_draw_retention else 0.02),
             )
             if draw_retention_trim > 0:
                 adjusted['home_win'] = max(0.0, float(adjusted.get('home_win', 0.0)) - draw_retention_trim)
@@ -1584,6 +2061,26 @@ class PredictionPostprocessService:
                     signals.append('review-league-la-liga-low-tempo-draw-retention')
                 if la_liga_medium_home_draw_retention:
                     signals.append('review-league-la-liga-medium-home-draw-retention')
+        ligue_edge_trim_home_prob_max = float(
+            policy.get('ligue1_home_edge_trim_home_prob_max')
+            if league_code == 'ligue_1' and policy.get('ligue1_home_edge_trim_home_prob_max') is not None
+            else 0.372
+        )
+        ligue_edge_trim_draw_prob_min = float(
+            policy.get('ligue1_home_edge_trim_draw_prob_min')
+            if league_code == 'ligue_1' and policy.get('ligue1_home_edge_trim_draw_prob_min') is not None
+            else 0.34
+        )
+        ligue_edge_trim_away_prob_min = float(
+            policy.get('ligue1_home_edge_trim_away_prob_min')
+            if league_code == 'ligue_1' and policy.get('ligue1_home_edge_trim_away_prob_min') is not None
+            else 0.285
+        )
+        ligue_edge_trim_gap_max = float(
+            policy.get('ligue1_home_edge_trim_gap_max')
+            if league_code == 'ligue_1' and policy.get('ligue1_home_edge_trim_gap_max') is not None
+            else 0.024
+        )
         ligue_home_edge_trim_case = bool(
             league_code == 'ligue_1'
             and top_key == 'home_win'
@@ -1592,11 +2089,11 @@ class PredictionPostprocessService:
             and str(context.get('euro_support_bucket') or '').strip() == 'strong_support'
             and not supports_upset
             and goal_pressure in {'balanced', ''}
-            and float(adjusted.get('home_win', 0.0)) <= 0.372
-            and float(adjusted.get('draw', 0.0)) >= 0.34
-            and float(adjusted.get('away_win', 0.0)) >= 0.285
+            and float(adjusted.get('home_win', 0.0)) <= ligue_edge_trim_home_prob_max
+            and float(adjusted.get('draw', 0.0)) >= ligue_edge_trim_draw_prob_min
+            and float(adjusted.get('away_win', 0.0)) >= ligue_edge_trim_away_prob_min
             and float(adjusted.get('home_win', 0.0)) > float(adjusted.get('draw', 0.0))
-            and float(adjusted.get('home_win', 0.0)) - float(adjusted.get('draw', 0.0)) <= 0.024
+            and float(adjusted.get('home_win', 0.0)) - float(adjusted.get('draw', 0.0)) <= ligue_edge_trim_gap_max
         )
         if ligue_home_edge_trim_case:
             ligue_home_edge_trim = min(
@@ -1670,6 +2167,36 @@ class PredictionPostprocessService:
             and top_lead <= 0.06
             and 'ou_line_down' not in ou_signal_names
         )
+        la_liga_draw_to_side_relief = bool(
+            top_key == 'draw'
+            and league_code == 'la_liga'
+            and context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow', 'level_medium'}
+            and float(adjusted.get('draw', 0.0)) <= float(policy.get('draw_to_side_draw_prob_max') or 0.43)
+            and max(float(adjusted.get('home_win', 0.0)), float(adjusted.get('away_win', 0.0))) >= float(policy.get('draw_to_side_side_prob_min') or 0.28)
+            and abs(float(adjusted.get('home_win', 0.0)) - float(adjusted.get('away_win', 0.0))) <= float(policy.get('draw_to_side_gap_max') or 0.08)
+            and draw_price is not None
+            and home_price is not None
+            and away_price is not None
+            and (draw_price - min(home_price, away_price)) >= float(policy.get('draw_to_side_market_gap_min') or 0.45)
+            and goal_pressure in {'balanced', '', 'under'}
+        )
+        if la_liga_draw_to_side_relief:
+            favored_draw_side = 'home_win' if (home_price is not None and away_price is not None and home_price <= away_price) else 'away_win'
+            relief_shift = float(policy.get('draw_to_side_relief_shift') or 0.024)
+            draw_to_away_relief = min(
+                relief_shift,
+                max(0.0, float(adjusted.get('draw', 0.0)) - 0.24),
+                max(relief_shift * 0.66, abs(float(adjusted.get('draw', 0.0)) - float(adjusted.get(favored_draw_side, 0.0))) * 0.9),
+            )
+            if draw_to_away_relief > 0:
+                adjusted['draw'] = max(0.0, float(adjusted.get('draw', 0.0)) - draw_to_away_relief)
+                adjusted[favored_draw_side] = float(adjusted.get(favored_draw_side, 0.0)) + draw_to_away_relief
+                adjusted = self._normalize_prob_triplet(adjusted)
+                signals.append('review-league-la-liga-draw-to-side-relief')
+                if favored_draw_side == 'home_win':
+                    home_shift = max(home_shift, relief_shift)
+                else:
+                    away_shift = max(away_shift, relief_shift)
         if (
             top_key == 'draw'
             and league_code == 'serie_a'
@@ -1755,37 +2282,39 @@ class PredictionPostprocessService:
                     signals.append('review-league-serie-a-draw-to-away-relief')
                     if serie_a_soft_draw_away_case:
                         signals.append('review-league-serie-a-soft-draw-away-entry')
-        premier_follow_through_active = bool(
-            league_code == 'premier_league'
-            and premier_follow_through_cfg.get('enabled', True)
-            and (
-                'review-league-premier-away-upset-support' in signals
-                or 'review-league-premier-balanced-away-floor' in signals
-            )
+        follow_through_active = bool(
+            plan.get('follow_through_active')
+            if league_code == 'premier_league'
+            else False
         )
         if (
             (
                 'review-narrow-away-bump' in signals
-                or premier_follow_through_active
+                or follow_through_active
             )
             and near_tie_trim_cfg.get('enabled', True)
             and adjusted.get('draw', 0.0) >= adjusted.get('away_win', 0.0)
             and float(adjusted.get('draw', 0.0) - adjusted.get('away_win', 0.0)) <= (
-                float(premier_follow_through_cfg.get('draw_away_gap_max') or 0.04)
-                if premier_follow_through_active
+                float(plan.get('follow_through_draw_away_gap_max') or 0.04)
+                if follow_through_active
                 else float(near_tie_trim_cfg.get('draw_away_gap_max') or 0.004)
             )
             and goal_pressure not in blocked_goal_pressures
             and not ou_signal_names.intersection(blocked_ou_signals)
+            and not (
+                league_code == 'premier_league'
+                and context.get('handicap_depth_bucket') == 'unknown'
+                and 'review-league-premier-home-draw-relief' in signals
+            )
         ):
             draw_gap = max(0.0, float(adjusted.get('draw', 0.0)) - float(adjusted.get('away_win', 0.0)))
             draw_to_away_trim = min(
-                float(premier_follow_through_cfg.get('max_trim') or 0.02)
-                if premier_follow_through_active
+                float(plan.get('follow_through_max_trim') or 0.02)
+                if follow_through_active
                 else float(near_tie_trim_cfg.get('max_trim') or 0.003),
                 draw_gap / 2.0 + (
-                    float(premier_follow_through_cfg.get('target_margin') or 0.001)
-                    if premier_follow_through_active
+                    float(plan.get('follow_through_target_margin') or 0.001)
+                    if follow_through_active
                     else float(near_tie_trim_cfg.get('target_margin') or 0.0006)
                 ),
                 max(0.0, float(adjusted.get('draw', 0.0)) - 0.02),
@@ -1795,14 +2324,47 @@ class PredictionPostprocessService:
                 adjusted['away_win'] = float(adjusted.get('away_win', 0.0)) + draw_to_away_trim
                 adjusted = self._normalize_prob_triplet(adjusted)
                 signals.append('review-narrow-away-near-tie-trim')
-                if premier_follow_through_active:
+                if follow_through_active:
                     signals.append('review-league-premier-away-follow-through')
+        skip_tie_force = bool(plan.get('suppress_tie_force')) if league_code == 'premier_league' else False
+        if (
+            'review-league-serie-a-draw-to-away-relief' in signals
+            and float(adjusted.get('away_win', 0.0)) >= float(adjusted.get('draw', 0.0))
+        ):
+            skip_tie_force = True
+        if (
+            league_code == 'ligue_1'
+            and top_key == 'home_win'
+            and 'review-away-upset-correction' in signals
+            and float(adjusted.get('away_win', 0.0)) >= float(probabilities.get('away_win', 0.0))
+        ):
+            skip_tie_force = True
+        if (
+            league_code == 'ligue_1'
+            and 'review-league-ligue1-home-edge-trim' in signals
+            and float(adjusted.get('away_win', 0.0)) >= float(adjusted.get('draw', 0.0))
+        ):
+            skip_tie_force = True
+        tie_bias_diag = self._apply_tie_bias_detector(
+            adjusted=adjusted,
+            outcome_bias=outcome_bias,
+            league_code=league_code,
+            odds_payload=odds_payload,
+            probabilities_before=probabilities,
+            suppress_force=skip_tie_force,
+        )
+        if skip_tie_force:
+            tie_bias_diag['suppressed_by_conflict_cap'] = True
+            signals.append('review-premier-level-ball-tie-suppressed')
+        if tie_bias_diag.get('forced'):
+            signals.append('tie-bias-detector-force-draw')
         diag = {
             'applied': adjusted != probabilities,
             'signals': list(dict.fromkeys(signals)),
             'reason': 'applied' if adjusted != probabilities else 'three_layer_evaluated_no_adjustment',
             'three_layer_evaluated': True,
             'home_bias_gate': home_bias_gate,
+            'tie_bias_detector': tie_bias_diag,
             'applied_shift': {
                 'draw_shift': round(float(draw_shift), 4),
                 'away_shift': round(float(away_shift), 4),
@@ -1826,6 +2388,137 @@ class PredictionPostprocessService:
             },
         }
         return adjusted, diag
+
+    def _apply_tie_bias_detector(
+        self,
+        *,
+        adjusted: Dict[str, float],
+        outcome_bias: Dict[str, Any],
+        league_code: Optional[str],
+        odds_payload: Optional[Dict[str, Any]],
+        probabilities_before: Dict[str, float],
+        suppress_force: bool = False,
+    ) -> Dict[str, Any]:
+        """Data-driven tie-bias detector. When enabled for the given league and the
+        aggregated signal score reaches the configured threshold, force argmax to draw
+        by giving `adjusted['draw']` a minimum lift over the current top outcome. All
+        original probability mass is preserved in shape; only the ordering changes.
+
+        Config lives at outcome_bias.tie_bias_detector; see review_bias_config.json.
+        Diagnostics returned unconditionally, keyed by which signals fired.
+        """
+        cfg = outcome_bias.get('tie_bias_detector') if isinstance(outcome_bias, dict) else None
+        base_diag = {'enabled': False, 'forced': False, 'signals': {}, 'score': 0.0, 'reason': 'disabled'}
+        if not isinstance(cfg, dict) or not cfg.get('enabled', False):
+            return base_diag
+        by_league = cfg.get('by_league') or {}
+        league_cfg = by_league.get(str(league_code or '')) or {}
+        mode = str(league_cfg.get('mode') or 'disabled')
+        if mode == 'disabled':
+            base_diag['reason'] = f'league_disabled:{league_code or "unknown"}'
+            return base_diag
+        params = cfg.get('params') or {}
+        weights = cfg.get('signal_weights') or {}
+
+        yz_block = (odds_payload or {}).get('亚值') or {}
+        yz_final = yz_block.get('final') or yz_block.get('initial') or {}
+        yz_init = yz_block.get('initial') or {}
+        yz_cons = yz_block.get('consensus') or {}
+        yz_line_text = yz_cons.get('final_handicap_text') or yz_final.get('handicap_text')
+        hw = self._safe_float(yz_final.get('home_water'))
+        aw = self._safe_float(yz_final.get('away_water'))
+        hv = self._safe_float(yz_final.get('handicap_value'))
+        hw_i = self._safe_float(yz_init.get('home_water'))
+        aw_i = self._safe_float(yz_init.get('away_water'))
+
+        ep_block = (odds_payload or {}).get('欧赔') or {}
+        ep_final = ep_block.get('final') or ep_block.get('initial') or {}
+        draw_odds = self._safe_float(ep_final.get('draw') if 'draw' in ep_final else ep_final.get('平'))
+
+        p_draw = float(adjusted.get('draw') or 0.0)
+        top_prob = max(float(adjusted.get('home_win') or 0.0),
+                       float(adjusted.get('away_win') or 0.0),
+                       p_draw)
+        prob_gap = max(0.0, top_prob - p_draw)
+
+        signals: Dict[str, bool] = {}
+        balanced_labels = params.get('balanced_line_labels') or ["平手", "平/半"]
+        water_gap = abs((hw or 0.0) - (aw or 0.0)) if (hw is not None and aw is not None) else None
+        signals['balanced_line'] = bool(
+            yz_line_text in balanced_labels
+            and water_gap is not None
+            and water_gap < float(params.get('balanced_water_gap_max') or 0.10)
+        )
+        signals['low_line'] = bool(
+            hv is not None and abs(hv) <= float(params.get('low_line_abs_max') or 0.25)
+        )
+        signals['draw_odds_low'] = bool(
+            draw_odds is not None and draw_odds <= float(params.get('draw_odds_low_max') or 3.5)
+        )
+        signals['prob_gap_small'] = bool(
+            prob_gap <= float(params.get('prob_gap_small_max') or 0.05)
+            and p_draw > float(params.get('prob_gap_draw_min') or 0.30)
+        )
+        dhw = (hw - hw_i) if (hw is not None and hw_i is not None) else None
+        daw = (aw - aw_i) if (aw is not None and aw_i is not None) else None
+        swing_min = float(params.get('water_swing_abs_min') or 0.15)
+        signals['water_swing'] = bool(
+            (dhw is not None and abs(dhw) > swing_min)
+            or (daw is not None and abs(daw) > swing_min)
+        )
+
+        score = sum(float(weights.get(k) or 0.0) for k, fired in signals.items() if fired)
+        should_force = False
+        if mode == 'weighted_threshold':
+            threshold = float(league_cfg.get('threshold') or 2)
+            should_force = score >= threshold
+        elif mode == 'conjunction':
+            required = league_cfg.get('signals') or []
+            should_force = bool(required) and all(signals.get(k) for k in required)
+        elif mode == 'any':
+            required = league_cfg.get('signals') or []
+            should_force = bool(required) and any(signals.get(k) for k in required)
+
+        if suppress_force:
+            should_force = False
+
+        diag = {
+            'enabled': True,
+            'mode': mode,
+            'signals': signals,
+            'score': round(score, 2),
+            'forced': False,
+            'reason': 'signals_below_threshold',
+        }
+        if should_force and 'draw' in adjusted:
+            if p_draw >= top_prob:
+                diag['forced'] = True
+                diag['reason'] = 'already_top'
+            else:
+                lift = (top_prob - p_draw) + 1e-4
+                new_draw = p_draw + lift
+                new_home = float(adjusted.get('home_win') or 0.0) - lift / 2.0
+                new_away = float(adjusted.get('away_win') or 0.0) - lift / 2.0
+                adjusted['draw'] = new_draw
+                adjusted['home_win'] = max(0.0, new_home)
+                adjusted['away_win'] = max(0.0, new_away)
+                normalized = self._normalize_prob_triplet(adjusted)
+                adjusted['draw'] = normalized.get('draw', new_draw)
+                adjusted['home_win'] = normalized.get('home_win', new_home)
+                adjusted['away_win'] = normalized.get('away_win', new_away)
+                diag['forced'] = True
+                diag['reason'] = 'forced_to_draw'
+                diag['prob_before'] = {
+                    'draw': round(float(probabilities_before.get('draw') or 0.0), 4),
+                    'home_win': round(float(probabilities_before.get('home_win') or 0.0), 4),
+                    'away_win': round(float(probabilities_before.get('away_win') or 0.0), 4),
+                }
+                diag['prob_after'] = {
+                    'draw': round(adjusted.get('draw', 0.0), 4),
+                    'home_win': round(adjusted.get('home_win', 0.0), 4),
+                    'away_win': round(adjusted.get('away_win', 0.0), 4),
+                }
+        return diag
 
     @staticmethod
     def _parse_score_components(score: str) -> Optional[Dict[str, int]]:
@@ -1858,6 +2551,83 @@ class PredictionPostprocessService:
         if predicted_outcome_label == '平局':
             return goal_diff == 0
         return True
+
+    @classmethod
+    def _resolve_runtime_handicap_bucket_label(
+        cls,
+        *,
+        current_odds: Optional[Dict[str, Any]],
+        context: Optional[Dict[str, Any]],
+    ) -> str:
+        asian = current_odds.get('亚值') if isinstance(current_odds, dict) and isinstance(current_odds.get('亚值'), dict) else {}
+        asian_final = asian.get('final') if isinstance(asian.get('final'), dict) else {}
+        asian_line = (
+            asian_final.get('handicap_value')
+            if 'handicap_value' in asian_final
+            else asian_final.get('handicap')
+            if 'handicap' in asian_final
+            else asian_final.get('盘口值')
+        )
+        label = format_handicap_bucket_label(asian_line)
+        if label and label != '缺失':
+            return label
+        if isinstance(context, dict):
+            line_bucket = context.get('handicap_line_bucket')
+            if line_bucket is not None:
+                return format_handicap_bucket_label(line_bucket)
+        return '缺失'
+
+    @classmethod
+    def _resolve_score_template_bias_cfg(
+        cls,
+        *,
+        score_bias_cfg: Dict[str, Any],
+        league_code: Optional[str],
+        handicap_bucket_label: str,
+        predicted_outcome_label: str,
+    ) -> Dict[str, Any]:
+        template_bias = score_bias_cfg.get('template_bias_by_league') if isinstance(score_bias_cfg.get('template_bias_by_league'), dict) else {}
+        league_cfg = template_bias.get(str(league_code or '').strip()) if isinstance(template_bias, dict) else {}
+        if not isinstance(league_cfg, dict):
+            return {}
+        bucket_cfg = league_cfg.get(str(handicap_bucket_label or '').strip())
+        if not isinstance(bucket_cfg, dict):
+            return {}
+        outcome_cfg = bucket_cfg.get(str(predicted_outcome_label or '').strip())
+        return outcome_cfg if isinstance(outcome_cfg, dict) else {}
+
+    @classmethod
+    def _apply_score_template_bias_cfg(
+        cls,
+        adjusted: Dict[str, float],
+        *,
+        cfg: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        if not isinstance(cfg, dict):
+            return {'applied': False, 'preferred_scores': [], 'deprioritized_scores': []}
+
+        changed = False
+        for score, factor in (cfg.get('template_factors') or {}).items():
+            score_key = str(score).strip()
+            if score_key in adjusted:
+                adjusted[score_key] *= cls._clamp_score_factor(float(factor))
+                changed = True
+
+        preferred_scores = [
+            str(score).strip()
+            for score in (cfg.get('preferred_scores') or [])
+            if str(score).strip()
+        ]
+        deprioritized_scores = [
+            str(score).strip()
+            for score in (cfg.get('deprioritized_scores') or [])
+            if str(score).strip()
+        ]
+        return {
+            'applied': changed,
+            'preferred_scores': preferred_scores,
+            'deprioritized_scores': deprioritized_scores,
+        }
 
     @classmethod
     def _is_low_conservative_template(cls, score: str, predicted_outcome_label: str) -> bool:
@@ -2043,7 +2813,137 @@ class PredictionPostprocessService:
                 best_value = candidate_value
         return best_candidate, profile
 
+    def build_serie_a_clean_sheet_tail_context(
+        self,
+        *,
+        league_code: Optional[str],
+        predicted_outcome_label: str,
+        home_lambda: float,
+        away_lambda: float,
+        over_under: Optional[Dict[str, Any]],
+        motivation_risk: Optional[Dict[str, Any]],
+        double_pick: bool,
+    ) -> Dict[str, Any]:
+        motivation = motivation_risk if isinstance(motivation_risk, dict) else {}
+        line = self._safe_float((over_under or {}).get('line')) if isinstance(over_under, dict) else None
+        over_prob = self._safe_float((over_under or {}).get('over')) if isinstance(over_under, dict) else None
+        under_prob = self._safe_float((over_under or {}).get('under')) if isinstance(over_under, dict) else None
+        conviction_payload = (over_under or {}).get('conviction') if isinstance(over_under, dict) and isinstance((over_under or {}).get('conviction'), dict) else {}
+        conviction_reason = str(conviction_payload.get('reason') or '').strip()
+        triggered = bool(
+            league_code == 'serie_a'
+            and predicted_outcome_label == '客胜'
+            and bool(motivation.get('supports_upset'))
+            and str(motivation.get('favored_side') or '').strip() == 'away'
+            and str(motivation.get('pressure_side') or '').strip() == 'home'
+            and home_lambda + away_lambda <= 2.45
+            and (
+                (over_prob is not None and under_prob is not None and under_prob >= over_prob)
+                or bool((over_under or {}).get('ou_neutral'))
+            )
+        )
+        strong_clean_sheet_tail_case = bool(
+            triggered
+            and home_lambda <= 0.95
+            and away_lambda >= 1.35
+            and not double_pick
+            and over_prob is not None
+            and under_prob is not None
+            and under_prob > over_prob
+        )
+        promote_zero_three = bool(
+            triggered
+            and away_lambda >= 1.35
+            and home_lambda <= 1.15
+            and line is not None
+            and line <= 2.5
+            and (
+                (over_prob is not None and under_prob is not None and (under_prob - over_prob) >= 0.08)
+                or conviction_reason == 'committed'
+            )
+        )
+        return {
+            'triggered': triggered,
+            'strong_clean_sheet_tail_case': strong_clean_sheet_tail_case,
+            'promote_zero_three': promote_zero_three,
+            'line': line,
+            'over_prob': over_prob,
+            'under_prob': under_prob,
+            'conviction_reason': conviction_reason,
+        }
+
     def rerank_top_scores(
+        self,
+        top_scores: List[Tuple[str, float]],
+        predicted_outcome_label: str,
+        *,
+        league_code: Optional[str] = None,
+        ranked_probabilities: Optional[List[Tuple[str, float]]] = None,
+        home_lambda: float,
+        away_lambda: float,
+        over_under: Optional[Dict[str, Any]],
+        strength_diff: Any,
+        confidence: float,
+        current_odds: Optional[Dict[str, Any]],
+        review_learning: Optional[Dict[str, Any]],
+        match_intelligence: Optional[Dict[str, Any]] = None,
+        upset_potential: Optional[Dict[str, Any]] = None,
+        return_diag: bool = False,
+        limit: int = 3,
+    ) -> Any:
+        strategy = self.strategy_registry.get(league_code)
+        if hasattr(strategy, 'review_bias_service') and getattr(strategy, 'review_bias_service', None) is None:
+            strategy.review_bias_service = self.review_bias
+            if hasattr(strategy, 'config_loader') and getattr(strategy, 'config_loader', None) is not None:
+                strategy.config_loader.review_bias_service = self.review_bias
+
+        context = ScoreRerankContext(
+            league_code=str(league_code or '').strip(),
+            predicted_outcome_label=predicted_outcome_label,
+            ranked_probabilities=ranked_probabilities or [],
+            home_lambda=home_lambda,
+            away_lambda=away_lambda,
+            over_under=over_under,
+            strength_diff=strength_diff,
+            confidence=confidence,
+            current_odds=current_odds,
+            review_learning=review_learning,
+            match_intelligence=match_intelligence,
+            upset_potential=upset_potential,
+            runtime_context={},
+            limit=limit,
+        )
+
+        def fallback(ctx: ScoreRerankContext) -> ScoreRerankResult:
+            reranked, diag = self._rerank_top_scores_legacy(
+                top_scores,
+                predicted_outcome_label,
+                league_code=ctx.league_code,
+                ranked_probabilities=ctx.ranked_probabilities,
+                home_lambda=ctx.home_lambda,
+                away_lambda=ctx.away_lambda,
+                over_under=ctx.over_under,
+                strength_diff=ctx.strength_diff,
+                confidence=ctx.confidence,
+                current_odds=ctx.current_odds,
+                review_learning=ctx.review_learning,
+                match_intelligence=ctx.match_intelligence,
+                upset_potential=ctx.upset_potential,
+                return_diag=True,
+                limit=ctx.limit,
+            )
+            return ScoreRerankResult(top_scores=reranked, diag=diag)
+
+        result = strategy.rerank_scores(context, fallback=fallback)
+
+        diag = dict(result.diag or {})
+        diag.setdefault('league_strategy', strategy.metadata())
+
+        if return_diag:
+            return result.top_scores, diag
+        return result.top_scores
+
+    def _rerank_top_scores_legacy(
         self,
         top_scores: List[Tuple[str, float]],
         predicted_outcome_label: str,
@@ -2098,7 +2998,13 @@ class PredictionPostprocessService:
             current_odds=current_odds,
             review_learning=review_learning,
         )
+        learning = review_learning if isinstance(review_learning, dict) else {}
         score_bias_cfg = self.review_bias.section('score', league_code)
+        score_bias = learning.get('score_bias') if isinstance(learning.get('score_bias'), dict) else {}
+        fallback_score_bias = score_bias_cfg.get('fallback_score_bias') if isinstance(score_bias_cfg.get('fallback_score_bias'), dict) else {}
+        if not bool(score_bias.get('available')) and fallback_score_bias:
+            score_bias = dict(fallback_score_bias)
+            score_bias.setdefault('available', True)
         motivation_side_map = {'home': '主胜', 'away': '客胜'}
         motivation_pressure_label = motivation_side_map.get(str(motivation_risk.get('pressure_side') or '').strip(), '')
         motivation_min_score = float(score_bias_cfg.get('motivation_risk_min_score') or 8.0)
@@ -2109,8 +3015,6 @@ class PredictionPostprocessService:
             and str(motivation_risk.get('pressure_side') or '').strip() == 'home'
             and float(motivation_risk.get('score') or 0.0) >= motivation_min_score
         )
-        learning = review_learning if isinstance(review_learning, dict) else {}
-        score_bias = learning.get('score_bias') if isinstance(learning.get('score_bias'), dict) else {}
         line = self._safe_float((over_under or {}).get('line')) if isinstance(over_under, dict) else None
         over_prob = self._safe_float((over_under or {}).get('over')) if isinstance(over_under, dict) else None
         under_prob = self._safe_float((over_under or {}).get('under')) if isinstance(over_under, dict) else None
@@ -2147,7 +3051,19 @@ class PredictionPostprocessService:
             for item in (ou_market_signal.get('signals') or [])
             if str(item).strip()
         }
+        model_draw_attribution = match_intelligence.get('model_draw_attribution') if isinstance(match_intelligence, dict) and isinstance(match_intelligence.get('model_draw_attribution'), dict) else {}
         score_serie_a_away_relief_cfg = score_bias_cfg.get('serie_a_away_relief') if isinstance(score_bias_cfg.get('serie_a_away_relief'), dict) else {}
+        conviction_payload = (over_under or {}).get('conviction') if isinstance(over_under, dict) and isinstance((over_under or {}).get('conviction'), dict) else {}
+        conviction_reason = str(conviction_payload.get('reason') or '').strip()
+        serie_a_clean_sheet_tail_context = self.build_serie_a_clean_sheet_tail_context(
+            league_code=league_code,
+            predicted_outcome_label=predicted_outcome_label,
+            home_lambda=home_lambda,
+            away_lambda=away_lambda,
+            over_under=over_under,
+            motivation_risk=motivation_risk,
+            double_pick=double_pick,
+        )
         serie_a_away_relief_score_case = bool(
             predicted_outcome_label == '客胜'
             and league_code == 'serie_a'
@@ -2188,6 +3104,19 @@ class PredictionPostprocessService:
             and over_prob is not None
             and under_prob is not None
             and under_prob > over_prob
+        )
+        serie_a_away_tail_coverage_case = bool(
+            predicted_outcome_label == '客胜'
+            and league_code == 'serie_a'
+            and away_upset_score_guard
+            and float(confidence or 0.0) <= 0.44
+            and not open_match
+            and line is not None
+            and line <= 2.5
+            and over_prob is not None
+            and under_prob is not None
+            and under_prob >= over_prob
+            and context.get('handicap_depth_bucket') in {'level_medium', 'level_deep', 'level_very_deep'}
         )
         serie_a_soft_draw_coverage_case = bool(
             predicted_outcome_label == '平局'
@@ -2253,6 +3182,8 @@ class PredictionPostprocessService:
         if serie_a_away_relief_score_case:
             allowed_outcomes = ['客胜'] + (['平局'] if score_serie_a_away_relief_cfg.get('draw_as_coverage_only', True) else [])
         elif serie_a_soft_away_template_case:
+            allowed_outcomes = ['客胜', '平局']
+        elif serie_a_away_tail_coverage_case:
             allowed_outcomes = ['客胜', '平局']
         elif serie_a_soft_draw_coverage_case:
             allowed_outcomes = ['平局', '客胜']
@@ -2360,6 +3291,40 @@ class PredictionPostprocessService:
                     if score in adjusted:
                         adjusted[score] *= factor
             signals.append('score-market-low-tempo-guard')
+        la_liga_shallow_draw_template_case = bool(
+            league_code == 'la_liga'
+            and predicted_outcome_label == '平局'
+            and context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow', 'level_medium'}
+            and not open_match
+            and low_tempo_guard
+            and float(confidence or 0.0) <= 0.46
+        )
+        la_liga_side_template_lean = ''
+        if la_liga_shallow_draw_template_case:
+            if double_pick and secondary_label in {'主胜', '客胜'}:
+                la_liga_side_template_lean = secondary_label
+            elif home_price is not None and away_price is not None and abs(home_price - away_price) >= 0.12:
+                la_liga_side_template_lean = '主胜' if home_price < away_price else '客胜'
+            for score, factor in {
+                '0-0': 0.72,
+                '1-1': 0.82,
+                '2-2': 0.9,
+            }.items():
+                if score in adjusted:
+                    adjusted[score] *= factor
+            if la_liga_side_template_lean == '主胜':
+                for score, factor in {'1-0': 1.18, '2-1': 1.12, '2-0': 1.05, '0-1': 0.94}.items():
+                    if score in adjusted:
+                        adjusted[score] *= factor
+            elif la_liga_side_template_lean == '客胜':
+                for score, factor in {'0-1': 1.18, '1-2': 1.12, '0-2': 1.05, '1-0': 0.94}.items():
+                    if score in adjusted:
+                        adjusted[score] *= factor
+            else:
+                for score, factor in {'1-0': 1.08, '0-1': 1.08, '2-1': 1.04, '1-2': 1.04}.items():
+                    if score in adjusted:
+                        adjusted[score] *= factor
+            signals.append('score-la-liga-shallow-draw-template-rebalance')
         if shallow_market_guard:
             if predicted_outcome_label == '主胜':
                 for score, factor in {'3-0': 0.84, '3-1': 0.88, '2-0': 0.95, '2-1': 1.03, '1-0': 1.04}.items():
@@ -2370,9 +3335,113 @@ class PredictionPostprocessService:
                     if score in adjusted:
                         adjusted[score] *= factor
             signals.append('score-market-shallow-cap')
+        bundesliga_deep_favorite_cfg = score_bias_cfg.get('deep_favorite_ceiling_relief') if isinstance(score_bias_cfg.get('deep_favorite_ceiling_relief'), dict) else {}
+        bundesliga_deep_direction_cfg = (
+            bundesliga_deep_favorite_cfg.get('home')
+            if predicted_outcome_label == '主胜'
+            else bundesliga_deep_favorite_cfg.get('away')
+            if predicted_outcome_label == '客胜'
+            else {}
+        ) if isinstance(bundesliga_deep_favorite_cfg, dict) else {}
+        bundesliga_tail_relief_cfg = (
+            bundesliga_deep_direction_cfg.get('tail_relief')
+            if isinstance(bundesliga_deep_direction_cfg, dict) and isinstance(bundesliga_deep_direction_cfg.get('tail_relief'), dict)
+            else {}
+        )
+        bundesliga_under_guard_cfg = bundesliga_deep_favorite_cfg.get('under_guard') if isinstance(bundesliga_deep_favorite_cfg.get('under_guard'), dict) else {}
+        bundesliga_under_guard_direction_cfg = (
+            bundesliga_under_guard_cfg.get('home')
+            if predicted_outcome_label == '主胜'
+            else bundesliga_under_guard_cfg.get('away')
+            if predicted_outcome_label == '客胜'
+            else {}
+        ) if isinstance(bundesliga_under_guard_cfg, dict) else {}
+        bundesliga_deep_allowed_buckets = {
+            str(item).strip()
+            for item in (bundesliga_deep_favorite_cfg.get('allowed_buckets') or [])
+            if str(item).strip()
+        }
+        under_edge = (
+            float(under_prob or 0.0) - float(over_prob or 0.0)
+            if over_prob is not None and under_prob is not None
+            else None
+        )
+        bundesliga_direction_min_confidence = float(
+            bundesliga_deep_direction_cfg.get('min_confidence')
+            if isinstance(bundesliga_deep_direction_cfg, dict) and bundesliga_deep_direction_cfg.get('min_confidence') is not None
+            else bundesliga_deep_favorite_cfg.get('min_confidence') or 0.44
+        )
+        bundesliga_direction_max_under_edge = float(
+            bundesliga_deep_direction_cfg.get('max_under_edge')
+            if isinstance(bundesliga_deep_direction_cfg, dict) and bundesliga_deep_direction_cfg.get('max_under_edge') is not None
+            else bundesliga_deep_favorite_cfg.get('max_under_edge') or 0.03
+        )
+        bundesliga_deep_favorite_case = bool(
+            league_code == 'bundesliga'
+            and predicted_outcome_label in {'主胜', '客胜'}
+            and bundesliga_deep_favorite_cfg.get('enabled', True)
+            and isinstance(bundesliga_deep_direction_cfg, dict)
+            and context.get('handicap_depth_bucket') in bundesliga_deep_allowed_buckets
+            and not double_pick
+            and float(confidence or 0.0) >= bundesliga_direction_min_confidence
+            and secondary_gap >= float(bundesliga_deep_favorite_cfg.get('min_secondary_gap') or 0.075)
+            and home_lambda + away_lambda >= float(bundesliga_deep_favorite_cfg.get('min_total_lambda') or 2.75)
+            and line is not None
+            and line >= float(bundesliga_deep_favorite_cfg.get('min_line') or 2.75)
+            and not low_tempo_guard
+            and (under_edge is None or under_edge <= bundesliga_direction_max_under_edge)
+        )
+        bundesliga_deep_under_guard_case = bool(
+            league_code == 'bundesliga'
+            and predicted_outcome_label in {'主胜', '客胜'}
+            and bundesliga_under_guard_cfg.get('enabled', True)
+            and isinstance(bundesliga_under_guard_direction_cfg, dict)
+            and context.get('handicap_depth_bucket') in bundesliga_deep_allowed_buckets
+            and not double_pick
+            and line is not None
+            and line >= float(bundesliga_under_guard_cfg.get('min_line') or 3.0)
+            and line <= float(bundesliga_under_guard_cfg.get('max_line') or 99.0)
+            and under_edge is not None
+            and under_edge >= float(bundesliga_under_guard_cfg.get('min_under_edge') or 0.08)
+        )
         preferred_coverage_scores = None
-        if serie_a_away_relief_score_case or serie_a_soft_away_template_case or serie_a_soft_draw_coverage_case:
+        if serie_a_away_relief_score_case or serie_a_soft_away_template_case or serie_a_away_tail_coverage_case or serie_a_soft_draw_coverage_case:
             preferred_coverage_scores = score_serie_a_away_relief_cfg.get('preferred_coverage_scores')
+        if bundesliga_deep_under_guard_case:
+            for score, factor in {
+                str(name).strip(): float(value)
+                for name, value in (bundesliga_under_guard_direction_cfg.get('template_factors') or {}).items()
+                if str(name).strip()
+            }.items():
+                if score in adjusted:
+                    adjusted[score] *= factor
+            signals.append('score-bundesliga-deep-favorite-under-guard')
+        elif bundesliga_deep_favorite_case:
+            for score, factor in {
+                str(name).strip(): float(value)
+                for name, value in (bundesliga_deep_direction_cfg.get('template_factors') or {}).items()
+                if str(name).strip()
+            }.items():
+                if score in adjusted:
+                    adjusted[score] *= factor
+            if (
+                predicted_outcome_label == '客胜'
+                and bundesliga_tail_relief_cfg.get('enabled', True)
+                and line is not None
+                and line >= float(bundesliga_tail_relief_cfg.get('min_line') or 3.25)
+            ):
+                for score, factor in {
+                    str(name).strip(): float(value)
+                    for name, value in (bundesliga_tail_relief_cfg.get('template_factors') or {}).items()
+                    if str(name).strip()
+                }.items():
+                    if score in adjusted:
+                        adjusted[score] *= factor
+                signals.append('score-bundesliga-away-tail-relief')
+                preferred_coverage_scores = bundesliga_tail_relief_cfg.get('preferred_coverage_scores') or bundesliga_deep_direction_cfg.get('preferred_coverage_scores') or preferred_coverage_scores
+            else:
+                preferred_coverage_scores = bundesliga_deep_direction_cfg.get('preferred_coverage_scores') or preferred_coverage_scores
+            signals.append('score-bundesliga-deep-favorite-ceiling-relief')
         if serie_a_away_relief_score_case:
             for score, factor in {
                 str(name).strip(): float(value)
@@ -2407,6 +3476,34 @@ class PredictionPostprocessService:
                 if score in adjusted:
                     adjusted[score] *= factor
             signals.append('score-serie-a-soft-draw-coverage-rebalance')
+        serie_a_clean_sheet_tail_case = bool(
+            serie_a_clean_sheet_tail_context.get('triggered')
+            and '1-2' in adjusted
+        )
+        if serie_a_clean_sheet_tail_case:
+            strong_clean_sheet_tail_case = bool(serie_a_clean_sheet_tail_context.get('strong_clean_sheet_tail_case'))
+            clean_sheet_factors = {
+                '1-1': 0.84 if strong_clean_sheet_tail_case else 0.88,
+                '0-0': 0.9 if strong_clean_sheet_tail_case else 0.92,
+                '1-2': 0.86 if strong_clean_sheet_tail_case else 0.9,
+                '0-2': 1.24 if strong_clean_sheet_tail_case else 1.18,
+                '0-1': 1.06 if strong_clean_sheet_tail_case else 1.04,
+            }
+            promote_zero_three = bool(serie_a_clean_sheet_tail_context.get('promote_zero_three'))
+            if promote_zero_three:
+                clean_sheet_factors.update({
+                    '0-3': 1.2 if strong_clean_sheet_tail_case else 1.16,
+                    '1-3': 0.92 if strong_clean_sheet_tail_case else 0.96,
+                    '0-2': 1.18 if strong_clean_sheet_tail_case else 1.12,
+                })
+            for score, factor in clean_sheet_factors.items():
+                if score in adjusted:
+                    adjusted[score] *= factor
+            signals.append('score-serie-a-clean-sheet-tail-rebalance')
+            if strong_clean_sheet_tail_case:
+                signals.append('score-serie-a-strong-clean-sheet-tail-rebalance')
+            if promote_zero_three:
+                signals.append('score-serie-a-zero-three-tail-push')
         if self._apply_review_score_correction(
             adjusted,
             predicted_outcome_label=predicted_outcome_label,
@@ -2414,6 +3511,36 @@ class PredictionPostprocessService:
             open_match=open_match,
         ):
             signals.append('score-review-conservative-correction')
+        handicap_bucket_label = self._resolve_runtime_handicap_bucket_label(
+            current_odds=current_odds,
+            context=context,
+        )
+        template_bias_cfg = self._resolve_score_template_bias_cfg(
+            score_bias_cfg=score_bias_cfg,
+            league_code=league_code,
+            handicap_bucket_label=handicap_bucket_label,
+            predicted_outcome_label=predicted_outcome_label,
+        )
+        template_bias_diag = self._apply_score_template_bias_cfg(
+            adjusted,
+            cfg=template_bias_cfg,
+        )
+        if template_bias_diag.get('applied'):
+            signals.append(
+                f"score-template-bias:{league_code}:{handicap_bucket_label}:{predicted_outcome_label}"
+            )
+        template_bias_preferred_scores = [
+            str(score).strip()
+            for score in (template_bias_diag.get('preferred_scores') or [])
+            if str(score).strip()
+        ]
+        template_bias_deprioritized_scores = {
+            str(score).strip()
+            for score in (template_bias_diag.get('deprioritized_scores') or [])
+            if str(score).strip()
+        }
+        if template_bias_preferred_scores:
+            preferred_coverage_scores = template_bias_preferred_scores
         ranked_adjusted = sorted(self._rescale_score_list(list(adjusted.items())), key=lambda item: item[1], reverse=True)
         league_ou_learning = {}
         if isinstance(over_under, dict) and isinstance(over_under.get('league_learning'), dict):
@@ -2430,10 +3557,17 @@ class PredictionPostprocessService:
         coverage_expansion_rate = float(score_bias.get('coverage_expansion_rate') or 0.0)
         if serie_a_soft_away_template_case:
             coverage_expansion_strength = max(coverage_expansion_strength, 0.08)
+        elif serie_a_away_tail_coverage_case:
+            coverage_expansion_strength = max(coverage_expansion_strength, 0.08)
         elif serie_a_soft_draw_coverage_case:
             coverage_expansion_strength = max(coverage_expansion_strength, 0.06)
         coverage_expansion_applied = False
         coverage_candidate = None
+        if bundesliga_deep_favorite_case:
+            coverage_expansion_strength = max(
+                coverage_expansion_strength,
+                float(bundesliga_deep_favorite_cfg.get('coverage_expansion_strength') or 0.08),
+            )
         if (
             target_limit >= 3
             and coverage_profile.get('needs_expansion')
@@ -2441,7 +3575,9 @@ class PredictionPostprocessService:
                 coverage_expansion_rate >= 0.18
                 or coverage_expansion_strength >= 0.03
                 or serie_a_soft_away_template_case
+                or serie_a_away_tail_coverage_case
                 or serie_a_soft_draw_coverage_case
+                or bundesliga_deep_favorite_case
             )
         ):
             coverage_candidate, coverage_profile = self._pick_coverage_expansion_candidate(
@@ -2457,57 +3593,7 @@ class PredictionPostprocessService:
                 reranked.append(coverage_candidate)
                 reranked = sorted(self._rescale_score_list(reranked), key=lambda item: item[1], reverse=True)[:target_limit]
                 if (
-                    predicted_outcome_label == '主胜'
-                    and league_code == 'premier_league'
-                    and open_match
-                    and double_pick
-                    and not low_tempo_guard
-                    and coverage_candidate[0] in {'3-0', '3-1'}
-                    and bool(coverage_profile.get('all_low_templates'))
-                    and float(confidence or 0.0) <= 0.4
-                    and any(score == '2-1' for score, _prob in reranked)
-                    and any(score == '1-1' for score, _prob in reranked)
-                ):
-                    prioritized_candidate = (coverage_candidate[0], float(coverage_candidate[1] or 0.0))
-                    if (
-                        coverage_candidate[0] == '3-1'
-                        and context.get('handicap_depth_bucket') == 'level_very_deep'
-                        and line is not None
-                        and line >= 3.25
-                        and over_prob is not None
-                        and under_prob is not None
-                        and under_prob > over_prob
-                        and not bool(motivation_risk.get('supports_upset'))
-                    ):
-                        clean_sheet_candidate = next(
-                            ((score, prob) for score, prob in ranked_adjusted if score == '3-0'),
-                            None,
-                        )
-                        if clean_sheet_candidate:
-                            prioritized_candidate = (clean_sheet_candidate[0], float(clean_sheet_candidate[1] or 0.0))
-                            coverage_candidate = prioritized_candidate
-                            signals.append('score-home-open-clean-sheet-preference')
-                    replaced = False
-                    reordered = []
-                    for score, prob in reranked:
-                        if not replaced and score == '1-1':
-                            reordered.append(prioritized_candidate)
-                            replaced = True
-                            continue
-                        if score != prioritized_candidate[0]:
-                            reordered.append((score, prob))
-                    if not replaced:
-                        reordered.append(prioritized_candidate)
-                    reranked = sorted(
-                        self._rescale_score_list(reordered),
-                        key=lambda item: (
-                            0 if item[0] == '2-1' else 1 if item[0] == prioritized_candidate[0] else 2,
-                            -float(item[1] or 0.0),
-                        ),
-                    )[:target_limit]
-                    signals.append('score-home-open-coverage-priority')
-                if (
-                    serie_a_soft_away_template_case
+                    (serie_a_soft_away_template_case or serie_a_away_tail_coverage_case)
                     and coverage_candidate[0] in {'1-2', '0-2'}
                     and any(score == '0-0' for score, _prob in reranked)
                     and any(score == '0-1' for score, _prob in reranked)
@@ -2533,118 +3619,88 @@ class PredictionPostprocessService:
                         ),
                     )[:target_limit]
                     signals.append('score-serie-a-soft-draw-coverage-priority')
+                if (
+                    bundesliga_deep_favorite_case
+                    and coverage_candidate[0] in {
+                        str(item).strip()
+                        for item in (preferred_coverage_scores or [])
+                        if str(item).strip()
+                    }
+                ):
+                    conservative_scores = {
+                        str(item).strip()
+                        for item in (bundesliga_deep_direction_cfg.get('conservative_scores') or [])
+                        if str(item).strip()
+                    }
+                    lead_score = next(
+                        (
+                            score for score, _prob in reranked
+                            if score not in conservative_scores and score != coverage_candidate[0]
+                        ),
+                        coverage_candidate[0],
+                    )
+                    reranked = sorted(
+                        reranked,
+                        key=lambda item: (
+                            0 if item[0] == lead_score else 1 if item[0] == coverage_candidate[0] else 2 if item[0] in conservative_scores else 3,
+                            -float(item[1] or 0.0),
+                        ),
+                    )[:target_limit]
+                    signals.append('score-bundesliga-deep-favorite-coverage-priority')
+                if template_bias_preferred_scores:
+                    promoted = next(
+                        ((score, prob) for score, prob in ranked_adjusted if score in template_bias_preferred_scores),
+                        None,
+                    )
+                    if promoted and promoted[0] not in {score for score, _prob in reranked}:
+                        replacement_target = next(
+                            (score for score, _prob in reranked if score in template_bias_deprioritized_scores),
+                            reranked[-1][0] if reranked else '',
+                        )
+                        replaced = False
+                        reordered = []
+                        for score, prob in reranked:
+                            if not replaced and replacement_target and score == replacement_target:
+                                reordered.append((promoted[0], float(promoted[1] or 0.0)))
+                                replaced = True
+                                continue
+                            if score != promoted[0]:
+                                reordered.append((score, prob))
+                        if not replaced:
+                            reordered.append((promoted[0], float(promoted[1] or 0.0)))
+                        reranked = self._rescale_score_list(reordered)
                 coverage_expansion_applied = True
                 signals.append('score-review-coverage-expansion')
-        if (
-            predicted_outcome_label == '主胜'
-            and league_code == 'premier_league'
-            and not open_match
-            and not double_pick
-            and low_tempo_guard
-            and float(confidence or 0.0) <= 0.42
-            and secondary_gap <= 0.07
-            and line is not None
-            and line <= 2.5
-            and over_prob is not None
-            and under_prob is not None
-            and under_prob > over_prob
-            and (under_prob - over_prob) <= 0.1
-            and any(score == '1-0' for score, _prob in reranked)
-            and any(score == '2-1' for score, _prob in reranked)
-            and not any(score in {'3-1', '3-2'} for score, _prob in reranked)
-            and float(league_ou_learning.get('over25_rate') or 0.0) >= 0.62
-            and float(league_ou_learning.get('over35_rate') or 0.0) >= 0.3
-            and float(league_ou_learning.get('btts_rate') or 0.0) >= 0.58
-            and float(league_ou_learning.get('recent_avg_goals') or 0.0) >= 2.85
-            and market_initial_line is not None
-            and market_final_line is not None
-            and market_initial_line >= 3.25
-            and market_final_line <= 2.5
-            and (market_initial_line - market_final_line) >= 0.5
-        ):
-            preferred_ceiling_scores = ['3-2', '3-1']
-            if float(league_ou_learning.get('btts_rate') or 0.0) >= 0.6 and float(away_lambda or 0.0) >= 1.1:
-                preferred_ceiling_scores = ['4-2', '3-2', '3-1']
-            ceiling_candidate = None
-            for preferred_score in preferred_ceiling_scores:
-                ceiling_candidate = next(
-                    ((score, prob) for score, prob in ranked_adjusted if score == preferred_score),
-                    None,
-                )
-                if ceiling_candidate:
-                    break
-            if ceiling_candidate:
-                replaced = False
-                retained_ceiling = (ceiling_candidate[0], float(ceiling_candidate[1] or 0.0))
-                reordered = []
-                for score, prob in reranked:
-                    if not replaced and score == '2-0':
-                        reordered.append(retained_ceiling)
-                        replaced = True
-                        continue
-                    if score != retained_ceiling[0]:
-                        reordered.append((score, prob))
-                if not replaced:
-                    reordered.append(retained_ceiling)
+        if template_bias_preferred_scores and reranked:
+            preferred_order = {
+                score: index for index, score in enumerate(template_bias_preferred_scores)
+            }
+            if any(score in preferred_order for score, _prob in reranked):
                 reranked = sorted(
-                    self._rescale_score_list(reordered),
+                    self._rescale_score_list(reranked),
                     key=lambda item: (
-                        0 if item[0] == '2-1' else 1 if item[0] == retained_ceiling[0] else 2 if item[0] == '1-0' else 3,
+                        0 if item[0] in preferred_order else 2 if item[0] in template_bias_deprioritized_scores else 1,
+                        preferred_order.get(item[0], 999),
                         -float(item[1] or 0.0),
                     ),
                 )[:target_limit]
-                signals.append('score-premier-home-ceiling-retention')
-        if (
-            predicted_outcome_label == '平局'
-            and league_code == 'premier_league'
-            and open_match
-            and double_pick
-            and secondary_label == '主胜'
-            and line is not None
-            and line >= 3.0
-            and over_prob is not None
-            and under_prob is not None
-            and under_prob - over_prob >= 0.3
-            and float(confidence or 0.0) <= 0.37
-            and bool(motivation_risk.get('supports_upset'))
-            and motivation_pressure_label == '主胜'
-            and any(score == '1-1' for score, _prob in reranked)
-            and any(score == '1-0' for score, _prob in reranked)
-        ):
-            zero_zero_candidate = next(
-                ((score, prob) for score, prob in ranked_adjusted if score == '0-0'),
-                None,
-            )
-            if zero_zero_candidate:
-                replaced = False
-                retained_zero_zero = (zero_zero_candidate[0], float(zero_zero_candidate[1] or 0.0))
-                reordered = []
-                for score, prob in reranked:
-                    if not replaced and score == '1-0':
-                        reordered.append(retained_zero_zero)
-                        replaced = True
-                        continue
-                    if score != '0-0':
-                        reordered.append((score, prob))
-                if not replaced:
-                    reordered.append(retained_zero_zero)
-                reranked = sorted(
-                    self._rescale_score_list(reordered),
-                    key=lambda item: (
-                        0 if item[0] == '1-1' else 1 if item[0] == '0-0' else 2,
-                        -float(item[1] or 0.0),
-                    ),
-                )[:target_limit]
-                signals.append('score-premier-draw-zero-zero-retention')
+                signals.append('score-template-bias-coverage-priority')
+        tail_rescue_candidates = [
+            score for score in template_bias_preferred_scores
+            if score in {str(name).strip() for name, _prob in reranked}
+        ]
         diag = {
             'applied': reranked != scores[: len(reranked)],
             'signals': list(dict.fromkeys(signals)),
             'scenario_name': context.get('scenario_name'),
+            'handicap_depth_bucket': context.get('handicap_depth_bucket'),
             'open_match': open_match,
+            'low_tempo_guard': low_tempo_guard,
             'confidence': float(confidence or 0.0),
             'filtered_out_count': filtered_out_count,
             'allowed_outcomes': allowed_outcomes,
             'double_pick': double_pick,
+            'tail_rescue_candidates': tail_rescue_candidates,
             'motivation_risk': {
                 'available': bool(isinstance(motivation_risk, dict) and motivation_risk.get('available')),
                 'supports_upset': bool(isinstance(motivation_risk, dict) and motivation_risk.get('supports_upset')),
@@ -2652,7 +3708,15 @@ class PredictionPostprocessService:
                 'score': float(motivation_risk.get('score') or 0.0) if isinstance(motivation_risk, dict) else 0.0,
             },
             'secondary_gap': secondary_gap,
+            'secondary_label': secondary_label,
             'secondary_probability': secondary_probability,
+            'line': line,
+            'over_prob': over_prob,
+            'under_prob': under_prob,
+            'market_initial_line': market_initial_line,
+            'market_final_line': market_final_line,
+            'league_ou_learning': dict(league_ou_learning or {}),
+            'ranked_adjusted': list(ranked_adjusted),
             'coverage_profile': {
                 'same_total_layer': bool(coverage_profile.get('same_total_layer')),
                 'same_goal_margin': bool(coverage_profile.get('same_goal_margin')),
@@ -2867,6 +3931,9 @@ class PredictionPostprocessService:
         realtime: Dict[str, Any],
         analysis_context: Dict[str, Any],
         runtime_profile: Dict[str, Any],
+        league_model_profile: Optional[Dict[str, Any]] = None,
+        league_strategy: Optional[Dict[str, Any]] = None,
+        market_specialization: Optional[Dict[str, Any]] = None,
         retrieved_memory: Optional[Dict[str, Any]] = None,
         current_odds: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
@@ -2877,6 +3944,33 @@ class PredictionPostprocessService:
             summary = retrieved_memory.get('summary') if isinstance(retrieved_memory.get('summary'), dict) else {}
             live_market_followup = summary.get('live_market_followup') if isinstance(summary.get('live_market_followup'), dict) else {}
             live_betting_advice = str(live_market_followup.get('advice') or '').strip()
+        resolved_market_specialization = (
+            market_specialization
+            if isinstance(market_specialization, dict)
+            else analysis_context.get('market_specialization')
+            if isinstance(analysis_context.get('market_specialization'), dict)
+            else realtime.get('context_applied', {}).get('market_specialization')
+            if isinstance(realtime.get('context_applied', {}).get('market_specialization'), dict)
+            else {}
+        )
+        market_specialization_meta = (
+            resolved_market_specialization.get('market_specialization')
+            if isinstance(resolved_market_specialization.get('market_specialization'), dict)
+            else {}
+        )
+        market_grade = str(market_specialization_meta.get('matched_rule_grade') or market_specialization_meta.get('grade') or '').strip()
+        recommended_market = str(market_specialization_meta.get('primary_market') or '').strip()
+        market_secondary = [
+            str(item).strip()
+            for item in (market_specialization_meta.get('secondary_markets') or [])
+            if str(item).strip()
+        ]
+        market_note = str(
+            market_specialization_meta.get('matched_rule_note')
+            or market_specialization_meta.get('downgrade_note')
+            or market_specialization_meta.get('summary')
+            or ''
+        ).strip()
         return {
             'match_id': str(match_id or ''),
             'home_team': home_team,
@@ -2921,11 +4015,22 @@ class PredictionPostprocessService:
             ),
             'live_betting_advice': live_betting_advice,
             'market_snapshot': self.build_market_snapshot(current_odds),
+            'market_specialization': resolved_market_specialization,
+            'market_grade': market_grade,
+            'recommended_market': recommended_market,
+            'recommended_secondary_markets': market_secondary,
+            'market_caution': bool(market_specialization_meta.get('caution')),
+            'market_avoid': bool(market_specialization_meta.get('avoid')),
+            'market_note': market_note,
+            'competition_stage_name': str(analysis_context.get('competition_stage_name') or ''),
+            'world_cup_stage_bucket': str(analysis_context.get('world_cup_stage_bucket') or ''),
             'draw_risk_assessment': assess_draw_risk(
                 current_odds=current_odds,
                 final_probabilities=final_probabilities,
                 base_dir=self.base_dir,
             ),
             'runtime_profile': runtime_profile,
+            'league_model_profile': league_model_profile or {},
+            'league_strategy': league_strategy or {},
             'timestamp': datetime.now().isoformat(),
         }

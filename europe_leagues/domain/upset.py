@@ -448,6 +448,9 @@ class UpsetAnalyzer:
             'mismatch_level': '低',
             'strong_team': '',
             'weak_team': '',
+            # 机器可读的强/弱方（home/away），供下游概率修正对称消费预警方向。
+            'strong_side': '',
+            'weak_side': '',
             'strength_advantage': 0.0,
             'handicap_advantage': 0.0,
             'gap': 0.0,
@@ -462,10 +465,14 @@ class UpsetAnalyzer:
         if strength_diff > 0:
             result['strong_team'] = home_team
             result['weak_team'] = away_team
+            result['strong_side'] = 'home'
+            result['weak_side'] = 'away'
             result['strength_advantage'] = strength_diff
         else:
             result['strong_team'] = away_team
             result['weak_team'] = home_team
+            result['strong_side'] = 'away'
+            result['weak_side'] = 'home'
             result['strength_advantage'] = abs(strength_diff)
             
         # 实力优势必须足够大才进行分析
