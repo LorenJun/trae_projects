@@ -1,13 +1,18 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from runtime.rag_store import (
     _annotate_review_dimensions,
     _build_query,
     _derive_review_tags,
+    _iter_case_documents,
     _load_rag_artifacts,
     _rating_similarity_bonus,
     _select_top_group,
+    _snapshot_market_records,
     _temporal_bonus,
     retrieve_hybrid_context,
     retrieve_structured_cases,
@@ -367,6 +372,67 @@ class RagReviewTagTest(unittest.TestCase):
             self.assertIn("英超-大小球盘口线缺失", doc["league_review_tags"])
             self.assertIn("错因标签:", doc["text"])
             self.assertIn("联赛复盘:", doc["text"])
+
+    def test_english_actual_result_does_not_create_false_upset_case(self):
+        archive = {
+            "match-1": {
+                "match_id": "match-1",
+                "league": "champions_league",
+                "league_name": "欧冠",
+                "match_date": "2026-10-01",
+                "home_team": "主队",
+                "away_team": "客队",
+                "prediction": "主胜",
+                "actual_result": "home",
+                "actual_score": "2-0",
+                "storage_mode": "league_sot",
+            }
+        }
+
+        documents = _iter_case_documents(archive, {})
+
+        self.assertEqual([item["case_type"] for item in documents], ["prediction_case"])
+        self.assertEqual(documents[0]["actual_result"], "主胜")
+
+    def test_runtime_only_archive_is_excluded_from_rag_cases(self):
+        archive = {
+            "match-1": {
+                "match_id": "match-1",
+                "league": "uefa_nations_league",
+                "league_name": "欧国联",
+                "match_date": "2026-10-01",
+                "home_team": "主队",
+                "away_team": "客队",
+                "prediction": "主胜",
+                "storage_mode": "runtime_only",
+            }
+        }
+
+        self.assertEqual(_iter_case_documents(archive, {}), [])
+
+    def test_nested_runtime_only_snapshot_uses_payload_competition_identity(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            snapshot_dir = Path(temp_dir) / ".okooo-scraper" / "snapshots" / "runtime_only" / "欧国联"
+            snapshot_dir.mkdir(parents=True)
+            (snapshot_dir / "主队vs客队.json").write_text(
+                json.dumps(
+                    {
+                        "match_id": "123",
+                        "league": "欧国联",
+                        "home_team": "主队",
+                        "away_team": "客队",
+                        "match_date": "2026-10-01",
+                        "欧赔": {"final": {"home": 2.0, "draw": 3.2, "away": 3.8}},
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+
+            records = _snapshot_market_records(temp_dir)
+
+        self.assertEqual(len(records), 1)
+        self.assertEqual(records[0]["league_code"], "uefa_nations_league")
 
 
 class RagRatingSimilarityTest(unittest.TestCase):

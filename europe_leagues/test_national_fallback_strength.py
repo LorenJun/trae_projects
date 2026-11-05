@@ -1,6 +1,10 @@
+import json
 import os
+import tempfile
 import unittest
+from pathlib import Path
 
+from domain.league_model_profile import LeagueModelProfileResolver
 from domain.team_strength import TeamStrengthService
 
 
@@ -35,6 +39,55 @@ class NationalFallbackStrengthTests(unittest.TestCase):
     def test_national_strength_table_exists(self):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'national_team_strength.json')
         self.assertTrue(os.path.exists(path))
+
+    def test_profile_resolver_uses_premier_league_live_defaults(self):
+        resolver = LeagueModelProfileResolver(os.path.dirname(os.path.abspath(__file__)))
+        profile = resolver.resolve('premier_league')
+        self.assertEqual(profile['profile_id'], 'premier_league_high_tempo_press_v2')
+        self.assertEqual(profile['profile_version'], 2)
+        self.assertEqual(profile['strategy_family'], 'premier_league')
+        self.assertEqual(profile['xg_strength_weight'], 0.12)
+        self.assertEqual(profile['lambda_recent_form_weight'], 0.32)
+
+    def test_profile_resolver_keeps_five_leagues_independent(self):
+        resolver = LeagueModelProfileResolver(os.path.dirname(os.path.abspath(__file__)))
+        expected = {
+            'premier_league': 'premier_league',
+            'la_liga': 'la_liga',
+            'serie_a': 'serie_a',
+            'bundesliga': 'bundesliga',
+            'ligue_1': 'ligue_1',
+        }
+        profiles = {league: resolver.resolve(league) for league in expected}
+        self.assertEqual(
+            {league: profile['strategy_family'] for league, profile in profiles.items()},
+            expected,
+        )
+        self.assertEqual(len({profile['profile_id'] for profile in profiles.values()}), len(expected))
+
+    def test_profile_resolver_allows_premier_league_override_values(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            config_dir = Path(temp_dir) / 'config'
+            config_dir.mkdir(parents=True, exist_ok=True)
+            (config_dir / 'league_model_profiles.json').write_text(
+                json.dumps(
+                    {
+                        'premier_league': {
+                            'profile_id': 'premier_league_diag_v1',
+                            'xg_strength_weight': 0.15,
+                            'lambda_recent_form_weight': 0.3,
+                        }
+                    },
+                    ensure_ascii=False,
+                    indent=2,
+                ),
+                encoding='utf-8',
+            )
+            resolver = LeagueModelProfileResolver(temp_dir)
+            profile = resolver.resolve('premier_league')
+        self.assertEqual(profile['profile_id'], 'premier_league_diag_v1')
+        self.assertEqual(profile['xg_strength_weight'], 0.15)
+        self.assertEqual(profile['lambda_recent_form_weight'], 0.3)
 
 
 if __name__ == '__main__':

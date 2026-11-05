@@ -14,6 +14,12 @@ test_matches = [
         'home_team': '塞尔塔',
         'away_team': '莱万特',
         'prediction': '主胜',
+        'market_grade': 'S',
+        'recommended_market': 'ah',
+        'recommended_secondary_markets': ['1x2', 'top3'],
+        'market_caution': False,
+        'market_avoid': False,
+        'market_note': '强队客场深盘，优先 AH，可兼做 1x2 / Top3。',
         'confidence': 0.3825,
         'all_probabilities': {'主胜': 0.3825, '平局': 0.3371, '客胜': 0.2804},
         'expected_goals': {'home': 1.50, 'away': 0.86, 'total': 2.36},
@@ -30,6 +36,12 @@ test_matches = [
         'home_team': '皇家贝蒂斯',
         'away_team': '埃尔切',
         'prediction': '主胜',
+        'market_grade': 'A',
+        'recommended_market': '1x2',
+        'recommended_secondary_markets': ['top2', 'top3'],
+        'market_caution': True,
+        'market_avoid': False,
+        'market_note': '强队主场 -1 偏方向+比分覆盖，不主打 AH。',
         'confidence': 0.3899,
         'all_probabilities': {'主胜': 0.3899, '平局': 0.3504, '客胜': 0.2597},
         'expected_goals': {'home': 1.72, 'away': 0.85, 'total': 2.56},
@@ -46,6 +58,12 @@ test_matches = [
         'home_team': '奥萨苏纳',
         'away_team': '马德里竞技',
         'prediction': '主胜',
+        'market_grade': 'D',
+        'recommended_market': 'ah',
+        'recommended_secondary_markets': ['1x2'],
+        'market_caution': True,
+        'market_avoid': True,
+        'market_note': '中下游平手/平半默认回避主方向。',
         'confidence': 0.3571,
         'all_probabilities': {'主胜': 0.3571, '平局': 0.3504, '客胜': 0.2924},
         'expected_goals': {'home': 1.19, 'away': 1.06, 'total': 2.25},
@@ -131,5 +149,130 @@ def main():
     print("  ✅ 风险提示高亮")
     print("=" * 60)
 
+def test_enhanced_prediction_card_renders_market_guidance():
+    from feishu_prediction_layout import detailed_match_elements
+
+    card = FeishuEnhancedCardBuilder.build_enhanced_prediction_card(
+        match_date='2026-05-13',
+        league_name='西甲',
+        matches=test_matches,
+    )
+    card_json = json.dumps(card, ensure_ascii=False)
+    assert '中下游平手/平半默认回避主方向。' in card_json
+    assert '盘口初 → 即' not in card_json
+    card_json = json.dumps([
+        detailed_match_elements(match, idx, len(test_matches), FeishuEnhancedCardBuilder)
+        for idx, match in enumerate(test_matches, 1)
+    ], ensure_ascii=False)
+    assert '🧭 市场建议' in card_json
+    assert 'S级 · 主推 亚盘 · 次选 胜平负/Top3比分' in card_json
+    assert 'A级 · 主推 胜平负 · 次选 Top2比分/Top3比分 · 谨慎' in card_json
+    assert 'D级 · 主推 亚盘 · 次选 胜平负 · 建议回避' in card_json
+    assert '中下游平手/平半默认回避主方向。' in card_json
+
 if __name__ == '__main__':
     main()
+
+
+import unittest
+
+
+class MarketTierDisplayTest(unittest.TestCase):
+    def test_tier_line_shows_single_pick_gate(self):
+        from unittest import mock
+        import feishu_prediction_layout as layout
+        with mock.patch("domain.market_review.classify_market_tier", return_value={
+                "available": True, "tier": "A", "label": "稳胆", "strategy": "跟热门单选",
+                "favorite_prob": .7, "abs_handicap": 1.0, "single_pick": True}):
+            text = layout.market_tier_text({})
+            self.assertIn("盘口层 A稳胆", text)
+            self.assertIn("出手：单选热门", text)
+        with mock.patch("domain.market_review.classify_market_tier", return_value={
+                "available": True, "tier": "B", "favorite_prob": .5, "single_pick": False}):
+            self.assertIn("出手：观望", layout.market_tier_text({}))
+        with mock.patch("domain.market_review.classify_market_tier", return_value={"available": False}):
+            self.assertEqual(layout.market_tier_text({}), "")
+
+    def test_single_pick_gate_threshold(self):
+        from domain.market_review import classify_market_tier
+        def review(home, line):
+            rest = (1 - home) / 2
+            return {"available": True, "euro": {"implied_final": {"home": home, "draw": rest, "away": rest}},
+                    "asian": {"final": {"handicap_value": line}}}
+        self.assertTrue(classify_market_tier(review(.55, -.5))["single_pick"])
+        self.assertFalse(classify_market_tier(review(.53, -.5))["single_pick"])
+        self.assertTrue(classify_market_tier(review(.50, -1.0))["single_pick"])
+
+    def test_data_confidence_follows_market_movement(self):
+        from domain.market_review import classify_market_tier
+        def review(home, delta, line_initial):
+            rest = (1 - home) / 2
+            return {"available": True, "euro": {"implied_final": {"home": home, "draw": rest, "away": rest},
+                                                "implied_delta": {"home": delta, "draw": 0, "away": -delta}},
+                    "asian": {"initial": {"handicap_value": line_initial}, "final": {"handicap_value": -.75}}}
+        steady = classify_market_tier(review(.56, -.01, -.75))
+        chased = classify_market_tier(review(.60, .01, -.5))
+        self.assertAlmostEqual(steady["data_confidence"], .56 + .0347 + .0242 + .0187, places=4)
+        self.assertTrue(steady["strong_single"])
+        self.assertLess(chased["data_confidence"], .62)
+        self.assertFalse(chased["strong_single"])
+
+    def test_walk_forward_coefficients_exclude_same_day(self):
+        from domain.favorite_confidence_learner import fit_coefficients, PRIOR_STATS
+        rows = [{"match_date": "2026-10-01", "residual": .4, "euro": "up", "line": "flat"},
+                {"match_date": "2026-10-02", "residual": -.6, "euro": "up", "line": "flat"}]
+        prior = fit_coefficients([], before_date="2026-10-01")
+        self.assertEqual(prior["source"], "prior")
+        self.assertEqual(fit_coefficients(rows, before_date="2026-10-01"), prior)
+        day2 = fit_coefficients(rows, before_date="2026-10-02")
+        self.assertEqual(day2["walk_forward_samples"], 1)
+        n, s = PRIOR_STATS["all"]
+        self.assertAlmostEqual(day2["base"], (s + .4) / (n + 1), places=4)
+        self.assertGreater(day2["euro"]["up"], prior["euro"]["up"])
+        self.assertEqual(fit_coefficients(rows, before_date="2026-10-03")["walk_forward_samples"], 2)
+
+    def test_tier_uses_injected_coefficients(self):
+        from domain.market_review import classify_market_tier
+        review = {"available": True, "euro": {"implied_final": {"home": .56, "draw": .22, "away": .22},
+                                              "implied_delta": {"home": -.01, "draw": 0, "away": .01}},
+                  "asian": {"initial": {"handicap_value": -.75}, "final": {"handicap_value": -.75}}}
+        coef = {"base": 0.0, "euro": {"down": .01, "flat": 0, "up": 0}, "line": {"deepen": 0, "flat": .02, "shallow": 0},
+                "source": "walk_forward", "prior_samples": 1175, "walk_forward_samples": 9}
+        tier = classify_market_tier(review, coef)
+        self.assertAlmostEqual(tier["data_confidence"], .59, places=4)
+        self.assertFalse(tier["strong_single"])
+        self.assertEqual((tier["confidence_source"], tier["confidence_samples"]), ("walk_forward", 1184))
+
+    def test_refresh_rows_from_archive_respects_cutoff(self):
+        import tempfile
+        from pathlib import Path
+        from unittest import mock
+        from domain import favorite_confidence_learner as fcl
+
+        class Paths:
+            def __init__(self, root):
+                self.root = Path(root)
+
+            def runtime_file(self, name):
+                return self.root / name
+
+        version = {"market_snapshot": {"欧赔": {"initial": {"home": 1.8, "draw": 3.6, "away": 4.5},
+                                                "final": {"home": 1.7, "draw": 3.7, "away": 5.0}},
+                                       "亚值": {"initial": {"handicap_value": -.75}, "final": {"handicap_value": -.75}}}}
+        entries = [({"league": "la_liga", "match_date": "2026-10-31", "external_match_id": "1", "actual_winner": "home"}, version),
+                   ({"league": "championship", "match_date": "2026-10-31", "external_match_id": "2", "actual_winner": "home"}, version)]
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch("domain.prediction_evidence.certified_evaluation_entries", return_value=(entries, {})) as cert, \
+                mock.patch.object(fcl, "_seed_rows", return_value=[
+                    {"match_date": "2026-10-30", "league": "la_liga", "match_id": "1", "residual": -1, "euro": "up", "line": "flat"},
+                    {"match_date": "2026-11-01", "league": "serie_a", "match_id": "3", "residual": .5, "euro": "up", "line": "flat"}]):
+            paths = Paths(tmp)
+            (paths.root / "prediction_archive.json").write_text("{}")
+            result = fcl.refresh_favorite_confidence_rows(paths, today="2026-10-31")
+            self.assertEqual(cert.call_args.kwargs["before_date"], "2026-11-01")
+            self.assertTrue(result["refreshed"])
+            self.assertEqual(result["rows"], 1)  # 归档覆盖同 MatchID 种子；次日种子与非五联赛排除
+            self.assertEqual(result["exclusions"]["other_league"], 1)
+            self.assertFalse(fcl.refresh_favorite_confidence_rows(paths, today="2026-10-31")["refreshed"])
+            self.assertEqual(fcl.coefficients_for("2026-10-31", paths)["walk_forward_samples"], 0)
+            self.assertEqual(fcl.coefficients_for("2026-11-01", paths)["walk_forward_samples"], 1)

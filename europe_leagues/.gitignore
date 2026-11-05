@@ -1,4 +1,12 @@
 .prediction_cache/
+.DS_Store
+.tmp
+.dbg/
+.chrome_remote_profile/
+
+# 抓盘专用独立浏览器（Chrome for Testing，由 @puppeteer/browsers 安装到项目内，
+# 约 150MB 二进制；本地运行期依赖，不入库，各机器自行安装）
+.browser/
 
 # 抓取/调试原始页面 dump（一次性产物，不应入库）
 villa_*.html
@@ -13,3 +21,47 @@ player_status_report.json
 player_data.json
 weekly_player_report_*.json
 latest_prediction.json
+
+# 飞书自建应用凭证（本地私密，切勿入库）
+feishu_credentials.sh
+
+# 预测网页产物（每日/临场运行期生成的截图源 HTML，用完即可丢弃，不入库）
+*/analysis/predictions/*_predictions.html
+*/analysis/predictions/*_prematch.html
+*/analysis/predictions/*_risk_report.html
+
+# 自动预测链运行期状态（本地去重/调度状态，随运行动态变化）
+runtime/prematch_sent_state.json
+runtime/upcoming_match_days.txt
+runtime/auto_predict.lock
+
+# Loop-Engineering 闭环体检单（每轮 nightly 运行期生成的 LoopReport，随运行动态变化，不入库）
+.okooo-scraper/runtime/loop_reports/
+.okooo-scraper/runtime/evidence_daily/
+.okooo-scraper/runtime/v2_records.sqlite3*
+.okooo-scraper/runtime/public_deliveries/
+
+# Loop-Engineering 护栏层（Phase 3）运行期快照与回退覆盖（漂移熔断自愈状态，随运行动态变化，不入库）
+.okooo-scraper/runtime/learning_multiplier_snapshots.json
+.okooo-scraper/runtime/learning_multiplier_overrides.json
+
+# 运行期日志与备份产物（一次性调试/补录残留，不入库）
+diag_*.log
+backfill_*.log
+batch_update_players.log
+enhanced_prediction.log
+player_status_update.log
+prediction_history.log
+prediction_workflow.log
+update_2026_players.log
+*.bak
+*.bak_*
+*.bak.json
+*.bak-*
+*.bak.[0-9]*
+chrome_profile/
+.okooo-scraper/**/*.backup.*
+
+# 一次性拆分类脚手架，拆分完成后不入库
+tools/_split_*.py
+.gdpa

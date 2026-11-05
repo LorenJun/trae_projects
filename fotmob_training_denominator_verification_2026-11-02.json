@@ -1,0 +1,58 @@
+{
+  "status": "PASS",
+  "raw_rows": 2199,
+  "training_rows": 1901,
+  "excluded_rows": 298,
+  "exclusions": {
+    "cold_start": 289,
+    "same_day_or_future": 9
+  },
+  "dependencies_checked": 318746,
+  "leagues": {
+    "bundesliga": {
+      "raw": 378,
+      "training": 323,
+      "season_counts": {
+        "2025": 279,
+        "2026": 44
+      },
+      "current_season_targets": 44
+    },
+    "la_liga": {
+      "raw": 488,
+      "training": 425,
+      "season_counts": {
+        "2025": 349,
+        "2026": 76
+      },
+      "current_season_targets": 76
+    },
+    "ligue_1": {
+      "raw": 386,
+      "training": 329,
+      "season_counts": {
+        "2025": 279,
+        "2026": 50
+      },
+      "current_season_targets": 50
+    },
+    "premier_league": {
+      "raw": 469,
+      "training": 408,
+      "season_counts": {
+        "2025": 350,
+        "2026": 58
+      },
+      "current_season_targets": 58
+    },
+    "serie_a": {
+      "raw": 478,
+      "training": 416,
+      "season_counts": {
+        "2025": 350,
+        "2026": 66
+      },
+      "current_season_targets": 66
+    }
+  }
+}

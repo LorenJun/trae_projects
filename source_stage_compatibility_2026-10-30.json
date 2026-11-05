@@ -1,0 +1,53 @@
+{
+  "checks": [
+    {
+      "entry": "backtest_overall.py",
+      "implementation": "scripts/research/backtest_overall.py",
+      "same_module_object": true,
+      "application_root_preserved": true,
+      "monkeypatch_shared": true
+    },
+    {
+      "entry": "backtest_score_ab.py",
+      "implementation": "scripts/research/backtest_score_ab.py",
+      "same_module_object": true,
+      "application_root_preserved": true,
+      "monkeypatch_shared": true
+    },
+    {
+      "entry": "backtest_wc2022.py",
+      "implementation": "scripts/research/backtest_wc2022.py",
+      "same_module_object": true,
+      "application_root_preserved": true,
+      "monkeypatch_shared": true
+    },
+    {
+      "entry": "bundesliga_ev_backtest.py",
+      "implementation": "scripts/research/bundesliga_ev_backtest.py",
+      "same_module_object": true,
+      "application_root_preserved": true,
+      "monkeypatch_shared": true
+    },
+    {
+      "entry": "bundesliga_upset_gate_ab.py",
+      "implementation": "scripts/research/bundesliga_upset_gate_ab.py",
+      "same_module_object": true,
+      "application_root_preserved": true,
+      "monkeypatch_shared": true
+    },
+    {
+      "entry": "diag_score_attribution.py",
+      "implementation": "scripts/research/diag_score_attribution.py",
+      "same_module_object": true,
+      "application_root_preserved": true,
+      "monkeypatch_shared": true
+    },
+    {
+      "entry": "okooo_reliability_test.py",
+      "implementation": "scripts/research/okooo_reliability_test.py",
+      "same_module_object": true,
+      "application_root_preserved": true,
+      "monkeypatch_shared": true
+    }
+  ]
+}

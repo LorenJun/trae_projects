@@ -10,6 +10,7 @@ import os
 from typing import Dict, List, Optional, Any, Tuple
 from datetime import datetime
 from dataclasses import dataclass
+from feishu_prediction_layout import _match_elements, risk_order
 
 
 @dataclass
@@ -74,13 +75,30 @@ class FeishuEnhancedCardBuilder:
         '平局': '🤝',
         '客胜': '✈️',
     }
+
+    MARKET_LABELS = {
+        '1x2': '胜平负',
+        'ah': '亚盘',
+        'over_under': '大小球',
+        'top2': 'Top2比分',
+        'top3': 'Top3比分',
+    }
+
+    # 操盘风格标签中文映射（与 accuracy_dashboard 的 market_style 分组口径一致）。
+    STYLE_LABELS = {
+        'strong-home-deep-direction': '强主深盘',
+        'deep-direction-selective-ou': '深盘方向',
+    }
     
     @classmethod
     def build_enhanced_prediction_card(cls,
                                         match_date: str,
                                         league_name: str,
-                                        matches: List[Dict[str, Any]]) -> Dict:
+                                        matches: List[Dict[str, Any]], *, base_dir=None) -> Dict:
         """构建增强版预测卡片"""
+        from domain.publication import delivery_prediction
+        matches = [delivery_prediction(match, base_dir=base_dir, channel="feishu_card") for match in matches]
+        matches = sorted(matches, key=risk_order, reverse=True)
         elements = []
         
         # 1. 头部统计概览
@@ -104,18 +122,13 @@ class FeishuEnhancedCardBuilder:
             "header": {
                 "title": {
                     "tag": "plain_text",
-                    "content": f"🏆 {league_name} 智能预测报告"
+                    "content": f"{league_name} · 赛前预测"
                 },
                 "subtitle": {
                     "tag": "plain_text",
-                    "content": f"{match_date} · {len(matches)}场比赛 · AI分析"
+                    "content": f"{match_date} · 北京时间 · {len(matches)}场 · 风险优先"
                 },
-                "template": "blue",
-                "icon": {
-                    "tag": "standard_icon",
-                    "token": "soccer",
-                    "color": "blue"
-                }
+                "template": "orange" if any((m.get('upset_potential') or {}).get('level') in ('高', '极高') for m in matches) else "blue"
             },
             "elements": elements
         }
@@ -128,7 +141,8 @@ class FeishuEnhancedCardBuilder:
         draws = sum(1 for m in matches if m.get('prediction') == '平局')
         away_wins = sum(1 for m in matches if m.get('prediction') == '客胜')
         
-        avg_confidence = sum(m.get('confidence', 0) for m in matches) / total_matches * 100 if total_matches > 0 else 0
+        high_risk = sum(1 for m in matches if (m.get('upset_potential') or {}).get('level') in ('高', '极高'))
+        avoid = sum(1 for m in matches if m.get('market_avoid'))
         
         return {
             "tag": "div",
@@ -137,14 +151,14 @@ class FeishuEnhancedCardBuilder:
                     "is_short": True,
                     "text": {
                         "tag": "lark_md",
-                        "content": f"**📊 预测分布**\n🏠主胜 {home_wins}  |  🤝平局 {draws}  |  ✈️客胜 {away_wins}"
+                        "content": f"**概率首选分布**\n主胜 {home_wins} · 平局 {draws} · 客胜 {away_wins}"
                     }
                 },
                 {
                     "is_short": True,
                     "text": {
                         "tag": "lark_md",
-                        "content": f"**🎯 平均信心**\n<span style='color:{cls.COLORS['primary']};font-size:16px'>{avg_confidence:.1f}%</span>"
+                        "content": f"**风险概览**\n高风险 {high_risk}/{total_matches} · 盘口回避 {avoid}场"
                     }
                 }
             ],
@@ -154,198 +168,8 @@ class FeishuEnhancedCardBuilder:
     
     @classmethod
     def _build_enhanced_match_card(cls, match: Dict, idx: int, total: int) -> List[Dict]:
-        """构建单场比赛的增强版卡片"""
-        elements = []
-        
-        # 解析数据
-        home_team = match.get('home_team', '')
-        away_team = match.get('away_team', '')
-        prediction = match.get('prediction', '')
-        confidence = match.get('confidence', 0) * 100
-        
-        probs = match.get('all_probabilities', {})
-        home_prob = probs.get('主胜', 0) * 100
-        draw_prob = probs.get('平局', 0) * 100
-        away_prob = probs.get('客胜', 0) * 100
-        
-        expected_goals = match.get('expected_goals', {})
-        home_xg = expected_goals.get('home', 0)
-        away_xg = expected_goals.get('away', 0)
-        
-        top_scores = match.get('top_scores', [])
-        
-        over_under = match.get('over_under', {})
-        ou_line = over_under.get('line')
-        ou_line_display = f"{ou_line:g}" if isinstance(ou_line, (int, float)) else "未取得真实盘口"
-        under_prob = over_under.get('under', 0) * 100
-        over_prob = over_under.get('over', 0) * 100
-        
-        upset = match.get('upset_potential', {})
-        upset_level = upset.get('level', '低')
-        upset_index = upset.get('index', 0)
-        upset_factors = upset.get('factors', [])
-        
-        market = match.get('market_snapshot', {})
-        euro = market.get('欧赔', {}).get('final', {})
-        asian = market.get('亚值', {}).get('final', {})
-        
-        # 获取配置
-        pred_icon = cls.PREDICTION_ICONS.get(prediction, '⚽')
-        upset_config = cls.UPSET_CONFIG.get(upset_level, cls.UPSET_CONFIG['低'])
-        
-        # 预测结果颜色
-        pred_colors = {
-            '主胜': cls.COLORS['success'],
-            '平局': cls.COLORS['warning'],
-            '客胜': cls.COLORS['danger']
-        }
-        pred_color = pred_colors.get(prediction, cls.COLORS['primary'])
-        
-        # === 比赛标题区 ===
-        elements.append({
-            "tag": "div",
-            "text": {
-                "tag": "lark_md",
-                "content": f"### {pred_icon} 比赛 #{idx}: {home_team} vs {away_team}"
-            },
-            "padding": "16px 0 8px 0"
-        })
-        
-        # === 核心预测结果区 - 使用 note 卡片样式 ===
-        note_elements = [
-            {
-                "tag": "div",
-                "fields": [
-                    {
-                        "is_short": True,
-                        "text": {
-                            "tag": "lark_md",
-                            "content": f"**预测结果**\n<span style='color:{pred_color};font-size:24px;font-weight:bold'>{prediction}</span>"
-                        }
-                    },
-                    {
-                        "is_short": True,
-                        "text": {
-                            "tag": "lark_md",
-                            "content": f"**信心指数**\n<span style='color:{cls.COLORS['primary']};font-size:20px'>{confidence:.1f}%</span>\n{'⭐' * int(confidence/25)}"
-                        }
-                    }
-                ]
-            }
-        ]
-        
-        elements.append({
-            "tag": "note",
-            "elements": note_elements,
-            "padding": "12px"
-        })
-        
-        # === 胜率分布 - 可视化柱状图 ===
-        elements.append({
-            "tag": "div",
-            "text": {
-                "tag": "lark_md",
-                "content": "**📈 胜率分布**"
-            },
-            "padding": "12px 0 8px 0"
-        })
-        
-        # 胜率柱状图
-        elements.append(cls._build_probability_chart("🏠 主胜", home_prob, cls.COLORS['success']))
-        elements.append(cls._build_probability_chart("🤝 平局", draw_prob, cls.COLORS['warning']))
-        elements.append(cls._build_probability_chart("✈️ 客胜", away_prob, cls.COLORS['danger']))
-        
-        # === 关键数据区 - 双列布局 ===
-        elements.append({
-            "tag": "div",
-            "fields": [
-                {
-                    "is_short": True,
-                    "text": {
-                        "tag": "lark_md",
-                        "content": f"**⚽ 预期进球 (xG)**\n{home_team}: {home_xg:.2f}\n{away_team}: {away_xg:.2f}"
-                    }
-                },
-                {
-                    "is_short": True,
-                    "text": {
-                        "tag": "lark_md",
-                        "content": f"**🎯 最可能比分**\n" + "\n".join([f"{s[0]} ({s[1]*100:.0f}%)" for s in top_scores[:3]])
-                    }
-                }
-            ],
-            "padding": "12px 0"
-        })
-        
-        # === 大小球 & 爆冷指数 ===
-        elements.append({
-            "tag": "div",
-            "fields": [
-                {
-                    "is_short": True,
-                    "text": {
-                        "tag": "lark_md",
-                        "content": f"**📊 大小球 {ou_line_display}**\n🔽 小 {under_prob:.0f}%  |  🔼 大 {over_prob:.0f}%"
-                    }
-                },
-                {
-                    "is_short": True,
-                    "text": {
-                        "tag": "lark_md",
-                        "content": f"**⚠️ 爆冷风险**\n{upset_config['icon']} {upset_level} ({upset_index:.0f})\n风险等级: {upset_config['risk']}"
-                    }
-                }
-            ],
-            "padding": "8px 0"
-        })
-        
-        # === 盘口信息 - 折叠面板 ===
-        euro_str = f"{euro.get('home', 0):.2f} / {euro.get('draw', 0):.2f} / {euro.get('away', 0):.2f}" if euro else "暂无"
-        asian_str = f"{asian.get('handicap_text', '-')} {asian.get('home_water', 0):.2f}/{asian.get('away_water', 0):.2f}" if asian else "暂无"
-        
-        elements.append({
-            "tag": "div",
-            "text": {
-                "tag": "lark_md",
-                "content": f"**💰 盘口参考**\n🌍 欧赔: {euro_str}\n🎌 亚盘: {asian_str}"
-            },
-            "padding": "8px 0"
-        })
-        
-        # === 风险提示 ===
-        if upset_factors:
-            risk_items = "\n".join([f"• {f}" for f in upset_factors[:3]])
-            elements.append({
-                "tag": "div",
-                "text": {
-                    "tag": "lark_md",
-                    "content": f"**🚨 风险提示**\n{risk_items}"
-                },
-                "padding": "8px 0",
-                "background_style": "warning"
-            })
-        
-        # 分隔线（如果不是最后一场）
-        if idx < total:
-            elements.append(cls._build_divider())
-        
-        return elements
-    
-    @classmethod
-    def _build_probability_chart(cls, label: str, value: float, color: str) -> Dict:
-        """构建概率柱状图"""
-        # 使用 emoji 创建可视化柱状图
-        filled_blocks = int(value / 5)
-        bar = "█" * filled_blocks + "░" * (20 - filled_blocks)
-        
-        return {
-            "tag": "div",
-            "text": {
-                "tag": "lark_md",
-                "content": f"{label} `{bar}` **{value:.1f}%**"
-            },
-            "padding": "2px 0"
-        }
+        """概率、风险策略和盘口按同一紧凑布局输出。"""
+        return _match_elements(match, idx, total, cls)
     
     @classmethod
     def _build_divider(cls) -> Dict:
@@ -362,7 +186,7 @@ class FeishuEnhancedCardBuilder:
             "tag": "div",
             "text": {
                 "tag": "lark_md",
-                "content": f"💡 **说明**: 预测基于10模型融合(Poisson/ELO/xG/贝叶斯等)，仅供参考\n🤖 生成时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+                "content": f"0客胜 · 1平局 · 3主胜；风险指数为评分。\n盘口、风险依据与预测/采集时间详见配套网页。\n排版：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
             },
             "padding": "12px 0 0 0"
         }
@@ -498,7 +322,7 @@ class FeishuEnhancedSender:
         try:
             response = requests.post(
                 self.webhook_url,
-                json=payload,
+                data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 timeout=30
             )
@@ -521,10 +345,12 @@ class FeishuEnhancedSender:
                                 league_name: str,
                                 matches: List[Dict]) -> bool:
         """发送预测报告"""
-        card = FeishuEnhancedCardBuilder.build_enhanced_prediction_card(
-            match_date, league_name, matches
-        )
-        return self.send_card(card)
+        from domain.external_delivery import send_aggregate_card
+        from pathlib import Path
+        return send_aggregate_card(Path(__file__).resolve().parent, self.webhook_url,
+                                  [{"result": match} for match in matches],
+                                  metadata={"layout": "enhanced", "match_date": match_date,
+                                            "league_name": league_name})
     
     def send_match_result(self,
                           match_date: str,

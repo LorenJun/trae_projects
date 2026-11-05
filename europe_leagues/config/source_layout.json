@@ -1,0 +1,555 @@
+{
+  "schema_version": 1,
+  "scope": "europe_leagues Python sources; repository-level support is listed separately",
+  "source_directories": [
+    "app",
+    "collectors",
+    "domain",
+    "harness",
+    "models",
+    "runtime",
+    "scripts",
+    "storage",
+    "tools",
+    "premier_league",
+    "la_liga",
+    "serie_a",
+    "bundesliga",
+    "ligue_1",
+    "world_cup",
+    "presentation"
+  ],
+  "excluded_directories": [
+    "__pycache__",
+    "venv_browser",
+    "node_modules"
+  ],
+  "owners": {
+    "application": "应用入口与编排",
+    "collection": "来源采集与比赛定位",
+    "inference": "预测引擎、领域规则与资格",
+    "models": "数学模型实现与兼容门面",
+    "storage": "事实源、归档与证据存储",
+    "runtime": "运行路径、浏览器、同步与状态",
+    "harness": "闭环编排与观测",
+    "delivery": "报表呈现与外部投递",
+    "players": "球员数据维护",
+    "maintenance": "数据迁移、回填与维护",
+    "research": "研究、诊断与离线评估",
+    "audit": "资格与证据审计",
+    "tests": "隔离回归测试"
+  },
+  "root_groups": [
+    {
+      "owner": "application",
+      "role": "entry",
+      "files": [
+        "prediction_system.py",
+        "daily_auto_predict.py"
+      ]
+    },
+    {
+      "owner": "inference",
+      "role": "library",
+      "files": [
+        "enhanced_prediction_workflow.py"
+      ]
+    },
+    {
+      "owner": "models",
+      "role": "library_with_demo",
+      "files": [
+        "ml_prediction_models.py"
+      ]
+    },
+    {
+      "owner": "collection",
+      "role": "library",
+      "files": [
+        "data_collector.py",
+        "okooo_live_snapshot.py",
+        "okooo_mobile_access.py",
+        "sofascore_team_context.py"
+      ]
+    },
+    {
+      "owner": "collection",
+      "role": "capture_entry",
+      "files": [
+        "okooo_fetch_daily_schedule.py",
+        "okooo_fetch_sfc_issue.py",
+        "okooo_save_snapshot.py",
+        "okooo_match_finder.py",
+        "okooo_match_search.py",
+        "fetch_understat_team_xg.py"
+      ]
+    },
+    {
+      "owner": "collection",
+      "role": "legacy_tool",
+      "files": [
+        "dongqiudi_scraper.py",
+        "okooo_helper_v2.py",
+        "okooo_playwright_helper.py",
+        "realtime_data集成.py"
+      ]
+    },
+    {
+      "owner": "storage",
+      "role": "library_with_demo",
+      "files": [
+        "result_manager.py",
+        "upset_case_library.py"
+      ]
+    },
+    {
+      "owner": "storage",
+      "role": "library",
+      "files": [
+        "result_manager_accuracy.py",
+        "result_manager_archive.py",
+        "result_manager_common.py",
+        "result_manager_identity.py",
+        "result_manager_memory.py",
+        "result_manager_parsing.py",
+        "result_manager_ratings.py",
+        "result_manager_reanalysis.py",
+        "result_manager_report.py",
+        "result_manager_snapshot.py",
+        "result_manager_teams_io.py",
+        "result_manager_upset.py"
+      ]
+    },
+    {
+      "owner": "delivery",
+      "role": "library_with_demo",
+      "files": [
+        "feishu_card_sender.py",
+        "feishu_enhanced_cards.py",
+        "feishu_image_sender.py"
+      ]
+    },
+    {
+      "owner": "delivery",
+      "role": "library",
+      "files": [
+        "feishu_prediction_layout.py"
+      ]
+    },
+    {
+      "owner": "delivery",
+      "role": "delivery_entry",
+      "files": [
+        "send_feishu_prediction.py",
+        "send_five_leagues_accuracy_card.py",
+        "send_fourteen_issue_card.py"
+      ]
+    },
+    {
+      "owner": "players",
+      "role": "maintenance_entry",
+      "files": [
+        "audit_players_completeness.py",
+        "batch_update_players.py",
+        "enrich_premier_league_players_from_live_stats.py",
+        "fill_other_leagues_player_name_cn_from_wikidata.py",
+        "fill_premier_league_player_name_cn.py",
+        "fill_world_cup_player_name_cn.py",
+        "generate_player_data.py",
+        "generate_premier_league_players_csv.py",
+        "import_players_from_csv.py",
+        "player_info_importer.py",
+        "player_manager.py",
+        "player_status_updater.py",
+        "refresh_injury_status_from_fpl.py",
+        "supplement_rosters_and_numbers_from_sofascore.py",
+        "sync_other_leagues_players_from_understat.py",
+        "update_2026_players.py"
+      ]
+    },
+    {
+      "owner": "maintenance",
+      "role": "maintenance_entry",
+      "files": [
+        "backfill_odds_dataset.py",
+        "backfill_odds_snapshots.py",
+        "backfill_odds_snapshots_browser.py",
+        "backfill_odds_snapshots_okooo.py",
+        "bulk_fetch_and_update.py",
+        "import_data.py",
+        "migrate_prediction_history_to_teams_md.py",
+        "reanalyze_matches.py",
+        "update_five_leagues_schedule_times.py",
+        "update_standings_from_gongfutiyu.py",
+        "update_standings_from_teams_results.py"
+      ]
+    },
+    {
+      "owner": "research",
+      "role": "research_entry",
+      "files": [
+        "backtest_overall.py",
+        "backtest_score_ab.py",
+        "backtest_wc2022.py",
+        "bundesliga_ev_backtest.py",
+        "bundesliga_upset_gate_ab.py",
+        "collect_wc2022_fill_europe.py",
+        "collect_wc2022_fill_gaps.py",
+        "collect_wc2022_manifest.py",
+        "collect_wc2022_odds.py",
+        "diag_score_attribution.py",
+        "okooo_reliability_test.py"
+      ]
+    }
+  ],
+  "package_owners": {
+    "app": "application",
+    "collectors": "collection",
+    "domain": "inference",
+    "harness": "harness",
+    "models": "models",
+    "runtime": "runtime",
+    "storage": "storage",
+    "presentation": "delivery"
+  },
+  "compatibility_shims": {
+    "backtest_overall.py": "scripts/research/backtest_overall.py",
+    "backtest_score_ab.py": "scripts/research/backtest_score_ab.py",
+    "backtest_wc2022.py": "scripts/research/backtest_wc2022.py",
+    "bundesliga_ev_backtest.py": "scripts/research/bundesliga_ev_backtest.py",
+    "bundesliga_upset_gate_ab.py": "scripts/research/bundesliga_upset_gate_ab.py",
+    "diag_score_attribution.py": "scripts/research/diag_score_attribution.py",
+    "okooo_reliability_test.py": "scripts/research/okooo_reliability_test.py"
+  },
+  "script_groups": [
+    {
+      "owner": "collection",
+      "patterns": [
+        "capture_sofascore_fixture_identity.py",
+        "capture_understat_history.py",
+        "capture_fotmob_history.py",
+        "capture_okooo_fixture_identity.py",
+        "complete_production_data.py"
+      ]
+    },
+    {
+      "owner": "maintenance",
+      "patterns": [
+        "check_source_layout.py",
+        "backfill_*",
+        "clean_*",
+        "purge_*",
+        "rebuild_*",
+        "refresh_*",
+        "sync_*"
+      ]
+    },
+    {
+      "owner": "audit",
+      "patterns": [
+        "audit_*"
+      ]
+    },
+    {
+      "owner": "delivery",
+      "patterns": [
+        "build_accuracy_dashboard.py",
+        "build_evidence_daily_report.py",
+        "build_league_daily_html.py",
+        "build_recent_five_leagues_review.py",
+        "build_season_master_review.py",
+        "build_world_cup_daily_html.py"
+      ]
+    },
+    {
+      "owner": "players",
+      "patterns": [
+        "fetch_promoted_players_*"
+      ]
+    },
+    {
+      "owner": "research",
+      "patterns": [
+        "betting_*",
+        "build_change_*",
+        "build_affine_verified_method.py",
+        "build_conversion_round_report.py",
+        "build_conversion_verified_method.py",
+        "build_latent_verified_method.py",
+        "build_latent_gain_verified_report.py",
+        "build_multiscale_round_report.py",
+        "build_multiscale_verified_method.py",
+        "build_secondary_round_report.py",
+        "build_secondary_verified_method.py",
+        "build_uncertainty_verified_report.py",
+        "continue_affine_validation.py",
+        "continue_latent_validation.py",
+        "continue_market_*_after_parent.py",
+        "continue_uncertainty_validation.py",
+        "resume_latent_gain_verified.py",
+        "round128_independent_bfgs.py",
+        "round128_initial_newton.py",
+        "round130_independent_affine.py",
+        "round132_independent_geometry.py",
+        "round133_independent_multiscale.py",
+        "build_refetched_accuracy_inputs.py",
+        "build_round162_lineup_movement_inputs.py",
+        "diagnose_*",
+        "evaluate_*",
+        "export_change_opportunity_gate.py",
+        "league_optimization_*",
+        "plot_change_research_progress.py",
+        "quantify_*",
+        "refetch_*",
+        "replay_*",
+        "research_*",
+        "repair_direction_markets.py",
+        "train_*",
+        "validate_*",
+        "verify_*",
+        "backtest_overall.py",
+        "backtest_score_ab.py",
+        "backtest_wc2022.py",
+        "bundesliga_ev_backtest.py",
+        "bundesliga_upset_gate_ab.py",
+        "diag_score_attribution.py",
+        "okooo_reliability_test.py"
+      ]
+    }
+  ],
+  "registered_entries": [
+    {
+      "path": "scripts/train_fotmob_market_score_models.py",
+      "kind": "research",
+      "launch": "file",
+      "callers": [],
+      "note": "真实三盘先验与同比分固定候选；逐日隔离及同分母对照，质量退化阻断接线"
+    },
+    {
+      "path": "scripts/audit_fotmob_market_score.py",
+      "kind": "audit",
+      "launch": "file",
+      "callers": [],
+      "note": "独立复算三盘同比分及日期折，在复制账本中验证冻结候选收据；不授予生产资格"
+    },
+    {
+      "path": "scripts/audit_direction_runtime.py",
+      "kind": "audit",
+      "launch": "file",
+      "callers": [],
+      "note": "五联赛真实制品路由、1390场独立特征复算与隔离预测入口审计；不授予线上发布资格"
+    },
+    {
+      "path": "scripts/capture_okooo_fixture_identity.py",
+      "kind": "capture",
+      "launch": "file",
+      "callers": [],
+      "note": "项目 Chrome 采集澳客固定 SSR，与已入账 Understat 原文核验独立双源；缺少精确时间或90分钟口径保持阻断"
+    },
+    {
+      "path": "app/cli.py",
+      "kind": "formal_cli",
+      "launch": "file",
+      "callers": [
+        "prediction_system.py",
+        "daily_auto_predict.py"
+      ],
+      "note": "命令实现以 FORMAL_COMMANDS 与 build_parser 为准"
+    },
+    {
+      "path": "prediction_system.py",
+      "kind": "compatibility_cli",
+      "launch": "file",
+      "callers": [
+        "daily_auto_predict.py",
+        "run_daily_review.sh"
+      ],
+      "note": "转发 app.cli；外部技能继续使用"
+    },
+    {
+      "path": "app/api_server.py",
+      "kind": "local_api",
+      "launch": "module",
+      "callers": [],
+      "note": "从应用根 python -m app.api_server；宿主注入令牌散列角色，不表示已启用服务"
+    },
+    {
+      "path": "daily_auto_predict.py",
+      "kind": "scheduler",
+      "launch": "file",
+      "callers": [
+        "run_nightly_predict.sh",
+        "run_prematch_predict.sh"
+      ],
+      "note": "nightly/prematch 调用正式 CLI"
+    },
+    {
+      "path": "okooo_save_snapshot.py",
+      "kind": "capture",
+      "launch": "file",
+      "callers": [
+        "collectors/okooo.py",
+        "domain/live.py",
+        "runtime/result_sync.py"
+      ],
+      "note": "专用 Chrome；采集成功不授予发布资格"
+    },
+    {
+      "path": "okooo_fetch_daily_schedule.py",
+      "kind": "capture",
+      "launch": "file",
+      "callers": [
+        "collectors/okooo_schedule.py"
+      ],
+      "note": "赛程定位"
+    },
+    {
+      "path": "okooo_fetch_sfc_issue.py",
+      "kind": "capture",
+      "launch": "file",
+      "callers": [
+        "domain/fourteen_issue_prediction.py"
+      ],
+      "note": "SFC 固定整期比赛身份"
+    },
+    {
+      "path": "scripts/build_evidence_daily_report.py",
+      "kind": "report",
+      "launch": "file",
+      "callers": [
+        "run_daily_review.sh"
+      ],
+      "note": "证据日报"
+    },
+    {
+      "path": "scripts/build_world_cup_daily_html.py",
+      "kind": "report",
+      "launch": "file",
+      "callers": [],
+      "note": "外部世界杯页面技能调用；无世界杯 launchd 定时任务"
+    },
+    {
+      "path": "send_five_leagues_accuracy_card.py",
+      "kind": "delivery",
+      "launch": "file",
+      "callers": [
+        "run_daily_review.sh"
+      ],
+      "note": "调用即可能外发；本次结构检查不执行"
+    },
+    {
+      "path": "send_fourteen_issue_card.py",
+      "kind": "delivery",
+      "launch": "file",
+      "callers": [
+        "domain/external_delivery.py"
+      ],
+      "note": "发送前需凭证；本次结构检查不执行"
+    },
+    {
+      "path": "scripts/check_source_layout.py",
+      "kind": "structure_check",
+      "launch": "file",
+      "callers": [],
+      "note": "标准库 AST 检查；不导入业务、不执行采集和预测"
+    },
+    {
+      "path": "scripts/audit_source_checkout.py",
+      "kind": "source_delivery_audit",
+      "launch": "file",
+      "callers": [],
+      "note": "临时源码副本和可选全新核心环境；入口帮助与全量回归，证据留在 --output"
+    },
+    {
+      "path": "scripts/capture_sofascore_fixture_identity.py",
+      "kind": "capture",
+      "launch": "file",
+      "callers": [],
+      "note": "项目 Chrome 采集官网 SSR，与已入账 Understat 核验双源身份；默认追加赛前证据，--historical 追加本次可用的完赛叶"
+    }
+  ],
+  "scheduler_wrappers": {
+    "run_nightly_predict.sh": [
+      "daily_auto_predict.py"
+    ],
+    "run_prematch_predict.sh": [
+      "daily_auto_predict.py"
+    ],
+    "run_daily_review.sh": [
+      "prediction_system.py",
+      "scripts/build_evidence_daily_report.py",
+      "send_five_leagues_accuracy_card.py"
+    ]
+  },
+  "repository_support": [
+    "../agent_runtime_registry.py",
+    "../agents/football_actuary_persona.md",
+    "../agents/data_collector_agent.md",
+    "../agents/match_analyzer_agent.md",
+    "../agents/odds_analyzer_agent.md",
+    "../agents/result_tracker_agent.md",
+    "../requirements.txt",
+    "../requirements-core.lock.txt",
+    "../requirements-openclaw.txt",
+    "../scripts/setup_openclaw_env.sh"
+  ],
+  "test_data_files": [
+    {
+      "path": ".okooo-scraper/snapshots/runtime_only/美职/圣路易vs温哥华.json",
+      "sha256": "712ab1bf9479fd90b55260226b412893ea6eda0d25ed67da38c7f4906c6aed2b",
+      "reason": "test_selection_policy checks the real raw handicap-sign conflict; fixture only, not fresh prediction input"
+    }
+  ],
+  "external_references": [
+    {
+      "source": "../.trae/skills/football-match-analysis/SKILL.md",
+      "targets": [
+        "prediction_system.py",
+        "app/cli.py"
+      ]
+    },
+    {
+      "source": "../.trae/skills/okooo-match-finder/SKILL.md",
+      "targets": [
+        "prediction_system.py",
+        "app/cli.py"
+      ]
+    },
+    {
+      "source": "../.trae/skills/football-prediction-live-update/SKILL.md",
+      "targets": [
+        "prediction_system.py",
+        "app/cli.py"
+      ]
+    },
+    {
+      "source": "../.trae/skills/world-cup-daily-predictions-page/SKILL.md",
+      "targets": [
+        "prediction_system.py",
+        "app/cli.py",
+        "scripts/build_world_cup_daily_html.py"
+      ]
+    },
+    {
+      "source": "../.trae/skills/world-cup-prediction-timer/SKILL.md",
+      "targets": [
+        "prediction_system.py",
+        "scripts/build_world_cup_daily_html.py"
+      ]
+    }
+  ],
+  "retired_entries": [
+    "scripts/world_cup_prediction_timer.py",
+    "update_schedules_from_500.py",
+    "_fix_tmp.py",
+    "_recon_lineup_tab.py"
+  ],
+  "runtime_contract": {
+    "validated_python": "3.13",
+    "interpreter_from_repository": ".venv/bin/python3",
+    "dependency_file": "../requirements.txt",
+    "optional_dependency_file": "../requirements-openclaw.txt",
+    "browser": "runtime/browser.py resolves project Chrome for Testing",
+    "production_status": "observed; qualification remains blocked independently of source ownership"
+  }
+}

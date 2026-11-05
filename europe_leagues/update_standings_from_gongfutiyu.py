@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """模块说明：从功夫体育等来源同步积分榜并更新项目数据。
 
-Update five-league standings (积分榜) in teams_2025-26.md by scraping gongfutiyu.com.
+Update five-league standings (积分榜) in the active-season teams files by scraping gongfutiyu.com.
 
 We intentionally avoid bs4; standings are available in Next.js __NEXT_DATA__ JSON.
 
@@ -18,6 +18,8 @@ import re
 from typing import Dict, List, Tuple
 
 import requests
+
+from runtime.paths import current_season
 
 
 LEAGUE_URLS = {
@@ -99,7 +101,7 @@ def _fmt_goal_diff(gd: int) -> str:
 
 def update_teams_md(league_code: str, max_round: int, rows: List[Dict]) -> str:
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    path = os.path.join(base_dir, league_code, "teams_2025-26.md")
+    path = os.path.join(base_dir, league_code, f"teams_{current_season()}.md")
     if not os.path.exists(path):
         raise RuntimeError(f"teams file not found: {path}")
 
@@ -183,4 +185,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

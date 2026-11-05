@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "source_hashes_checked": 35,
+  "direction_cells_checked": 2750,
+  "settlement_cells_checked": 3075,
+  "window_dependencies_checked": 4866,
+  "full_target_queues": {
+    "joint_score_totals_2026-11-03": 65,
+    "joint_clean_shot_ablation_2026-11-03": 250,
+    "joint_rolling_ablation_2026-11-03": 250
+  },
+  "production_activated": false,
+  "clean_facts_checked": 3950,
+  "clean_windows_independently_recomputed": 257,
+  "regression_tests_passed": 45,
+  "artifact_sha256": {
+    "joint_score_totals_2026-11-03/policy.json": "d31d1c3eaf09d9441e6e379fe22df7424b230748157cbcd862a673e73e2d07e4",
+    "joint_score_totals_2026-11-03/predictions.json": "7553c15f941ceffb72ba108549f51ec41b007a129a463b384fbca0fa16f43e15",
+    "joint_score_totals_2026-11-03/summary.json": "22b261c891939e8e1e08b55ebabc02fb34faf6b2ae107fe6d6a7a50c5808793b",
+    "joint_score_totals_2026-11-03/folds.json": "b28baa253f3971c989a38c7a74186fb87eda7a4c02ee1328d2fac491fa83a40e",
+    "joint_score_totals_2026-11-03/verification.json": "f075e6dd3fc431a9d2ec1203af4b42eea9a41724031dbe4b0e893fd522bd34be",
+    "joint_clean_shot_ablation_2026-11-03/policy.json": "ef8da280b2bb0e1c3210925d5f4a324e26936e59e8341774680acdcb262483f6",
+    "joint_clean_shot_ablation_2026-11-03/predictions.json": "022e4c2550a057cccd0e457792a3f099fb5ccce415e744336347dff7eb7b74e4",
+    "joint_clean_shot_ablation_2026-11-03/summary.json": "25f68a3bc7880c1c83a02b401c397bff3cd7c379839b8d04b8fffa95b8b4bd46",
+    "joint_clean_shot_ablation_2026-11-03/folds.json": "cba16be4fc94d48655c84d38b74b582465cbd2b3ff59704bc89dfe2c38da3cd0",
+    "joint_clean_shot_ablation_2026-11-03/verification.json": "9f26fc1aa5199fc8bb4ccf805fa90b7c3cdf83286ce095a8d787e4c45e2fa7fc",
+    "joint_rolling_ablation_2026-11-03/policy.json": "7a30cfc9af82257439125225d7e9691755a68c13d7dbcc3acb1a34d3ad556709",
+    "joint_rolling_ablation_2026-11-03/predictions.json": "09de8ec723a59c7150093c8c438df26de45410bd4c535b8876e8042a902e1968",
+    "joint_rolling_ablation_2026-11-03/summary.json": "4fdb6d75c3070f2cb85fe9b94f6ffaf8d92d2d503bf7fc345efbda35551570e8",
+    "joint_rolling_ablation_2026-11-03/folds.json": "662f14317f34203e06b655d14b4f423a5c382dc9d4e1b7b30fa0263076923733",
+    "joint_rolling_ablation_2026-11-03/verification.json": "994110bbb8a2304615872d9cf490f8a9597a470d28095668779a8fd8c3237995"
+  }
+}

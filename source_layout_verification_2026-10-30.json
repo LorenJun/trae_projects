@@ -1,0 +1,23 @@
+{
+  "status": "ok",
+  "verification_cases": [
+    "unknown_root",
+    "duplicate_root_owner",
+    "unknown_script",
+    "duplicate_script_owner",
+    "false_entry_caller",
+    "missing_command_table",
+    "unique_full_inventory",
+    "relative_import_resolution",
+    "omitted_cli_command",
+    "phantom_cli_command",
+    "unregistered_source_directory",
+    "all_25_commands_have_parser_and_dispatch",
+    "missing_external_reference",
+    "stale_inventory_rejected",
+    "all_25_commands_have_roles",
+    "omitted_command_role_rejected"
+  ],
+  "count": 16,
+  "entry_routes": 14
+}

@@ -12,42 +12,9 @@ from typing import Any, Dict, List, Tuple
 
 DRAW_HINT_THRESHOLD = 0.30  # 平局概率达此值视为「有平局数据」，允许纳入平局比分
 
-# 亚值让球口诀 → 强侧视角的「比分方向意图」。
-# 印证类(强侧真赢) → 'fav'：比分方向取让球方(强侧)获胜。
-# 诱导类(强侧不赢) → 'fade'：比分方向放行 平局 + 弱侧获胜两侧（用户选择「平局+弱侧都放行」）。
-_VERDICT_DIR_INTENT: Dict[str, str] = {
-    'block_up_home_genuine': 'fav',   # 升盘配高水+欧赔主降·阻上(主真赢)
-    'lure_dog_no_point': 'fav',       # 降盘配下盘低水·诱客(客无分,主稳)
-    'block_down_dog_hard': 'fav',     # 降盘配下盘高水·阻下(客难打出,主稳)
-    'lure_up_home_fade': 'fade',      # 升盘配高水+欧赔主升·诱上(主难赢)
-    'lure_up_hot_death': 'fade',      # 升盘配低水·诱上(大热必死)
-    'protect_dog_genuine': 'fade',    # 降盘配下盘低水·防客(客拿分)
-}
-
 
 def _poisson_pmf(lam: float, k: int) -> float:
     return math.exp(-lam) * lam ** k / math.factorial(k)
-
-
-def _direction_handicap(d: Dict[str, Any]) -> Dict[str, Any]:
-    """取出亚值让球口诀矩阵：优先 tri_axis_consistency.direction_handicap，
-    回退 realtime.context_applied.market_operation_pattern.direction_handicap_matrix。
-    """
-    tri = d.get("tri_axis_consistency")
-    if isinstance(tri, dict):
-        dh = tri.get("direction_handicap")
-        if isinstance(dh, dict) and dh.get("verdict_dir"):
-            return dh
-    realtime = d.get("realtime")
-    if isinstance(realtime, dict):
-        ctx = realtime.get("context_applied")
-        if isinstance(ctx, dict):
-            mop = ctx.get("market_operation_pattern")
-            if isinstance(mop, dict):
-                dh = mop.get("direction_handicap_matrix")
-                if isinstance(dh, dict) and dh.get("verdict_dir"):
-                    return dh
-    return {}
 
 
 def _model_direction(d: Dict[str, Any]) -> str:
@@ -78,26 +45,11 @@ def _outcome_stability_guard(d: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def direction_of(d: Dict[str, Any]) -> str:
-    """比分方向：优先用亚值让球口诀(verdict_dir)判定，未触发时回退模型 1X2。
-
-    - 印证类口诀(强侧真赢) → 让球方(fav_side)获胜方向；
-    - 诱导类口诀(强侧不赢) → 取 平局 / 弱侧 中模型概率更高者为主方向（弱侧集合见 allowed_outcomes）。
-    """
+    """比分方向：稳定性护栏优先，否则取模型 1X2（含低置信防平降级）。"""
     guard = _outcome_stability_guard(d)
     preferred_direction = str(guard.get('preferred_direction') or '').strip()
     if preferred_direction in ('主胜', '平局', '客胜'):
         return preferred_direction
-    dh = _direction_handicap(d)
-    verdict_dir = dh.get("verdict_dir")
-    intent = _VERDICT_DIR_INTENT.get(verdict_dir)
-    fav_side = dh.get("fav_side")
-    if intent and fav_side in ("home", "away"):
-        if intent == "fav":
-            return "主胜" if fav_side == "home" else "客胜"
-        # fade：强侧不赢，主方向在 平局 / 弱侧 中取模型概率更高者
-        dog = "客胜" if fav_side == "home" else "主胜"
-        probs = d.get("all_probabilities") or {}
-        return "平局" if (probs.get("平局") or 0.0) >= (probs.get(dog) or 0.0) else dog
     model_direction = _model_direction(d)
     # 低置信防平：首选胜负低于 40%，且平局只落后 6 个百分点内时，
     # 比分投影口径降级为平局优先，避免弱主/弱客方向输出仍给单边胜比分。
@@ -119,11 +71,6 @@ def _review_draw_heavy_home_corridor(d: Dict[str, Any], *, direction: str) -> bo
     away_prob = float(probs.get("客胜") or 0.0)
     expected_goals = d.get("expected_goals") if isinstance(d.get("expected_goals"), dict) else {}
     total_lambda = float(expected_goals.get("home") or 0.0) + float(expected_goals.get("away") or 0.0)
-    dh = _direction_handicap(d)
-    strict_home_verdict = bool(
-        _VERDICT_DIR_INTENT.get(dh.get("verdict_dir")) == "fav"
-        and dh.get("fav_side") == "home"
-    )
     realtime = d.get("realtime") if isinstance(d.get("realtime"), dict) else {}
     context_applied = realtime.get("context_applied") if isinstance(realtime.get("context_applied"), dict) else {}
     review_diag = context_applied.get("review_outcome_adjustment") if isinstance(context_applied.get("review_outcome_adjustment"), dict) else {}
@@ -133,35 +80,18 @@ def _review_draw_heavy_home_corridor(d: Dict[str, Any], *, direction: str) -> bo
     applied_shift = review_diag.get("applied_shift") if isinstance(review_diag.get("applied_shift"), dict) else {}
     draw_shift = float(applied_shift.get("draw_shift") or 0.0)
 
-    relaxed_home_draw = bool(
-        not strict_home_verdict
-        and draw_prob >= 0.27
+    return bool(
+        draw_prob >= 0.27
         and top_prob <= 0.50
         and away_prob <= 0.28
         and total_lambda <= 2.9
         and draw_miss_rate >= 0.5
         and draw_shift >= 0.018
     )
-    strict_home_draw_override = bool(
-        strict_home_verdict
-        and draw_prob >= 0.30
-        and top_prob <= 0.43
-        and away_prob <= draw_prob + 0.01
-        and total_lambda <= 2.8
-        and draw_miss_rate >= 0.5
-        and draw_shift >= 0.02
-    )
-    return relaxed_home_draw or strict_home_draw_override
 
 
 def allowed_outcomes(d: Dict[str, Any]) -> set[str]:
-    """允许展示的胜负结果集合。
-
-    优先按亚值口诀(verdict_dir)圈定方向：
-    - 印证类 → 仅强侧获胜（爆冷达标时再放行反向+平局）；
-    - 诱导类 → 平局 + 弱侧获胜两侧均放行。
-    无口诀时回退模型 1X2 方向，并保留原有「平局概率达标并入平局 / 平局方向并入第二高方向 / 爆冷放行反向」逻辑。
-    """
+    """允许展示的胜负结果集合：模型 1X2 方向 +「平局概率达标并入平局 / 平局方向并入第二高方向 / 爆冷放行反向」。"""
     guard = _outcome_stability_guard(d)
     preferred_outcomes = [
         str(item).strip()
@@ -171,23 +101,6 @@ def allowed_outcomes(d: Dict[str, Any]) -> set[str]:
     if preferred_outcomes:
         return set(preferred_outcomes)
     probs = d.get("all_probabilities") or {}
-    dh = _direction_handicap(d)
-    intent = _VERDICT_DIR_INTENT.get(dh.get("verdict_dir"))
-    fav_side = dh.get("fav_side")
-    if intent and fav_side in ("home", "away"):
-        fav_outcome = "主胜" if fav_side == "home" else "客胜"
-        dog_outcome = "客胜" if fav_side == "home" else "主胜"
-        if intent == "fav":
-            allowed = {fav_outcome}
-            if _review_draw_heavy_home_corridor(d, direction=fav_outcome):
-                allowed.add("平局")
-        else:  # fade：平局 + 弱侧都放行
-            allowed = {"平局", dog_outcome}
-        level = (d.get("upset_potential") or {}).get("level")
-        if level in ("中", "高"):
-            allowed.update({"主胜", "平局", "客胜"})
-        return allowed
-
     direction = _model_direction(d)
     if direction not in ("主胜", "客胜", "平局"):
         return {"主胜", "平局", "客胜"}
@@ -375,11 +288,6 @@ def project_scores_for_side(d: Dict[str, Any]) -> List[Tuple[str, float]]:
     final_prediction_direction = _model_direction(d)
     draw_prob = float(probs.get("平局") or 0.0)
     top_prob = float(probs.get(direction) or 0.0)
-    dh = _direction_handicap(d)
-    strict_home_verdict = bool(
-        _VERDICT_DIR_INTENT.get(dh.get("verdict_dir")) == "fav"
-        and dh.get("fav_side") == "home"
-    )
 
     if direction == "平局":
         draw_candidates = _scores_of_outcome("平局")
@@ -399,7 +307,6 @@ def project_scores_for_side(d: Dict[str, Any]) -> List[Tuple[str, float]]:
 
     draw_heavy_home = bool(
         direction == "主胜"
-        and not strict_home_verdict
         and draw_prob >= 0.26
         and top_prob <= 0.46
         and float(probs.get("客胜") or 0.0) <= 0.28

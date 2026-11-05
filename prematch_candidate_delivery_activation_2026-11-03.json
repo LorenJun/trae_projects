@@ -1,0 +1,148 @@
+{
+  "checked_at": "2026-11-03T17:12:28.552121+08:00",
+  "status": "READY",
+  "production_qualified": false,
+  "leagues": {
+    "bundesliga": {
+      "authorized": true,
+      "delivery_ready": true,
+      "production_qualified": false,
+      "authorization": {
+        "record_id": "9a554c9f7dae0495a4a27fa033464c2922877ac581df59dd4875974175e63312",
+        "payload_hash": "ac38c774278e9b46e6f1046b89bdc8cadd0a8933ea0c6205fab43001fa9e508b"
+      },
+      "effective_at": "2026-11-03T17:12:28.261610+08:00",
+      "routes": {
+        "direction_route": {
+          "record_id": "c2e1781fb45bac073c51694020388253b30f531a58dc89009c024feee41528a8",
+          "payload_hash": "a244f85beaa8a37ed4e89ed37fbb8b0f3024e8cdc7963342a0bae35d16ca6a1c"
+        },
+        "score_route": {
+          "record_id": "76b309b08e21e8a9b07bbfb5dc43c694868b5842eddc6195ce9c56e066e73b5b",
+          "payload_hash": "a14d1d7a1c9548de4c6b4b16621cb1cc997b013db1374a0c337aaa0d61024c03"
+        },
+        "totals_route": {
+          "record_id": "ba13c03eb705c7b8bd9294f9fffe290da56665e013741f6caa64fbcfb172bb91",
+          "payload_hash": "b9de6000e5ae87812c6f453039c04cf65b5edc45a0dd0f312c41187182fd54d1"
+        },
+        "clean_shot_route": null
+      }
+    },
+    "la_liga": {
+      "authorized": true,
+      "delivery_ready": true,
+      "production_qualified": false,
+      "authorization": {
+        "record_id": "e983b5fae0ed7d8733fece478ecd6ce7bb960400b4ad14e986c52c84b51bcef7",
+        "payload_hash": "fb8cdb3a3d71b997b90fbc14f698067ace7e456acd098d21443896581c2958c3"
+      },
+      "effective_at": "2026-11-03T17:12:28.261610+08:00",
+      "routes": {
+        "direction_route": {
+          "record_id": "a4a8068e97fb13ea450e5db77ba648693486dc6248a8cba015a8e6809bb3fc5a",
+          "payload_hash": "1e2aa47e180edaf18aadd6806379f70acbe0a1202e8f536c08bb8ff58a5f5f42"
+        },
+        "score_route": {
+          "record_id": "4065b4532757e4caec4e0c2300d9ddbee161b7a404c61a2ee9a2cf0cb1033689",
+          "payload_hash": "9ae607eef6474e58663e821f1ed15a4aff85b8318254b199e91f9f7f8f4c2b56"
+        },
+        "totals_route": {
+          "record_id": "a76f80d7c9375a00c7367de77d9736253575373440700241c4988e9013c9ce77",
+          "payload_hash": "917c995c4aa3b8eabc1950510ecd60f02ac443f84763fe2145be4fe3feec4882"
+        },
+        "clean_shot_route": null
+      }
+    },
+    "serie_a": {
+      "authorized": true,
+      "delivery_ready": true,
+      "production_qualified": false,
+      "authorization": {
+        "record_id": "886ba21a79b1d1555473d0bb46ebde831aa8b11bcc4fc36de9dc17d67bcf3615",
+        "payload_hash": "1ca12b405a20d94b7ec22d5763d96e804ab7962221d7c915aef62285b96150f9"
+      },
+      "effective_at": "2026-11-03T17:12:28.261610+08:00",
+      "routes": {
+        "direction_route": {
+          "record_id": "b5984b40b15341c1cf9d0259d7166294e9f9ef07cfc8e9f81da86a234d516d3a",
+          "payload_hash": "9f7a030f665e1e95ca75bb0708a53448f4288aa76f9eaffcd63562c53c9a559e"
+        },
+        "score_route": {
+          "record_id": "a41214cab52e243ebaf040597306aac27bb05f052eee537ba046f9a327de04ba",
+          "payload_hash": "d46ce9576a1866d5326ace206f8d90ed26ec6ca4a92ccc433d4d179952c41e3c"
+        },
+        "totals_route": null,
+        "clean_shot_route": null
+      }
+    },
+    "ligue_1": {
+      "authorized": true,
+      "delivery_ready": true,
+      "production_qualified": false,
+      "authorization": {
+        "record_id": "3fce0630409b5f25c0727f16eafad4cbdd39643ea26d8c8382979d92fc019b4e",
+        "payload_hash": "b61a53d2ac87e48c5e177bb01e64bddf591d157050ede518c26b1be1a758c53b"
+      },
+      "effective_at": "2026-11-03T17:12:28.261610+08:00",
+      "routes": {
+        "direction_route": {
+          "record_id": "47e1507aa4828ba5fcdef5e76d8a3dd661056e28cd3ee95e46690c696f559993",
+          "payload_hash": "04844af5621a279a83f03dbada4181d3bb70ca825203ef728cd1fcd6db31fafe"
+        },
+        "score_route": {
+          "record_id": "d2d1b13227a8958c646906eaa0c7f3f026e8414815f25012ecccf44b85085ab2",
+          "payload_hash": "ce68638d85df54b7ec69c57866d2564255c5b3d48da80dc673c59f61e99547c4"
+        },
+        "totals_route": null,
+        "clean_shot_route": null
+      }
+    },
+    "premier_league": {
+      "authorized": true,
+      "delivery_ready": true,
+      "production_qualified": false,
+      "authorization": {
+        "record_id": "eba9435c43fb958bcf18556c6c9e82f827e35a1b004abafa50dc351e171b6fa3",
+        "payload_hash": "8991339dd9af96880c73c9114627bd23b1302568cb73fa6979ddd7b06ce06dc2"
+      },
+      "effective_at": "2026-11-03T17:12:28.261610+08:00",
+      "routes": {
+        "direction_route": {
+          "record_id": "845d9fd166959062fb4edf92a444063708bbadad61ad867ae2ce76d642b87539",
+          "payload_hash": "e5fb1b2a3453a2e2fa1e5fd7141b5c1d49b8ffc0145672b1fad3ec013009b218"
+        },
+        "score_route": {
+          "record_id": "ccef0a0762a6664a2c0bc63353e0d2867a4bb7022dd2e3de809b43dfbcf1a9ca",
+          "payload_hash": "f2bc7510e7d62bbe8a860e2af5a1aa47ed60ce27bcd10317a0f5d041a66e1d4d"
+        },
+        "totals_route": null,
+        "clean_shot_route": {
+          "record_id": "944c9feefcd74f00fae7418070ebc7e9396f1917daa3431d45338b0b3aa33316",
+          "payload_hash": "48c2d7a7a2feb07037c09306d73716d99be5a68cadd01a48b13344a2a65b3651"
+        }
+      }
+    }
+  },
+  "trial_delivery": {
+    "bundesliga": {
+      "record_id": "9a554c9f7dae0495a4a27fa033464c2922877ac581df59dd4875974175e63312",
+      "payload_hash": "ac38c774278e9b46e6f1046b89bdc8cadd0a8933ea0c6205fab43001fa9e508b"
+    },
+    "la_liga": {
+      "record_id": "e983b5fae0ed7d8733fece478ecd6ce7bb960400b4ad14e986c52c84b51bcef7",
+      "payload_hash": "fb8cdb3a3d71b997b90fbc14f698067ace7e456acd098d21443896581c2958c3"
+    },
+    "serie_a": {
+      "record_id": "886ba21a79b1d1555473d0bb46ebde831aa8b11bcc4fc36de9dc17d67bcf3615",
+      "payload_hash": "1ca12b405a20d94b7ec22d5763d96e804ab7962221d7c915aef62285b96150f9"
+    },
+    "ligue_1": {
+      "record_id": "3fce0630409b5f25c0727f16eafad4cbdd39643ea26d8c8382979d92fc019b4e",
+      "payload_hash": "b61a53d2ac87e48c5e177bb01e64bddf591d157050ede518c26b1be1a758c53b"
+    },
+    "premier_league": {
+      "record_id": "eba9435c43fb958bcf18556c6c9e82f827e35a1b004abafa50dc351e171b6fa3",
+      "payload_hash": "8991339dd9af96880c73c9114627bd23b1302568cb73fa6979ddd7b06ce06dc2"
+    }
+  }
+}

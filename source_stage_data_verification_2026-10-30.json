@@ -1,0 +1,68 @@
+{
+  "baseline": "p1_repair_2026-10-30/data_before.json",
+  "exclusion_evidence": "p1_repair_2026-10-30/data_verification.json",
+  "prior_removed_runtime_cache_exclusions": [
+    "europe_leagues/.cache/8a40dbeda22ddb5a4d977b5197b6e1ad.json",
+    "europe_leagues/.okooo-scraper/runtime/operation_weights.json"
+  ],
+  "protected_data_files": 3793,
+  "changed": [
+    "europe_leagues/.okooo-scraper/runtime/accuracy_stats.json",
+    "europe_leagues/.okooo-scraper/runtime/result_sync_registry.json",
+    "europe_leagues/.okooo-scraper/runtime/prediction_review_learning.json",
+    "europe_leagues/.okooo-scraper/schedules/ligue_1/2026-08-24.json",
+    "europe_leagues/.okooo-scraper/schedules/world_cup/2026-06-25.json",
+    "europe_leagues/.okooo-scraper/schedules/la_liga/2026-09-17.json"
+  ],
+  "missing": [],
+  "sqlite_physical_files_excluded": true,
+  "unchanged_files": 3787,
+  "status": "REVIEWED_BACKGROUND_CHANGES",
+  "background_writer": {
+    "label": "com.europeleagues.review",
+    "scheduled_time": "13:00",
+    "batch_start": "2026-10-30 13:00:05",
+    "batch_end": "2026-10-30 13:02:30",
+    "evidence_log": "source_stage_scheduler_overlap_2026-10-30.log",
+    "result_updates": 0,
+    "match_keys": [
+      "world_cup_20260625_巴西_苏格兰",
+      "ligue_1_20260824_巴黎圣日耳曼_雷恩",
+      "la_liga_20260917_莱万特_毕尔巴鄂竞技"
+    ],
+    "accuracy_card_status": "blocked_by_existing_human_verification"
+  },
+  "changed_details": [
+    {
+      "path": "europe_leagues/.okooo-scraper/runtime/accuracy_stats.json",
+      "sha256": "8ae7c56a21ce44c391f7630f7d4e77689a7304b81f9c32f178a055186315bc39",
+      "modified_at": "2026-10-30T13:01:33.198094"
+    },
+    {
+      "path": "europe_leagues/.okooo-scraper/runtime/result_sync_registry.json",
+      "sha256": "13dd673c478a38d6b244510ae2be88868970dee3bf650fe3f3fc09986500f2f7",
+      "modified_at": "2026-10-30T13:01:20.655122"
+    },
+    {
+      "path": "europe_leagues/.okooo-scraper/runtime/prediction_review_learning.json",
+      "sha256": "26eacaddc1d92ff59d4fe667773924942ce7eb402ea873a95788d4a9772559c6",
+      "modified_at": "2026-10-30T13:02:04.793594"
+    },
+    {
+      "path": "europe_leagues/.okooo-scraper/schedules/ligue_1/2026-08-24.json",
+      "sha256": "19a8e5680f5a1732ace7cb27a4ce445ef962b46e7ba80bea6f2e6668016bb185",
+      "modified_at": "2026-10-30T13:01:02.688281"
+    },
+    {
+      "path": "europe_leagues/.okooo-scraper/schedules/world_cup/2026-06-25.json",
+      "sha256": "91aa833154b073e0c6ebdebfcbc40ffd89ad44a5fc0be4a7f0653f93b326dfd2",
+      "modified_at": "2026-10-30T13:00:44.051451"
+    },
+    {
+      "path": "europe_leagues/.okooo-scraper/schedules/la_liga/2026-09-17.json",
+      "sha256": "d031387fa7117c8eaf75487f1706b4f6533b6c36b30e29012e6f1410ed59080c",
+      "modified_at": "2026-10-30T13:01:20.575684"
+    }
+  ],
+  "task_reverted_background_updates": false
+}

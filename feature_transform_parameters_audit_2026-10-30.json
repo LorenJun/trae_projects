@@ -1,0 +1,27 @@
+{
+  "checks": [
+    {
+      "case": "unexpected_parameter",
+      "rejected": true
+    },
+    {
+      "case": "future_cutoff",
+      "rejected": true
+    },
+    {
+      "case": "empty_window",
+      "rejected": true
+    },
+    {
+      "case": "consumer_cutoff_differs",
+      "rejected": true
+    },
+    {
+      "case": "empty_input",
+      "rejected": true,
+      "reason": "feature_transform_inputs_missing"
+    }
+  ],
+  "passed": true,
+  "production_writes": 0
+}

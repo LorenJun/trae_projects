@@ -43,6 +43,7 @@ from runtime.rag_store import sync_rag_index
 from runtime.result_sync import LEAGUE_SOT_CODES, register_prediction_result_sync
 from storage.accuracy import AccuracyStatsStore
 from storage.teams_md import TeamsMarkdownStore
+from domain.market_review import build_market_review_snapshot
 
 logger = logging.getLogger(__name__)
 
@@ -56,15 +57,22 @@ LEAGUE_DISPLAY_NAMES = {
     'europa_league': '欧联',
     'champions_league': '欧冠',
     'conference_league': '欧协联',
+    'uefa_nations_league': '欧国联',
+    'international': '国家队赛事',
     'world_cup': '世界杯',
     '友谊赛': '友谊赛',
     '欧联': '欧联',
     '欧冠': '欧冠',
     '欧协联': '欧协联',
+    '欧国联': '欧国联',
+    '国家队赛事': '国家队赛事',
     '世界杯': '世界杯',
 }
 
-NON_SOT_COMPETITION_KEYWORDS = ('杯', '欧冠', '欧联', '欧协联', '亚冠', '淘汰赛', '半决赛', '决赛')
+NON_SOT_COMPETITION_KEYWORDS = (
+    '杯', '欧冠', '欧联', '欧协联', '欧国联', '国家队赛事',
+    '亚冠', '淘汰赛', '半决赛', '决赛',
+)
 MEMORY_ACCURACY_PREFIX = '> 滚动预测准确率：'
 MEMORY_PENDING_SECTION_TITLE = '未完赛'
 MEMORY_COMPLETED_SECTION_TITLE = '已完赛'
@@ -77,6 +85,7 @@ MEMORY_FIELD_ORDER = (
     'market',
     'risk',
     'learning',
+    'euro_upset_similarity',
     'rag',
     'status',
     'result',
@@ -217,7 +226,9 @@ class PredictionPersistenceService:
             prediction_line = ''
             market_lines: list[str] = []
             risk_line = ''
+            upset_strategy_line = ''
             learning_line = ''
+            euro_upset_line = ''
             rag_line = ''
             status_line = ''
             result_line = ''
@@ -238,9 +249,15 @@ class PredictionPersistenceService:
                 elif stripped.startswith('风险:') or stripped.startswith('▲ 风险:'):
                     risk_text = stripped.replace('▲ 风险:', '', 1).replace('风险:', '', 1).strip()
                     risk_line = f'  ▲ 风险: {risk_text}'
+                elif stripped.startswith('冷门应对:') or stripped.startswith('◆ 冷门应对:'):
+                    upset_strategy_text = stripped.replace('◆ 冷门应对:', '', 1).replace('冷门应对:', '', 1).strip()
+                    upset_strategy_line = f'  ◆ 冷门应对: {upset_strategy_text}'
                 elif stripped.startswith('联赛学习:') or stripped.startswith('◆ 联赛学习:'):
                     learning_text = stripped.replace('◆ 联赛学习:', '', 1).replace('联赛学习:', '', 1).strip()
                     learning_line = f'  ◆ 联赛学习: {learning_text}'
+                elif stripped.startswith('欧赔相似盘:') or stripped.startswith('◆ 欧赔相似盘:'):
+                    euro_upset_text = stripped.replace('◆ 欧赔相似盘:', '', 1).replace('欧赔相似盘:', '', 1).strip()
+                    euro_upset_line = f'  ◆ 欧赔相似盘: {euro_upset_text}'
                 elif stripped.startswith('RAG记忆:') or stripped.startswith('◆ RAG记忆:'):
                     rag_text = stripped.replace('◆ RAG记忆:', '', 1).replace('RAG记忆:', '', 1).strip()
                     rag_line = f'  ◆ RAG记忆: {rag_text}'
@@ -264,8 +281,12 @@ class PredictionPersistenceService:
             rebuilt.extend(market_lines)
             if risk_line:
                 rebuilt.append(risk_line)
+            if upset_strategy_line:
+                rebuilt.append(upset_strategy_line)
             if learning_line:
                 rebuilt.append(learning_line)
+            if euro_upset_line:
+                rebuilt.append(euro_upset_line)
             if rag_line:
                 rebuilt.append(rag_line)
             rebuilt.extend(extra_lines)
@@ -292,7 +313,9 @@ class PredictionPersistenceService:
         over_under = ''
         market_parts: list[str] = []
         risk = ''
+        upset_strategy = ''
         learning = ''
+        euro_upset = ''
         rag = ''
         result = ''
         memory_id = ''
@@ -310,15 +333,21 @@ class PredictionPersistenceService:
                 collecting_market = True
                 market_parts = [part.replace('盘口:', '', 1).strip()]
             elif collecting_market and not any(
-                part.startswith(prefix) for prefix in ('风险:', '联赛学习:', 'RAG记忆:', '赛果:', '记忆ID:', '更新时间:')
+                part.startswith(prefix) for prefix in ('风险:', '冷门应对:', '联赛学习:', '欧赔相似盘:', 'RAG记忆:', '赛果:', '记忆ID:', '更新时间:')
             ):
                 market_parts.append(part)
             elif part.startswith('风险:'):
                 collecting_market = False
                 risk = part
+            elif part.startswith('冷门应对:'):
+                collecting_market = False
+                upset_strategy = part
             elif part.startswith('联赛学习:'):
                 collecting_market = False
                 learning = part
+            elif part.startswith('欧赔相似盘:'):
+                collecting_market = False
+                euro_upset = part
             elif part.startswith('RAG记忆:'):
                 collecting_market = False
                 rag = part
@@ -345,8 +374,12 @@ class PredictionPersistenceService:
             rebuilt_lines.extend(market_lines_from_text(' | '.join(market_parts)))
         if risk:
             rebuilt_lines.append(f"  ▲ {risk}")
+        if upset_strategy:
+            rebuilt_lines.append(f"  ◆ {upset_strategy}")
         if learning:
             rebuilt_lines.append(f"  ◆ {learning}")
+        if euro_upset:
+            rebuilt_lines.append(f"  ◆ {euro_upset}")
         if rag:
             rebuilt_lines.append(f"  ◆ {rag}")
         if result:
@@ -374,6 +407,8 @@ class PredictionPersistenceService:
             return 'risk'
         if stripped.startswith('◆ 联赛学习:') or stripped.startswith('联赛学习:'):
             return 'learning'
+        if stripped.startswith('◆ 欧赔相似盘:') or stripped.startswith('欧赔相似盘:'):
+            return 'euro_upset_similarity'
         if stripped.startswith('◆ RAG记忆:') or stripped.startswith('RAG记忆:'):
             return 'rag'
         if stripped.startswith('■ 状态:') or stripped.startswith('状态:'):
@@ -526,6 +561,8 @@ class PredictionPersistenceService:
         accuracy_summary = (
             f'样本{total_predictions} | 胜平负{win_accuracy:.1f}%/比分{score_accuracy:.1f}%/大小球{ou_accuracy:.1f}%'
         )
+        if applied_weights.get('model_accuracy_source') == 'frozen_verified_prematch_measured':
+            accuracy_summary = f'认证赛前配对样本{total_predictions} | 胜平负{win_accuracy:.1f}% | 比分/大小球未独立测量'
         weight_summary = f'联赛权重{league_weight_factor:.3f} | 调权:{change_summary}'
         return f'{accuracy_summary} | {weight_summary}' + (f' | {reason}' if reason else '')
 
@@ -877,6 +914,13 @@ class PredictionPersistenceService:
     def _memory_risk_points(result: Dict[str, Any]) -> list[str]:
         points: list[str] = []
 
+        important_alert = result.get('important_upset_alert')
+        if isinstance(important_alert, dict) and important_alert.get('available'):
+            for item in important_alert.get('reasons') or []:
+                text = str(item or '').strip()
+                if text and text not in points:
+                    points.append(text)
+
         upset = result.get('upset_potential')
         if isinstance(upset, dict):
             motivation_risk = upset.get('motivation_risk')
@@ -944,6 +988,40 @@ class PredictionPersistenceService:
         return '未提取到显著风险点'
 
     @staticmethod
+    def format_memory_upset_strategy(result: Dict[str, Any]) -> str:
+        important_alert = result.get('important_upset_alert')
+        if not isinstance(important_alert, dict) or not important_alert.get('available'):
+            return ''
+        display = important_alert.get('display') if isinstance(important_alert.get('display'), dict) else {}
+        strategy = str(display.get('advice') or important_alert.get('strategy') or important_alert.get('recommended_cover') or '').replace('|', '/').strip()
+        if strategy.startswith('冷门应对:'):
+            strategy = strategy.split(':', 1)[1].strip()
+        return strategy
+
+    @staticmethod
+    def format_memory_euro_upset_similarity(result: Dict[str, Any]) -> str:
+        similarity = result.get('euro_upset_similarity')
+        if not isinstance(similarity, dict) or not similarity.get('available'):
+            upset = result.get('upset_potential') if isinstance(result.get('upset_potential'), dict) else {}
+            similarity = upset.get('euro_upset_similarity') if isinstance(upset.get('euro_upset_similarity'), dict) else {}
+        if not isinstance(similarity, dict) or not similarity.get('available'):
+            return ''
+        counts = similarity.get('result_counts') if isinstance(similarity.get('result_counts'), dict) else {}
+        distribution = '/'.join(f'{key}{value}' for key, value in counts.items())
+        action_map = {'hedge': '防反向', 'follow': '顺方向', 'observe': '观察'}
+        action = action_map.get(str(similarity.get('recommended_action') or ''), str(similarity.get('recommended_action') or '观察'))
+        sample_size = int(similarity.get('sample_size') or 0)
+        avg_similarity = float(similarity.get('avg_similarity') or 0.0)
+        dominant = str(similarity.get('dominant_outcome') or '').strip()
+        parts = [f'n={sample_size}', f'相似度{avg_similarity:.2f}']
+        if distribution:
+            parts.append(f'赛果{distribution}')
+        if dominant:
+            parts.append(f'主导{dominant}')
+        parts.append(action)
+        return ' | '.join(parts)
+
+    @staticmethod
     def _fmt_num(value: Any, digits: int = 2) -> str:
         try:
             return f'{float(value):.{digits}f}'
@@ -956,6 +1034,8 @@ class PredictionPersistenceService:
             source = {}
         if not source and isinstance(result.get('full_prediction'), dict):
             source = result['full_prediction'].get('market_snapshot') or {}
+        from domain.market_water import normalize_market_water
+        source = normalize_market_water(source)
 
         parts: list[str] = []
 
@@ -975,7 +1055,7 @@ class PredictionPersistenceService:
         asian_final = asian.get('final') if isinstance(asian.get('final'), dict) else {}
         if asian_initial or asian_final:
             parts.append(
-                '亚盘 '
+                '亚盘(小数赔率) '
                 f"{asian_initial.get('handicap_text') or '?'} {self._fmt_num(asian_initial.get('home_water'))}/{self._fmt_num(asian_initial.get('away_water'))}"
                 '->'
                 f"{asian_final.get('handicap_text') or '?'} {self._fmt_num(asian_final.get('home_water'))}/{self._fmt_num(asian_final.get('away_water'))}"
@@ -1033,14 +1113,18 @@ class PredictionPersistenceService:
         dedupe_id, display_identity = self._canonical_memory_identity(result)
         key = display_identity
 
+        # 方案 A（统一口径）：MEMORY 滚动记忆的比分与网页主 chip / teams md / 临场预测同源，
+        # 一律优先取模型概率序 top_scores 的 Top-3，不走盘口方向投影（方向投影会砍掉平局/反向
+        # 比分，导致 MEMORY 比分与模型最可能比分相反）。仅当模型未产出 top_scores 时，才依次
+        # 回退 project_scores_for_side（盘口方向投影）与 predicted_scores。
         top_scores = []
-        for sc, _ in project_scores_for_side(result)[:3]:
-            if sc:
-                top_scores.append(str(sc))
+        for item in result.get('top_scores', [])[:3]:
+            if isinstance(item, (list, tuple)) and item:
+                top_scores.append(str(item[0]))
         if not top_scores:
-            for item in result.get('top_scores', [])[:3]:
-                if isinstance(item, (list, tuple)) and item:
-                    top_scores.append(str(item[0]))
+            for sc, _ in project_scores_for_side(result)[:3]:
+                if sc:
+                    top_scores.append(str(sc))
         if not top_scores:
             for item in result.get('predicted_scores', [])[:3]:
                 text = str(item or '').strip()
@@ -1084,6 +1168,9 @@ class PredictionPersistenceService:
         risk_summary = self.format_memory_risk_summary(result)
         market_changes = self.format_memory_market_changes(result)
         updated_at = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        league_model_profile = result.get('league_model_profile') if isinstance(result.get('league_model_profile'), dict) else {}
+        profile_id = str(league_model_profile.get('profile_id') or '').strip()
+        profile_version = int(league_model_profile.get('profile_version') or 0) if str(league_model_profile.get('profile_version') or '').strip() else 0
         title = f'{league_name}{competition_stage_name}' if competition_stage_name and competition_stage_name not in league_name else league_name
         actual_winner = str(result.get('actual_winner') or '').strip()
         actual_score = str(result.get('actual_score') or '').strip()
@@ -1104,8 +1191,14 @@ class PredictionPersistenceService:
         ]
         entry_lines.extend(self.format_memory_market_lines(result))
         entry_lines.append(f'  ▲ 风险: {risk_summary}')
+        upset_strategy = self.format_memory_upset_strategy(result)
+        if upset_strategy:
+            entry_lines.append(f'  ◆ 冷门应对: {upset_strategy}')
         if league_learning_summary:
             entry_lines.append(f'  ◆ 联赛学习: {league_learning_summary}')
+        euro_upset_similarity_summary = self.format_memory_euro_upset_similarity(result)
+        if euro_upset_similarity_summary:
+            entry_lines.append(f'  ◆ 欧赔相似盘: {euro_upset_similarity_summary}')
         if rag_explanation:
             entry_lines.append(f'  ◆ RAG记忆: {rag_explanation}')
 
@@ -1116,6 +1209,11 @@ class PredictionPersistenceService:
             meta_parts.append(f'MatchID: {external_match_id}')
         meta_parts.append(f'记忆ID: {dedupe_id}')
         meta_parts.append(f'更新时间: {updated_at}')
+        if profile_id:
+            profile_text = f'画像: {profile_id}'
+            if profile_version > 0:
+                profile_text += f' v{profile_version}'
+            meta_parts.append(profile_text)
         entry_lines.append(f"  · {' | '.join(meta_parts)}")
         return '\n'.join(entry_lines)
 
@@ -1136,23 +1234,23 @@ class PredictionPersistenceService:
         enriched['applied_weights'] = {
             'league_code': league_code,
             'league_total_predictions': int(league_stats.get('total_predictions', 0) or 0),
-            'league_weight_factor': float(league_stats.get('league_weight_factor', 1.0) or 1.0),
-            'confidence_adjustment': float(league_stats.get('confidence_adjustment', 0.0) or 0.0),
-            'weight_reason': str(league_stats.get('weight_reason') or '').strip(),
+            'league_weight_factor': 1.0,
+            'confidence_adjustment': 0.0,
+            'weight_reason': '旧统计仅供诊断，未用于调权或增加置信度',
             'league_win_accuracy': float(league_stats.get('win_accuracy', 0.0) or 0.0),
             'league_score_accuracy': float(league_stats.get('score_accuracy', 0.0) or 0.0),
             'league_ou_accuracy': float(league_stats.get('ou_accuracy', 0.0) or 0.0),
-            'top_weight_drivers': league_stats.get('top_weight_drivers', []) or [],
+            'top_weight_drivers': [],
             'base_weights': {},
             'final_weights': {},
         }
         return enriched
 
-    def update_prediction_memory(self, result: Dict[str, Any], *, sync_derivatives: bool = True) -> None:
+    def update_prediction_memory(self, result: Dict[str, Any], *, sync_derivatives: bool = True) -> Dict[str, Any]:
         memory_path = self.memory_file_path()
         if not os.path.exists(memory_path):
             logger.warning('未找到 MEMORY.md，跳过预测结果记忆更新')
-            return
+            return {'status': 'skipped', 'reason': 'memory_file_missing'}
 
         start_marker = '<!-- prediction-memory:start -->'
         end_marker = '<!-- prediction-memory:end -->'
@@ -1177,7 +1275,10 @@ class PredictionPersistenceService:
             normalized_home = normalize_team_name(league_code, home_team)
             normalized_away = normalize_team_name(league_code, away_team)
             
-            marker_block = re.compile(rf'{re.escape(start_marker)}\n(?P<body>.*?){re.escape(end_marker)}', re.DOTALL)
+            marker_block = re.compile(
+                rf'^{re.escape(start_marker)}[ \t]*\r?\n(?P<body>.*?)^{re.escape(end_marker)}[ \t]*$',
+                re.DOTALL | re.MULTILINE,
+            )
             match = marker_block.search(content)
 
             if match:
@@ -1194,7 +1295,7 @@ class PredictionPersistenceService:
                         home_team or normalized_home,
                         away_team or normalized_away,
                     )
-                    return
+                    return {'status': 'skipped', 'reason': 'settled_memory_protected'}
                 retained_entries = [
                     existing_entry
                     for existing_entry in existing_entries
@@ -1227,22 +1328,30 @@ class PredictionPersistenceService:
             with open(memory_path, 'w', encoding='utf-8') as f:
                 f.write(content)
             if sync_derivatives:
-                sync_prediction_memory_samples(self.base_dir, limit=max_entries)
-                sync_rag_index(self.base_dir, limit=max_entries * 2)
+                try:
+                    sync_prediction_memory_samples(self.base_dir, limit=max_entries)
+                    sync_rag_index(self.base_dir, limit=max_entries * 2)
+                except Exception as exc:
+                    return {'status': 'partial', 'memory_updated': True, 'error': str(exc)}
+            return {'status': 'updated', 'memory_updated': True}
         except Exception as exc:
             logger.warning('更新 MEMORY.md 失败: %s', exc)
+            return {'status': 'failed', 'error': str(exc)}
 
     def _build_persistence_payload(self, result: Dict[str, Any], league_code: str) -> PredictionPersistencePayload:
         match_date = str(result.get('match_date') or datetime.now().strftime('%Y-%m-%d'))
         home_team = str(result.get('home_team') or '')
         away_team = str(result.get('away_team') or '')
-        explicit_teams_match_id = str(result.get('teams_match_id') or '').strip()
-        teams_match_id = explicit_teams_match_id or self.result_manager._find_existing_teams_match_id(
-            league_code,
-            match_date,
-            home_team,
-            away_team,
-        )
+        force_runtime_only = bool(result.get('archive_only')) or str(result.get('storage_mode') or '').strip() == 'runtime_only'
+        explicit_teams_match_id = '' if force_runtime_only else str(result.get('teams_match_id') or '').strip()
+        teams_match_id = explicit_teams_match_id
+        if not force_runtime_only:
+            teams_match_id = teams_match_id or self.result_manager._find_existing_teams_match_id(
+                league_code,
+                match_date,
+                home_team,
+                away_team,
+            )
         realtime = result.get('realtime') if isinstance(result.get('realtime'), dict) else {}
         external_match_id = first_valid_external_match_id(result.get('external_match_id'))
         if not external_match_id and realtime:
@@ -1259,15 +1368,22 @@ class PredictionPersistenceService:
                 home_team,
                 away_team,
             )
-        storage_mode = str(result.get('storage_mode') or '').strip() or ('league_sot' if teams_match_id else 'runtime_only')
+        storage_mode = 'runtime_only' if force_runtime_only else (
+            str(result.get('storage_mode') or '').strip() or ('league_sot' if teams_match_id else 'runtime_only')
+        )
         prediction = str(result.get('prediction') or '').strip()
         predicted_winner = str(result.get('predicted_winner') or {'主胜': 'home', '客胜': 'away', '平局': 'draw'}.get(prediction, '')).strip()
         top_scores = result.get('top_scores') if isinstance(result.get('top_scores'), list) else []
-        predicted_scores = [str(sc) for sc, _ in project_scores_for_side(result)[:3] if sc]
+        # 方案 A（统一口径）：archive 的 predicted_scores 与 result_manager 落库链、复盘命中判定
+        # 同源，优先取模型概率序 top_scores 的 Top-3。历史上此处用 project_scores_for_side（方向
+        # 投影）会砍掉平局/反向比分，使复盘比分命中判定读到被裁剪的候选、系统性低估命中率。
+        # 仅当模型未产出 top_scores 时，才回退盘口方向投影。
+        predicted_scores = []
+        for item in top_scores[:3]:
+            if isinstance(item, (list, tuple)) and item:
+                predicted_scores.append(str(item[0]))
         if not predicted_scores:
-            for item in top_scores[:3]:
-                if isinstance(item, (list, tuple)) and item:
-                    predicted_scores.append(str(item[0]))
+            predicted_scores = [str(sc) for sc, _ in project_scores_for_side(result)[:3] if sc]
         over_under = result.get('over_under') if isinstance(result.get('over_under'), dict) else {}
         over_under_available = (
             bool(over_under)
@@ -1320,6 +1436,68 @@ class PredictionPersistenceService:
             persisted['error'] = error
         return persisted
 
+    @staticmethod
+    def _normalize_persisted_market_context(result: Dict[str, Any]) -> Dict[str, Any]:
+        normalized: Dict[str, Any] = {}
+        strength_diff = result.get('strength_diff')
+        try:
+            normalized['strength_diff'] = float(strength_diff)
+        except Exception:
+            pass
+
+        market_snapshot = result.get('market_snapshot') if isinstance(result.get('market_snapshot'), dict) else {}
+        asian = market_snapshot.get('亚值') if isinstance(market_snapshot.get('亚值'), dict) else {}
+        asian_final = asian.get('final') if isinstance(asian.get('final'), dict) else {}
+        try:
+            normalized['asian_line'] = float(asian_final.get('handicap_value'))
+        except Exception:
+            pass
+
+        euro = market_snapshot.get('欧赔') if isinstance(market_snapshot.get('欧赔'), dict) else {}
+        euro_final = euro.get('final') if isinstance(euro.get('final'), dict) else {}
+        euro_closing_odds: Dict[str, float] = {}
+        for key in ('home', 'draw', 'away'):
+            try:
+                euro_closing_odds[key] = float(euro_final.get(key))
+            except Exception:
+                continue
+        if len(euro_closing_odds) == 3:
+            normalized['euro_closing_odds'] = euro_closing_odds
+
+        market_review_snapshot = build_market_review_snapshot(result)
+        if market_review_snapshot.get('available'):
+            normalized['market_review_snapshot'] = market_review_snapshot
+            asian_final = market_review_snapshot.get('asian', {}).get('final', {})
+            if 'asian_line' not in normalized and isinstance(asian_final, dict):
+                try:
+                    normalized['asian_line'] = float(asian_final.get('handicap_value'))
+                except Exception:
+                    pass
+            euro_final = market_review_snapshot.get('euro', {}).get('final', {})
+            if 'euro_closing_odds' not in normalized and isinstance(euro_final, dict):
+                euro_from_review: Dict[str, float] = {}
+                for key in ('home', 'draw', 'away'):
+                    try:
+                        euro_from_review[key] = float(euro_final.get(key))
+                    except Exception:
+                        continue
+                if len(euro_from_review) == 3:
+                    normalized['euro_closing_odds'] = euro_from_review
+
+        handicap_depth_bucket = str(result.get('handicap_depth_bucket') or '').strip()
+        if not handicap_depth_bucket:
+            tri_axis = result.get('tri_axis_consistency') if isinstance(result.get('tri_axis_consistency'), dict) else {}
+            three_layer = tri_axis.get('three_layer_context') if isinstance(tri_axis.get('three_layer_context'), dict) else {}
+            handicap_depth_bucket = str(three_layer.get('handicap_depth_bucket') or '').strip()
+        if not handicap_depth_bucket and isinstance(result.get('realtime'), dict):
+            context_applied = result['realtime'].get('context_applied') if isinstance(result['realtime'].get('context_applied'), dict) else {}
+            review_outcome = context_applied.get('review_outcome_adjustment') if isinstance(context_applied.get('review_outcome_adjustment'), dict) else {}
+            three_layer = review_outcome.get('three_layer_context') if isinstance(review_outcome.get('three_layer_context'), dict) else {}
+            handicap_depth_bucket = str(three_layer.get('handicap_depth_bucket') or '').strip()
+        if handicap_depth_bucket:
+            normalized['handicap_depth_bucket'] = handicap_depth_bucket
+        return normalized
+
     def _apply_persistence_payload(self, result: Dict[str, Any], payload: PredictionPersistencePayload) -> None:
         result['match_id'] = payload.match_id
         result['external_match_id'] = payload.external_match_id
@@ -1330,8 +1508,12 @@ class PredictionPersistenceService:
         result['league'] = payload.league_code
         result['league_name'] = payload.league_name
         result['predicted_winner'] = payload.predicted_winner
+        for key, value in self._normalize_persisted_market_context(result).items():
+            result[key] = value
 
     def _persist_prediction_side_effects(self, result: Dict[str, Any], league_code: str, *, register_result_sync: bool, sync_derivatives: bool) -> Dict[str, Any]:
+        from domain.publication import validate_for_publication
+        validate_for_publication(result)
         # 防御性闸门：被拦截（无真实盘口）的预测一律不落地，避免污染统计与赛程。
         if result.get('prediction_blocked'):
             result['persisted'] = {
@@ -1350,9 +1532,16 @@ class PredictionPersistenceService:
         except Exception as exc:
             logger.warning('归档预测失败: %s', exc)
             persisted['error'] = str(exc)
+            result['persisted'] = persisted
+            return result
+        if result.get('prediction_write_protected'):
+            persisted['skipped_reason'] = 'postmatch_prediction_kept_in_audit_only'
+            result['persisted'] = persisted
+            return result
         try:
-            self.update_prediction_memory(result, sync_derivatives=sync_derivatives)
-            persisted['memory_updated'] = True
+            status = self.update_prediction_memory(result, sync_derivatives=sync_derivatives)
+            persisted['memory_status'] = status if isinstance(status, dict) else {'status': 'updated'}
+            persisted['memory_updated'] = not isinstance(status, dict) or status.get('status') in ('updated', 'partial')
         except Exception as exc:
             logger.warning('更新 MEMORY.md 失败: %s', exc)
             persisted['error'] = str(exc)
@@ -1366,19 +1555,38 @@ class PredictionPersistenceService:
         result['persisted'] = persisted
         return result
 
-    def prepare_cached_prediction(self, cached: Dict[str, Any], runtime_profile: Dict[str, Any], league_code: str) -> Dict[str, Any]:
+    def prepare_cached_prediction(
+        self,
+        cached: Dict[str, Any],
+        runtime_profile: Dict[str, Any],
+        league_code: str,
+        *,
+        archive_only: bool = False,
+        cache_params: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
         if 'runtime_profile' not in cached:
             cached['runtime_profile'] = runtime_profile
+        if archive_only:
+            return self.persist_archive_only_prediction(
+                'predict_match',
+                cache_params or {},
+                cached,
+                league_code,
+            )
         return self._persist_prediction_side_effects(cached, league_code, register_result_sync=True, sync_derivatives=True)
 
     def persist_prediction(self, cache_name: str, cache_params: Dict[str, Any], result: Dict[str, Any], league_code: str) -> Dict[str, Any]:
-        if self.cache is not None:
+        from domain.publication import validate_for_publication
+        validate_for_publication(result)
+        if self.cache is not None and not result.get('prediction_blocked'):
             self.cache.set(cache_name, cache_params, result)
         return self._persist_prediction_side_effects(result, league_code, register_result_sync=True, sync_derivatives=True)
 
     def persist_archive_only_prediction(self, cache_name: str, cache_params: Dict[str, Any], result: Dict[str, Any], league_code: str) -> Dict[str, Any]:
         """非 SoT 联赛：仅归档 + 登记赛果同步，刷新统计/仪表盘，不写 MEMORY/RAG/teams md。"""
-        if self.cache is not None:
+        from domain.publication import validate_for_publication
+        validate_for_publication(result)
+        if self.cache is not None and not result.get('prediction_blocked'):
             self.cache.set(cache_name, cache_params, result)
         if result.get('prediction_blocked'):
             result['persisted'] = {
@@ -1399,6 +1607,8 @@ class PredictionPersistenceService:
         except Exception as exc:
             logger.warning('归档预测失败: %s', exc)
             persisted['error'] = str(exc)
+            result['persisted'] = persisted
+            return result
         try:
             register_prediction_result_sync(self.base_dir, result)
             persisted['result_sync_registered'] = True
@@ -1409,12 +1619,18 @@ class PredictionPersistenceService:
         return result
 
     def persist_memory_only_prediction(self, result: Dict[str, Any], league_code: str) -> Dict[str, Any]:
+        from domain.publication import validate_for_publication
+        validate_for_publication(result)
+        if result.get("prediction_blocked"):
+            result["persisted"] = self._persisted_status(False)
+            return result
         payload = self._build_persistence_payload(result, league_code)
         self._apply_persistence_payload(result, payload)
         persisted = self._persisted_status(True)
         try:
-            self.update_prediction_memory(result, sync_derivatives=True)
-            persisted['memory_updated'] = True
+            status = self.update_prediction_memory(result, sync_derivatives=True)
+            persisted['memory_status'] = status if isinstance(status, dict) else {'status': 'updated'}
+            persisted['memory_updated'] = not isinstance(status, dict) or status.get('status') in ('updated', 'partial')
         except Exception as exc:
             logger.warning('更新 MEMORY.md 失败: %s', exc)
             persisted['error'] = str(exc)

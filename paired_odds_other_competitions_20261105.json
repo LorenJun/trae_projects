@@ -1,0 +1,78 @@
+{
+  "generated_at": "2026-11-05T15:53:36+08:00",
+  "enabled": true,
+  "scope": "all_named_competitions_with_qualified_prematch_history",
+  "prediction_routes": [
+    "generic_posterior_adjustment_ledger",
+    "five_league_immutable_candidate_delivery",
+    "lightweight_prediction",
+    "fourteen_issue_market_trial"
+  ],
+  "competition_isolation": "known_alias_code_or_exact_competition_name; runtime_only_is_not_a_pool",
+  "qualified_history_matches": 175,
+  "added_other_competition_matches": 30,
+  "league_counts": {
+    "la_liga": 41,
+    "bundesliga": 23,
+    "premier_league": 25,
+    "serie_a": 28,
+    "ligue_1": 28,
+    "world_cup": 7,
+    "champions_league": 6,
+    "europa_league": 4,
+    "ligue_2": 4,
+    "friendly": 4,
+    "allsvenskan": 2,
+    "eliteserien": 1,
+    "primeira_liga": 1,
+    "competition_name:荷甲": 1
+  },
+  "enabled_but_no_qualified_history_examples": [
+    "championship", "conference_league", "coppa_italia", "dfb_pokal",
+    "coupe_de_france", "efl_cup", "competition_name:亚精英", "competition_name:亚冠二"
+  ],
+  "validation": {
+    "targeted_tests": 70,
+    "targeted_status": "PASS",
+    "source_inventory": "PASS",
+    "five_league_candidate_delivery": "READY",
+    "full_regression": "PASS",
+    "full_regression_tests": 1924,
+    "full_regression_skipped": 1,
+    "full_regression_seconds": 544.489,
+    "prior_day_history_rows_checked": 175,
+    "prior_day_price_comparisons": 317,
+    "same_day_other_competition_or_late_result_violations": 0,
+    "maximum_pair_samples_at_historical_prediction_time": 8,
+    "adjusted_historical_rows": 0,
+    "accuracy_improvement_claimed": false
+  },
+  "history_exclusion_audit": {
+    "no_completed_registry_result": 1709,
+    "kickoff_time_conflict": 64,
+    "incomplete_real_three_markets": 196,
+    "conflicting_results": 97,
+    "identity_mismatch": 50,
+    "at_or_after_kickoff": 40,
+    "missing_actual_score": 104,
+    "unverified_fallback_kickoff": 1
+  },
+  "history_exclusion_audit_unit": "snapshot_checks; not unique matches",
+  "policy": {
+    "minimum_pair_matches": 20,
+    "minimum_disjoint_neighbor_control_matches": 30,
+    "strictly_prior_beijing_day": true,
+    "results_known_before_prediction_as_of": true,
+    "real_three_markets": true,
+    "prematch_capture_required": true,
+    "stable_two_date_halves_required": true,
+    "maximum_probability_migration": 0.02
+  },
+  "delivery": {
+    "lightweight_probabilities_scores_risk_selection_use_accepted_adjustment": true,
+    "lightweight_score_probability_semantics": "heuristic_rank_only",
+    "lightweight_totals_semantics": "existing_quote_weights_unchanged",
+    "markdown_cards_and_shared_webpage_lines": "feishu_prediction_layout.paired_odds_lines",
+    "production_qualified": false
+  }
+}

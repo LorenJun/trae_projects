@@ -1,0 +1,26 @@
+{
+  "checks": [
+    {
+      "case": "missing_binding",
+      "rejected": true,
+      "reason": "backup_feature_transform_closure_invalid"
+    },
+    {
+      "case": "duplicate_binding",
+      "rejected": true,
+      "reason": "backup_feature_transform_closure_invalid"
+    },
+    {
+      "case": "wrong_queue_hash",
+      "rejected": true,
+      "reason": "backup_feature_transform_receipt_invalid"
+    },
+    {
+      "case": "wrong_sample_count",
+      "rejected": true,
+      "reason": "backup_feature_transform_receipt_invalid"
+    }
+  ],
+  "passed": true,
+  "production_writes": 0
+}

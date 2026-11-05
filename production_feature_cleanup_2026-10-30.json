@@ -1,0 +1,124 @@
+{
+  "status": "CLEANED",
+  "source_pyc_removed": 199,
+  "temporary_logs_removed": [
+    "/tmp/league_population_contract_initial.log",
+    "/tmp/league_population_special.log",
+    "/tmp/league_population_special_final.log",
+    "/tmp/league_population_integration.log",
+    "/tmp/production_test_isolation.log",
+    "/tmp/production_test_isolation_final.log",
+    "/tmp/production_feature_full_regression.log"
+  ],
+  "final_full_log_preserved": "/Users/bytedance/trae_projects/production_feature_validation_2026-10-30.log",
+  "unrelated_outputs_removed": false,
+  "finalized_at": "2026-10-30T03:16:30.777929+00:00",
+  "additional_source_pyc_removed": 63,
+  "removed_source_pyc": [
+    "/Users/bytedance/trae_projects/europe_leagues/collectors/__pycache__/sofascore.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/collectors/__pycache__/sporttery.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/collectors/__pycache__/aliasing.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/collectors/__pycache__/okooo.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/collectors/__pycache__/odds_snapshots.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/collectors/__pycache__/__init__.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/runtime/__pycache__/browser.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/runtime/__pycache__/cache.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/runtime/__pycache__/memory_samples.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/runtime/__pycache__/paths.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/runtime/__pycache__/rag_store.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/runtime/__pycache__/match_ids.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/runtime/__pycache__/__init__.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_report.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_accuracy.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_common.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_ratings.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/feishu_prediction_layout.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_memory.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/feishu_enhanced_cards.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/feishu_image_sender.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_identity.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/data_collector.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_parsing.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_snapshot.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_teams_io.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_archive.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/sofascore_team_context.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_upset.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/result_manager_reanalysis.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__/okooo_live_snapshot.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/ratings.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/revisions.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/accuracy.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/teams_md.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/archive.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/fixtures.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/_jsonio.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/input_objects.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/__init__.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__/frozen_inputs.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/market_quality.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/team_strength.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/actuarial_calibration.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/features.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/odds.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/writeback.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/upset_alert.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/totals_settlement.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/prediction_evidence.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/score_bucket.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/selection_policy.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/constants.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/market_review.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/score_projection.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/league_model_profile.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/market_water.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/__init__.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/source_capture.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/betting_decision.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__/note_parsing.cpython-313.pyc",
+    "/Users/bytedance/trae_projects/__pycache__/agent_runtime_registry.cpython-313.pyc"
+  ],
+  "removed_empty_cache_directories": [
+    "/Users/bytedance/trae_projects/europe_leagues/collectors/__pycache__",
+    "/Users/bytedance/trae_projects/europe_leagues/runtime/__pycache__",
+    "/Users/bytedance/trae_projects/europe_leagues/storage/__pycache__",
+    "/Users/bytedance/trae_projects/europe_leagues/domain/__pycache__",
+    "/Users/bytedance/trae_projects/europe_leagues/__pycache__",
+    "/Users/bytedance/trae_projects/__pycache__"
+  ],
+  "removed_test_directories": [
+    "/var/folders/5c/z8kst8lj3bd22nhm6793dcqr0000gn/T/tmp.Ymf0jw7P9Z",
+    "/var/folders/5c/z8kst8lj3bd22nhm6793dcqr0000gn/T/tmp.evVnWaIvCZ",
+    "/var/folders/5c/z8kst8lj3bd22nhm6793dcqr0000gn/T/tmp.q9e6TxhmW8"
+  ],
+  "test_generation_summaries": [
+    {
+      "temporary_directory": "/var/folders/5c/z8kst8lj3bd22nhm6793dcqr0000gn/T/tmp.Ymf0jw7P9Z",
+      "final_report": {
+        "gen_success": true,
+        "summary": "Generated 10 contract cases; syntax passed; the new population_source interface is pending implementation.",
+        "failed_reason": ""
+      }
+    },
+    {
+      "temporary_directory": "/var/folders/5c/z8kst8lj3bd22nhm6793dcqr0000gn/T/tmp.evVnWaIvCZ",
+      "final_report": {
+        "gen_success": true,
+        "summary": "17 population and read-only coverage cases plus 15 existing transform cases passed; 32 tests in 26.464 seconds.",
+        "failed_reason": ""
+      }
+    },
+    {
+      "temporary_directory": "/var/folders/5c/z8kst8lj3bd22nhm6793dcqr0000gn/T/tmp.q9e6TxhmW8",
+      "final_report": {
+        "gen_success": true,
+        "summary": "9 end-to-end tests passed in 35.634 seconds with temporary ledger isolation; league policy bytes copied to temporary configuration.",
+        "failed_reason": ""
+      }
+    }
+  ],
+  "verified_test_directories_absent": true,
+  "remaining_project_source_cache_files": [],
+  "final_full_log_sha256": "55cc4aede1aa10106c17af5e4f96955b7405d10390ef88ed340d382ed3ff5af7"
+}

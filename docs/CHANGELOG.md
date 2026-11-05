@@ -2,7 +2,7 @@
 title: 仓库变更日志
 owner: trae_projects
 version: v1
-last_updated: 2026-06-29
+last_updated: 2026-10-18
 ---
 
 # CHANGELOG
@@ -13,6 +13,48 @@ last_updated: 2026-06-29
 - 代码：`/Users/bytedance/trae_projects/europe_leagues`
 - 技能：`/Users/bytedance/trae_projects/.trae/skills`
 - 文档：仓库根与 `europe_leagues/` 下相关 `md`
+
+---
+
+## 2026-10-18 定时预测与当前文档同步
+
+- 核验本机nightly/prematch实际plist、wrapper、共享venv和正式CLI转发链；当前队力修复已在正式代码。
+- nightly全局按开球时间执行后分联赛发送；每次执行/重试前复查未开赛，显式local-chrome。
+- 拒绝空/非法预测data；nightly脚本保留失败退出码；忽略运行锁文件。
+- 同步入口/架构/流程/模型/技能说明，撤销旧247场回放作为当前严格基线的引用。
+- 新增调度回归并运行全量unittest。配置、证据和验收结果见
+  [调度现状](../europe_leagues/docs/SCHEDULER_CURRENT.md)。
+- 独立xG/xGA与融合候选仍限影子验证；本次不宣称实战准确率提升。
+
+## 2026-08-04
+
+### 0. 西甲 draw 规则收敛为 suppression-only（`europe_leagues/domain/inference.py` / `europe_leagues/domain/postprocess.py`）
+
+西甲近一轮 draw 规则实验完成收敛：
+
+- `source compensation` 已从正式链路移除，不再作为当前 live rewrite 规则保留；
+- 保留的是更保守的 `false-draw suppression`，用于压缩已识别的坏平局簇；
+- `ultra-near promotion` 在 replay 与文档同步评估后已回退，不再作为当前正式方案对外描述；
+- 其他联赛本轮无新增正式策略变更。
+
+### 1. 文档与联赛说明口径同步
+
+同步更新了项目内当前状态说明：
+- `europe_leagues/README.md`
+- `europe_leagues/README_使用指南.md`
+- `europe_leagues/docs/INDEX.md`
+- `europe_leagues/docs/league_model_profiles_guide.md`
+- `docs/architecture/europe_leagues_architecture.md`
+- `europe_leagues/runtime/five_leagues_shared_optimization_notes_2026-08-03.md`
+- `europe_leagues/runtime/recent_five_leagues_review_2026-05-11.md`
+- `europe_leagues/runtime/recent_five_leagues_review_2026-05-13.md`
+- `europe_leagues/runtime/recent_five_leagues_review_2026-05-14.md`
+- `europe_leagues/runtime/recent_five_leagues_review_2026-05-15.md`
+- `europe_leagues/runtime/season_reviews/2025-26_five_leagues_master_review.md`
+- `europe_leagues/runtime/ligue1_model_adaptation_summary_2026-08-03.md`
+- `europe_leagues/la_liga/teams_2025-26.md`
+
+原则：权威文档直接写当前状态；历史/运行档案保留时间上下文，只补充“截至当前”的状态说明，避免旧结论被误读为当前 live 规则。
 
 ---
 

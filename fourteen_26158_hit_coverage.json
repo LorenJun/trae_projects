@@ -1,0 +1,665 @@
+{
+  "issue": "26158",
+  "statistical_policy": "frozen_primary_and_actual_selection_cardinality_v1",
+  "prediction_source": "/Users/bytedance/trae_projects/fourteen_26158_refresh_20261104_165743.json",
+  "prediction_source_sha256": "da67cd08a78b1ed7e9f686fac1e4579a0c8f18bd21fcfd0b9956fade8c9b0eb6",
+  "prediction_batch_started_at": "2026-11-04T16:58:05.961092+08:00",
+  "prediction_batch_completed_at": "2026-11-04T17:21:30.862682+08:00",
+  "verified_at": "2026-11-05T03:43:32.590375+00:00",
+  "production_qualified": false,
+  "result_source": "okooo_sfc_and_history_same_provider",
+  "source_evidence_dir": "/Users/bytedance/trae_projects/fourteen_26158_results_evidence",
+  "summary": {
+    "primary_all_matches": {
+      "hits": 8,
+      "total": 14,
+      "rate": 0.5714285714285714,
+      "hit_slots": [
+        4,
+        5,
+        6,
+        8,
+        9,
+        10,
+        13,
+        14
+      ],
+      "missed_slots": [
+        1,
+        2,
+        3,
+        7,
+        11,
+        12
+      ]
+    },
+    "actual_frozen_selection_groups": {
+      "1": {
+        "hits": 4,
+        "total": 5,
+        "rate": 0.8,
+        "hit_slots": [
+          8,
+          9,
+          10,
+          14
+        ],
+        "missed_slots": [
+          3
+        ]
+      },
+      "2": {
+        "hits": 6,
+        "total": 7,
+        "rate": 0.8571428571428571,
+        "hit_slots": [
+          2,
+          4,
+          5,
+          6,
+          7,
+          12
+        ],
+        "missed_slots": [
+          11
+        ]
+      },
+      "3": {
+        "hits": 2,
+        "total": 2,
+        "rate": 1.0,
+        "hit_slots": [
+          1,
+          13
+        ],
+        "missed_slots": []
+      }
+    },
+    "frozen_combined_coverage": {
+      "hits": 12,
+      "total": 14,
+      "rate": 0.8571428571428571,
+      "hit_slots": [
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        13,
+        14
+      ],
+      "missed_slots": [
+        3,
+        11
+      ]
+    },
+    "uniform_probability_top2": {
+      "hits": 10,
+      "total": 14,
+      "rate": 0.7142857142857143,
+      "hit_slots": [
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        13,
+        14
+      ],
+      "missed_slots": [
+        1,
+        3,
+        11,
+        12
+      ]
+    },
+    "protection_rescued_slots": [
+      1,
+      2,
+      7,
+      12
+    ]
+  },
+  "matches": [
+    {
+      "slot": 1,
+      "match_id": "1346877",
+      "league": "亚冠精英",
+      "home_team": "浦项",
+      "away_team": "大阪",
+      "match_date": "2026-11-04",
+      "match_time": "18:00",
+      "actual_score": "3-3",
+      "actual_outcome": "平局",
+      "actual_code": "1",
+      "primary": "客胜",
+      "primary_hit": false,
+      "selection_codes": [
+        "0",
+        "3",
+        "1"
+      ],
+      "selection_labels": [
+        "客胜",
+        "主胜",
+        "平局"
+      ],
+      "selection_count": 3,
+      "protected_hit": true,
+      "protection_rescued": true,
+      "ranked_top2_codes": [
+        "0",
+        "3"
+      ],
+      "ranked_top2_hit": false,
+      "probabilities": {
+        "主胜": 0.29421435429728193,
+        "平局": 0.2732472535828741,
+        "客胜": 0.4325383921198439
+      },
+      "observed_at": "2026-11-05T03:40:23.898293+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1346877&_touch=iphone_15_18_0&_mt=1793850019381&_id=touch1083_196939a322",
+      "result_response_sha256": "5695c2bfb08d64b7f1031fc04f2a3a4e38e05df334ad5f8e558a456888a47bfe"
+    },
+    {
+      "slot": 2,
+      "match_id": "1346878",
+      "league": "亚冠精英",
+      "home_team": "布里兰",
+      "away_team": "鹿岛",
+      "match_date": "2026-11-04",
+      "match_time": "20:15",
+      "actual_score": "0-0",
+      "actual_outcome": "平局",
+      "actual_code": "1",
+      "primary": "客胜",
+      "primary_hit": false,
+      "selection_codes": [
+        "0",
+        "1"
+      ],
+      "selection_labels": [
+        "客胜",
+        "平局"
+      ],
+      "selection_count": 2,
+      "protected_hit": true,
+      "protection_rescued": true,
+      "ranked_top2_codes": [
+        "0",
+        "1"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.2157340669142807,
+        "平局": 0.23424740811510072,
+        "客胜": 0.5500185249706185
+      },
+      "observed_at": "2026-11-05T03:40:27.920596+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1346878&_agent_mobile=iphone_15_plus_15_4&_ts=1793850023986&_nonce=m1101_9124a784c7",
+      "result_response_sha256": "2d71cfa29970a30c1254d2fc8436b7b003bceaa64ee55e135523eea52ed35ea1"
+    },
+    {
+      "slot": 3,
+      "match_id": "1347491",
+      "league": "欧冠",
+      "home_team": "费内巴",
+      "away_team": "利物浦",
+      "match_date": "2026-11-05",
+      "match_time": "01:45",
+      "actual_score": "3-2",
+      "actual_outcome": "主胜",
+      "actual_code": "3",
+      "primary": "客胜",
+      "primary_hit": false,
+      "selection_codes": [
+        "0"
+      ],
+      "selection_labels": [
+        "客胜"
+      ],
+      "selection_count": 1,
+      "protected_hit": false,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "0",
+        "1"
+      ],
+      "ranked_top2_hit": false,
+      "probabilities": {
+        "主胜": 0.1518989457711528,
+        "平局": 0.18428682502690477,
+        "客胜": 0.6638142292019426
+      },
+      "observed_at": "2026-11-05T03:40:31.935338+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1347491&_touch=iphone_13_pro_15_6&_mt=1793850027972&_id=touch739_ffe2f32124",
+      "result_response_sha256": "e9a1ac8e3f97146b67648272ba31fce35f555c04259f509cb6fdb2b1e4a8c815"
+    },
+    {
+      "slot": 4,
+      "match_id": "1347492",
+      "league": "欧冠",
+      "home_team": "多特",
+      "away_team": "贝蒂斯",
+      "match_date": "2026-11-05",
+      "match_time": "04:00",
+      "actual_score": "2-1",
+      "actual_outcome": "主胜",
+      "actual_code": "3",
+      "primary": "主胜",
+      "primary_hit": true,
+      "selection_codes": [
+        "3",
+        "1"
+      ],
+      "selection_labels": [
+        "主胜",
+        "平局"
+      ],
+      "selection_count": 2,
+      "protected_hit": true,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "3",
+        "1"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.5532772230103726,
+        "平局": 0.22856051580492528,
+        "客胜": 0.21816226118470214
+      },
+      "observed_at": "2026-11-05T03:40:35.801760+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1347492&_agent_mobile=iphone_xs_max_15_7&_ts=1793850031989&_nonce=m221_3e8d29f167",
+      "result_response_sha256": "7fb5d33adeb15612937ebb2ef6093ddc17b6acf78b1ece9451f766f826a78a61"
+    },
+    {
+      "slot": 5,
+      "match_id": "1347496",
+      "league": "欧冠",
+      "home_team": "朗斯",
+      "away_team": "科莫",
+      "match_date": "2026-11-05",
+      "match_time": "04:00",
+      "actual_score": "1-9",
+      "actual_outcome": "客胜",
+      "actual_code": "0",
+      "primary": "客胜",
+      "primary_hit": true,
+      "selection_codes": [
+        "0",
+        "3"
+      ],
+      "selection_labels": [
+        "客胜",
+        "主胜"
+      ],
+      "selection_count": 2,
+      "protected_hit": true,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "0",
+        "3"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.2707755625902508,
+        "平局": 0.24436442287127952,
+        "客胜": 0.48486001453846966
+      },
+      "observed_at": "2026-11-05T03:40:39.787150+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1347496&_touch=iphone_se_3_15_8&_mt=1793850035907&_id=touch067_6a7c49bc48",
+      "result_response_sha256": "65fccf1d78a793584e5ff10f52f69e7e90ac189154eaecf52133691872ec4763"
+    },
+    {
+      "slot": 6,
+      "match_id": "1347493",
+      "league": "欧冠",
+      "home_team": "波尔图",
+      "away_team": "那不勒",
+      "match_date": "2026-11-05",
+      "match_time": "04:00",
+      "actual_score": "4-1",
+      "actual_outcome": "主胜",
+      "actual_code": "3",
+      "primary": "主胜",
+      "primary_hit": true,
+      "selection_codes": [
+        "3",
+        "1"
+      ],
+      "selection_labels": [
+        "主胜",
+        "平局"
+      ],
+      "selection_count": 2,
+      "protected_hit": true,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "3",
+        "1"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.5065498987653421,
+        "平局": 0.25176051906230057,
+        "客胜": 0.24168958217235745
+      },
+      "observed_at": "2026-11-05T03:40:43.711316+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1347493&_ios=iphone_14_17_0&_stamp=1793850039841&_req=ios860_6820e92b11",
+      "result_response_sha256": "d8a67c18ccf74fde96654b90ffaf5c9fc260a6489f7784b35af42e04cbd31a5a"
+    },
+    {
+      "slot": 7,
+      "match_id": "1347494",
+      "league": "欧冠",
+      "home_team": "埃因霍",
+      "away_team": "布鲁日",
+      "match_date": "2026-11-05",
+      "match_time": "04:00",
+      "actual_score": "1-2",
+      "actual_outcome": "客胜",
+      "actual_code": "0",
+      "primary": "主胜",
+      "primary_hit": false,
+      "selection_codes": [
+        "3",
+        "0"
+      ],
+      "selection_labels": [
+        "主胜",
+        "客胜"
+      ],
+      "selection_count": 2,
+      "protected_hit": true,
+      "protection_rescued": true,
+      "ranked_top2_codes": [
+        "3",
+        "0"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.4808848875108816,
+        "平局": 0.225837876966893,
+        "客胜": 0.29327723552222534
+      },
+      "observed_at": "2026-11-05T03:40:47.634482+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1347494&_ios=iphone_16_pro_17_4&_stamp=1793850043760&_req=ios1388_6cbcbe9314",
+      "result_response_sha256": "9352c0cbc9f66c84a28268f786390a14cf76499af9557787cffb0ed72b066bea"
+    },
+    {
+      "slot": 8,
+      "match_id": "1347495",
+      "league": "欧冠",
+      "home_team": "莱比锡",
+      "away_team": "曼城",
+      "match_date": "2026-11-05",
+      "match_time": "04:00",
+      "actual_score": "2-3",
+      "actual_outcome": "客胜",
+      "actual_code": "0",
+      "primary": "客胜",
+      "primary_hit": true,
+      "selection_codes": [
+        "0"
+      ],
+      "selection_labels": [
+        "客胜"
+      ],
+      "selection_count": 1,
+      "protected_hit": true,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "0",
+        "1"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.1863001982522768,
+        "平局": 0.1963437021622275,
+        "客胜": 0.6173560995854956
+      },
+      "observed_at": "2026-11-05T03:40:51.520641+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1347495&_touch=iphone_16_pro_max_18_0&_mt=1793850047683&_id=touch1447_ce99f13c4f",
+      "result_response_sha256": "b000a8f45279e597b59d0e1002fa4655f3fbd6b411f3ac26cfc0dff74f03ab02"
+    },
+    {
+      "slot": 9,
+      "match_id": "1347497",
+      "league": "欧冠",
+      "home_team": "斯拉维",
+      "away_team": "阿森纳",
+      "match_date": "2026-11-05",
+      "match_time": "04:00",
+      "actual_score": "1-2",
+      "actual_outcome": "客胜",
+      "actual_code": "0",
+      "primary": "客胜",
+      "primary_hit": true,
+      "selection_codes": [
+        "0"
+      ],
+      "selection_labels": [
+        "客胜"
+      ],
+      "selection_count": 1,
+      "protected_hit": true,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "0",
+        "1"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.08428677881375615,
+        "平局": 0.15778349411985318,
+        "客胜": 0.7579297270663907
+      },
+      "observed_at": "2026-11-05T03:40:55.473828+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1347497&_agent_mobile=iphone_12_17_4_1&_ts=1793850051570&_nonce=m505_c98e5a41bf",
+      "result_response_sha256": "74a494c49244cdbd05fed3046dcef939fe0942d02885a777f1a1a41d0b948794"
+    },
+    {
+      "slot": 10,
+      "match_id": "1347498",
+      "league": "欧冠",
+      "home_team": "维京",
+      "away_team": "萨巴赫",
+      "match_date": "2026-11-05",
+      "match_time": "04:00",
+      "actual_score": "4-1",
+      "actual_outcome": "主胜",
+      "actual_code": "3",
+      "primary": "主胜",
+      "primary_hit": true,
+      "selection_codes": [
+        "3"
+      ],
+      "selection_labels": [
+        "主胜"
+      ],
+      "selection_count": 1,
+      "protected_hit": true,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "3",
+        "1"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.6787876136342257,
+        "平局": 0.17852818684478688,
+        "客胜": 0.14268419952098754
+      },
+      "observed_at": "2026-11-05T03:40:59.421236+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1347498&_touch=iphone_xr_15_8&_mt=1793850055528&_id=touch171_b266bdb4ad",
+      "result_response_sha256": "b4d4363b1bf08bfb5debcf34140043e0fbc88d551fd569513b2e6736ac9ac78d"
+    },
+    {
+      "slot": 11,
+      "match_id": "1332901",
+      "league": "英冠",
+      "home_team": "加的夫",
+      "away_team": "西汉姆",
+      "match_date": "2026-11-05",
+      "match_time": "03:45",
+      "actual_score": "3-3",
+      "actual_outcome": "平局",
+      "actual_code": "1",
+      "primary": "客胜",
+      "primary_hit": false,
+      "selection_codes": [
+        "0",
+        "3"
+      ],
+      "selection_labels": [
+        "客胜",
+        "主胜"
+      ],
+      "selection_count": 2,
+      "protected_hit": false,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "0",
+        "3"
+      ],
+      "ranked_top2_hit": false,
+      "probabilities": {
+        "主胜": 0.2930736334671562,
+        "平局": 0.23534210205288264,
+        "客胜": 0.4715842644799611
+      },
+      "observed_at": "2026-11-05T03:41:03.428418+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1332901&_ios=iphone_12_mini_18_2_1&_stamp=1793850059500&_req=ios464_a249ca9994",
+      "result_response_sha256": "523f76baf93cb6b84fe2785e6f0857b191547068395c86e8ecb2ea8db7c57584"
+    },
+    {
+      "slot": 12,
+      "match_id": "1332903",
+      "league": "英冠",
+      "home_team": "雷克斯",
+      "away_team": "米德尔",
+      "match_date": "2026-11-05",
+      "match_time": "03:45",
+      "actual_score": "2-0",
+      "actual_outcome": "主胜",
+      "actual_code": "3",
+      "primary": "客胜",
+      "primary_hit": false,
+      "selection_codes": [
+        "0",
+        "3"
+      ],
+      "selection_labels": [
+        "客胜",
+        "主胜"
+      ],
+      "selection_count": 2,
+      "protected_hit": true,
+      "protection_rescued": true,
+      "ranked_top2_codes": [
+        "0",
+        "1"
+      ],
+      "ranked_top2_hit": false,
+      "probabilities": {
+        "主胜": 0.2185910897906902,
+        "平局": 0.23673877569008941,
+        "客胜": 0.5446701345192204
+      },
+      "observed_at": "2026-11-05T03:41:07.333557+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1332903&_touch=iphone_12_pro_max_16_2&_mt=1793850063496&_id=touch591_4fc5432389",
+      "result_response_sha256": "7af20399d437118b6b1edad2ef55a30ea39fac2e863b13776a0793398bb0eaf3"
+    },
+    {
+      "slot": 13,
+      "match_id": "1332900",
+      "league": "英冠",
+      "home_team": "布里斯",
+      "away_team": "伍尔弗",
+      "match_date": "2026-11-05",
+      "match_time": "04:00",
+      "actual_score": "1-2",
+      "actual_outcome": "客胜",
+      "actual_code": "0",
+      "primary": "客胜",
+      "primary_hit": true,
+      "selection_codes": [
+        "0",
+        "3",
+        "1"
+      ],
+      "selection_labels": [
+        "客胜",
+        "主胜",
+        "平局"
+      ],
+      "selection_count": 3,
+      "protected_hit": true,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "0",
+        "3"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.2847446826374551,
+        "平局": 0.2729833986858949,
+        "客胜": 0.44227191867665006
+      },
+      "observed_at": "2026-11-05T03:41:11.267101+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1332900&_agent_mobile=iphone_xs_max_14_6&_ts=1793850067393&_nonce=m209_a16f8663c5",
+      "result_response_sha256": "e1677f45d82aee08cd76b90213f227cbebe695345bfc91b603219323a304bd7a"
+    },
+    {
+      "slot": 14,
+      "match_id": "1317029",
+      "league": "巴甲",
+      "home_team": "弗拉门",
+      "away_team": "格雷米",
+      "match_date": "2026-11-05",
+      "match_time": "06:30",
+      "actual_score": "3-1",
+      "actual_outcome": "主胜",
+      "actual_code": "3",
+      "primary": "主胜",
+      "primary_hit": true,
+      "selection_codes": [
+        "3"
+      ],
+      "selection_labels": [
+        "主胜"
+      ],
+      "selection_count": 1,
+      "protected_hit": true,
+      "protection_rescued": false,
+      "ranked_top2_codes": [
+        "3",
+        "1"
+      ],
+      "ranked_top2_hit": true,
+      "probabilities": {
+        "主胜": 0.8070308782835844,
+        "平局": 0.12340381073476908,
+        "客胜": 0.06956531098164657
+      },
+      "observed_at": "2026-11-05T03:41:15.190448+00:00",
+      "result_source_url": "https://m.okooo.com/match/history.php?MatchID=1317029&_touch=iphone_12_pro_16_5&_mt=1793850071314&_id=touch543_1b56c6ffc2",
+      "result_response_sha256": "a91437efcd5881f734640964d96d622edaabc1a540dd067575d25e65c428b19d"
+    }
+  ],
+  "notes": [
+    "首选按全部14场统计；单/双/三选组按赛前冻结的实际选项数互斥分组。",
+    "双选组只统计原方案选了两个方向的7场，不等于对全部14场统一取概率Top2。",
+    "三选覆盖主胜、平局、客胜三个方向，100%覆盖是结构属性，不评价方向识别能力。",
+    "仅生成本期复盘统计，不写正式模型准确率或训练/RAG。"
+  ]
+}

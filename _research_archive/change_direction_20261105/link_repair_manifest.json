@@ -1,0 +1,2899 @@
+{
+  "status": "PASS",
+  "preexisting_broken_link_occurrences_repaired": 380,
+  "unique_target_paths_repaired": 363,
+  "members_expanded": 357,
+  "expanded_bytes": 219800100,
+  "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+  "archive_sha256": "fba36b3e4dc377be28d272ece8f050575cbf1e460d2eb92ad649b254857e0f50",
+  "source_archive_unchanged": true,
+  "restored_targets": {
+    "change_direction_compact_packages_2026-10-31/manifest.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_compact_packages_2026-10-31/manifest.json",
+      "bytes": 3587,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_compact_packages_2026-10-31/manifest.json",
+      "sha256": "522e50bc749b4bac07ee2ea4a415fe8548a4a0012ba3fc8879882cdff1971796"
+    },
+    "change_direction_count_information_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_count_information_2026-10-31.json",
+      "bytes": 10088,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_count_information_2026-10-31.json",
+      "sha256": "a3d633ff357cd880174af210824edf7796e867f7c5ddbf4d398ea1dfa6b82e70"
+    },
+    "change_direction_expanded_pipeline_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_expanded_pipeline_2026-10-31.json",
+      "bytes": 17848,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_expanded_pipeline_2026-10-31.json",
+      "sha256": "6cc756dd8bf446b4854885abb255993a17414b81ef0b6cf2e32fb01235576c20"
+    },
+    "change_direction_gate_packages_2026-10-31/manifest.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_gate_packages_2026-10-31/manifest.json",
+      "bytes": 1685,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_gate_packages_2026-10-31/manifest.json",
+      "sha256": "a367a83c8564fde69a7d1584a77797e870de0ecb23c094f8c6d2cd4b3985edce"
+    },
+    "change_direction_old_market_existing_maps_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_old_market_existing_maps_2026-10-31/summary.json",
+      "bytes": 1039,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_old_market_existing_maps_2026-10-31/summary.json",
+      "sha256": "a47e2ed203d4e00708679d5780de43e8f6dfcd88d7984eb9e055166b09b34f75"
+    },
+    "change_direction_old_market_schedule_dates_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_old_market_schedule_dates_2026-10-31/summary.json",
+      "bytes": 1406,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_old_market_schedule_dates_2026-10-31/summary.json",
+      "sha256": "4b3f457dac01021d4396bdf3d4f04fe852a1c4516b2f6536100ae524d134f97a"
+    },
+    "change_direction_round1_2_3_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round1_2_3_verification_2026-10-31.json",
+      "bytes": 1086,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round1_2_3_verification_2026-10-31.json",
+      "sha256": "1c6a440c7a642afbce62e50c373be7b4a61ab3ee77d17eeeae48744f6ecf1172"
+    },
+    "change_direction_round1_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round1_2026-10-31/summary.json",
+      "bytes": 76999,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round1_2026-10-31/summary.json",
+      "sha256": "99e97c51c866b0ea29c33197764bd7b439f46595338e00151d268086db1c23a4"
+    },
+    "change_direction_round10_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round10_2026-10-31/summary.json",
+      "bytes": 280498,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round10_2026-10-31/summary.json",
+      "sha256": "a0b5f54e6a6a6bf46b960c764bec903a5d319665d8a5f52a7240dda65e68258f"
+    },
+    "change_direction_round100_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round100_2026-10-31/summary.json",
+      "bytes": 38141,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round100_2026-10-31/summary.json",
+      "sha256": "4c52622e2a33b5fe4938893da7e3557e6437e2533898fb4fb9dc1685f7f211c1"
+    },
+    "change_direction_round100_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round100_day_risk_audit_2026-10-31.json",
+      "bytes": 416722,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round100_day_risk_audit_2026-10-31.json",
+      "sha256": "c7e2ef147030ff6c99e03c6ed4295a96707c9aa26b1b55fd5ed1f8509c3c7cb0"
+    },
+    "change_direction_round100_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round100_verification_2026-10-31.json",
+      "bytes": 303,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round100_verification_2026-10-31.json",
+      "sha256": "c5cfb88c888cc17ce7771f1e5d9bc93c37e202fb3a8ce5ffc45b54e791d6c224"
+    },
+    "change_direction_round101_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round101_day_risk_audit_2026-10-31.json",
+      "bytes": 543141,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round101_day_risk_audit_2026-10-31.json",
+      "sha256": "1cb5b049715929d2aabb5d88b49d868f9164fe7facf872d22c8d49394cbc4c51"
+    },
+    "change_direction_round101_input_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round101_input_audit_2026-10-31.json",
+      "bytes": 358525,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round101_input_audit_2026-10-31.json",
+      "sha256": "3a4ccdbd4ae2e1d6b5f991e2f665119e72b7385275aa4a0aa26f290fc21a9d18"
+    },
+    "change_direction_round102_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round102_day_risk_audit_2026-10-31.json",
+      "bytes": 418879,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round102_day_risk_audit_2026-10-31.json",
+      "sha256": "174d647336d23fe30aaac29256e4a3360cf37d9667e5ea8dc5e07e8c63998bf7"
+    },
+    "change_direction_round103_2026-10-31/causal_history.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round103_2026-10-31/causal_history.json",
+      "bytes": 17487914,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round103_2026-10-31/causal_history.json",
+      "sha256": "35077af04e4be663214e2bb1d4f8cc3930bfb53003eb41e98d409addd1423630"
+    },
+    "change_direction_round103_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round103_day_risk_audit_2026-10-31.json",
+      "bytes": 502395,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round103_day_risk_audit_2026-10-31.json",
+      "sha256": "9f3c316e957eb488d06baff6b7698641de4cc96008e9d41ba41d0e46ea51892c"
+    },
+    "change_direction_round103_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round103_metrics_2026-10-31.json",
+      "bytes": 4722,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round103_metrics_2026-10-31.json",
+      "sha256": "cf94e6719364c2aee18917ebca81c1857aecab823579686f1c46cff05f76bba3"
+    },
+    "change_direction_round103_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round103_verification_2026-10-31.json",
+      "bytes": 130254,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round103_verification_2026-10-31.json",
+      "sha256": "0ef1f9bba2ed072f9cbbf99137b712dd183b9f63b3c1ebc0f78953002a754654"
+    },
+    "change_direction_round104_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round104_day_risk_audit_2026-10-31.json",
+      "bytes": 503109,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round104_day_risk_audit_2026-10-31.json",
+      "sha256": "97b1745794e10693dc670100840f0ac928f8e245081b069bc82947dcfdf5b5a2"
+    },
+    "change_direction_round104_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round104_metrics_2026-10-31.json",
+      "bytes": 4735,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round104_metrics_2026-10-31.json",
+      "sha256": "f7b51a675a1876635e9b572dca3112db04c64a42ff05e626d8543078e8c87a49"
+    },
+    "change_direction_round104_original_units_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round104_original_units_2026-10-31.json",
+      "bytes": 902,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round104_original_units_2026-10-31.json",
+      "sha256": "b2be9f09a40391bf1f80dace5eb1a41d409d158b7ff597953280f407d6d6dfc9"
+    },
+    "change_direction_round104_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round104_verification_2026-10-31.json",
+      "bytes": 130171,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round104_verification_2026-10-31.json",
+      "sha256": "ac52aa38118ba6986f3a7ad59c1afa4539ff9bb2cf1b48f7018eb9d32698d841"
+    },
+    "change_direction_round105_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round105_day_risk_audit_2026-10-31.json",
+      "bytes": 504642,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round105_day_risk_audit_2026-10-31.json",
+      "sha256": "1d333d3480ed548d9fd7a30709e1aaa900583055763ea26817bb0697650a9804"
+    },
+    "change_direction_round105_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round105_metrics_2026-10-31.json",
+      "bytes": 4771,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round105_metrics_2026-10-31.json",
+      "sha256": "e73db5a708ae3076369cef4780352e73e536acfc7e205e2b0e754946bd403fe6"
+    },
+    "change_direction_round105_predictive_math_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round105_predictive_math_2026-11-01.json",
+      "bytes": 580,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round105_predictive_math_2026-11-01.json",
+      "sha256": "72bac004fb720290008039f7aedc6835a2a4d058da47c5686e68aeb581cdd1e9"
+    },
+    "change_direction_round105_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round105_verification_2026-10-31.json",
+      "bytes": 130208,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round105_verification_2026-10-31.json",
+      "sha256": "b656fd28a78a9399891af663764e65ba67f86f3db018ba05111e87ce3a478d21"
+    },
+    "change_direction_round106_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round106_day_risk_audit_2026-10-31.json",
+      "bytes": 505361,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round106_day_risk_audit_2026-10-31.json",
+      "sha256": "8c8ef7cff0dab26962bcfb2d33ced7d487787ef52f1e785cb916d2cd37c01ed7"
+    },
+    "change_direction_round106_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round106_metrics_2026-10-31.json",
+      "bytes": 4751,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round106_metrics_2026-10-31.json",
+      "sha256": "b075c3a1876d271ba0338c77b12c533cc4c5a09bd349bca49f1c781a0ceef933"
+    },
+    "change_direction_round106_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round106_verification_2026-10-31.json",
+      "bytes": 130353,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round106_verification_2026-10-31.json",
+      "sha256": "d490f78a29269b136b019fc4a08184038a34daecf83eee9ff7d3e43a0d157404"
+    },
+    "change_direction_round107_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round107_day_risk_audit_2026-10-31.json",
+      "bytes": 506584,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round107_day_risk_audit_2026-10-31.json",
+      "sha256": "07309c64549568924b3488178c081c96aa3b3ab2fa6d26e370a3958f588e8260"
+    },
+    "change_direction_round107_feature_math_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round107_feature_math_2026-11-01.json",
+      "bytes": 835,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round107_feature_math_2026-11-01.json",
+      "sha256": "7fcf78a6533c42c71f9a2f9a643c33b9a22f21c0fcc8e98edc2d77e1bfc989a2"
+    },
+    "change_direction_round107_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round107_metrics_2026-10-31.json",
+      "bytes": 4772,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round107_metrics_2026-10-31.json",
+      "sha256": "1c85c74531ec4dd07fcc453b72b5a2549d9967bafb9336e378b31964d75ee4bc"
+    },
+    "change_direction_round107_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round107_verification_2026-10-31.json",
+      "bytes": 130217,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round107_verification_2026-10-31.json",
+      "sha256": "2c404fba83d09fdb1ed5f17083a28db2e2fb16e7cf1db10c052a3bf828d5f945"
+    },
+    "change_direction_round108_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round108_day_risk_audit_2026-10-31.json",
+      "bytes": 507547,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round108_day_risk_audit_2026-10-31.json",
+      "sha256": "88afe62bdf8f7bb5eee0034d677e4fee9300b44a8605b284d8fba070c135d9ff"
+    },
+    "change_direction_round108_kernel_math_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round108_kernel_math_2026-11-01.json",
+      "bytes": 371,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round108_kernel_math_2026-11-01.json",
+      "sha256": "b40ed7cd54433a13aa36b76b975508ba13d314b59c7dea8d47d4f345b481bf78"
+    },
+    "change_direction_round108_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round108_metrics_2026-10-31.json",
+      "bytes": 4782,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round108_metrics_2026-10-31.json",
+      "sha256": "4af6d8a46c25f7bf19d4d2dfe07815fb343ded2af9354f5c8ef7459aa909fa6b"
+    },
+    "change_direction_round108_process_forecast_diagnostic_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round108_process_forecast_diagnostic_2026-11-01.json",
+      "bytes": 1034999,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round108_process_forecast_diagnostic_2026-11-01.json",
+      "sha256": "a4987f42f1bcb2592c0d8cbb32b26efa4471d5e0430e385f86f7ec856335d13d"
+    },
+    "change_direction_round108_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round108_verification_2026-10-31.json",
+      "bytes": 130285,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round108_verification_2026-10-31.json",
+      "sha256": "1e098cbcae2b68f5953ea66ef191bcc152024f66818f854157f92af5b3d07de1"
+    },
+    "change_direction_round109_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round109_day_risk_audit_2026-10-31.json",
+      "bytes": 530062,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round109_day_risk_audit_2026-10-31.json",
+      "sha256": "fddbc2ba039dd33c719fc8730df79e77f2bb7e2117a8655ea0c92a0908bdcf1a"
+    },
+    "change_direction_round109_feature_math_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round109_feature_math_2026-11-01.json",
+      "bytes": 526,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round109_feature_math_2026-11-01.json",
+      "sha256": "69cf2d4b3893bc53ed9ffc86f9e8428701cadd685269a3b3385bbe640ead2a68"
+    },
+    "change_direction_round109_kernel_math_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round109_kernel_math_2026-11-01.json",
+      "bytes": 3046,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round109_kernel_math_2026-11-01.json",
+      "sha256": "868a7fe9e4d914ff176ac9851c576b6a7bb21c7d170422bed9a19adbb071ac94"
+    },
+    "change_direction_round109_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round109_metrics_2026-10-31.json",
+      "bytes": 5100,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round109_metrics_2026-10-31.json",
+      "sha256": "a702670a958450ebde2d81f31622c3dbd5ef632ee538233f6ae7a7172c7561a3"
+    },
+    "change_direction_round109_process_forecast_diagnostic_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round109_process_forecast_diagnostic_2026-11-01.json",
+      "bytes": 1417666,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round109_process_forecast_diagnostic_2026-11-01.json",
+      "sha256": "caca2f9dfc3c8459304686a9a6334524e624c5ed853e3159ef7e8f77c800709b"
+    },
+    "change_direction_round109_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round109_verification_2026-10-31.json",
+      "bytes": 130324,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round109_verification_2026-10-31.json",
+      "sha256": "0af27d5a88ce98ce94456ae5244aca09440773033bd0453301eb9f10828d4096"
+    },
+    "change_direction_round11_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round11_2026-10-31/summary.json",
+      "bytes": 146322,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round11_2026-10-31/summary.json",
+      "sha256": "4b1effaaf8fd2c1f862e1e3549f4c8d55a0a8e8ffa2cf3fc5f58372ab1f833eb"
+    },
+    "change_direction_round110_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round110_day_risk_audit_2026-10-31.json",
+      "bytes": 510219,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round110_day_risk_audit_2026-10-31.json",
+      "sha256": "b4c4ba4b858738f2a3b99266a6d8b0f039c4c27cd462c6f729244679d0332ea5"
+    },
+    "change_direction_round110_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round110_metrics_2026-10-31.json",
+      "bytes": 4784,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round110_metrics_2026-10-31.json",
+      "sha256": "b2246629664f40b0448e6f48069be084a14c2e71a04905c39fe6889de5f3c72d"
+    },
+    "change_direction_round110_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round110_verification_2026-10-31.json",
+      "bytes": 130374,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round110_verification_2026-10-31.json",
+      "sha256": "c925d33ba3c2b1a03e90ea59097216cab3580de08ff8dac430625497b650f6e8"
+    },
+    "change_direction_round111_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round111_day_risk_audit_2026-10-31.json",
+      "bytes": 532668,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round111_day_risk_audit_2026-10-31.json",
+      "sha256": "74529d9c22a8b717e72f31289b01b391fb1ba850273561579f9379ad01e5f098"
+    },
+    "change_direction_round111_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round111_metrics_2026-10-31.json",
+      "bytes": 5111,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round111_metrics_2026-10-31.json",
+      "sha256": "a7d48b78c76f9a5d89a918c947e448640cd337c2e2958eb9317a3562f8ff8fb1"
+    },
+    "change_direction_round111_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round111_verification_2026-10-31.json",
+      "bytes": 130358,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round111_verification_2026-10-31.json",
+      "sha256": "b6d11b89cfcc77e4a30be1b8b0a465f31cb8cfb3eef3182517f6a10ed5489b33"
+    },
+    "change_direction_round112_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round112_day_risk_audit_2026-10-31.json",
+      "bytes": 512762,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round112_day_risk_audit_2026-10-31.json",
+      "sha256": "5e65020ddfb018d512f62e896c52de944f2ce3fb0db17ca1c96f237766054f26"
+    },
+    "change_direction_round112_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round112_metrics_2026-10-31.json",
+      "bytes": 4768,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round112_metrics_2026-10-31.json",
+      "sha256": "1f15ad21a2533bc17c43322da3b777f9ad39b0773c5083ec5de6f874a8c87764"
+    },
+    "change_direction_round112_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round112_verification_2026-10-31.json",
+      "bytes": 130436,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round112_verification_2026-10-31.json",
+      "sha256": "2437510e8c34edfe683c0acc464e70ee48345966fdf49f8d38bf5398632ecc8c"
+    },
+    "change_direction_round113_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round113_day_risk_audit_2026-10-31.json",
+      "bytes": 515394,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round113_day_risk_audit_2026-10-31.json",
+      "sha256": "e72625006ff1a2302f1033375f16b8e038ef01864cb542043d1b86d1ae8be02a"
+    },
+    "change_direction_round113_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round113_metrics_2026-10-31.json",
+      "bytes": 4820,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round113_metrics_2026-10-31.json",
+      "sha256": "f62d0e593a47c76b86286bc9e156bf134fa9ddb6c8141182f155b31f2e45e671"
+    },
+    "change_direction_round113_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round113_verification_2026-10-31.json",
+      "bytes": 130546,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round113_verification_2026-10-31.json",
+      "sha256": "8fd6d3a2712cb3952e000f22de20b4e8d5c1f096d7003f28e68ed74dd1614e85"
+    },
+    "change_direction_round114_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round114_day_risk_audit_2026-10-31.json",
+      "bytes": 517480,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round114_day_risk_audit_2026-10-31.json",
+      "sha256": "34c07246a24895a23c2a500ee5d4adae7f3c28d54d9ffc8cc7fe5f788afa5920"
+    },
+    "change_direction_round114_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round114_metrics_2026-10-31.json",
+      "bytes": 4816,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round114_metrics_2026-10-31.json",
+      "sha256": "81c6de735cd48fb17677b6c77ef81141878dae1299f6dc718a018c76ae059259"
+    },
+    "change_direction_round114_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round114_verification_2026-10-31.json",
+      "bytes": 130671,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round114_verification_2026-10-31.json",
+      "sha256": "8dec81c6b3a63aabd64d9035c9c3ee5da64f5c5925dc665e0365da901f739d8f"
+    },
+    "change_direction_round115_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round115_day_risk_audit_2026-10-31.json",
+      "bytes": 519885,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round115_day_risk_audit_2026-10-31.json",
+      "sha256": "e3bef96e26a26e6a5ce5d4eed29f85f25fa0f2d61d6186095ed111f3315a608e"
+    },
+    "change_direction_round115_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round115_metrics_2026-10-31.json",
+      "bytes": 4780,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round115_metrics_2026-10-31.json",
+      "sha256": "18f024aed116b865890f9af145741c67e84ff43bb675905b767ca1743f45ebb2"
+    },
+    "change_direction_round115_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round115_verification_2026-10-31.json",
+      "bytes": 130767,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round115_verification_2026-10-31.json",
+      "sha256": "94ace16ad87df75ab5c875d38794b6b87ffbbd9defff442569fec751ac57f017"
+    },
+    "change_direction_round116_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round116_day_risk_audit_2026-10-31.json",
+      "bytes": 585144,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round116_day_risk_audit_2026-10-31.json",
+      "sha256": "81208d32cfdbbd0d34c54feb6be91b543da8747339f6a5c0639b01b5a8a7798d"
+    },
+    "change_direction_round116_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round116_metrics_2026-10-31.json",
+      "bytes": 5756,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round116_metrics_2026-10-31.json",
+      "sha256": "6295d6e82c3f840e399905eee83c3ca4972caca3dceb0c21803f225927033f15"
+    },
+    "change_direction_round116_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round116_verification_2026-10-31.json",
+      "bytes": 130907,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round116_verification_2026-10-31.json",
+      "sha256": "798b05c414f3f5eb31ee1ffb0dc8f6b6b9910040a7893db23f1ccec6ae24040d"
+    },
+    "change_direction_round117_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round117_day_risk_audit_2026-10-31.json",
+      "bytes": 587830,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round117_day_risk_audit_2026-10-31.json",
+      "sha256": "88d8bb334dd7d414cc551693668d71158ff8b0bd7ce02fb3794789ea2c7d9bdd"
+    },
+    "change_direction_round117_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round117_metrics_2026-10-31.json",
+      "bytes": 5751,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round117_metrics_2026-10-31.json",
+      "sha256": "db0243e459723a80ece19478b9e433f830cc8f7c1450c8fbad8c87ed92c17a0c"
+    },
+    "change_direction_round117_process_diagnostic_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round117_process_diagnostic_2026-11-01.json",
+      "bytes": 3129183,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round117_process_diagnostic_2026-11-01.json",
+      "sha256": "0dff8a094c331bf218c2174b065205d23d11448f9329ed6365e507217854e79b"
+    },
+    "change_direction_round117_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round117_verification_2026-10-31.json",
+      "bytes": 131079,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round117_verification_2026-10-31.json",
+      "sha256": "e51347937c2d71b3ba936d15dd24f66bbfa652294e49a3f38fb685f8804d2e3e"
+    },
+    "change_direction_round118_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round118_day_risk_audit_2026-10-31.json",
+      "bytes": 590246,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round118_day_risk_audit_2026-10-31.json",
+      "sha256": "469ba1365dbff085ce0d186e9cff6dce735a3af93ddaa4a56a9dbcdf852afa82"
+    },
+    "change_direction_round118_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round118_metrics_2026-10-31.json",
+      "bytes": 5779,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round118_metrics_2026-10-31.json",
+      "sha256": "4b20a5b96b8634af3e35fe9c2b06648b66d1fe8c7e55497e47d996ee80a68c96"
+    },
+    "change_direction_round118_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round118_verification_2026-10-31.json",
+      "bytes": 131072,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round118_verification_2026-10-31.json",
+      "sha256": "474c1ccdd521be9034eb1500fdee5df64fc2f9e17ff6c041287c3a87134978c4"
+    },
+    "change_direction_round119_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round119_day_risk_audit_2026-10-31.json",
+      "bytes": 677842,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round119_day_risk_audit_2026-10-31.json",
+      "sha256": "2014e929f45145d8508f622741112b0ba6b585dbaad87c154f019e738eeadda6"
+    },
+    "change_direction_round119_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round119_metrics_2026-10-31.json",
+      "bytes": 7115,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round119_metrics_2026-10-31.json",
+      "sha256": "6f9539d5d71f021abaf920c71d6c246304da4982bd83c7963a9c0f4819f14129"
+    },
+    "change_direction_round119_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round119_verification_2026-10-31.json",
+      "bytes": 131173,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round119_verification_2026-10-31.json",
+      "sha256": "2e42509831c9d8ffe6c67f6ad2e420ffaf01c912be270db27efd1c175d7e84f2"
+    },
+    "change_direction_round12_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round12_2026-10-31/summary.json",
+      "bytes": 278945,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round12_2026-10-31/summary.json",
+      "sha256": "641bbe2529224009f8a0dcfd6f0d54a620aca063c36363aee2bda3cec72c07f3"
+    },
+    "change_direction_round12_continuous_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round12_continuous_verification_2026-10-31.json",
+      "bytes": 700,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round12_continuous_verification_2026-10-31.json",
+      "sha256": "7479ce61a9a3b2ac68be9e0288563e89e58b91bba43aafce979f3908774eff9b"
+    },
+    "change_direction_round120_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round120_day_risk_audit_2026-10-31.json",
+      "bytes": 765115,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round120_day_risk_audit_2026-10-31.json",
+      "sha256": "4ec5ea92c20322445efe42082e3cd2e0bd8fd563720bf028d283b04b31a8dcd6"
+    },
+    "change_direction_round120_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round120_metrics_2026-10-31.json",
+      "bytes": 8472,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round120_metrics_2026-10-31.json",
+      "sha256": "9d662a5fd8ea8c0ef260363df62fa632b1f632a81257f4105f4409568c529b28"
+    },
+    "change_direction_round120_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round120_verification_2026-10-31.json",
+      "bytes": 131315,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round120_verification_2026-10-31.json",
+      "sha256": "526b8df5a9cf8f5a36506da7784bda3917ec9ac1cf09a5c2d40d729ff801837f"
+    },
+    "change_direction_round121_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round121_day_risk_audit_2026-10-31.json",
+      "bytes": 705874,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round121_day_risk_audit_2026-10-31.json",
+      "sha256": "eccdac8c62a202381db31bd2030c3df75b175cbde2a2c1800f1f0d288854a00e"
+    },
+    "change_direction_round121_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round121_metrics_2026-10-31.json",
+      "bytes": 7551,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round121_metrics_2026-10-31.json",
+      "sha256": "17eb652f4d46a424ac2abf361a5826e953fa0d7ab1a26e7f532bf16f12283a2f"
+    },
+    "change_direction_round121_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round121_verification_2026-10-31.json",
+      "bytes": 130341,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round121_verification_2026-10-31.json",
+      "sha256": "171c5d9623b65bae2408468c33744c770eeda8f47807a9f26fc4e4977ff9e168"
+    },
+    "change_direction_round122_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round122_day_risk_audit_2026-10-31.json",
+      "bytes": 708214,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round122_day_risk_audit_2026-10-31.json",
+      "sha256": "3368100bff991f969bb4e1d78e36bbd160f47e7a90f630a81c218a17d5e156be"
+    },
+    "change_direction_round122_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round122_metrics_2026-10-31.json",
+      "bytes": 7554,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round122_metrics_2026-10-31.json",
+      "sha256": "93a3f709f153ccc782efc927b9eff208855e92e4bf3e6b0ecae24cdac56af920"
+    },
+    "change_direction_round122_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round122_verification_2026-10-31.json",
+      "bytes": 130400,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round122_verification_2026-10-31.json",
+      "sha256": "c5724afb67d9667f00780c4b07712ef1dcef7c6f287c66416c02d2cbeacd8527"
+    },
+    "change_direction_round123_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round123_day_risk_audit_2026-10-31.json",
+      "bytes": 709234,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round123_day_risk_audit_2026-10-31.json",
+      "sha256": "df65643b50a021104e6a5aae4dcdae6821f245bea45d6b7299efc930f6b8fc39"
+    },
+    "change_direction_round123_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round123_metrics_2026-10-31.json",
+      "bytes": 7493,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round123_metrics_2026-10-31.json",
+      "sha256": "569236769e02454757bcd01b40439c6f738f5afb3e8f0720f3b5240691a4700b"
+    },
+    "change_direction_round123_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round123_verification_2026-10-31.json",
+      "bytes": 130485,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round123_verification_2026-10-31.json",
+      "sha256": "a266d3e73ef1d63c2d7db7dcbe5838aa293d179c9530a97b4347e93c1de9c0e9"
+    },
+    "change_direction_round124_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round124_day_risk_audit_2026-10-31.json",
+      "bytes": 712372,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round124_day_risk_audit_2026-10-31.json",
+      "sha256": "8fe1357c1e67087fd9947603b1f1ba1205ba1e93ef632a7cae5c1adbce9d20ec"
+    },
+    "change_direction_round124_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round124_metrics_2026-10-31.json",
+      "bytes": 7536,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round124_metrics_2026-10-31.json",
+      "sha256": "5c64e3f897fd0fbe6cc0c1697164133c7fcbaee486d2b254e8b0ca15f9bf2d64"
+    },
+    "change_direction_round124_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round124_verification_2026-10-31.json",
+      "bytes": 130571,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round124_verification_2026-10-31.json",
+      "sha256": "780f3034ba6afd2b8fa96903a6b011d497994bd3d479471aa69f7307259caf79"
+    },
+    "change_direction_round125_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round125_day_risk_audit_2026-10-31.json",
+      "bytes": 904328,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round125_day_risk_audit_2026-10-31.json",
+      "sha256": "311c0be267aae6ecdab4e58011b6467882f81d5cb2cdd75c1af91d7aac54ca5e"
+    },
+    "change_direction_round125_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round125_metrics_2026-10-31.json",
+      "bytes": 10594,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round125_metrics_2026-10-31.json",
+      "sha256": "a4f814176b878ef82fccda48afd24df28338a9df8084d2b013525930310cd0ad"
+    },
+    "change_direction_round125_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round125_verification_2026-10-31.json",
+      "bytes": 130625,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round125_verification_2026-10-31.json",
+      "sha256": "1ccbfb1249587174ac6ad3e501278f02739d03ad74d4c6290672bb4d84b4e839"
+    },
+    "change_direction_round126_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round126_day_risk_audit_2026-10-31.json",
+      "bytes": 1096390,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round126_day_risk_audit_2026-10-31.json",
+      "sha256": "5887c47ac8a2194ac1df0932451f9249d880e6f041d68bee5123d204b198664b"
+    },
+    "change_direction_round126_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round126_metrics_2026-10-31.json",
+      "bytes": 13640,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round126_metrics_2026-10-31.json",
+      "sha256": "97ad93c9e47fd43376f3635d4e683605775a25a9e73ffc2e5ea9de99d553b1c5"
+    },
+    "change_direction_round126_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round126_verification_2026-10-31.json",
+      "bytes": 130654,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round126_verification_2026-10-31.json",
+      "sha256": "086d09ae5105b6a210d8e3dc008182dec01a41bc5590cbaacb1757b53961abdf"
+    },
+    "change_direction_round127_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round127_day_risk_audit_2026-10-31.json",
+      "bytes": 1289910,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round127_day_risk_audit_2026-10-31.json",
+      "sha256": "b14c1079ff990d144bc2e9fc653b2eeb0455fa62667057f627dab1b01806fda4"
+    },
+    "change_direction_round127_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round127_metrics_2026-10-31.json",
+      "bytes": 16724,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round127_metrics_2026-10-31.json",
+      "sha256": "ee5e3c1dbe5736416eff0dd344aef3c1bfc68b6cdbaa4c90729131b5820d5042"
+    },
+    "change_direction_round127_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round127_verification_2026-10-31.json",
+      "bytes": 130698,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round127_verification_2026-10-31.json",
+      "sha256": "8af14c86b7f504276156880b80dfcbc2fce7ad18fb02218d4dd662585e89b6f4"
+    },
+    "change_direction_round128_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round128_day_risk_audit_2026-10-31.json",
+      "bytes": 1485221,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round128_day_risk_audit_2026-10-31.json",
+      "sha256": "c82bad272a0b61ebe7c35b1e7220f8d77fe26cb8ad784f5cc7fefbd70901b428"
+    },
+    "change_direction_round128_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round128_metrics_2026-10-31.json",
+      "bytes": 19854,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round128_metrics_2026-10-31.json",
+      "sha256": "63131cdd10c85efafa5f05d6bdc7d043beac7d6de9bfa83e583574f7a62b7ef7"
+    },
+    "change_direction_round128_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round128_verification_2026-10-31.json",
+      "bytes": 130785,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round128_verification_2026-10-31.json",
+      "sha256": "737df2bda310df1187d09735fe611e83f0997d8c14f6d9cfc8d68ec27813b0df"
+    },
+    "change_direction_round129_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round129_day_risk_audit_2026-10-31.json",
+      "bytes": 1680376,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round129_day_risk_audit_2026-10-31.json",
+      "sha256": "4cecc716ec500c96c6110aabb16fc4c68914048ddd42d042b56e17c18160d280"
+    },
+    "change_direction_round129_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round129_metrics_2026-10-31.json",
+      "bytes": 23011,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round129_metrics_2026-10-31.json",
+      "sha256": "53165fc2601be7ce424750644833c07292ae6640bedbbe44c67bc92ed8a73f54"
+    },
+    "change_direction_round129_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round129_verification_2026-10-31.json",
+      "bytes": 130763,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round129_verification_2026-10-31.json",
+      "sha256": "d5b755e0c3c1628eda9a32c5f392eb8292a7d6fac89b8fc9ae585841158499c9"
+    },
+    "change_direction_round13_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round13_2026-10-31/summary.json",
+      "bytes": 136928,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round13_2026-10-31/summary.json",
+      "sha256": "cc7cd05e1f84d1020a36b3284893d0f8349c7eaefb672ee274a8558fc125819d"
+    },
+    "change_direction_round13_2026-10-31/shot_research_error_priorities.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round13_2026-10-31/shot_research_error_priorities.json",
+      "bytes": 1452,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round13_2026-10-31/shot_research_error_priorities.json",
+      "sha256": "c8efb289bb8782721f7218ea683b76512908cfaf60225fdea5c7efa62e6c61b1"
+    },
+    "change_direction_round13_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round13_verification_2026-10-31.json",
+      "bytes": 1224,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round13_verification_2026-10-31.json",
+      "sha256": "9a84866a984dffa0fe8397cc52941d863f46b45add6db64accbbd50c8b838df2"
+    },
+    "change_direction_round130_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round130_day_risk_audit_2026-10-31.json",
+      "bytes": 1875511,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round130_day_risk_audit_2026-10-31.json",
+      "sha256": "1c0dfec7545a3da0910d1513c0cf7bfaba1853dd6495d331ba1bf82d01825b1c"
+    },
+    "change_direction_round130_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round130_metrics_2026-10-31.json",
+      "bytes": 26160,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round130_metrics_2026-10-31.json",
+      "sha256": "5f4b30334045948feda93ad20626b8dd3094d81cb303b59c36bb6e51fe2e079b"
+    },
+    "change_direction_round130_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round130_verification_2026-10-31.json",
+      "bytes": 130793,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round130_verification_2026-10-31.json",
+      "sha256": "53058fb2151c0efe8a671c218e9276bbb1dcda49fa0a755ed2106c35bb0d7481"
+    },
+    "change_direction_round14_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round14_2026-10-31/summary.json",
+      "bytes": 46878,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round14_2026-10-31/summary.json",
+      "sha256": "ab109c3708a91ba351dd46ad97f953c1acefde214f42cedea1544e0c3ec93f73"
+    },
+    "change_direction_round14_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round14_verification_2026-10-31.json",
+      "bytes": 169,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round14_verification_2026-10-31.json",
+      "sha256": "d3429c2f36717addaa4c2bd8a4716108fe9c5f3c65c4d7a9ac4ffab2210e34a1"
+    },
+    "change_direction_round141_day_risk_audit_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round141_day_risk_audit_2026-11-01.json",
+      "bytes": 6381780,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round141_day_risk_audit_2026-11-01.json",
+      "sha256": "3a186fbd29039f65765c0eef91667bc7019e6ffe5378da0001afda749879f05a"
+    },
+    "change_direction_round141_metrics_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round141_metrics_2026-11-01.json",
+      "bytes": 59836,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round141_metrics_2026-11-01.json",
+      "sha256": "4226189eed13e418bdd5313db61c29d139afe7eb7f681b79d2a1539920c9c4fd"
+    },
+    "change_direction_round141_verification_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round141_verification_2026-11-01.json",
+      "bytes": 665245,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round141_verification_2026-11-01.json",
+      "sha256": "2f4411a21d822ee2fb0a08437dc130dfa379aa5b1ef2a6c65cc7c9b99482aabc"
+    },
+    "change_direction_round142_day_risk_audit_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round142_day_risk_audit_2026-11-01.json",
+      "bytes": 6020586,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round142_day_risk_audit_2026-11-01.json",
+      "sha256": "b5a63f49c1012ddc4a0afb3276236f1623984994c27e1bb66b35dfc5ef809a04"
+    },
+    "change_direction_round142_metrics_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round142_metrics_2026-11-01.json",
+      "bytes": 63899,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round142_metrics_2026-11-01.json",
+      "sha256": "5b7bac878db1f281a9e928a6981951e13a989389abf3f6eca1cf4eaebe5977c3"
+    },
+    "change_direction_round142_verification_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round142_verification_2026-11-01.json",
+      "bytes": 667970,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round142_verification_2026-11-01.json",
+      "sha256": "13ed6b18803ebe8a9713b5946ebf9e00547228a4b2693ec70c307fef6aaba4f3"
+    },
+    "change_direction_round143_day_risk_audit_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round143_day_risk_audit_2026-11-01.json",
+      "bytes": 6376491,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round143_day_risk_audit_2026-11-01.json",
+      "sha256": "163467f7ddd5e2eabde86d8d6dd80563cd5f5cec0c4155ff9dc51dc1f5870eed"
+    },
+    "change_direction_round143_metrics_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round143_metrics_2026-11-01.json",
+      "bytes": 67920,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round143_metrics_2026-11-01.json",
+      "sha256": "40fd549fbb6476007194a871a2adc8e1ced2f3e81932cd6a38f4e4112272a040"
+    },
+    "change_direction_round143_verification_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round143_verification_2026-11-01.json",
+      "bytes": 695001,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round143_verification_2026-11-01.json",
+      "sha256": "ddf05c94e2dd8500f26cb99b5f1bbda53dbcf9b0f3bc2aa68fc78186d591a1e7"
+    },
+    "change_direction_round144_day_risk_audit_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round144_day_risk_audit_2026-11-01.json",
+      "bytes": 7589467,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round144_day_risk_audit_2026-11-01.json",
+      "sha256": "a7d06026d4010a24bc02aafd7389c4eb6715e356b7d636e61c3d4bc2a386ecd0"
+    },
+    "change_direction_round144_metrics_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round144_metrics_2026-11-01.json",
+      "bytes": 76342,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round144_metrics_2026-11-01.json",
+      "sha256": "31973c6ea820a57a9d0a3fea25c8a5598b861e6fd4c0c3cd3ce3cd8eb572c278"
+    },
+    "change_direction_round144_verification_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round144_verification_2026-11-01.json",
+      "bytes": 698282,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round144_verification_2026-11-01.json",
+      "sha256": "0b39f267d488f08d0266a569b0502bf465f95186c5b58532ab08215406636cea"
+    },
+    "change_direction_round145_day_risk_audit_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round145_day_risk_audit_2026-11-01.json",
+      "bytes": 7811171,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round145_day_risk_audit_2026-11-01.json",
+      "sha256": "d9c03733c57f62d28b272ce92ae7959e666a94f4e8a3715f92d96301be09781c"
+    },
+    "change_direction_round145_metrics_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round145_metrics_2026-11-01.json",
+      "bytes": 80416,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round145_metrics_2026-11-01.json",
+      "sha256": "2fc0277cba7dae819936b8d4ddd99c98807718f28202edbaf0f331fcbd9f0cd8"
+    },
+    "change_direction_round145_verification_2026-11-01.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round145_verification_2026-11-01.json",
+      "bytes": 701604,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round145_verification_2026-11-01.json",
+      "sha256": "c1b0e891eceb181f2dd46408173782fae772d063c8bca7458e0627bf2906b56d"
+    },
+    "change_direction_round15_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round15_2026-10-31/summary.json",
+      "bytes": 222601,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round15_2026-10-31/summary.json",
+      "sha256": "92e277b6d62629f83676b9bb41dfc22c998b2e9f567eec61a6ca61a6301eb532"
+    },
+    "change_direction_round15_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round15_verification_2026-10-31.json",
+      "bytes": 151,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round15_verification_2026-10-31.json",
+      "sha256": "4886125e6ab18e1fdacecd488f8eecff1c953ce826aa94c0c97603b14bb1e8e9"
+    },
+    "change_direction_round16_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round16_2026-10-31/summary.json",
+      "bytes": 223862,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round16_2026-10-31/summary.json",
+      "sha256": "2d78c2e6737d816b1e2c3f6f8dfe74cb7f8c7678312879b7e0bd26ebf6ef3518"
+    },
+    "change_direction_round16_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round16_verification_2026-10-31.json",
+      "bytes": 844,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round16_verification_2026-10-31.json",
+      "sha256": "c15c0b326ab3eb407151daf76ecfef5118902030f85ee8a75573ddf02ce039e9"
+    },
+    "change_direction_round17_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round17_verification_2026-10-31.json",
+      "bytes": 140,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round17_verification_2026-10-31.json",
+      "sha256": "8319779296f0bc8782bb9b4744384d2f60fb197b5ab2a0dc3bc464c0fa79197f"
+    },
+    "change_direction_round18_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round18_verification_2026-10-31.json",
+      "bytes": 738,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round18_verification_2026-10-31.json",
+      "sha256": "378e2ce79fd5429378629eecee6adf83696a64849cabaa85bb3db4ff01bc9ac4"
+    },
+    "change_direction_round19_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round19_2026-10-31/summary.json",
+      "bytes": 111353,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round19_2026-10-31/summary.json",
+      "sha256": "ca50d847933168085c7d0efaf68ec88c73cb087c9c594a65a0d8c42cc61cf114"
+    },
+    "change_direction_round19_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round19_verification_2026-10-31.json",
+      "bytes": 176,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round19_verification_2026-10-31.json",
+      "sha256": "3ef2c9eefdad8b77015fd238048b68b73f156eea1c24bd61b41767a5da3f0966"
+    },
+    "change_direction_round2_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round2_2026-10-31/summary.json",
+      "bytes": 47129,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round2_2026-10-31/summary.json",
+      "sha256": "08543f14c63409437a2ce33c6871e878e6a61fbed99db9154333f57406aaf936"
+    },
+    "change_direction_round20_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round20_verification_2026-10-31.json",
+      "bytes": 186,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round20_verification_2026-10-31.json",
+      "sha256": "a839e34f4f0aa28782fdd678501120346cf5a0aa406afceb8de346c90161c106"
+    },
+    "change_direction_round21_source_compatibility_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round21_source_compatibility_verification_2026-10-31.json",
+      "bytes": 1156,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round21_source_compatibility_verification_2026-10-31.json",
+      "sha256": "d5ec678c75cc2fe2d430e024f012663af82b39f22e01bc01b2417ff7f5f3494e"
+    },
+    "change_direction_round21_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round21_verification_2026-10-31.json",
+      "bytes": 728,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round21_verification_2026-10-31.json",
+      "sha256": "589b72575417fb94cf0886e4c8e72158679461372d9f1f2f3848b69949febdce"
+    },
+    "change_direction_round22_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round22_2026-10-31/summary.json",
+      "bytes": 54991,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round22_2026-10-31/summary.json",
+      "sha256": "76c4411871f0978af322f20b458b2d5f9465ccd1a4f6eeaff995a3e4e44e4b86"
+    },
+    "change_direction_round22_2026-10-31/candidate_error_overlap.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round22_2026-10-31/candidate_error_overlap.json",
+      "bytes": 16121,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round22_2026-10-31/candidate_error_overlap.json",
+      "sha256": "c7d5f5eda6a7f8b40316b09ea7c4c7aad1c0d69b03639f04dc2d923c4b4abf9c"
+    },
+    "change_direction_round22_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round22_verification_2026-10-31.json",
+      "bytes": 154,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round22_verification_2026-10-31.json",
+      "sha256": "9ceaa3676443ebb16850f9e80cc5346b8e3f5340373997ca0a43aa5fc05caa76"
+    },
+    "change_direction_round23_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round23_verification_2026-10-31.json",
+      "bytes": 164,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round23_verification_2026-10-31.json",
+      "sha256": "9ec2e78dad081192a1966582c6b89d101c80038e160a29e90b8cb28a3e15da05"
+    },
+    "change_direction_round24_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round24_2026-10-31/summary.json",
+      "bytes": 102567,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round24_2026-10-31/summary.json",
+      "sha256": "1a0b96796c5490f5ff33e61dbc097f4cb7c10e8976a31c9edbf1de185431b831"
+    },
+    "change_direction_round24_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round24_verification_2026-10-31.json",
+      "bytes": 217,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round24_verification_2026-10-31.json",
+      "sha256": "ad23e458b18c06c5b3aa1ef1edc2c376ae9c55e97764d356d35ea2619b6894b1"
+    },
+    "change_direction_round25_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round25_2026-10-31/summary.json",
+      "bytes": 94257,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round25_2026-10-31/summary.json",
+      "sha256": "bc584e236bca1a2c7be6dd06e90efdebf7f4f25ab2f796689b98334c5ccb75bf"
+    },
+    "change_direction_round25_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round25_verification_2026-10-31.json",
+      "bytes": 703,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round25_verification_2026-10-31.json",
+      "sha256": "6532edcdd0fd802c4865b9e361eabdc72c6831d219e83d6d72079a509a8edf01"
+    },
+    "change_direction_round26_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round26_2026-10-31/summary.json",
+      "bytes": 73920,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round26_2026-10-31/summary.json",
+      "sha256": "170dad7bbff76e3215ac6ed014aa788862fe6673e8f5bb9ed389af7841aae3eb"
+    },
+    "change_direction_round26_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round26_verification_2026-10-31.json",
+      "bytes": 871,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round26_verification_2026-10-31.json",
+      "sha256": "ab2ca7248a10573ee7db3af0dac0232f40b980f27c96af2437caa6d532a3fde4"
+    },
+    "change_direction_round27_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round27_2026-10-31/summary.json",
+      "bytes": 73551,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round27_2026-10-31/summary.json",
+      "sha256": "1354f72a15bd090571aec087dcce92c487972dc33affd2155b4cf7268d1f0e52"
+    },
+    "change_direction_round27_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round27_verification_2026-10-31.json",
+      "bytes": 782,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round27_verification_2026-10-31.json",
+      "sha256": "fdcc078ca832e7e40a522a7eedb402941be52bac5ab10c7a4a6ac3ad821e3fbc"
+    },
+    "change_direction_round28_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round28_2026-10-31/summary.json",
+      "bytes": 94328,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round28_2026-10-31/summary.json",
+      "sha256": "7a0ac3a35184562314d07a75eedccf2c9fd21e7c54f05b3cf6c7b31e573a2517"
+    },
+    "change_direction_round28_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round28_verification_2026-10-31.json",
+      "bytes": 703,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round28_verification_2026-10-31.json",
+      "sha256": "e15430e0613cd05e0eb2f646177851466e696c150cbdd3fde98d5bc1d01beb40"
+    },
+    "change_direction_round29_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round29_2026-10-31/summary.json",
+      "bytes": 285201,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round29_2026-10-31/summary.json",
+      "sha256": "820b9aeb134c60253bf050252877238e006bbfe5aab1bef63cfdbce3d3069d99"
+    },
+    "change_direction_round2930_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round2930_verification_2026-10-31.json",
+      "bytes": 597,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round2930_verification_2026-10-31.json",
+      "sha256": "7518811dcbf8fafb0e0456cead9ba3d0ad072d7339eb76b1c99f29676a31b346"
+    },
+    "change_direction_round3_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round3_2026-10-31/summary.json",
+      "bytes": 68500,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round3_2026-10-31/summary.json",
+      "sha256": "0b57e10791c9c05b0b020db98719f43f4ea4fb6e9e5d54f6b36770a5415d53fe"
+    },
+    "change_direction_round30_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round30_2026-10-31/summary.json",
+      "bytes": 147209,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round30_2026-10-31/summary.json",
+      "sha256": "6172bd43964dc5861fd0ee97107b54d7dae0bd92896d0bcddf9b2c8463e33420"
+    },
+    "change_direction_round31_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round31_2026-10-31/summary.json",
+      "bytes": 269343,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round31_2026-10-31/summary.json",
+      "sha256": "15a422c221b63c4869fd2236b5cdc37d23e9cc498f917bfc137dade874f47444"
+    },
+    "change_direction_round31_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round31_verification_2026-10-31.json",
+      "bytes": 248,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round31_verification_2026-10-31.json",
+      "sha256": "e78d67006e58bb66a852ebb2c2aff20d5fc88735971d402739ff881caa30fca4"
+    },
+    "change_direction_round32_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round32_2026-10-31/summary.json",
+      "bytes": 285189,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round32_2026-10-31/summary.json",
+      "sha256": "9e8cf80fde9f628f83007ace1a944b7fdf4c73abc2bb6fdcce98d119cc965145"
+    },
+    "change_direction_round323334_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round323334_verification_2026-10-31.json",
+      "bytes": 1593,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round323334_verification_2026-10-31.json",
+      "sha256": "a8ad1fce268969ff81f3db82caf0b8cdaac50c7e029957247e4aad9532eea8d4"
+    },
+    "change_direction_round33_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round33_2026-10-31/summary.json",
+      "bytes": 146772,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round33_2026-10-31/summary.json",
+      "sha256": "5a9fd72b2bcf27acf273462fa3d1ec47342bc5b923c2d7b58952a1ac84b4c3cf"
+    },
+    "change_direction_round34_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round34_2026-10-31/summary.json",
+      "bytes": 165389,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round34_2026-10-31/summary.json",
+      "sha256": "04543875dae5ddb515ee77c5505d693a41498edc48f4e08453af4ed2c475e3f1"
+    },
+    "change_direction_round35_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round35_2026-10-31/summary.json",
+      "bytes": 217418,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round35_2026-10-31/summary.json",
+      "sha256": "ceaa05179b36ae3e264e6c3602ea07fdd62c70f9f1c731392e6cbfdfb5204590"
+    },
+    "change_direction_round35_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round35_verification_2026-10-31.json",
+      "bytes": 207,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round35_verification_2026-10-31.json",
+      "sha256": "ac0f821a1a9d399328103b722306a19d8bb8ec15f442b6ec86249c38aee36ded"
+    },
+    "change_direction_round36_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round36_2026-10-31/summary.json",
+      "bytes": 147711,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round36_2026-10-31/summary.json",
+      "sha256": "5f6426ce62c4edafe21e2a44213a2b94799e9007885b109c225d89bc1f088ecc"
+    },
+    "change_direction_round36_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round36_verification_2026-10-31.json",
+      "bytes": 249,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round36_verification_2026-10-31.json",
+      "sha256": "37a08c4edcef6bfaa8c969e56f12a1c3a04d1c7400a7b72a77eb3d971a4c2788"
+    },
+    "change_direction_round37_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round37_2026-10-31/summary.json",
+      "bytes": 147388,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round37_2026-10-31/summary.json",
+      "sha256": "7831a7225fc7e259ef7f920498144f603a885d5a573d682a0d477112815a3be2"
+    },
+    "change_direction_round3738_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round3738_verification_2026-10-31.json",
+      "bytes": 1229,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round3738_verification_2026-10-31.json",
+      "sha256": "9642f37503bdc5d6d4f67bb9d477eeff480fc01ec9960a01d28b817fd4c89949"
+    },
+    "change_direction_round38_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round38_2026-10-31/summary.json",
+      "bytes": 78221,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round38_2026-10-31/summary.json",
+      "sha256": "4c17c44a3a5d22f37c3250fd49f395a0d1e9ece856b0a0ecf26111a9a3693af6"
+    },
+    "change_direction_round39_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round39_verification_2026-10-31.json",
+      "bytes": 814,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round39_verification_2026-10-31.json",
+      "sha256": "220bc01c45307f1bb4c0a309c9f37f6299ce95518add2563a7871b0a272e2d68"
+    },
+    "change_direction_round4_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round4_2026-10-31/summary.json",
+      "bytes": 81424,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round4_2026-10-31/summary.json",
+      "sha256": "f5dff22f456cadabbb0695d7b5ae406db5acaa63e9d78246519b2a105c186dda"
+    },
+    "change_direction_round40_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round40_2026-10-31/summary.json",
+      "bytes": 116726,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round40_2026-10-31/summary.json",
+      "sha256": "2455fb365c2e36db0ef81063ce73ee8f57a566d7ea6e5f434b85c8ba55bcc7d0"
+    },
+    "change_direction_round40_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round40_verification_2026-10-31.json",
+      "bytes": 815,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round40_verification_2026-10-31.json",
+      "sha256": "e81bfc984a4c20e0b4c10a9d2f62fcff697007b3243b5c7da1405142febc19bb"
+    },
+    "change_direction_round41_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round41_2026-10-31/summary.json",
+      "bytes": 151938,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round41_2026-10-31/summary.json",
+      "sha256": "4cee15e097759518016e26096e65e738ce031d2103f9c9894749f7ac519c3483"
+    },
+    "change_direction_round41_independent_density_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round41_independent_density_2026-10-31.json",
+      "bytes": 675,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round41_independent_density_2026-10-31.json",
+      "sha256": "054ab4f1c9e6ab896ce04c617c9e9986164128ca33a675b27f6de0340796b5b6"
+    },
+    "change_direction_round41_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round41_verification_2026-10-31.json",
+      "bytes": 206,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round41_verification_2026-10-31.json",
+      "sha256": "0da6e3621dec0a6c745220e79d6b4efcc1cb3e96adabeb3ef6ccb339dd75e42c"
+    },
+    "change_direction_round42_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round42_2026-10-31/summary.json",
+      "bytes": 135907,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round42_2026-10-31/summary.json",
+      "sha256": "ca3c6995f738492505e0f3726e2bba1c93a42ea465f7bee537a68f4ae73fae4c"
+    },
+    "change_direction_round42_2026-10-31/alignment_audit.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round42_2026-10-31/alignment_audit.json",
+      "bytes": 882658,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round42_2026-10-31/alignment_audit.json",
+      "sha256": "941547efa3e34b9b33fd4010387f1c0a9c490f1715c03671baa5fa3b89ee1192"
+    },
+    "change_direction_round42_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round42_verification_2026-10-31.json",
+      "bytes": 702,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round42_verification_2026-10-31.json",
+      "sha256": "5034199df796a6249fc3f82995ef3293fe6cb59e64328063c9cca63a18ad4133"
+    },
+    "change_direction_round43_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round43_2026-10-31/summary.json",
+      "bytes": 136593,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round43_2026-10-31/summary.json",
+      "sha256": "6fbe3523dd73f3d18836bc25d0e0a7d50224a1ec01693ac46d741790c2c5e187"
+    },
+    "change_direction_round43_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round43_verification_2026-10-31.json",
+      "bytes": 702,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round43_verification_2026-10-31.json",
+      "sha256": "fa409533842982673a2b4813942d22cccd2ddd4342daf915f713a426938e9687"
+    },
+    "change_direction_round44_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round44_2026-10-31/summary.json",
+      "bytes": 172193,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round44_2026-10-31/summary.json",
+      "sha256": "0f09589a51fa847915421dcc0ca6f81286c7e38131b07918e22607b3dfc89be9"
+    },
+    "change_direction_round44_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round44_verification_2026-10-31.json",
+      "bytes": 248,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round44_verification_2026-10-31.json",
+      "sha256": "8a858c6ee759cc0276b2ee1aa16c3ff21588b8e02bc3e2a1e96442ca1da473b8"
+    },
+    "change_direction_round45_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round45_2026-10-31/summary.json",
+      "bytes": 113607,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round45_2026-10-31/summary.json",
+      "sha256": "39b28998dba0c9059738d51dbbc8fd1b39e7b67b57df64ecd6419d40813bcd05"
+    },
+    "change_direction_round45_2026-10-31/oof.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round45_2026-10-31/oof.json",
+      "bytes": 37202624,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round45_2026-10-31/oof.json",
+      "sha256": "3cf2a16aba18d238646773c225227f35ee63894c2f13a0050bc569bc377051cb"
+    },
+    "change_direction_round45_temporal_stack_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round45_temporal_stack_verification_2026-10-31.json",
+      "bytes": 345,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round45_temporal_stack_verification_2026-10-31.json",
+      "sha256": "0acca8f6c307bbca175f790ce5fa2eea3f657f19ec150e5d48e4a5c2bfe54ec8"
+    },
+    "change_direction_round45678_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round45678_verification_2026-10-31.json",
+      "bytes": 1750,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round45678_verification_2026-10-31.json",
+      "sha256": "f5121ebf5ef84cf7cdee83c8a7bbc8641e09fb435e8efe5732b3537741a433a0"
+    },
+    "change_direction_round46_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round46_2026-10-31/summary.json",
+      "bytes": 217672,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round46_2026-10-31/summary.json",
+      "sha256": "a3987fe1ef71209e72fe9ba8dbcabd05d985f9eef7793c9f54b1cbc159ada49e"
+    },
+    "change_direction_round46_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round46_verification_2026-10-31.json",
+      "bytes": 288,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round46_verification_2026-10-31.json",
+      "sha256": "8fa490341cebcad442658694ec23c90a5bd966acd7b47f0c94cb935152a9422d"
+    },
+    "change_direction_round47_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round47_2026-10-31/summary.json",
+      "bytes": 113998,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round47_2026-10-31/summary.json",
+      "sha256": "60c5e7acdd7605bfc186dac0b5a96e5439686a30c793e3b42550275126139e18"
+    },
+    "change_direction_round47_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round47_verification_2026-10-31.json",
+      "bytes": 290,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round47_verification_2026-10-31.json",
+      "sha256": "db50f9ca7db3078b93516cd120883450eccaf8f82c1bab02b9191979a0500272"
+    },
+    "change_direction_round48_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round48_2026-10-31/summary.json",
+      "bytes": 149617,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round48_2026-10-31/summary.json",
+      "sha256": "f6e3b52efc1abb2bbbffe27e88b8d19b6d0bd9f7e671a25ab44823d4cdd1430e"
+    },
+    "change_direction_round48_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round48_verification_2026-10-31.json",
+      "bytes": 284,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round48_verification_2026-10-31.json",
+      "sha256": "6bfcd020f421c91e6464f3d229e504f72c946085cf0d6c76d76b3eb75f975d4c"
+    },
+    "change_direction_round49_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round49_2026-10-31/summary.json",
+      "bytes": 60867,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round49_2026-10-31/summary.json",
+      "sha256": "dd15601da6d0f168640f96f1b6aa3fb10b4f257b88f23869fc07db9d4a225bbf"
+    },
+    "change_direction_round49_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round49_verification_2026-10-31.json",
+      "bytes": 492,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round49_verification_2026-10-31.json",
+      "sha256": "980bff51b8887f817c3fb4f5aabc24504fe9fe0de0d1408bf73a5cf0fe2c3594"
+    },
+    "change_direction_round5_2026-10-31/capture_audit.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round5_2026-10-31/capture_audit.json",
+      "bytes": 763007,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round5_2026-10-31/capture_audit.json",
+      "sha256": "824346cf0f5e32517b744f5b22ce80d0e6850d0c407769953f37583877a1cac2"
+    },
+    "change_direction_round50_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round50_2026-10-31/summary.json",
+      "bytes": 62762,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round50_2026-10-31/summary.json",
+      "sha256": "973cafc1306cec1cc874743f6d37781f0fb7e365e8f9eeecb59a5ed24c9ad13c"
+    },
+    "change_direction_round50_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round50_verification_2026-10-31.json",
+      "bytes": 492,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round50_verification_2026-10-31.json",
+      "sha256": "980bff51b8887f817c3fb4f5aabc24504fe9fe0de0d1408bf73a5cf0fe2c3594"
+    },
+    "change_direction_round51_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round51_2026-10-31/summary.json",
+      "bytes": 35021,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round51_2026-10-31/summary.json",
+      "sha256": "8d6703ff9ddedd70f9190fa96b31077e09e56cdda7f100ec6cb968b4bb0423ed"
+    },
+    "change_direction_round51_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round51_verification_2026-10-31.json",
+      "bytes": 491,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round51_verification_2026-10-31.json",
+      "sha256": "cbdbc8655af5bbc6b385b49a8f939b2c9e334e76ffccb4a0b514213b006b1505"
+    },
+    "change_direction_round52_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round52_2026-10-31/summary.json",
+      "bytes": 61586,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round52_2026-10-31/summary.json",
+      "sha256": "95dd98269ebf2ffe3566c7eae70380d8f1130d9fe27cd6a016dc923c615b97b4"
+    },
+    "change_direction_round52_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round52_verification_2026-10-31.json",
+      "bytes": 492,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round52_verification_2026-10-31.json",
+      "sha256": "980bff51b8887f817c3fb4f5aabc24504fe9fe0de0d1408bf73a5cf0fe2c3594"
+    },
+    "change_direction_round53_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round53_2026-10-31/summary.json",
+      "bytes": 114998,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round53_2026-10-31/summary.json",
+      "sha256": "be586db5aaace2bd4ad18f22d65ac120a8e7254382b904d48a5f90af010d9c6d"
+    },
+    "change_direction_round53_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round53_verification_2026-10-31.json",
+      "bytes": 289,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round53_verification_2026-10-31.json",
+      "sha256": "81f18f04601aa41fd936949dfff520ecb8261eb0e4562358eb0d42a6f8206d47"
+    },
+    "change_direction_round55_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round55_2026-10-31/summary.json",
+      "bytes": 43579,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round55_2026-10-31/summary.json",
+      "sha256": "325db3f39c2119d157f6e7b4cf66d552c5421deb18040922e51e0daf46a50879"
+    },
+    "change_direction_round55_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round55_verification_2026-10-31.json",
+      "bytes": 275,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round55_verification_2026-10-31.json",
+      "sha256": "3b21612ebcd592caf96135cc7d98942d8d509af5c3214b78945f7845734886ab"
+    },
+    "change_direction_round56_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round56_2026-10-31/summary.json",
+      "bytes": 94733,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round56_2026-10-31/summary.json",
+      "sha256": "54661eaa9494618cb4d18bf62d865d6566c1a8be415087c83c320e6aa1ecd6c4"
+    },
+    "change_direction_round56_2026-10-31/oof.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round56_2026-10-31/oof.json",
+      "bytes": 42741600,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round56_2026-10-31/oof.json",
+      "sha256": "874401a9e78325c60be67494d2f4cbf9b72c2cb387516b8255c2082656c34d74"
+    },
+    "change_direction_round56_2026-10-31/joined_oof.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round56_2026-10-31/joined_oof.json",
+      "bytes": 31738068,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round56_2026-10-31/joined_oof.json",
+      "sha256": "9b4b697d566bad4a3ded50f6918e4ef92443390e5a4740a0f8d9ef469a2ce475"
+    },
+    "change_direction_round56_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round56_verification_2026-10-31.json",
+      "bytes": 612,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round56_verification_2026-10-31.json",
+      "sha256": "cf98e04e48409d3398bb946e302d650c3070da237ea2f28f1c6e27b8a4f4ae86"
+    },
+    "change_direction_round57_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round57_2026-10-31/summary.json",
+      "bytes": 79790,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round57_2026-10-31/summary.json",
+      "sha256": "6fb0d534cbcd5a6739ae87f7f280ec4f2e77cd84da09b6d856d6e9fec5b19c9a"
+    },
+    "change_direction_round57_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round57_verification_2026-10-31.json",
+      "bytes": 216,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round57_verification_2026-10-31.json",
+      "sha256": "8a58002b91aacb7085fd776f80c2450f5fddf9a918e8d1ff43aac7cbe468e649"
+    },
+    "change_direction_round58_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round58_2026-10-31/summary.json",
+      "bytes": 79093,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round58_2026-10-31/summary.json",
+      "sha256": "454b0bed07f9dfcdd01bc83f131f7837fa1a1c48cfac7c9b5742c65b686c2ca1"
+    },
+    "change_direction_round58_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round58_verification_2026-10-31.json",
+      "bytes": 234,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round58_verification_2026-10-31.json",
+      "sha256": "54616e46e801d5231f2f3af34c2382468e7e2c4afc22f6247282a5e54b666aad"
+    },
+    "change_direction_round59_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round59_2026-10-31/summary.json",
+      "bytes": 43988,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round59_2026-10-31/summary.json",
+      "sha256": "a8d2d97d9e6b61c2ccc2862b6316a3591db5c6f4a58152066bb84ea62b599f1f"
+    },
+    "change_direction_round59_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round59_verification_2026-10-31.json",
+      "bytes": 274,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round59_verification_2026-10-31.json",
+      "sha256": "d9666d33c3c3eb99eca36f4c1848b90d210be0a82c1ac773173e0bcef9de1391"
+    },
+    "change_direction_round6_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round6_2026-10-31/summary.json",
+      "bytes": 159874,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round6_2026-10-31/summary.json",
+      "sha256": "4ee8baec250d2bb0a94bc6acb93965dd63ff2623acfc899db6f152b33e6bee14"
+    },
+    "change_direction_round60_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round60_2026-10-31/summary.json",
+      "bytes": 43334,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round60_2026-10-31/summary.json",
+      "sha256": "b0938301445d0b4733d24b38bb48a5f09d226a898111912715f215e42feadc30"
+    },
+    "change_direction_round60_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round60_verification_2026-10-31.json",
+      "bytes": 220,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round60_verification_2026-10-31.json",
+      "sha256": "3e2722d8c69cb845abf7c8af247d160922a25c05b00407dca9a48a6374bdb6a5"
+    },
+    "change_direction_round61_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round61_2026-10-31/summary.json",
+      "bytes": 206154,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round61_2026-10-31/summary.json",
+      "sha256": "47402c7b99e1c3be136363a624a838664375069beaec651b3a76c15b404607da"
+    },
+    "change_direction_round61_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round61_metrics_2026-10-31.json",
+      "bytes": 16221,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round61_metrics_2026-10-31.json",
+      "sha256": "ea0b413e676f9a800f2737d0dcbab41f0dcf7721a83527468b9c5cc59e16ae9f"
+    },
+    "change_direction_round61_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round61_verification_2026-10-31.json",
+      "bytes": 346,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round61_verification_2026-10-31.json",
+      "sha256": "3931eb4ff9b27e80995a9b8423257701c9a76286c9673bbe298ab3fd684ca6f1"
+    },
+    "change_direction_round62_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round62_2026-10-31/summary.json",
+      "bytes": 90555,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round62_2026-10-31/summary.json",
+      "sha256": "6f6be95c3ae984344dc3a09b466758d907de05069b85d793746c338143520c57"
+    },
+    "change_direction_round62_error_complement_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round62_error_complement_2026-10-31.json",
+      "bytes": 1334,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round62_error_complement_2026-10-31.json",
+      "sha256": "637e32bb2a5e3fa16cca392fff2a40337d5d14f7094589e95723c9e1c61f7c04"
+    },
+    "change_direction_round62_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round62_metrics_2026-10-31.json",
+      "bytes": 7336,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round62_metrics_2026-10-31.json",
+      "sha256": "a3c0af2349dca1f35d4e61f5f5dae50cd25ddffd25026f40f2c322acbbbf20bf"
+    },
+    "change_direction_round62_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round62_verification_2026-10-31.json",
+      "bytes": 476,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round62_verification_2026-10-31.json",
+      "sha256": "738ea57d70c603df8613cad96e260c0102f87a52fd3f54d6f03da15f3fafefd8"
+    },
+    "change_direction_round67_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round67_2026-10-31/summary.json",
+      "bytes": 96689,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round67_2026-10-31/summary.json",
+      "sha256": "71e9e8473563e26317600ab2115b7110fa7eb98c06020c9267a9687251fb91d8"
+    },
+    "change_direction_round67_pipeline_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round67_pipeline_2026-10-31.json",
+      "bytes": 11385,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round67_pipeline_2026-10-31.json",
+      "sha256": "fbaf5d3c03b30d8ede53fb8475ab6fa15f000f44cc9ed105a1c60983812b16b3"
+    },
+    "change_direction_round68_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round68_2026-10-31/summary.json",
+      "bytes": 44293,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round68_2026-10-31/summary.json",
+      "sha256": "811270fa5586e9d1e6fdcc53db2cfa804c3751efa2238f55871b7c6090284caa"
+    },
+    "change_direction_round68_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round68_metrics_2026-10-31.json",
+      "bytes": 3799,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round68_metrics_2026-10-31.json",
+      "sha256": "cdab1156e307f7ecef9d056bd571e406deeb382f6ef6dba2cfc610eb5be5eb0f"
+    },
+    "change_direction_round68_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round68_verification_2026-10-31.json",
+      "bytes": 657,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round68_verification_2026-10-31.json",
+      "sha256": "b6189cba944fc7ab62b5a873ad60ae6a3b9f6d751edb154163143a0db6f60452"
+    },
+    "change_direction_round68_verifier_correction_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round68_verifier_correction_2026-10-31.json",
+      "bytes": 782,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round68_verifier_correction_2026-10-31.json",
+      "sha256": "22c6fa4c6ec77cdba2b4372cf62cb034b86e14d30e9d21a7e4d54883e5ead92a"
+    },
+    "change_direction_round69_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round69_2026-10-31/summary.json",
+      "bytes": 95619,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round69_2026-10-31/summary.json",
+      "sha256": "ee8e8846236764f95815fb37781dd22275f4fee591029f38b7a0d019d66f42ac"
+    },
+    "change_direction_round69_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round69_verification_2026-10-31.json",
+      "bytes": 307,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round69_verification_2026-10-31.json",
+      "sha256": "da4fc391463328eec53535ed9b3213fe1004cf7b0700d10beef9ec4965aea5dd"
+    },
+    "change_direction_round7_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round7_2026-10-31/summary.json",
+      "bytes": 94401,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round7_2026-10-31/summary.json",
+      "sha256": "f0ef5371d152cec9e7cff951105f6ff48f530486b22f1f787a1d747611e34c30"
+    },
+    "change_direction_round70_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round70_2026-10-31/summary.json",
+      "bytes": 96379,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round70_2026-10-31/summary.json",
+      "sha256": "3bc650bb3c9f65999141560c689ce386affde39e6bd39c0b11b1cb05767b9d38"
+    },
+    "change_direction_round70_alignment_math_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round70_alignment_math_2026-10-31.json",
+      "bytes": 1997,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round70_alignment_math_2026-10-31.json",
+      "sha256": "27df2a8ea40770867c5469942e10d5080a6e0e20d5fbb4b0c28ff978a17fad58"
+    },
+    "change_direction_round70_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round70_metrics_2026-10-31.json",
+      "bytes": 7777,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round70_metrics_2026-10-31.json",
+      "sha256": "f422da83b9152e97c2c42b7fd4914ea6b4cf9e37dd714cab4372b3357c660304"
+    },
+    "change_direction_round70_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round70_verification_2026-10-31.json",
+      "bytes": 374,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round70_verification_2026-10-31.json",
+      "sha256": "84ea39e8f53e001d069fbed24e63f9df80e0e9b30c1e7518ca90bc37e10d3edb"
+    },
+    "change_direction_round71_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round71_2026-10-31/summary.json",
+      "bytes": 27089,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round71_2026-10-31/summary.json",
+      "sha256": "782afcd91d6ee9c00c2b042d03b429f66c95787cc9fe7d8f1656c436b875a553"
+    },
+    "change_direction_round71_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round71_metrics_2026-10-31.json",
+      "bytes": 2493,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round71_metrics_2026-10-31.json",
+      "sha256": "4eb83d4c0d06aaa8ae1902243b3ea805b5eec44df6e72d5c54e8edd68eefad95"
+    },
+    "change_direction_round71_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round71_verification_2026-10-31.json",
+      "bytes": 341,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round71_verification_2026-10-31.json",
+      "sha256": "29a6e831e148c06a83f25d1658103d7ef7707d4b93b3bbd4c79379ba787c21ca"
+    },
+    "change_direction_round72_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round72_2026-10-31/summary.json",
+      "bytes": 53301,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round72_2026-10-31/summary.json",
+      "sha256": "6dae388e1b77ed03e4442c46ff3d44a5387652ce8d5746febb1b60db75751ea8"
+    },
+    "change_direction_round72_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round72_metrics_2026-10-31.json",
+      "bytes": 4499,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round72_metrics_2026-10-31.json",
+      "sha256": "11ecdb114a1e04e0db8fa82708c36c9e11fdbf6df743a013254ca570049db603"
+    },
+    "change_direction_round72_training_support_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round72_training_support_2026-10-31.json",
+      "bytes": 33157,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round72_training_support_2026-10-31.json",
+      "sha256": "7cd80c09b42b04eb636134dc589f449a49ecc1796acfb0bb6ada1caf24c206dd"
+    },
+    "change_direction_round72_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round72_verification_2026-10-31.json",
+      "bytes": 375,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round72_verification_2026-10-31.json",
+      "sha256": "d6f9740424d5b667fb29a6fc33decaac77d1b388b5cd14d61700e4b9fbd4eac5"
+    },
+    "change_direction_round73_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round73_2026-10-31/summary.json",
+      "bytes": 74849,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round73_2026-10-31/summary.json",
+      "sha256": "39b8e2ad88572a2e31c58890b30cac2a25c3ab4d8cee0f62e3d1943d0dbe8736"
+    },
+    "change_direction_round73_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round73_metrics_2026-10-31.json",
+      "bytes": 6132,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round73_metrics_2026-10-31.json",
+      "sha256": "69105aa734d52e2aa2a72a1b0b861cc4f057a026a735c38e97b7e91f3fd9cabe"
+    },
+    "change_direction_round73_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round73_verification_2026-10-31.json",
+      "bytes": 410,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round73_verification_2026-10-31.json",
+      "sha256": "a1ad1b93e876c6ec21b71d53daf38f9e8becee48bdb58e6187180aa65acd3f59"
+    },
+    "change_direction_round74_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round74_2026-10-31/summary.json",
+      "bytes": 62405,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round74_2026-10-31/summary.json",
+      "sha256": "534307586dd1949f3b9ac379aef04e2db42cfbf85d856e73257d913f1ca5b160"
+    },
+    "change_direction_round74_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round74_metrics_2026-10-31.json",
+      "bytes": 5308,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round74_metrics_2026-10-31.json",
+      "sha256": "898da2a8c29de851fdcd29ef0d974657f88de14db6021c527bf0a7bf722fa4f1"
+    },
+    "change_direction_round74_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round74_verification_2026-10-31.json",
+      "bytes": 443,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round74_verification_2026-10-31.json",
+      "sha256": "f269970457c38ec9c48b6058d6b382e79a2df8fff80723190cbb020cf7d30f7f"
+    },
+    "change_direction_round75_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round75_2026-10-31/summary.json",
+      "bytes": 62312,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round75_2026-10-31/summary.json",
+      "sha256": "4820dffb9f811c68858167db8a0e214deae3c723e28193ba3d94ae6a927e8d5a"
+    },
+    "change_direction_round75_input_probes_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round75_input_probes_2026-10-31.json",
+      "bytes": 380,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round75_input_probes_2026-10-31.json",
+      "sha256": "4fa69757f3228fa8bde82c248c12ee4cb5d6f73aebb55db6898b5bc31a138334"
+    },
+    "change_direction_round75_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round75_metrics_2026-10-31.json",
+      "bytes": 5203,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round75_metrics_2026-10-31.json",
+      "sha256": "67a3f91bb01aef2aa731e30d4af9d47994e1949e48f9de663e741163534187dd"
+    },
+    "change_direction_round75_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round75_verification_2026-10-31.json",
+      "bytes": 392,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round75_verification_2026-10-31.json",
+      "sha256": "c64d1abfba367076647eb31a23033273d90c353a9744427a3fe8ec2cb1c40318"
+    },
+    "change_direction_round76_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round76_2026-10-31/summary.json",
+      "bytes": 35706,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round76_2026-10-31/summary.json",
+      "sha256": "037225483b841ece83f280dc69c2b4da97384141f29fe0e96e27e6df8097acdb"
+    },
+    "change_direction_round76_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round76_metrics_2026-10-31.json",
+      "bytes": 3154,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round76_metrics_2026-10-31.json",
+      "sha256": "b1c1a24910b6f0355be494c3d70c6414d27f9e3a8f0c3040b54bb71c3aa802eb"
+    },
+    "change_direction_round76_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round76_verification_2026-10-31.json",
+      "bytes": 544,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round76_verification_2026-10-31.json",
+      "sha256": "c5b2d310a4c014e1c783f24f9d6d979fff1c01327b2141393874987c51fe3004"
+    },
+    "change_direction_round77_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round77_2026-10-31/summary.json",
+      "bytes": 53493,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round77_2026-10-31/summary.json",
+      "sha256": "2e4436eabf526a6932c7086de599911930b30bee577dae5542785d32720283d5"
+    },
+    "change_direction_round77_count_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round77_count_metrics_2026-10-31.json",
+      "bytes": 691,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round77_count_metrics_2026-10-31.json",
+      "sha256": "07f712eac9bc8c6abe3327741fdb3425b710602dcceb3d907b88ba14c5d77ef9"
+    },
+    "change_direction_round77_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round77_verification_2026-10-31.json",
+      "bytes": 281,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round77_verification_2026-10-31.json",
+      "sha256": "98ef944cc2ff008cd730668b60f2802e36b7a75791ec270202c8980b8722f32f"
+    },
+    "change_direction_round78_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round78_2026-10-31/summary.json",
+      "bytes": 62303,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round78_2026-10-31/summary.json",
+      "sha256": "b3f7f1ae2e8139e36da37c244ab02d30d4f982395b7f984c8febd1d69186d491"
+    },
+    "change_direction_round78_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round78_verification_2026-10-31.json",
+      "bytes": 392,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round78_verification_2026-10-31.json",
+      "sha256": "194b6fa8d370373ee4ebe064085fad3f025fc0779286aa0f6e00fb5453a04450"
+    },
+    "change_direction_round79_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round79_2026-10-31/summary.json",
+      "bytes": 35758,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round79_2026-10-31/summary.json",
+      "sha256": "2664200cbd58945c988d8ddcd8019c8ffc994f60cb9997129dcb9bbd9f1e5954"
+    },
+    "change_direction_round79_input_probes_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round79_input_probes_2026-10-31.json",
+      "bytes": 683,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round79_input_probes_2026-10-31.json",
+      "sha256": "31babaea515725e4567f1be18a897ebb8d17de5d32829bb2c5b83f5bb594b1fc"
+    },
+    "change_direction_round79_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round79_metrics_2026-10-31.json",
+      "bytes": 3167,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round79_metrics_2026-10-31.json",
+      "sha256": "f43dea920d82dec40afd7c8e519e002b6e89995b2ebd3e9727872ca7930e7e84"
+    },
+    "change_direction_round79_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round79_verification_2026-10-31.json",
+      "bytes": 563,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round79_verification_2026-10-31.json",
+      "sha256": "4643601939b56325d6f0fe6855b26bbc2fd03c46648b355d9be72d63cc16d77f"
+    },
+    "change_direction_round8_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round8_2026-10-31/summary.json",
+      "bytes": 46934,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round8_2026-10-31/summary.json",
+      "sha256": "95e9bc05e3f843033e5e95df32325fd93a5288b08f0ad000211eae51222c4b5c"
+    },
+    "change_direction_round80_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round80_2026-10-31/summary.json",
+      "bytes": 35749,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round80_2026-10-31/summary.json",
+      "sha256": "607f8f11f029251ad74ed5ec067aed145d4272daad35558fa6ad7b3687234913"
+    },
+    "change_direction_round80_input_probes_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round80_input_probes_2026-10-31.json",
+      "bytes": 405,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round80_input_probes_2026-10-31.json",
+      "sha256": "76db33ca55093db937967ecb602ad3dbcbd1dbe463a1826b06b2641cd3191d87"
+    },
+    "change_direction_round80_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round80_metrics_2026-10-31.json",
+      "bytes": 3131,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round80_metrics_2026-10-31.json",
+      "sha256": "00505b1f14c905b2d288c712a4119b4f117dc422ae568c836c36b3cb426ab129"
+    },
+    "change_direction_round80_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round80_verification_2026-10-31.json",
+      "bytes": 521,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round80_verification_2026-10-31.json",
+      "sha256": "d75445729c1b90e4b59ba75b9585b05a4e606323793d84965a1e21804c580a46"
+    },
+    "change_direction_round81_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round81_2026-10-31/summary.json",
+      "bytes": 35678,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round81_2026-10-31/summary.json",
+      "sha256": "30a285437c8e514af59a9173baceaf63f7f137c6b0712039127aa1aa4e9390e0"
+    },
+    "change_direction_round81_count_diagnosis_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round81_count_diagnosis_2026-10-31.json",
+      "bytes": 5772,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round81_count_diagnosis_2026-10-31.json",
+      "sha256": "934879ac11dce989b6093fcbe3fff34f2730d142de409835bf8ab4cb0dcdc8cb"
+    },
+    "change_direction_round81_input_probes_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round81_input_probes_2026-10-31.json",
+      "bytes": 340,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round81_input_probes_2026-10-31.json",
+      "sha256": "11ec03fa7e3265c92acf0372e443d1b0c62da8676387026ff94a6d41dbb74ec2"
+    },
+    "change_direction_round81_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round81_metrics_2026-10-31.json",
+      "bytes": 3148,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round81_metrics_2026-10-31.json",
+      "sha256": "e9c260d065c325479de864c824ae9f5dc39548e396bf01985053cd7d116d9a7e"
+    },
+    "change_direction_round81_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round81_verification_2026-10-31.json",
+      "bytes": 487,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round81_verification_2026-10-31.json",
+      "sha256": "9f1b72e264c3d5b8e2ee345c2868f2d8928976568138f650b2c7971cad19973b"
+    },
+    "change_direction_round82_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round82_2026-10-31/summary.json",
+      "bytes": 59870,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round82_2026-10-31/summary.json",
+      "sha256": "3c4d48bcf07caf3289245ff3a841b6b94b6cc6769ddd1f8f1d0d684b5164da3d"
+    },
+    "change_direction_round82_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round82_metrics_2026-10-31.json",
+      "bytes": 4927,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round82_metrics_2026-10-31.json",
+      "sha256": "17a0811583d244267ad1ffd9015d4f163951f99218769ad0c8e1eeb6ff6b08e8"
+    },
+    "change_direction_round82_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round82_verification_2026-10-31.json",
+      "bytes": 469,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round82_verification_2026-10-31.json",
+      "sha256": "cfdb3f285c8d6818769d00a4a77bfc333663a20d55b6398a4c1c05d4778dda7e"
+    },
+    "change_direction_round83_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round83_2026-10-31/summary.json",
+      "bytes": 36775,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round83_2026-10-31/summary.json",
+      "sha256": "a4fab79d2cc9f12f765974db8c3cc6efec60e0c8ac71ec491b4a6fc9893e1cae"
+    },
+    "change_direction_round83_feasibility_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round83_feasibility_2026-10-31.json",
+      "bytes": 128154,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round83_feasibility_2026-10-31.json",
+      "sha256": "221afdf15a15efb3ee1527d44943c89853f493cbae2c24fe2d5cf15c74af705e"
+    },
+    "change_direction_round83_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round83_metrics_2026-10-31.json",
+      "bytes": 3178,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round83_metrics_2026-10-31.json",
+      "sha256": "6c6be1a5bdaab2d6a31c73b95ac7d23ef6196ca292f8646ca761e18e633fa7fc"
+    },
+    "change_direction_round83_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round83_verification_2026-10-31.json",
+      "bytes": 522,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round83_verification_2026-10-31.json",
+      "sha256": "fb40ba4f0689666a0a8292a928ee21f7bf9a61b0628083c7334c6215eaee53da"
+    },
+    "change_direction_round84_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round84_2026-10-31/summary.json",
+      "bytes": 36201,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round84_2026-10-31/summary.json",
+      "sha256": "01bdc4b7891918e16d694c614b15155c6870ac5748bab0ddad23ee141aaa49fe"
+    },
+    "change_direction_round84_input_probes_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round84_input_probes_2026-10-31.json",
+      "bytes": 792,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round84_input_probes_2026-10-31.json",
+      "sha256": "65651ee104daf1d360ebb6e5cc7ac48ff491e6ca92e00e98626a86ad91ed4fc1"
+    },
+    "change_direction_round84_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round84_metrics_2026-10-31.json",
+      "bytes": 3162,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round84_metrics_2026-10-31.json",
+      "sha256": "9d6ee2a03a2f965a9814ff1758e912250226783bad750dbcfbf99f9fa86c54de"
+    },
+    "change_direction_round84_score_diagnosis_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round84_score_diagnosis_2026-10-31.json",
+      "bytes": 3223,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round84_score_diagnosis_2026-10-31.json",
+      "sha256": "0bd35726df0fa84d364bdf054f8379a31505b12ee379c3cbdf594a7ccca21627"
+    },
+    "change_direction_round84_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round84_verification_2026-10-31.json",
+      "bytes": 577,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round84_verification_2026-10-31.json",
+      "sha256": "02ebdd20665208e8ce2ae40fd8c0f5eddc70cb6173bd731af939d6a6020a35a4"
+    },
+    "change_direction_round85_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round85_2026-10-31/summary.json",
+      "bytes": 53531,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round85_2026-10-31/summary.json",
+      "sha256": "76069d0b3f1ef7db233e4cc4bcdb51c3c364174ef78789f82ca065ed4dc76790"
+    },
+    "change_direction_round85_input_probes_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round85_input_probes_2026-10-31.json",
+      "bytes": 887,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round85_input_probes_2026-10-31.json",
+      "sha256": "879d4191b4629562271b77c0e7f25d733e44be0f05decb966bc207316df50d3b"
+    },
+    "change_direction_round85_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round85_metrics_2026-10-31.json",
+      "bytes": 4442,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round85_metrics_2026-10-31.json",
+      "sha256": "4135dd419b6cdcbe72de74698e368a50146d04f7a6aa46054ab4b0afcf368e9b"
+    },
+    "change_direction_round85_score_diagnosis_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round85_score_diagnosis_2026-10-31.json",
+      "bytes": 3095,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round85_score_diagnosis_2026-10-31.json",
+      "sha256": "fcacd8030a58346434f1830d20e860de203f8bb86607917818e79378477448dc"
+    },
+    "change_direction_round85_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round85_verification_2026-10-31.json",
+      "bytes": 642,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round85_verification_2026-10-31.json",
+      "sha256": "909c2c988e456ab54f046d6a37300db4b8177573a94022bf6bb629b6f5a32177"
+    },
+    "change_direction_round86_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round86_2026-10-31/summary.json",
+      "bytes": 60693,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round86_2026-10-31/summary.json",
+      "sha256": "1a9e7f59975415b52086843db24c4761bc95ee25aeac234ea1140f1d5448c5db"
+    },
+    "change_direction_round86_input_probes_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round86_input_probes_2026-10-31.json",
+      "bytes": 326,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round86_input_probes_2026-10-31.json",
+      "sha256": "aa0e3a1066c27586cfb802d911123f2295f0c37bf5fbcf8ff930bee3ad0e16de"
+    },
+    "change_direction_round86_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round86_metrics_2026-10-31.json",
+      "bytes": 4968,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round86_metrics_2026-10-31.json",
+      "sha256": "fd37c04740330fea354e84796edc4f593cab9cf88f99afb009a197c831aff532"
+    },
+    "change_direction_round86_transfer_diagnosis_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round86_transfer_diagnosis_2026-10-31.json",
+      "bytes": 2043,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round86_transfer_diagnosis_2026-10-31.json",
+      "sha256": "3dc582367d6d729ad53bac2ecf16deaa2a2866ea3a952d1da91f0717acebb933"
+    },
+    "change_direction_round86_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round86_verification_2026-10-31.json",
+      "bytes": 608,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round86_verification_2026-10-31.json",
+      "sha256": "900cd64aeb814c0c500313ae1cb2d42fc9457791a97fa69eddd3a8752faaebc9"
+    },
+    "change_direction_round87_hull_diagnosis_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round87_hull_diagnosis_2026-10-31.json",
+      "bytes": 128175,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round87_hull_diagnosis_2026-10-31.json",
+      "sha256": "53560b64ba512cd00d6be6b52dbd520ca58760e7bc70f299e5534704f570d023"
+    },
+    "change_direction_round88_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round88_2026-10-31/summary.json",
+      "bytes": 31120,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round88_2026-10-31/summary.json",
+      "sha256": "0eefa0770f7b4ff4414d8e4a27a98e90696b3189862f96fb1e066b7255cd0652"
+    },
+    "change_direction_round88_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round88_metrics_2026-10-31.json",
+      "bytes": 2816,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round88_metrics_2026-10-31.json",
+      "sha256": "888196fe31d052ffb861802af112f71524fc30ff4c531e46af639481bf19dea1"
+    },
+    "change_direction_round88_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round88_verification_2026-10-31.json",
+      "bytes": 454,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round88_verification_2026-10-31.json",
+      "sha256": "75b557c66a7a1b36d74085f64e5f32a8093a501aaa3aabe06cb71e6dcaeaee53"
+    },
+    "change_direction_round89_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round89_2026-10-31/summary.json",
+      "bytes": 35147,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round89_2026-10-31/summary.json",
+      "sha256": "e1e0523cd75ccf49464d47b57f6b10740a83628cd203aa205e93da8e8a29587c"
+    },
+    "change_direction_round89_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round89_metrics_2026-10-31.json",
+      "bytes": 3150,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round89_metrics_2026-10-31.json",
+      "sha256": "4fe48a20c78f8488f78973b50cfd7b5cadf92de22c3b98cb08bbb17a2aa63b35"
+    },
+    "change_direction_round89_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round89_verification_2026-10-31.json",
+      "bytes": 555,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round89_verification_2026-10-31.json",
+      "sha256": "bb8532805d983c4de16b593b2d985f6d2bf7f22f97ba69605f0d54a061e7bd5e"
+    },
+    "change_direction_round9_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round9_2026-10-31/summary.json",
+      "bytes": 818341,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round9_2026-10-31/summary.json",
+      "sha256": "79665fbc92817bd5379173114d55efbcd3b980ca0dd3a69a2e01212e7ea42b55"
+    },
+    "change_direction_round90_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round90_2026-10-31/summary.json",
+      "bytes": 34976,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round90_2026-10-31/summary.json",
+      "sha256": "6cd413dbdbe258737269e4a00b74351780b712d2dc69b2fc6f7c6bb2ee38c099"
+    },
+    "change_direction_round90_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round90_metrics_2026-10-31.json",
+      "bytes": 3104,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round90_metrics_2026-10-31.json",
+      "sha256": "4d6ff1c6ef957b58c589b01ceb62bbae6d421f5596b0b2c1203b6665a02e71d2"
+    },
+    "change_direction_round90_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round90_verification_2026-10-31.json",
+      "bytes": 650,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round90_verification_2026-10-31.json",
+      "sha256": "9840209faea3bf03f7b5441bdb587f44b2358282a63c2ab21d993610698b9a5b"
+    },
+    "change_direction_round91_hull_diagnosis_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round91_hull_diagnosis_2026-10-31.json",
+      "bytes": 120890,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round91_hull_diagnosis_2026-10-31.json",
+      "sha256": "0b9248b29720f10991949dbc23c995f0cc2299bcae0e8435e76b62f3d1fda44e"
+    },
+    "change_direction_round910_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round910_verification_2026-10-31.json",
+      "bytes": 1161,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round910_verification_2026-10-31.json",
+      "sha256": "5afcbb74034be7f4150375ef3e75202045020df4d7496dd08b412ff57df71693"
+    },
+    "change_direction_round91011_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round91011_verification_2026-10-31.json",
+      "bytes": 2052,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round91011_verification_2026-10-31.json",
+      "sha256": "8ed0c3cbc8b5c43a45b149a69e8f74c736565a42e57ad6ce10037ab0098be2aa"
+    },
+    "change_direction_round92_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round92_2026-10-31/summary.json",
+      "bytes": 74143,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round92_2026-10-31/summary.json",
+      "sha256": "80b7851c413253933f39e09120f46a20dfc6a6296e43c456db3bfc8ccb50593e"
+    },
+    "change_direction_round92_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round92_verification_2026-10-31.json",
+      "bytes": 586,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round92_verification_2026-10-31.json",
+      "sha256": "47005c67e9e38b68d6932fe70bc6a2d20f365759dacc7c4fade7de898d4664ec"
+    },
+    "change_direction_round93_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round93_2026-10-31/summary.json",
+      "bytes": 35175,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round93_2026-10-31/summary.json",
+      "sha256": "cfbd8dadbcf536144ab46605657523ac3054779c53f452c1f916f71a223ce9b7"
+    },
+    "change_direction_round93_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round93_verification_2026-10-31.json",
+      "bytes": 452,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round93_verification_2026-10-31.json",
+      "sha256": "ef77bc18ceee79fdca5a10464ac23b79daf147d80af24eb6ebf2f3f8bb421585"
+    },
+    "change_direction_round94_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round94_2026-10-31/summary.json",
+      "bytes": 18159,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round94_2026-10-31/summary.json",
+      "sha256": "063565eed001d679fa150db2f9950c4422666138bc1cad9e89815389ac1de020"
+    },
+    "change_direction_round94_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round94_day_risk_audit_2026-10-31.json",
+      "bytes": 311730,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round94_day_risk_audit_2026-10-31.json",
+      "sha256": "99685791d1344d6a449416a04850e7a10944747891a5bc6a18c72fac79a208bc"
+    },
+    "change_direction_round94_fold_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round94_fold_risk_audit_2026-10-31.json",
+      "bytes": 312161,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round94_fold_risk_audit_2026-10-31.json",
+      "sha256": "d9af82e42a470ee0af95eb133dd57056b8c7934a50a89e581eb4a3148737e04c"
+    },
+    "change_direction_round94_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round94_metrics_2026-10-31.json",
+      "bytes": 1822,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round94_metrics_2026-10-31.json",
+      "sha256": "41c6e652feb0d767f2fc2cf9192f687e6d0f1d2c4d52de728904280eccf2661c"
+    },
+    "change_direction_round94_selection_diagnosis_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round94_selection_diagnosis_2026-10-31.json",
+      "bytes": 6470,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round94_selection_diagnosis_2026-10-31.json",
+      "sha256": "52d481eeda0caba847d984d304b5c4a39883a3abbbd06b84308026b3f530b30c"
+    },
+    "change_direction_round94_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round94_verification_2026-10-31.json",
+      "bytes": 449,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round94_verification_2026-10-31.json",
+      "sha256": "ab46687d127eb3174e9b0b80a96a1c2841eb78b145ea2acbeef202e3a9075362"
+    },
+    "change_direction_round95_97_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round95_97_day_risk_audit_2026-10-31.json",
+      "bytes": 840672,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round95_97_day_risk_audit_2026-10-31.json",
+      "sha256": "b380931b212edd5e75efeab2ad14f4f1742b98eb6f65bc0adc89a5542dd68540"
+    },
+    "change_direction_round95_current_first_fold_probe_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round95_current_first_fold_probe_2026-10-31.json",
+      "bytes": 24846,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round95_current_first_fold_probe_2026-10-31.json",
+      "sha256": "e3bce6f05e879a2a89b8848e12e25c1976a6cd579d75121c83f92535fe15f3a3"
+    },
+    "change_direction_round95_input_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round95_input_audit_2026-10-31.json",
+      "bytes": 124254,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round95_input_audit_2026-10-31.json",
+      "sha256": "00530766e10fc4052dc60fe69e115ea93b6bdca3142419d008849ecc0c4bf47b"
+    },
+    "change_direction_round95_metrics_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round95_metrics_2026-10-31.json",
+      "bytes": 5656,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round95_metrics_2026-10-31.json",
+      "sha256": "5e4b6ec330fd98545608978cf40423477e5b99eb637688e0e7e6a66feb7d5f36"
+    },
+    "change_direction_round95_metrics_pending_refits_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round95_metrics_pending_refits_2026-10-31.json",
+      "bytes": 303276,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round95_metrics_pending_refits_2026-10-31.json",
+      "sha256": "295bb39691e221973f0cb78d1db9dc8922d2a9d99f6991b292d1237654fae104"
+    },
+    "change_direction_round95_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round95_verification_2026-10-31.json",
+      "bytes": 998,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round95_verification_2026-10-31.json",
+      "sha256": "6278e3db165ef98dc4fe90cb42e74d0c31280728c8b7a03565fabad2cc100fe7"
+    },
+    "change_direction_round96_97_first_fold_arithmetic_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round96_97_first_fold_arithmetic_2026-10-31.json",
+      "bytes": 3201,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round96_97_first_fold_arithmetic_2026-10-31.json",
+      "sha256": "c4499fdfb7a4ce4b2e2eac1c578b922f248e52a8f3236ab5792ecc7396a59d75"
+    },
+    "change_direction_round98_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round98_2026-10-31/summary.json",
+      "bytes": 22427,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round98_2026-10-31/summary.json",
+      "sha256": "bc44efc230f81700db252245f0b59aa6a65f950c3b4fb9faddfef6dea99e34e1"
+    },
+    "change_direction_round98_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round98_day_risk_audit_2026-10-31.json",
+      "bytes": 334433,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round98_day_risk_audit_2026-10-31.json",
+      "sha256": "f081bd4131ca332b93488728e6eef0294d36cc25f59113aa868dc4fcc673ea7b"
+    },
+    "change_direction_round98_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round98_verification_2026-10-31.json",
+      "bytes": 466,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round98_verification_2026-10-31.json",
+      "sha256": "41dba9abd2b2051cd9ef005bbd09ab0dafb9b841bfcd1524dbadb62e09b13225"
+    },
+    "change_direction_round99_2026-10-31/summary.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round99_2026-10-31/summary.json",
+      "bytes": 31243,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round99_2026-10-31/summary.json",
+      "sha256": "1b3d87d2a40d5fb29c18cb3e83f0f09aeaa348ab196967975f6239f72be36248"
+    },
+    "change_direction_round99_day_risk_audit_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round99_day_risk_audit_2026-10-31.json",
+      "bytes": 376194,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round99_day_risk_audit_2026-10-31.json",
+      "sha256": "a1ef4520d6fe5e97dde648f374e02bd0da1eb0a0bbf65ec806af65830d1491e0"
+    },
+    "change_direction_round99_verification_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_round99_verification_2026-10-31.json",
+      "bytes": 417,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_round99_verification_2026-10-31.json",
+      "sha256": "ef9b1e3dd84f2cdc6a2ae5c321bd3b32b88096383d1b64dd2219478a6bdb1a38"
+    },
+    "change_direction_season_shift_2026-10-31.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_season_shift_2026-10-31.json",
+      "bytes": 1851,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_season_shift_2026-10-31.json",
+      "sha256": "d076de8fa8306d60a1bf1557fb7c283875cfb4e835b2aa6c20416a6092d3ccf8"
+    },
+    "change_direction_shots_2026-10-31/partial_parser_verification.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_shots_2026-10-31/partial_parser_verification.json",
+      "bytes": 180,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_shots_2026-10-31/partial_parser_verification.json",
+      "sha256": "6ccd3f9ba98dab988ee74cacef3977bf5d842016e613a009832c97e9ceacab8f"
+    },
+    "change_direction_shots_2026-10-31/game_state_dependency_probes.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_shots_2026-10-31/game_state_dependency_probes.json",
+      "bytes": 488,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_shots_2026-10-31/game_state_dependency_probes.json",
+      "sha256": "0893f3ead648ea7946c319f818a7d86330031251348630605c8ffec042ffa2fe"
+    },
+    "change_direction_shots_2026-10-31/complete_source_verification.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_shots_2026-10-31/complete_source_verification.json",
+      "bytes": 237,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_shots_2026-10-31/complete_source_verification.json",
+      "sha256": "574e0f43f17b3137a482ad6689086d2b3e8ba4897f4f94710df2763aca4b67a4"
+    },
+    "change_direction_shots_2026-10-31/capture_audit.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_shots_2026-10-31/capture_audit.json",
+      "bytes": 4030898,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_shots_2026-10-31/capture_audit.json",
+      "sha256": "314b3c70b7265ddf570bdfb0431f683f9131c4cc1d778af18207d9a53466f1f8"
+    },
+    "change_direction_shots_2026-10-31/binding_diagnostic.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_shots_2026-10-31/binding_diagnostic.json",
+      "bytes": 86515,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_shots_2026-10-31/binding_diagnostic.json",
+      "sha256": "4b6c77f6f090373aaefb63be036b3957cd4474ac41924a91ac2ec0d14827df33"
+    },
+    "change_direction_shots_2026-10-31/31574.recheck.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_shots_2026-10-31/31574.recheck.json",
+      "bytes": 226,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_shots_2026-10-31/31574.recheck.json",
+      "sha256": "300bf5a6d626eea8b084504050d31a5632de602e21a14de4b6e48e87c500c18b"
+    },
+    "change_direction_shots_2026-10-31/cross_season_signal_diagnosis.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_shots_2026-10-31/cross_season_signal_diagnosis.json",
+      "bytes": 546893,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_shots_2026-10-31/cross_season_signal_diagnosis.json",
+      "sha256": "97197c870d7bb1745d3b112da6ff3f50b8640d373ecfb21d42c3bc9b6d613a30"
+    },
+    "change_direction_style_packages_2026-10-31/manifest.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_style_packages_2026-10-31/manifest.json",
+      "bytes": 3723,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_style_packages_2026-10-31/manifest.json",
+      "sha256": "3631d210da0089670da838306648b9b34c61fc4e280dd9e9a37eb64423f2d19f"
+    },
+    "change_direction_tactical_capture_2026-10-31/receipts.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_tactical_capture_2026-10-31/receipts.json",
+      "bytes": 1580944,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_tactical_capture_2026-10-31/receipts.json",
+      "sha256": "cc6294419fff0b8be9bba460d8f2928f1aa5140a27979ef91e5fdb6cdc8da3f0"
+    },
+    "change_direction_tactical_capture_2026-10-31/failure_history.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_tactical_capture_2026-10-31/failure_history.json",
+      "bytes": 1079,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_tactical_capture_2026-10-31/failure_history.json",
+      "sha256": "039eb5cb39c249a8cc5981a46a88535aa6b9702b9b52fd48f51cb79c48b6fa71"
+    },
+    "change_direction_three_season_progress_2026-10-31.png": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_three_season_progress_2026-10-31.png",
+      "bytes": 123320,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_three_season_progress_2026-10-31.png",
+      "sha256": "855a6a425475607d8f11b518a09ac3c0df7760938aa9bf479aadf581caf5d672"
+    },
+    "change_direction_workload_capture_2026-10-31/receipts.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_workload_capture_2026-10-31/receipts.json",
+      "bytes": 94917,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_workload_capture_2026-10-31/receipts.json",
+      "sha256": "b33f2ddda1bc8d048f4ef06cea28715a96db1d0fba3e2c72a4c024d85759cfe7"
+    },
+    "change_direction_workload_capture_2026-10-31/mapping.json": {
+      "archive": "_research_archive/research_artifacts_2026-11-01.tar.zst",
+      "member": "change_direction_workload_capture_2026-10-31/mapping.json",
+      "bytes": 21094,
+      "canonical_path": "_research_archive/change_direction_20261105/referenced_evidence/change_direction_workload_capture_2026-10-31/mapping.json",
+      "sha256": "cc71fd07dab17532142015992d51a59915645fa9b7d04e719ba2fa8155140078"
+    },
+    "change_direction_round103_preregistration_2026-11-01.md": {
+      "canonical_path": "_research_archive/workspace_20261105/change_direction_round103_preregistration_2026-11-01.md",
+      "bytes": 2286,
+      "sha256": "334cee12fde3af37d32f21f1801ce4c1a0c8e2807430e223c2b07e13df6c4f0b",
+      "source": "previous_workspace_archive"
+    },
+    "change_direction_round110_method_2026-11-01.md": {
+      "canonical_path": "_research_archive/workspace_20261105/change_direction_round110_method_2026-11-01.md",
+      "bytes": 5036,
+      "sha256": "f7444c83ef45aa60ce23200b8d1bfefd7f9483c8e02f1c710f53dc5953c5f664",
+      "source": "previous_workspace_archive"
+    },
+    "change_direction_round120_method_2026-11-01.md": {
+      "canonical_path": "_research_archive/workspace_20261105/change_direction_round120_method_2026-11-01.md",
+      "bytes": 4316,
+      "sha256": "5d363a92bdaa58d4dc9f7dd37a2959766b95ee6c0bb079746fd42042ede4e4be",
+      "source": "previous_workspace_archive"
+    },
+    "change_direction_round120_quadratic_comparison_2026-11-01.md": {
+      "canonical_path": "_research_archive/workspace_20261105/change_direction_round120_quadratic_comparison_2026-11-01.md",
+      "bytes": 1219,
+      "sha256": "4ad5afc8a1ad3012d21ecb2338d6c9d752f1ded5f32c1c1904cbe0f71af3cafa",
+      "source": "previous_workspace_archive"
+    },
+    "change_direction_round122_conversion_comparison_2026-11-01.md": {
+      "canonical_path": "_research_archive/workspace_20261105/change_direction_round122_conversion_comparison_2026-11-01.md",
+      "bytes": 3031,
+      "sha256": "a712969eead559b91b6502ef87d1fa7d5a42ecae05ad6f7f4db2c11af85c8a5e",
+      "source": "previous_workspace_archive"
+    },
+    "change_direction_round122_method_2026-11-01.md": {
+      "canonical_path": "_research_archive/workspace_20261105/change_direction_round122_method_2026-11-01.md",
+      "bytes": 3712,
+      "sha256": "c051b717f5017e2a4231dc7549fcf5d9ab343ad63a997814b3957f253ab69bf9",
+      "source": "previous_workspace_archive"
+    }
+  },
+  "compatibility_links": [],
+  "root_compatibility_names_to_hide": [
+    "change_direction_compact_packages_2026-10-31",
+    "change_direction_count_information_2026-10-31.json",
+    "change_direction_expanded_pipeline_2026-10-31.json",
+    "change_direction_gate_packages_2026-10-31",
+    "change_direction_old_market_existing_maps_2026-10-31",
+    "change_direction_old_market_schedule_dates_2026-10-31",
+    "change_direction_round100_2026-10-31",
+    "change_direction_round100_day_risk_audit_2026-10-31.json",
+    "change_direction_round100_verification_2026-10-31.json",
+    "change_direction_round101_day_risk_audit_2026-10-31.json",
+    "change_direction_round101_input_audit_2026-10-31.json",
+    "change_direction_round102_day_risk_audit_2026-10-31.json",
+    "change_direction_round103_2026-10-31",
+    "change_direction_round103_day_risk_audit_2026-10-31.json",
+    "change_direction_round103_metrics_2026-10-31.json",
+    "change_direction_round103_preregistration_2026-11-01.md",
+    "change_direction_round103_verification_2026-10-31.json",
+    "change_direction_round104_day_risk_audit_2026-10-31.json",
+    "change_direction_round104_metrics_2026-10-31.json",
+    "change_direction_round104_original_units_2026-10-31.json",
+    "change_direction_round104_verification_2026-10-31.json",
+    "change_direction_round105_day_risk_audit_2026-10-31.json",
+    "change_direction_round105_metrics_2026-10-31.json",
+    "change_direction_round105_predictive_math_2026-11-01.json",
+    "change_direction_round105_verification_2026-10-31.json",
+    "change_direction_round106_day_risk_audit_2026-10-31.json",
+    "change_direction_round106_metrics_2026-10-31.json",
+    "change_direction_round106_verification_2026-10-31.json",
+    "change_direction_round107_day_risk_audit_2026-10-31.json",
+    "change_direction_round107_feature_math_2026-11-01.json",
+    "change_direction_round107_metrics_2026-10-31.json",
+    "change_direction_round107_verification_2026-10-31.json",
+    "change_direction_round108_day_risk_audit_2026-10-31.json",
+    "change_direction_round108_kernel_math_2026-11-01.json",
+    "change_direction_round108_metrics_2026-10-31.json",
+    "change_direction_round108_process_forecast_diagnostic_2026-11-01.json",
+    "change_direction_round108_verification_2026-10-31.json",
+    "change_direction_round109_day_risk_audit_2026-10-31.json",
+    "change_direction_round109_feature_math_2026-11-01.json",
+    "change_direction_round109_kernel_math_2026-11-01.json",
+    "change_direction_round109_metrics_2026-10-31.json",
+    "change_direction_round109_process_forecast_diagnostic_2026-11-01.json",
+    "change_direction_round109_verification_2026-10-31.json",
+    "change_direction_round10_2026-10-31",
+    "change_direction_round110_day_risk_audit_2026-10-31.json",
+    "change_direction_round110_method_2026-11-01.md",
+    "change_direction_round110_metrics_2026-10-31.json",
+    "change_direction_round110_verification_2026-10-31.json",
+    "change_direction_round111_day_risk_audit_2026-10-31.json",
+    "change_direction_round111_metrics_2026-10-31.json",
+    "change_direction_round111_verification_2026-10-31.json",
+    "change_direction_round112_day_risk_audit_2026-10-31.json",
+    "change_direction_round112_metrics_2026-10-31.json",
+    "change_direction_round112_verification_2026-10-31.json",
+    "change_direction_round113_day_risk_audit_2026-10-31.json",
+    "change_direction_round113_metrics_2026-10-31.json",
+    "change_direction_round113_verification_2026-10-31.json",
+    "change_direction_round114_day_risk_audit_2026-10-31.json",
+    "change_direction_round114_metrics_2026-10-31.json",
+    "change_direction_round114_verification_2026-10-31.json",
+    "change_direction_round115_day_risk_audit_2026-10-31.json",
+    "change_direction_round115_metrics_2026-10-31.json",
+    "change_direction_round115_verification_2026-10-31.json",
+    "change_direction_round116_day_risk_audit_2026-10-31.json",
+    "change_direction_round116_metrics_2026-10-31.json",
+    "change_direction_round116_verification_2026-10-31.json",
+    "change_direction_round117_day_risk_audit_2026-10-31.json",
+    "change_direction_round117_metrics_2026-10-31.json",
+    "change_direction_round117_process_diagnostic_2026-11-01.json",
+    "change_direction_round117_verification_2026-10-31.json",
+    "change_direction_round118_day_risk_audit_2026-10-31.json",
+    "change_direction_round118_metrics_2026-10-31.json",
+    "change_direction_round118_verification_2026-10-31.json",
+    "change_direction_round119_day_risk_audit_2026-10-31.json",
+    "change_direction_round119_metrics_2026-10-31.json",
+    "change_direction_round119_verification_2026-10-31.json",
+    "change_direction_round11_2026-10-31",
+    "change_direction_round120_day_risk_audit_2026-10-31.json",
+    "change_direction_round120_method_2026-11-01.md",
+    "change_direction_round120_metrics_2026-10-31.json",
+    "change_direction_round120_quadratic_comparison_2026-11-01.md",
+    "change_direction_round120_verification_2026-10-31.json",
+    "change_direction_round121_day_risk_audit_2026-10-31.json",
+    "change_direction_round121_metrics_2026-10-31.json",
+    "change_direction_round121_verification_2026-10-31.json",
+    "change_direction_round122_conversion_comparison_2026-11-01.md",
+    "change_direction_round122_day_risk_audit_2026-10-31.json",
+    "change_direction_round122_method_2026-11-01.md",
+    "change_direction_round122_metrics_2026-10-31.json",
+    "change_direction_round122_verification_2026-10-31.json",
+    "change_direction_round123_day_risk_audit_2026-10-31.json",
+    "change_direction_round123_metrics_2026-10-31.json",
+    "change_direction_round123_verification_2026-10-31.json",
+    "change_direction_round124_day_risk_audit_2026-10-31.json",
+    "change_direction_round124_metrics_2026-10-31.json",
+    "change_direction_round124_verification_2026-10-31.json",
+    "change_direction_round125_day_risk_audit_2026-10-31.json",
+    "change_direction_round125_metrics_2026-10-31.json",
+    "change_direction_round125_verification_2026-10-31.json",
+    "change_direction_round126_day_risk_audit_2026-10-31.json",
+    "change_direction_round126_metrics_2026-10-31.json",
+    "change_direction_round126_verification_2026-10-31.json",
+    "change_direction_round127_day_risk_audit_2026-10-31.json",
+    "change_direction_round127_metrics_2026-10-31.json",
+    "change_direction_round127_verification_2026-10-31.json",
+    "change_direction_round128_day_risk_audit_2026-10-31.json",
+    "change_direction_round128_metrics_2026-10-31.json",
+    "change_direction_round128_verification_2026-10-31.json",
+    "change_direction_round129_day_risk_audit_2026-10-31.json",
+    "change_direction_round129_metrics_2026-10-31.json",
+    "change_direction_round129_verification_2026-10-31.json",
+    "change_direction_round12_2026-10-31",
+    "change_direction_round12_continuous_verification_2026-10-31.json",
+    "change_direction_round130_day_risk_audit_2026-10-31.json",
+    "change_direction_round130_metrics_2026-10-31.json",
+    "change_direction_round130_verification_2026-10-31.json",
+    "change_direction_round13_2026-10-31",
+    "change_direction_round13_verification_2026-10-31.json",
+    "change_direction_round141_day_risk_audit_2026-11-01.json",
+    "change_direction_round141_metrics_2026-11-01.json",
+    "change_direction_round141_verification_2026-11-01.json",
+    "change_direction_round142_day_risk_audit_2026-11-01.json",
+    "change_direction_round142_metrics_2026-11-01.json",
+    "change_direction_round142_verification_2026-11-01.json",
+    "change_direction_round143_day_risk_audit_2026-11-01.json",
+    "change_direction_round143_metrics_2026-11-01.json",
+    "change_direction_round143_verification_2026-11-01.json",
+    "change_direction_round144_day_risk_audit_2026-11-01.json",
+    "change_direction_round144_metrics_2026-11-01.json",
+    "change_direction_round144_verification_2026-11-01.json",
+    "change_direction_round145_day_risk_audit_2026-11-01.json",
+    "change_direction_round145_metrics_2026-11-01.json",
+    "change_direction_round145_verification_2026-11-01.json",
+    "change_direction_round14_2026-10-31",
+    "change_direction_round14_verification_2026-10-31.json",
+    "change_direction_round15_2026-10-31",
+    "change_direction_round15_verification_2026-10-31.json",
+    "change_direction_round16_2026-10-31",
+    "change_direction_round16_verification_2026-10-31.json",
+    "change_direction_round17_verification_2026-10-31.json",
+    "change_direction_round18_verification_2026-10-31.json",
+    "change_direction_round19_2026-10-31",
+    "change_direction_round19_verification_2026-10-31.json",
+    "change_direction_round1_2026-10-31",
+    "change_direction_round1_2_3_verification_2026-10-31.json",
+    "change_direction_round20_verification_2026-10-31.json",
+    "change_direction_round21_source_compatibility_verification_2026-10-31.json",
+    "change_direction_round21_verification_2026-10-31.json",
+    "change_direction_round22_2026-10-31",
+    "change_direction_round22_verification_2026-10-31.json",
+    "change_direction_round23_verification_2026-10-31.json",
+    "change_direction_round24_2026-10-31",
+    "change_direction_round24_verification_2026-10-31.json",
+    "change_direction_round25_2026-10-31",
+    "change_direction_round25_verification_2026-10-31.json",
+    "change_direction_round26_2026-10-31",
+    "change_direction_round26_verification_2026-10-31.json",
+    "change_direction_round27_2026-10-31",
+    "change_direction_round27_verification_2026-10-31.json",
+    "change_direction_round28_2026-10-31",
+    "change_direction_round28_verification_2026-10-31.json",
+    "change_direction_round2930_verification_2026-10-31.json",
+    "change_direction_round29_2026-10-31",
+    "change_direction_round2_2026-10-31",
+    "change_direction_round30_2026-10-31",
+    "change_direction_round31_2026-10-31",
+    "change_direction_round31_verification_2026-10-31.json",
+    "change_direction_round323334_verification_2026-10-31.json",
+    "change_direction_round32_2026-10-31",
+    "change_direction_round33_2026-10-31",
+    "change_direction_round34_2026-10-31",
+    "change_direction_round35_2026-10-31",
+    "change_direction_round35_verification_2026-10-31.json",
+    "change_direction_round36_2026-10-31",
+    "change_direction_round36_verification_2026-10-31.json",
+    "change_direction_round3738_verification_2026-10-31.json",
+    "change_direction_round37_2026-10-31",
+    "change_direction_round38_2026-10-31",
+    "change_direction_round39_verification_2026-10-31.json",
+    "change_direction_round3_2026-10-31",
+    "change_direction_round40_2026-10-31",
+    "change_direction_round40_verification_2026-10-31.json",
+    "change_direction_round41_2026-10-31",
+    "change_direction_round41_independent_density_2026-10-31.json",
+    "change_direction_round41_verification_2026-10-31.json",
+    "change_direction_round42_2026-10-31",
+    "change_direction_round42_verification_2026-10-31.json",
+    "change_direction_round43_2026-10-31",
+    "change_direction_round43_verification_2026-10-31.json",
+    "change_direction_round44_2026-10-31",
+    "change_direction_round44_verification_2026-10-31.json",
+    "change_direction_round45678_verification_2026-10-31.json",
+    "change_direction_round45_2026-10-31",
+    "change_direction_round45_temporal_stack_verification_2026-10-31.json",
+    "change_direction_round46_2026-10-31",
+    "change_direction_round46_verification_2026-10-31.json",
+    "change_direction_round47_2026-10-31",
+    "change_direction_round47_verification_2026-10-31.json",
+    "change_direction_round48_2026-10-31",
+    "change_direction_round48_verification_2026-10-31.json",
+    "change_direction_round49_2026-10-31",
+    "change_direction_round49_verification_2026-10-31.json",
+    "change_direction_round4_2026-10-31",
+    "change_direction_round50_2026-10-31",
+    "change_direction_round50_verification_2026-10-31.json",
+    "change_direction_round51_2026-10-31",
+    "change_direction_round51_verification_2026-10-31.json",
+    "change_direction_round52_2026-10-31",
+    "change_direction_round52_verification_2026-10-31.json",
+    "change_direction_round53_2026-10-31",
+    "change_direction_round53_verification_2026-10-31.json",
+    "change_direction_round55_2026-10-31",
+    "change_direction_round55_verification_2026-10-31.json",
+    "change_direction_round56_2026-10-31",
+    "change_direction_round56_verification_2026-10-31.json",
+    "change_direction_round57_2026-10-31",
+    "change_direction_round57_verification_2026-10-31.json",
+    "change_direction_round58_2026-10-31",
+    "change_direction_round58_verification_2026-10-31.json",
+    "change_direction_round59_2026-10-31",
+    "change_direction_round59_verification_2026-10-31.json",
+    "change_direction_round5_2026-10-31",
+    "change_direction_round60_2026-10-31",
+    "change_direction_round60_verification_2026-10-31.json",
+    "change_direction_round61_2026-10-31",
+    "change_direction_round61_metrics_2026-10-31.json",
+    "change_direction_round61_verification_2026-10-31.json",
+    "change_direction_round62_2026-10-31",
+    "change_direction_round62_error_complement_2026-10-31.json",
+    "change_direction_round62_metrics_2026-10-31.json",
+    "change_direction_round62_verification_2026-10-31.json",
+    "change_direction_round67_2026-10-31",
+    "change_direction_round67_pipeline_2026-10-31.json",
+    "change_direction_round68_2026-10-31",
+    "change_direction_round68_metrics_2026-10-31.json",
+    "change_direction_round68_verification_2026-10-31.json",
+    "change_direction_round68_verifier_correction_2026-10-31.json",
+    "change_direction_round69_2026-10-31",
+    "change_direction_round69_verification_2026-10-31.json",
+    "change_direction_round6_2026-10-31",
+    "change_direction_round70_2026-10-31",
+    "change_direction_round70_alignment_math_2026-10-31.json",
+    "change_direction_round70_metrics_2026-10-31.json",
+    "change_direction_round70_verification_2026-10-31.json",
+    "change_direction_round71_2026-10-31",
+    "change_direction_round71_metrics_2026-10-31.json",
+    "change_direction_round71_verification_2026-10-31.json",
+    "change_direction_round72_2026-10-31",
+    "change_direction_round72_metrics_2026-10-31.json",
+    "change_direction_round72_training_support_2026-10-31.json",
+    "change_direction_round72_verification_2026-10-31.json",
+    "change_direction_round73_2026-10-31",
+    "change_direction_round73_metrics_2026-10-31.json",
+    "change_direction_round73_verification_2026-10-31.json",
+    "change_direction_round74_2026-10-31",
+    "change_direction_round74_metrics_2026-10-31.json",
+    "change_direction_round74_verification_2026-10-31.json",
+    "change_direction_round75_2026-10-31",
+    "change_direction_round75_input_probes_2026-10-31.json",
+    "change_direction_round75_metrics_2026-10-31.json",
+    "change_direction_round75_verification_2026-10-31.json",
+    "change_direction_round76_2026-10-31",
+    "change_direction_round76_metrics_2026-10-31.json",
+    "change_direction_round76_verification_2026-10-31.json",
+    "change_direction_round77_2026-10-31",
+    "change_direction_round77_count_metrics_2026-10-31.json",
+    "change_direction_round77_verification_2026-10-31.json",
+    "change_direction_round78_2026-10-31",
+    "change_direction_round78_verification_2026-10-31.json",
+    "change_direction_round79_2026-10-31",
+    "change_direction_round79_input_probes_2026-10-31.json",
+    "change_direction_round79_metrics_2026-10-31.json",
+    "change_direction_round79_verification_2026-10-31.json",
+    "change_direction_round7_2026-10-31",
+    "change_direction_round80_2026-10-31",
+    "change_direction_round80_input_probes_2026-10-31.json",
+    "change_direction_round80_metrics_2026-10-31.json",
+    "change_direction_round80_verification_2026-10-31.json",
+    "change_direction_round81_2026-10-31",
+    "change_direction_round81_count_diagnosis_2026-10-31.json",
+    "change_direction_round81_input_probes_2026-10-31.json",
+    "change_direction_round81_metrics_2026-10-31.json",
+    "change_direction_round81_verification_2026-10-31.json",
+    "change_direction_round82_2026-10-31",
+    "change_direction_round82_metrics_2026-10-31.json",
+    "change_direction_round82_verification_2026-10-31.json",
+    "change_direction_round83_2026-10-31",
+    "change_direction_round83_feasibility_2026-10-31.json",
+    "change_direction_round83_metrics_2026-10-31.json",
+    "change_direction_round83_verification_2026-10-31.json",
+    "change_direction_round84_2026-10-31",
+    "change_direction_round84_input_probes_2026-10-31.json",
+    "change_direction_round84_metrics_2026-10-31.json",
+    "change_direction_round84_score_diagnosis_2026-10-31.json",
+    "change_direction_round84_verification_2026-10-31.json",
+    "change_direction_round85_2026-10-31",
+    "change_direction_round85_input_probes_2026-10-31.json",
+    "change_direction_round85_metrics_2026-10-31.json",
+    "change_direction_round85_score_diagnosis_2026-10-31.json",
+    "change_direction_round85_verification_2026-10-31.json",
+    "change_direction_round86_2026-10-31",
+    "change_direction_round86_input_probes_2026-10-31.json",
+    "change_direction_round86_metrics_2026-10-31.json",
+    "change_direction_round86_transfer_diagnosis_2026-10-31.json",
+    "change_direction_round86_verification_2026-10-31.json",
+    "change_direction_round87_hull_diagnosis_2026-10-31.json",
+    "change_direction_round88_2026-10-31",
+    "change_direction_round88_metrics_2026-10-31.json",
+    "change_direction_round88_verification_2026-10-31.json",
+    "change_direction_round89_2026-10-31",
+    "change_direction_round89_metrics_2026-10-31.json",
+    "change_direction_round89_verification_2026-10-31.json",
+    "change_direction_round8_2026-10-31",
+    "change_direction_round90_2026-10-31",
+    "change_direction_round90_metrics_2026-10-31.json",
+    "change_direction_round90_verification_2026-10-31.json",
+    "change_direction_round91011_verification_2026-10-31.json",
+    "change_direction_round910_verification_2026-10-31.json",
+    "change_direction_round91_hull_diagnosis_2026-10-31.json",
+    "change_direction_round92_2026-10-31",
+    "change_direction_round92_verification_2026-10-31.json",
+    "change_direction_round93_2026-10-31",
+    "change_direction_round93_verification_2026-10-31.json",
+    "change_direction_round94_2026-10-31",
+    "change_direction_round94_day_risk_audit_2026-10-31.json",
+    "change_direction_round94_fold_risk_audit_2026-10-31.json",
+    "change_direction_round94_metrics_2026-10-31.json",
+    "change_direction_round94_selection_diagnosis_2026-10-31.json",
+    "change_direction_round94_verification_2026-10-31.json",
+    "change_direction_round95_97_day_risk_audit_2026-10-31.json",
+    "change_direction_round95_current_first_fold_probe_2026-10-31.json",
+    "change_direction_round95_input_audit_2026-10-31.json",
+    "change_direction_round95_metrics_2026-10-31.json",
+    "change_direction_round95_metrics_pending_refits_2026-10-31.json",
+    "change_direction_round95_verification_2026-10-31.json",
+    "change_direction_round96_97_first_fold_arithmetic_2026-10-31.json",
+    "change_direction_round98_2026-10-31",
+    "change_direction_round98_day_risk_audit_2026-10-31.json",
+    "change_direction_round98_verification_2026-10-31.json",
+    "change_direction_round99_2026-10-31",
+    "change_direction_round99_day_risk_audit_2026-10-31.json",
+    "change_direction_round99_verification_2026-10-31.json",
+    "change_direction_round9_2026-10-31",
+    "change_direction_season_shift_2026-10-31.json",
+    "change_direction_shots_2026-10-31",
+    "change_direction_style_packages_2026-10-31",
+    "change_direction_tactical_capture_2026-10-31",
+    "change_direction_three_season_progress_2026-10-31.png",
+    "change_direction_workload_capture_2026-10-31"
+  ]
+}

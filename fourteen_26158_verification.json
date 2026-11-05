@@ -1,0 +1,39 @@
+{
+  "final_full_regression": {
+    "total": 1898,
+    "passed": 1897,
+    "skipped": 1,
+    "failed": 0,
+    "duration_seconds": 560.446,
+    "log_sha256": "eeb7eec5fd6a41eb937666f782d75263849a200a7a8cd229c20c1f9661d54a64"
+  },
+  "targeted_regression": {
+    "total": 71,
+    "failed": 0,
+    "new_cases": 14
+  },
+  "source_layout": {
+    "status": "ok",
+    "sources": 1071
+  },
+  "frozen_snapshots": {
+    "verified": 28,
+    "company_basis_changed_slots": [
+      10
+    ]
+  },
+  "source_sha256": {
+    "europe_leagues/domain/fourteen_market_trial.py": "ee45f9264e19ea48a9ee0831a6d541ea95efcc710aebd7aa75d9ac8fe7761bf4",
+    "europe_leagues/domain/lightweight_prediction.py": "ff586a12a6cf78f0d067c7a75865a84512619cb5b8ca70dd7ec6fe72afd43856",
+    "europe_leagues/domain/fourteen_issue_prediction.py": "74286cd3f8ef7a79df4abb5888c3d00157fd00dbce77f5641d6608fc2b4047e2",
+    "europe_leagues/app/cli.py": "6dff642f48dc4da59768cb05018814ee17a94525e919dfd5cfe0026124698774",
+    "europe_leagues/test_fourteen_market_trial.py": "2216966415f4d4b438517c1c94c78140b4c40536dd5737edab204e1b88613204"
+  },
+  "initial_full_regression": {
+    "total": 1895,
+    "failed": 1,
+    "skipped": 1,
+    "isolated_failed_case_retest": "passed",
+    "note": "首轮回归期间仍在修改源码；原生推理资格测试绑定所有业务源码指纹。最终固定源码重跑通过。"
+  }
+}

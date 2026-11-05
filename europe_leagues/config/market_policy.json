@@ -1,0 +1,569 @@
+{
+  "_comment": "盘口专用策略配置。第二阶段开始暴露可执行的输出层推荐：按联赛、强弱分层与盘口深度生成 matched rule / primary market / caution/avoid 标签；仍不直接改变主预测行为。default + per-league 深合并；缺失或非法时回退默认。",
+  "default": {
+    "policy_id": "market-default-v1",
+    "policy_version": 1,
+    "strong_teams": [],
+    "rules": [],
+    "downgrade_rules": [],
+    "market_specialization": {
+      "enabled": false,
+      "grade": "standard",
+      "market_style": "balanced",
+      "primary_market": "1x2",
+      "secondary_markets": [],
+      "tags": []
+    }
+  },
+  "la_liga": {
+    "policy_id": "la-liga-market-v1_fullseason",
+    "policy_version": 1,
+    "strong_teams": [
+      "巴塞罗那",
+      "皇家马德里",
+      "比利亚雷亚尔",
+      "马德里竞技",
+      "皇家贝蒂斯",
+      "皇家社会",
+      "塞尔塔"
+    ],
+    "market_specialization": {
+      "enabled": true,
+      "grade": "specialized",
+      "market_style": "strong-home-direction-first",
+      "primary_market": "1x2",
+      "secondary_markets": ["ah", "top3"],
+      "tags": [
+        "strong-home-deep-direction",
+        "strong-away-sharp-ah",
+        "selective-strong-vs-strong-sharp"
+      ],
+      "summary": "全赛季口径下，西甲以强主深盘方向为主轴，强客 0.75+ 适合作为 AH 补充，强强对话只保留少数锐利盘口，其余中下游与浅盘结构默认降级。"
+    },
+    "rules": [
+      {
+        "id": "strong_home_deep_direction",
+        "priority": 110,
+        "tier": "strong_home",
+        "handicap_buckets": ["1", "1.25", "1.5+"],
+        "grade": "S",
+        "primary_market": "1x2",
+        "secondary_markets": ["top3", "ah"],
+        "note": "西甲最强主轴：强主深盘优先做方向，超深盘可辅以 Top3，不把 AH 当第一市场。"
+      },
+      {
+        "id": "strong_away_sharp_ah",
+        "priority": 95,
+        "tier": "strong_away",
+        "handicap_buckets": ["0.75", "1", "1.5+"],
+        "grade": "A",
+        "primary_market": "ah",
+        "secondary_markets": ["1x2", "top3"],
+        "note": "强客锐利盘口优先 AH，0.75/1/1.5+ 比浅盘更值得信。"
+      },
+      {
+        "id": "strong_vs_strong_sharp_selective",
+        "priority": 80,
+        "tier": "strong_vs_strong",
+        "handicap_buckets": ["0.75", "1.25"],
+        "grade": "B",
+        "primary_market": "ah",
+        "secondary_markets": ["1x2"],
+        "note": "强强对话只保留少数锐利盘口，作为选择性补充，不做泛化主轴。"
+      }
+    ],
+    "downgrade_rules": [
+      {
+        "id": "strong_home_shallow",
+        "priority": 50,
+        "tier": "strong_home",
+        "handicap_buckets": ["0", "0.25", "0.5"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "强主浅盘全季表现明显弱于深盘主轴，默认回避。"
+      },
+      {
+        "id": "strong_away_shallow",
+        "priority": 50,
+        "tier": "strong_away",
+        "handicap_buckets": ["0", "0.25", "0.5"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "强客浅盘方向弱、盘口不稳，默认降级。"
+      },
+      {
+        "id": "mid_lower_broad",
+        "priority": 50,
+        "tier": "mid_lower_clash",
+        "handicap_buckets": ["0", "0.25", "0.5", "0.75", "1", "1.25", "1.5+"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "西甲中下游内战整体不构成稳定主轴，默认回避。"
+      },
+      {
+        "id": "strong_vs_strong_broad_soft",
+        "priority": 40,
+        "tier": "strong_vs_strong",
+        "handicap_buckets": ["0", "0.25", "0.5", "1", "1.5+"],
+        "grade": "C",
+        "avoid": false,
+        "caution": true,
+        "note": "强强对话除少数锐利盘口外默认谨慎观察。"
+      }
+    ]
+  },
+  "bundesliga": {
+    "policy_id": "bundesliga-market-v1_fullseason",
+    "policy_version": 1,
+    "strong_teams": [
+      "拜仁慕尼黑",
+      "莱比锡红牛",
+      "勒沃库森",
+      "斯图加特",
+      "多特蒙德",
+      "霍芬海姆",
+      "美因茨"
+    ],
+    "market_specialization": {
+      "enabled": true,
+      "grade": "specialized",
+      "market_style": "selective-high-total-tilt",
+      "primary_market": "1x2",
+      "secondary_markets": ["over_under", "ah", "top3"],
+      "tags": [
+        "strong-home-125-direction",
+        "mid-lower-075-balanced",
+        "bundesliga-high-total-selective"
+      ],
+      "summary": "德甲当前有效样本仍小于意甲/西甲，但全季口径下已可见两个相对稳定切片：强主 1.25 方向盘与中下游 0.75 均衡盘；其余深盘与强强对话仅作谨慎补充。"
+    },
+    "rules": [
+      {
+        "id": "strong_home_one_quarter",
+        "priority": 100,
+        "tier": "strong_home",
+        "handicap_buckets": ["1.25"],
+        "grade": "A",
+        "primary_market": "1x2",
+        "secondary_markets": ["over_under", "ah"],
+        "note": "德甲当前最稳定切片：强主 1.25 优先方向盘，可辅以大小球与 AH。"
+      },
+      {
+        "id": "mid_lower_three_quarter",
+        "priority": 90,
+        "tier": "mid_lower_clash",
+        "handicap_buckets": ["0.75"],
+        "grade": "A-",
+        "primary_market": "1x2",
+        "secondary_markets": ["over_under", "ah", "top3"],
+        "note": "中下游 0.75 在当前德甲样本里方向、大小球和 AH 都明显优于基线。"
+      },
+      {
+        "id": "mid_lower_half_ball",
+        "priority": 75,
+        "tier": "mid_lower_clash",
+        "handicap_buckets": ["0.5"],
+        "grade": "B",
+        "primary_market": "1x2",
+        "secondary_markets": ["over_under", "top3"],
+        "note": "中下游半球仅作选择性参与，不作为顶级结构。"
+      },
+      {
+        "id": "strong_away_deep_ah",
+        "priority": 70,
+        "tier": "strong_away",
+        "handicap_buckets": ["1", "1.25", "1.5+"],
+        "grade": "B",
+        "primary_market": "ah",
+        "secondary_markets": ["1x2"],
+        "note": "强客深盘样本较小，但 AH 表现偏强，可作为谨慎补充。"
+      }
+    ],
+    "downgrade_rules": [
+      {
+        "id": "mid_lower_flat_or_quarter",
+        "priority": 50,
+        "tier": "mid_lower_clash",
+        "handicap_buckets": ["0", "0.25"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "中下游平手/平半在德甲当前样本里明显弱于 0.75 主轴。"
+      },
+      {
+        "id": "strong_home_very_deep",
+        "priority": 45,
+        "tier": "strong_home",
+        "handicap_buckets": ["1.5+"],
+        "grade": "C",
+        "avoid": false,
+        "caution": true,
+        "note": "强主超深盘方向不差，但盘口兑现一般，默认谨慎。"
+      },
+      {
+        "id": "strong_away_shallow",
+        "priority": 45,
+        "tier": "strong_away",
+        "handicap_buckets": ["0", "0.25", "0.5"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "强客浅盘表现摇摆，尤其 0.25 胜率极低，默认降级。"
+      },
+      {
+        "id": "strong_vs_strong_broad_soft",
+        "priority": 40,
+        "tier": "strong_vs_strong",
+        "handicap_buckets": ["0", "0.25", "0.5", "0.75", "1", "1.25", "1.5+"],
+        "grade": "C",
+        "avoid": false,
+        "caution": true,
+        "note": "强强对话当前样本量有限，即使局部看起来不差，也默认仅作谨慎观察。"
+      }
+    ]
+  },
+  "premier_league": {
+    "policy_id": "premier-league-market-v1_fullseason",
+    "policy_version": 1,
+    "strong_teams": [
+      "曼城",
+      "阿森纳",
+      "切尔西",
+      "曼联",
+      "利物浦",
+      "布伦特福德",
+      "纽卡斯尔联"
+    ],
+    "market_specialization": {
+      "enabled": true,
+      "grade": "specialized",
+      "market_style": "strong-home-deep-direction",
+      "primary_market": "1x2",
+      "secondary_markets": ["top3", "over_under", "ah"],
+      "tags": [
+        "strong-home-deep-direction",
+        "strong-home-very-deep-high-total",
+        "selective-away-deep-ah"
+      ],
+      "summary": "英超全赛季口径下，最稳定的结构是强主深盘方向盘，尤其 1.25+；超深盘可附带 Top3 / 大小球，高位客深盘只作为选择性 AH 补充，浅盘与大多数均势盘默认降级。"
+    },
+    "rules": [
+      {
+        "id": "strong_home_very_deep",
+        "priority": 120,
+        "tier": "strong_home",
+        "handicap_buckets": ["1.5+"],
+        "grade": "S",
+        "primary_market": "1x2",
+        "secondary_markets": ["top3", "over_under", "ah"],
+        "note": "英超强主超深盘在全季样本中方向、Top3 与大小球表现最好，可作为最强主轴。"
+      },
+      {
+        "id": "strong_home_deep_direction",
+        "priority": 110,
+        "tier": "strong_home",
+        "handicap_buckets": ["1", "1.25"],
+        "grade": "A",
+        "primary_market": "1x2",
+        "secondary_markets": ["top3", "ah"],
+        "note": "强主 1/1.25 方向盘明显优于基线，是英超当前最稳定的常规主轴。"
+      },
+      {
+        "id": "strong_away_deep_ah",
+        "priority": 80,
+        "tier": "strong_away",
+        "handicap_buckets": ["1", "1.25", "1.5+"],
+        "grade": "B",
+        "primary_market": "ah",
+        "secondary_markets": ["1x2"],
+        "note": "强客深盘可做 AH 补充，但整体稳定性弱于强主深盘主轴。"
+      }
+    ],
+    "downgrade_rules": [
+      {
+        "id": "mid_lower_flat_or_quarter",
+        "priority": 50,
+        "tier": "mid_lower_clash",
+        "handicap_buckets": ["0", "0.25"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "英超中下游平手/平半方向盘表现偏弱，默认回避。"
+      },
+      {
+        "id": "strong_home_shallow",
+        "priority": 50,
+        "tier": "strong_home",
+        "handicap_buckets": ["0", "0.25", "0.5"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "强主浅盘无法体现英超深盘优势，默认降级。"
+      },
+      {
+        "id": "strong_away_shallow",
+        "priority": 45,
+        "tier": "strong_away",
+        "handicap_buckets": ["0", "0.25", "0.5", "0.75"],
+        "grade": "C",
+        "avoid": false,
+        "caution": true,
+        "note": "强客浅盘与中深盘之间稳定性差距明显，默认谨慎观察。"
+      },
+      {
+        "id": "strong_vs_strong_broad_soft",
+        "priority": 40,
+        "tier": "strong_vs_strong",
+        "handicap_buckets": ["0", "0.25", "0.5", "0.75", "1", "1.25", "1.5+"],
+        "grade": "C",
+        "avoid": false,
+        "caution": true,
+        "note": "强强对话整体弱于深盘主轴，默认仅作谨慎观察。"
+      }
+    ]
+  },
+  "serie_a": {
+    "policy_id": "serie-a-market-v2_fullseason",
+    "policy_version": 3,
+    "strong_teams": [
+      "国际米兰",
+      "尤文图斯",
+      "科莫",
+      "亚特兰大",
+      "AC米兰",
+      "罗马",
+      "那不勒斯"
+    ],
+    "market_specialization": {
+      "enabled": true,
+      "grade": "specialized",
+      "market_style": "away-ah-first",
+      "primary_market": "ah",
+      "secondary_markets": ["1x2", "top3"],
+      "tags": [
+        "strong-away-deep-ah",
+        "strong-away-three-quarter-ah",
+        "selective-mid-lower-half-ball"
+      ],
+      "summary": "全赛季口径下，优先强队客场深盘与 0.75 亚盘；中下游半球仅作选择性参与，强主深盘与大多数强强对话默认降级。"
+    },
+    "rules": [
+      {
+        "id": "strong_away_deep",
+        "priority": 110,
+        "tier": "strong_away",
+        "handicap_buckets": ["1", "1.25"],
+        "grade": "S",
+        "primary_market": "ah",
+        "secondary_markets": ["1x2", "top3"],
+        "note": "全赛季最强切片：强队客场 -1/-1.25 优先 AH，可兼做 1x2 / Top3。"
+      },
+      {
+        "id": "strong_away_three_quarter",
+        "priority": 100,
+        "tier": "strong_away",
+        "handicap_buckets": ["0.75"],
+        "grade": "A",
+        "primary_market": "ah",
+        "secondary_markets": ["1x2"],
+        "note": "强队客场 -0.75 仍以 AH 为主，强于多数方向盘，但次于 -1/-1.25。"
+      },
+      {
+        "id": "mid_lower_half_ball",
+        "priority": 80,
+        "tier": "mid_lower_clash",
+        "handicap_buckets": ["0.5"],
+        "grade": "B",
+        "primary_market": "1x2",
+        "secondary_markets": ["top3", "over_under", "ah"],
+        "note": "中下游半球是少数可保留的弱势结构，但只适合选择性参与。"
+      },
+      {
+        "id": "strong_home_one_quarter",
+        "priority": 70,
+        "tier": "strong_home",
+        "handicap_buckets": ["1.25"],
+        "grade": "B",
+        "primary_market": "1x2",
+        "secondary_markets": ["top3"],
+        "note": "强主 -1.25 仅保留方向参考，不再当作核心盘口优势。"
+      },
+      {
+        "id": "strong_home_one",
+        "priority": 60,
+        "tier": "strong_home",
+        "handicap_buckets": ["1"],
+        "grade": "B-",
+        "primary_market": "1x2",
+        "secondary_markets": ["top3"],
+        "note": "强主 -1 只保留为方向性弱优势，盘口收益不足以主推。"
+      }
+    ],
+    "downgrade_rules": [
+      {
+        "id": "mid_lower_flat_or_quarter",
+        "priority": 40,
+        "tier": "mid_lower_clash",
+        "handicap_buckets": ["0", "0.25"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "中下游平手/平半全赛季命中偏弱，默认回避主方向。"
+      },
+      {
+        "id": "strong_home_three_quarter",
+        "priority": 40,
+        "tier": "strong_home",
+        "handicap_buckets": ["0.75"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "强主 -0.75 全赛季不够稳定，默认降级。"
+      },
+      {
+        "id": "strong_home_very_deep",
+        "priority": 40,
+        "tier": "strong_home",
+        "handicap_buckets": ["1.5+"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "强主超深盘虽然能赢球，但穿盘收益明显不足，默认回避。"
+      },
+      {
+        "id": "strong_away_half_ball",
+        "priority": 40,
+        "tier": "strong_away",
+        "handicap_buckets": ["0.5"],
+        "grade": "C",
+        "avoid": false,
+        "caution": true,
+        "note": "强客 -0.5 强于基线但弱于 away-deep 主轴，仅作谨慎观察。"
+      },
+      {
+        "id": "strong_vs_strong_broad",
+        "priority": 50,
+        "tier": "strong_vs_strong",
+        "handicap_buckets": ["0", "0.25", "0.5", "0.75", "1", "1.25", "1.5+"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "强强对话全赛季方向、大小球和盘口表现均弱，默认回避。"
+      }
+    ]
+  },
+  "ligue_1": {
+    "policy_id": "ligue-1-market-v1_fullseason",
+    "policy_version": 1,
+    "strong_teams": [
+      "巴黎圣日耳曼",
+      "马赛",
+      "摩纳哥",
+      "里尔",
+      "里昂",
+      "尼斯",
+      "朗斯"
+    ],
+    "market_specialization": {
+      "enabled": true,
+      "grade": "specialized",
+      "market_style": "deep-direction-selective-ou",
+      "primary_market": "1x2",
+      "secondary_markets": ["over_under", "top3", "ah"],
+      "tags": [
+        "deep-direction-core",
+        "one-ball-top3-best",
+        "selective-medium-lines",
+        "shallow-line-downgrade"
+      ],
+      "summary": "法甲当前更适合深盘方向优先：1/1.25/1.5+ 是主要方向盘区间，其中 1 球盘的 Top3 表现最佳；0.5/0.75 仅作选择性参与，0/0.25 默认降级，大小球作为辅助市场而非主轴。"
+    },
+    "rules": [
+      {
+        "id": "strong_home_one_ball_direction",
+        "priority": 110,
+        "tier": "strong_home",
+        "handicap_buckets": ["1"],
+        "grade": "A",
+        "primary_market": "1x2",
+        "secondary_markets": ["top3", "over_under", "ah"],
+        "note": "法甲强主 1 球盘是当前最均衡的深盘结构，方向、Top3 与大小球都具备较好的综合表现。"
+      },
+      {
+        "id": "strong_home_deep_direction",
+        "priority": 120,
+        "tier": "strong_home",
+        "handicap_buckets": ["1.25", "1.5+"],
+        "grade": "S",
+        "primary_market": "1x2",
+        "secondary_markets": ["over_under", "ah"],
+        "note": "法甲强主 1.25+ 深盘的方向与大小球表现最稳定，适合作为当前主轴；比分覆盖不如 1 球盘，因此不额外强化 Top3。"
+      },
+      {
+        "id": "strong_away_deep_direction",
+        "priority": 90,
+        "tier": "strong_away",
+        "handicap_buckets": ["1", "1.25", "1.5+"],
+        "grade": "B",
+        "primary_market": "1x2",
+        "secondary_markets": ["over_under", "ah"],
+        "note": "法甲当前没有像意甲那样明确的客深盘 AH 主轴，但深盘方向整体仍优于浅盘，可作保守正向结构。"
+      },
+      {
+        "id": "mid_lower_selective_medium",
+        "priority": 75,
+        "tier": "mid_lower_clash",
+        "handicap_buckets": ["0.5", "0.75"],
+        "grade": "B-",
+        "primary_market": "1x2",
+        "secondary_markets": ["over_under", "top3"],
+        "note": "法甲中盘优于浅盘，但未形成稳定主轴；0.5/0.75 只适合作为选择性参与结构。"
+      }
+    ],
+    "downgrade_rules": [
+      {
+        "id": "mid_lower_flat_or_quarter",
+        "priority": 50,
+        "tier": "mid_lower_clash",
+        "handicap_buckets": ["0", "0.25"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "法甲中下游平手/平半方向盘明显弱于深盘与中盘，默认回避。"
+      },
+      {
+        "id": "strong_home_shallow",
+        "priority": 50,
+        "tier": "strong_home",
+        "handicap_buckets": ["0", "0.25"],
+        "grade": "D",
+        "avoid": true,
+        "caution": true,
+        "note": "法甲强主浅盘无法体现当前深盘优势，默认降级。"
+      },
+      {
+        "id": "strong_away_shallow",
+        "priority": 45,
+        "tier": "strong_away",
+        "handicap_buckets": ["0", "0.25"],
+        "grade": "C",
+        "avoid": false,
+        "caution": true,
+        "note": "法甲强客浅盘稳定性不足，优先保守观察而非主推。"
+      },
+      {
+        "id": "strong_vs_strong_broad_soft",
+        "priority": 40,
+        "tier": "strong_vs_strong",
+        "handicap_buckets": ["0", "0.25", "0.5", "0.75", "1", "1.25", "1.5+"],
+        "grade": "C",
+        "avoid": false,
+        "caution": true,
+        "note": "法甲强强对话当前没有形成稳定主轴，即使处于深盘区也默认仅作谨慎观察。"
+      }
+    ]
+  }
+}

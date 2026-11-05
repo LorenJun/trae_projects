@@ -47,15 +47,17 @@
           ]
         },
         "bundesliga": {
-          "mode": "any",
+          "mode": "conjunction",
           "signals": [
-            "low_line"
+            "low_line",
+            "prob_gap_small"
           ]
         },
         "ligue_1": {
-          "mode": "any",
+          "mode": "conjunction",
           "signals": [
-            "draw_odds_low"
+            "draw_odds_low",
+            "prob_gap_small"
           ]
         }
       }
@@ -152,6 +154,8 @@
         "max_draw_ratio_vs_away": 0.8
       },
       "fragile_away_favorite": {
+        "enabled": false,
+        "_comment": "2026-09-17 26-27 回放显示英超客队热门脆弱修正会把强客/市场支持客胜场过度拉回主队或平局；关闭后近样本 1X2 +2/39，tie-bias 仍保留。",
         "draw_shift": 0.016,
         "draw_shift_floor": 0.01,
         "home_shift": 0.022,
@@ -192,12 +196,12 @@
         }
       },
       "learning_multipliers": {
-        "draw_multiplier": 1.0,
+        "draw_multiplier": 1.06,
         "upset_multiplier": 1.2,
         "stratified_max_upset_shift": 0.02,
         "three_layer_max_upset_shift": 0.024
       },
-      "_fragile_comment": "意甲冷门倾向强(upset_multiplier 1.2)但平局是结构盲区：冷门预警向胜负侧(强对手落败)多倾斜，upset/home_shift 抬高、max_draw_ratio 收紧，避免过度堆平局。",
+      "_fragile_comment": "意甲冷门倾向强(upset_multiplier 1.2)但平局是结构盲区：冷门预警向胜负侧(强对手落败)多倾斜，upset/home_shift 抬高、max_draw_ratio 收紧，避免过度堆平局。2026-08-23 复盘微调：draw_multiplier 1.0→1.06，回应赛季初平局漏判(乌迪内斯vs科莫 1-1 等)，幅度保守以免过拟合单晚样本，upset 侧保持不变(昨晚帕尔马/热那亚客胜爆冷靠 upset=1.2 押中)。",
       "fragile_home_favorite": {
         "draw_shift": 0.011,
         "upset_shift": 0.026,
@@ -236,12 +240,12 @@
         }
       },
       "learning_multipliers": {
-        "draw_multiplier": 1.0,
+        "draw_multiplier": 1.06,
         "upset_multiplier": 1.2,
         "stratified_max_upset_shift": 0.02,
         "three_layer_max_upset_shift": 0.024
       },
-      "_fragile_comment": "法甲冷门倾向最强(upset_multiplier 1.2)：冷门预警向胜负侧多倾斜，upset/home_shift 抬高、strong_shift 到 0.034，平局比例保持中性(0.58)以兼顾其偏冷门结构。",
+      "_fragile_comment": "法甲冷门倾向最强(upset_multiplier 1.2)：冷门预警向胜负侧多倾斜，upset/home_shift 抬高、strong_shift 到 0.034，平局比例保持中性(0.58)以兼顾其偏冷门结构。2026-08-23 复盘微调：draw_multiplier 1.0→1.06，回应赛季初平局漏判(勒芒vs布雷斯特 2-2 等)，幅度保守以免过拟合单晚样本，upset 侧保持不变。",
       "fragile_home_favorite": {
         "draw_shift": 0.012,
         "upset_shift": 0.026,

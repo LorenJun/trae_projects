@@ -1,0 +1,20 @@
+{
+  "_comment": "定时调度器（daily_auto_predict.py）策略配置。由 load_scheduler_config() 加载，覆盖代码内默认值；缺失或字段非法时回退默认。所有字段均可用对应环境变量覆盖（见 daily_auto_predict.py ENV_OVERRIDES）。",
+  "_webhook_note": "default_webhook 属机密，不入库：请勿在此填写。用 FEISHU_WEBHOOK_URL 环境变量注入（本地写在已 gitignore 的 feishu_credentials.sh，wrapper 会自动 source）。留空时预测照常跑并归档，仅跳过飞书推送并告警一次。",
+  "prematch_min_minutes": 50,
+  "prematch_max_minutes": 60,
+  "_nightly_cutoff_hour_note": "nightly 预测窗口右界（北京时间整点）：窗口=[触发时刻-左界回溯, 下一个该点)。6 => 隔日06:00 截止，只预测今晚+次日凌晨场，隔天场次不提前预测。",
+  "nightly_cutoff_hour": 6,
+  "_nightly_left_grace_minutes_note": "nightly 候选窗口左界=触发时刻-该值。回溯场次保留在运行汇总中；执行和每次重试前仍严格检查kickoff>当前北京时间，已开赛或缺少时间则blocked，绝不把回溯窗口当作赛前授权。0 => 左界=触发时刻。",
+  "nightly_left_grace_minutes": 20,
+  "prematch_state_ttl_days": 2,
+  "predict_timeout_seconds": 360,
+  "predict_retries": 1,
+  "predict_retry_backoff_seconds": 8.0,
+  "prematch_retry_polls": 2,
+  "leagues": ["premier_league", "la_liga", "serie_a", "bundesliga", "ligue_1"],
+  "default_webhook": "",
+  "send_summary_card": true,
+  "summary_card_on_healthy": true,
+  "keep_prediction_html": 30
+}

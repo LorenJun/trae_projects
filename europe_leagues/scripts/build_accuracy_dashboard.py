@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """预测准确率仪表盘生成器。
 
-复用当前预测流程的 ResultManager 真实统计（overall / by_league / 已判定赛事明细），
+复用已通过指纹校验的最新代码全量CLI历史复算，
 导出一个**自包含、可在浏览器直接打开**的 HTML 仪表盘 accuracy_dashboard.html。
 
 - 不发起任何网络请求、不改动任何数据，只读统计。
-- 数据口径与 `prediction_system.py accuracy` 完全一致（同一 ResultManager）。
+- 数据口径与 `prediction_system.py accuracy` 完全一致（同一 LatestAccuracyView）。
 
 用法：
     python3 scripts/build_accuracy_dashboard.py
@@ -15,6 +15,7 @@
 from __future__ import annotations
 
 import argparse
+from html import escape
 import json
 import sys
 from datetime import datetime
@@ -38,13 +39,17 @@ WINNER_TEXT = {"home": "主胜", "draw": "平局", "away": "客胜"}
 # 三大统计分组
 FIVE_LEAGUES = ("premier_league", "la_liga", "serie_a", "bundesliga", "ligue_1")
 
+# 世界杯已从本仪表盘移除：数据采集与前端展示均不含世界杯赛事。
+EXCLUDED_LEAGUES = ("world_cup",)
+
+# 五大联赛在页面内的固定层级顺序（用于按联赛分区展示）。
+LEAGUE_ORDER = {code: idx for idx, code in enumerate(FIVE_LEAGUES)}
+
 
 def _group_of(code: str | None) -> str:
-    """把联赛代码归入三大分组之一：five / world_cup / others。"""
+    """把联赛代码归入两大分组之一：five（五大联赛）/ others（非五大联赛）。"""
     if code in FIVE_LEAGUES:
         return "five"
-    if code == "world_cup":
-        return "world_cup"
     return "others"
 
 
@@ -116,17 +121,46 @@ def _fmt_line(line: float) -> str:
     return str(int(line)) if float(line).is_integer() else str(line)
 
 
+def _display_scores(predicted_scores: list, top_scores: list, limit: int = 3) -> list[str]:
+    """合并出"最多 limit 个"候选比分用于展示。
+
+    优先用备注解析出的 predicted_scores（已按预测方向对齐），再用 archive 的
+    top_scores（含概率的模型原始 Top-N）补足到 limit 个，去重且保持顺序。
+    这样即使某场的 predicted_scores 只存了 2 个，也能补到 3 个候选比分。
+    """
+    out: list[str] = []
+    for sc in predicted_scores or []:
+        s = str(sc).strip()
+        if s and s not in out:
+            out.append(s)
+        if len(out) >= limit:
+            return out
+    for item in top_scores or []:
+        if isinstance(item, (list, tuple)) and item:
+            s = str(item[0]).strip()
+        else:
+            s = str(item).strip()
+        if s and s not in out:
+            out.append(s)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def collect_dashboard_data(rm: ResultManager, days: int) -> dict:
     """从 ResultManager 拉取真实统计，整理为前端需要的结构。
 
-    准确率拆为三大分组：five（五大联赛）/ world_cup（世界杯）/ others（非五大联赛）。
+    准确率拆为两大分组：five（五大联赛）/ others（非五大联赛）。世界杯已移除，不纳入统计。
     另附赛程（未结束赛事）滚动数据，预测从赛程备注中解析。
+    逐场明细与赛程在前端按联赛（英超/西甲/意甲/德甲/法甲…）分区展示。
     """
     overall = rm.calculate_accuracy(days=days)
 
     # 各联赛准确率（带分组归属）
     by_league = []
     for code in LEAGUE_NAMES:
+        if code in EXCLUDED_LEAGUES:
+            continue
         stats = rm.calculate_accuracy(league=code, days=days)
         if int(stats.get("total_predictions", 0) or 0) <= 0:
             continue
@@ -136,6 +170,7 @@ def collect_dashboard_data(rm: ResultManager, days: int) -> dict:
                 "group": _group_of(code),
                 "name": LEAGUE_NAMES.get(code, code),
                 "short": LEAGUE_SHORT_NAMES.get(code, code),
+                "order": LEAGUE_ORDER.get(code, 99),
                 "total": int(stats.get("total_predictions", 0) or 0),
                 "correct": int(stats.get("correct_predictions", 0) or 0),
                 "win_accuracy": float(stats.get("win_accuracy", 0.0) or 0.0),
@@ -146,19 +181,22 @@ def collect_dashboard_data(rm: ResultManager, days: int) -> dict:
         )
     by_league.sort(key=lambda x: (-x["total"], -x["win_accuracy"]))
 
-    # 三大分组聚合
-    groups = {"five": _empty_agg(), "world_cup": _empty_agg(), "others": _empty_agg()}
+    # 两大分组聚合
+    groups = {"five": _empty_agg(), "others": _empty_agg()}
 
     matches = []
     samples = rm._build_unified_prediction_samples(days=days)
     for mid, s in samples.items():
+        code = s.get("league")
+        if code in EXCLUDED_LEAGUES:
+            continue
         pw = s.get("predicted_winner")
         aw = s.get("actual_winner")
         if pw not in WINNER_TEXT or aw not in WINNER_TEXT:
             continue
-        code = s.get("league")
         grp = _group_of(code)
         pred_scores = [str(x).strip() for x in (s.get("predicted_scores") or []) if str(x).strip()]
+        display_scores = _display_scores(pred_scores, s.get("top_scores") or [], limit=3)
         actual_score = str(s.get("actual_score") or "").strip()
         score_hit = bool(pred_scores) and actual_score in pred_scores
 
@@ -197,6 +235,8 @@ def collect_dashboard_data(rm: ResultManager, days: int) -> dict:
                 "league": code,
                 "group": grp,
                 "league_short": LEAGUE_SHORT_NAMES.get(code, code or "—"),
+                "league_name": LEAGUE_NAMES.get(code, code or "—"),
+                "league_order": LEAGUE_ORDER.get(code, 99),
                 "date": s.get("match_date") or "",
                 "time": s.get("match_time") or "",
                 "home": s.get("home_team") or "",
@@ -206,13 +246,22 @@ def collect_dashboard_data(rm: ResultManager, days: int) -> dict:
                 "actual_winner": aw,
                 "actual_winner_label": _winner_label(s.get("home_team") or "", s.get("away_team") or "", aw),
                 "win_hit": pw == aw,
-                "predicted_scores": pred_scores,
+                "predicted_scores": display_scores,
                 "actual_score": actual_score,
                 "score_hit": score_hit,
                 "has_score": bool(pred_scores) and bool(actual_score),
                 "ou_pred_label": ou_pred_label,
                 "ou_actual_label": ou_actual_label,
                 "ou_status": ou_status,
+                "market_grade": str(s.get("market_grade") or "").strip(),
+                "market_style": str(s.get("market_style") or "").strip(),
+                "recommended_market": str(s.get("recommended_market") or "").strip(),
+                "recommended_secondary_markets": [
+                    str(item).strip() for item in (s.get("recommended_secondary_markets") or []) if str(item).strip()
+                ],
+                "market_caution": bool(s.get("market_caution")),
+                "market_avoid": bool(s.get("market_avoid")),
+                "market_note": str(s.get("market_note") or "").strip(),
             }
         )
     matches.sort(key=lambda m: (m["date"], m["time"]), reverse=True)
@@ -230,11 +279,13 @@ def collect_dashboard_data(rm: ResultManager, days: int) -> dict:
     # 赛程（未结束赛事），预测从备注解析
     schedule = []
     for row in rm._iter_teams_rows():
+        code = row.get("league")
+        if code in EXCLUDED_LEAGUES:
+            continue
         score_text = str(row.get("score_text") or "").strip()
         if score_text and score_text not in ("-", "—", "VS", "vs"):
             continue  # 已有比分=已结束，归入历史不进赛程
         note = str(row.get("note") or "")
-        code = row.get("league")
         pw = parse_predicted_winner(note)
         ou = parse_predicted_ou(note)
         scores = parse_predicted_scores(note)
@@ -245,6 +296,8 @@ def collect_dashboard_data(rm: ResultManager, days: int) -> dict:
                 "league": code,
                 "group": _group_of(code),
                 "league_short": LEAGUE_SHORT_NAMES.get(code, code or "—"),
+                "league_name": LEAGUE_NAMES.get(code, code or "—"),
+                "league_order": LEAGUE_ORDER.get(code, 99),
                 "date": row.get("match_date") or "",
                 "time": row.get("match_time") or "",
                 "home": row.get("home_team") or "",
@@ -255,13 +308,97 @@ def collect_dashboard_data(rm: ResultManager, days: int) -> dict:
                 )
                 if pw
                 else "",
-                "predicted_scores": scores,
+                "predicted_scores": scores[:3],
                 "predicted_ou": (f"{ou['side']}{ou['line']}" if ou else ""),
                 "predicted_stake": stake or "",
                 "narrative": narrative or "",
+                "market_grade": "",
+                "market_style": "",
+                "recommended_market": "",
+                "recommended_secondary_markets": [],
+                "market_caution": False,
+                "market_avoid": False,
+                "market_note": "",
             }
         )
     schedule.sort(key=lambda m: (m["date"], m["time"]))
+
+    def _slice_stats(items: list[dict], *, include_ou: bool = True) -> dict:
+        total = len(items)
+        win_hit = sum(1 for item in items if item.get("win_hit"))
+        score_rows = [item for item in items if item.get("has_score")]
+        score_hit = sum(1 for item in score_rows if item.get("score_hit"))
+        ou_rows = [item for item in items if item.get("ou_status") in ("hit", "miss")]
+        ou_hit = sum(1 for item in ou_rows if item.get("ou_status") == "hit")
+        return {
+            "matches": total,
+            "win_accuracy": round(win_hit / total * 100, 2) if total else 0.0,
+            "score_accuracy": round(score_hit / len(score_rows) * 100, 2) if score_rows else 0.0,
+            "ou_accuracy": round(ou_hit / len(ou_rows) * 100, 2) if include_ou and ou_rows else 0.0,
+        }
+
+    market_slices = {
+        "all": _slice_stats(matches),
+        "grade_s": _slice_stats([m for m in matches if str(m.get("market_grade") or "").startswith("S")]),
+        "grade_a": _slice_stats([m for m in matches if str(m.get("market_grade") or "") in ("A", "A-")]),
+        "grade_specialized": _slice_stats([m for m in matches if str(m.get("market_grade") or "") == "specialized"]),
+        "ah_primary": _slice_stats([m for m in matches if str(m.get("recommended_market") or "") == "ah"]),
+        "one_x_two_primary": _slice_stats([m for m in matches if str(m.get("recommended_market") or "") == "1x2"]),
+        "top3_secondary": _slice_stats([m for m in matches if "top3" in [str(item).strip() for item in (m.get("recommended_secondary_markets") or [])]]),
+        "style_deep_direction": _slice_stats([m for m in matches if str(m.get("market_style") or "") == "deep-direction-selective-ou"]),
+        "style_strong_home": _slice_stats([m for m in matches if str(m.get("market_style") or "") == "strong-home-deep-direction"]),
+        "caution_tagged": _slice_stats([m for m in matches if m.get("market_caution")]),
+        "avoid_tagged": _slice_stats([m for m in matches if m.get("market_avoid")]),
+    }
+    baseline_effect = market_slices.get("all") or {"win_accuracy": 0.0, "score_accuracy": 0.0, "ou_accuracy": 0.0}
+    for stats in market_slices.values():
+        stats["win_delta"] = round(float(stats.get("win_accuracy") or 0.0) - float(baseline_effect.get("win_accuracy") or 0.0), 2)
+        stats["score_delta"] = round(float(stats.get("score_accuracy") or 0.0) - float(baseline_effect.get("score_accuracy") or 0.0), 2)
+        stats["ou_delta"] = round(float(stats.get("ou_accuracy") or 0.0) - float(baseline_effect.get("ou_accuracy") or 0.0), 2)
+
+    # 让球盘（亚盘）cover 命中率：复用 ResultManager 常驻统计，整理为前端结构。
+    ah_report = rm.calculate_asian_handicap_report(days=days)
+    ah_by_league = []
+    for code, summary in (ah_report.get("by_league") or {}).items():
+        if code in EXCLUDED_LEAGUES:
+            continue
+        ah_by_league.append(
+            {
+                "code": code,
+                "name": LEAGUE_NAMES.get(code, code),
+                "short": LEAGUE_SHORT_NAMES.get(code, code),
+                "order": LEAGUE_ORDER.get(code, 99),
+                "settleable_count": int(summary.get("settleable_count", 0) or 0),
+                "push_count": int(summary.get("push_count", 0) or 0),
+                "direction_hit": int(summary.get("direction_hit", 0) or 0),
+                "direction_hit_rate": float(summary.get("direction_hit_rate", 0.0) or 0.0),
+                "score_pick_count": int(summary.get("score_pick_count", 0) or 0),
+                "score_hit": int(summary.get("score_hit", 0) or 0),
+                "score_hit_rate": float(summary.get("score_hit_rate", 0.0) or 0.0),
+                "home_cover_baseline_rate": float(summary.get("home_cover_baseline_rate", 0.0) or 0.0),
+            }
+        )
+    ah_by_league.sort(key=lambda x: (-x["settleable_count"], x["order"]))
+
+    ah_by_bucket = []
+    for bucket, summary in (ah_report.get("by_line_bucket") or {}).items():
+        ah_by_bucket.append(
+            {
+                "bucket": str(bucket),
+                "settleable_count": int(summary.get("settleable_count", 0) or 0),
+                "push_count": int(summary.get("push_count", 0) or 0),
+                "direction_hit": int(summary.get("direction_hit", 0) or 0),
+                "direction_hit_rate": float(summary.get("direction_hit_rate", 0.0) or 0.0),
+                "home_cover_baseline_rate": float(summary.get("home_cover_baseline_rate", 0.0) or 0.0),
+            }
+        )
+    ah_by_bucket.sort(key=lambda x: -x["settleable_count"])
+
+    asian_handicap = {
+        "overall": ah_report.get("overall") or {},
+        "by_league": ah_by_league,
+        "by_line_bucket": ah_by_bucket,
+    }
 
     return {
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -281,13 +418,30 @@ def collect_dashboard_data(rm: ResultManager, days: int) -> dict:
         "by_league": by_league,
         "matches": matches,
         "schedule": schedule,
+        "market_effects": market_slices,
+        "asian_handicap": asian_handicap,
     }
 
 
 def render_html(data: dict) -> str:
     payload = json.dumps(data, ensure_ascii=False)
     # 数据通过 <script> JSON 注入，前端纯静态渲染，无外部依赖。
-    return _HTML_TEMPLATE.replace("__DASHBOARD_DATA__", payload)
+    scope = {
+        "historical_shadow_replay": "最新代码历史复算，非新赛前实战收益；三盘不全不计入",
+        "postmatch_refetch_research": "最新重抓盘口研究复算：赛后采集，非赛前实战准确率；缺盘口不使用旧数据补位",
+    }.get(data.get("evaluation_mode"), "历史归档统计，可能包含不同代码版本")
+    return _HTML_TEMPLATE.replace("__DASHBOARD_DATA__", payload).replace("__ACCURACY_SCOPE__", scope)
+
+
+def render_unavailable(reason: str) -> str:
+    return (
+        '<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<title>最新准确率待重算</title><body style="font:18px system-ui;'
+        'background:#101820;color:#e8edf3;padding:8vw;line-height:1.8">'
+        '<h1>最新准确率待重算</h1><p>' + escape(reason) + '</p>'
+        '<p>旧批次已退出最新入口。重抓完成后将执行全量正式CLI研究复算，'
+        '校验输入与代码指纹并更新本页。</p></body></html>')
 
 
 _HTML_TEMPLATE = r"""<!DOCTYPE html>
@@ -410,6 +564,11 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   }
   .chip:hover { color: var(--text); }
   .chip.active { background: linear-gradient(92deg, var(--accent), var(--accent2)); color: #04101f; border-color: transparent; font-weight: 700; }
+  .chip .chip-count {
+    display: inline-block; margin-left: 5px; padding: 0 6px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; background: rgba(255,255,255,0.09); color: inherit;
+  }
+  .chip.active .chip-count { background: rgba(4,16,31,0.18); }
 
   /* 赛事明细滚动列表 */
   .matches {
@@ -428,6 +587,19 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     animation: rise .4s ease both;
   }
   .match:hover { transform: translateX(4px); border-color: rgba(91,140,255,0.4); }
+  .market-hint { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .market-chip {
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.09); background: rgba(255,255,255,0.04); color: #d8e3ff;
+  }
+  .market-chip.avoid { background: rgba(251,113,133,0.14); color: var(--red); border-color: rgba(251,113,133,0.32); }
+  .market-chip.caution { background: rgba(251,191,36,0.14); color: var(--amber); border-color: rgba(251,191,36,0.32); }
+  .market-chip.primary { background: rgba(34,211,238,0.14); color: var(--accent2); border-color: rgba(34,211,238,0.32); }
+  .market-note {
+    margin-top: 8px; font-size: 11.5px; color: #9fb0d6; line-height: 1.5;
+    background: rgba(91,140,255,0.08); border-left: 2px solid rgba(91,140,255,0.5);
+    padding: 5px 10px; border-radius: 6px;
+  }
   @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   .m-date { font-size: 12px; color: var(--muted); line-height: 1.5; padding-top: 2px; }
   .m-date .lg { display: inline-block; margin-top: 4px; font-size: 11px; color: #aec3ff; background: rgba(91,140,255,0.14); padding: 2px 8px; border-radius: 999px; }
@@ -455,6 +627,19 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   .d-badge.none { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid rgba(255,255,255,0.08); }
   .empty { text-align: center; color: var(--muted); padding: 50px 0; font-size: 14px; }
 
+  /* 联赛分区表头（逐场明细 / 赛程 按联赛层级分组） */
+  .league-band {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin: 18px 0 10px; padding: 9px 14px; border-radius: 12px;
+    background: linear-gradient(92deg, rgba(91,140,255,0.16), rgba(34,211,238,0.08));
+    border: 1px solid rgba(91,140,255,0.28);
+  }
+  .league-band:first-child { margin-top: 4px; }
+  .league-band .lb-name { font-size: 14.5px; font-weight: 750; color: #eaf1ff; }
+  .league-band .lb-count { font-size: 11.5px; color: #aec3ff; background: rgba(91,140,255,0.18); padding: 2px 10px; border-radius: 999px; }
+  .league-band .lb-acc { font-size: 11.5px; color: var(--muted); margin-left: auto; }
+  .league-band .lb-acc b { color: var(--text); font-weight: 650; }
+
   /* 分组切换标签 */
   .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin: 4px 0 22px; }
   .tab {
@@ -470,7 +655,6 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   .tab .t-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .tab .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
   .dot.five { background: var(--accent); }
-  .dot.world_cup { background: var(--amber); }
   .dot.others { background: var(--accent2); }
 
   .group-detail { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); margin-bottom: 8px; }
@@ -523,7 +707,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div class="wrap">
     <header class="hero">
       <h1>⚽ 足球预测准确率仪表盘</h1>
-      <p>数据口径与 <code>prediction_system.py accuracy</code> 一致 · 仅统计已判定赛果的正式预测</p>
+      <p>数据口径与 <code>prediction_system.py accuracy</code> 一致 · __ACCURACY_SCOPE__</p>
       <div class="meta" id="meta"></div>
     </header>
 
@@ -532,7 +716,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     <section class="section">
       <div class="section-head">
         <h2>分组准确率</h2>
-        <span class="hint">点击切换：五大联赛 / 世界杯 / 非五大联赛</span>
+        <span class="hint">点击切换：五大联赛 / 非五大联赛</span>
       </div>
       <div class="tabs" id="tabs"></div>
       <div class="group-detail" id="groupDetail"></div>
@@ -548,11 +732,38 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
     <section class="section">
       <div class="section-head">
+        <h2>市场过滤效果</h2>
+        <span class="hint">对比全样本与高质量市场切片的方向/比分/大小球表现</span>
+      </div>
+      <div class="group-detail" id="marketEffects"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>让球盘（亚盘）cover 命中率</h2>
+        <span class="hint">1X2 方向映射 cover · 走盘不计入分母 · 对比「无脑押主」基准</span>
+      </div>
+      <div class="group-detail" id="ahOverall"></div>
+      <div class="section-head" style="margin-top:26px">
+        <h3 style="font-size:16px;font-weight:700">分联赛 cover 命中率</h3>
+        <span class="hint">← 左右滑动查看全部联赛 →</span>
+      </div>
+      <div class="scroller" id="ahLeagues"></div>
+      <div class="section-head" style="margin-top:22px">
+        <h3 style="font-size:16px;font-weight:700">分盘口档位 cover 命中率</h3>
+        <span class="hint">按让球线绝对值分档（2.5 / 2.75 / 3.0 / 3.25+ 等）</span>
+      </div>
+      <div class="scroller" id="ahBuckets"></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
         <h2>逐场预测明细</h2>
         <span class="hint">↕ 上下滚动浏览每一场比赛</span>
       </div>
       <div class="filters" id="matchGroupFilters"></div>
       <div class="filters" id="filters"></div>
+      <div class="filters" id="marketFilters"></div>
       <div class="matches" id="matches"></div>
     </section>
 
@@ -562,11 +773,13 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         <span class="hint">↕ 上下滚动浏览赛程及预测</span>
       </div>
       <div class="filters" id="schFilters"></div>
+      <div class="filters" id="schWindowFilters"></div>
+      <div class="filters" id="schLeagueFilters"></div>
       <div class="schedule" id="schedule"></div>
     </section>
 
     <footer>
-      由当前预测流程 ResultManager 真实统计生成 · 本页为静态快照，重新运行脚本可刷新数据
+      __ACCURACY_SCOPE__ · 本页为静态快照，重新运行脚本会校验代码及输入指纹
     </footer>
   </div>
   <button class="scroll-top" id="scrollTop" title="回到顶部">↑</button>
@@ -578,10 +791,35 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   const pct = (v) => (Math.round(v * 100) / 100).toFixed(1);
   const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
 
+  // 按联赛层级把列表拆成分区：返回 [{league, name, order, items}]，五大联赛在前按固定顺序，其余随后。
+  function groupByLeague(items) {
+    const buckets = new Map();
+    items.forEach(it => {
+      const code = it.league || 'unknown';
+      if (!buckets.has(code)) {
+        buckets.set(code, {
+          league: code,
+          name: it.league_name || it.league_short || code,
+          order: (it.league_order == null ? 99 : it.league_order),
+          items: [],
+        });
+      }
+      buckets.get(code).items.push(it);
+    });
+    return [...buckets.values()].sort((a, b) => (a.order - b.order) || a.name.localeCompare(b.name, 'zh'));
+  }
+
+  // 每个联赛分区表头：显示联赛名、场次、以及（可选）该分区胜负命中率。
+  function leagueBand(name, count, sub) {
+    const acc = sub ? `<span class="lb-acc">${sub}</span>` : '';
+    return el('div', 'league-band',
+      `<span class="lb-name">${name}</span><span class="lb-count">${count} 场</span>${acc}`);
+  }
+
   // Meta
   document.getElementById('meta').innerHTML =
     `<span class="pill">生成时间：${DATA.generated_at}</span>` +
-    `<span class="pill">统计窗口：近 ${DATA.days} 天</span>` +
+    `<span class="pill">统计范围：${DATA.date_range ? DATA.date_range.join(' 至 ') : '近 '+DATA.days+' 天'}</span>` +
     `<span class="pill">已判定样本：${DATA.overall.total} 场</span>`;
 
   // KPI 卡片
@@ -589,7 +827,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   const kpis = [
     { cls: 'win', label: '胜负命中率', value: pct(o.win_accuracy), unit: '%', sub: `${o.correct} / ${o.total} 场命中`, bar: 'bar-win', w: o.win_accuracy },
     { cls: 'score', label: '比分命中率', value: pct(o.score_accuracy), unit: '%', sub: `${o.correct_score} / ${o.total_score} 场命中`, bar: 'bar-score', w: o.score_accuracy },
-    { cls: 'ou', label: '大小球命中率', value: pct(o.ou_accuracy), unit: '%', sub: `${o.correct_ou} / ${o.total_ou} 场命中`, bar: 'bar-ou', w: o.ou_accuracy },
+    { cls: 'ou', label: '大小球命中率', value: o.total_ou ? pct(o.ou_accuracy) : '—', unit: o.total_ou ? '%' : '', sub: o.total_ou ? `${o.correct_ou} / ${o.total_ou} 场命中` : '暂无可行动结算样本', bar: 'bar-ou', w: o.ou_accuracy },
     { cls: 'total', label: '累计预测场次', value: o.total, unit: '', sub: '已进入准确率统计', bar: null, w: 0 },
   ];
   const kpiWrap = document.getElementById('kpis');
@@ -608,13 +846,12 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     kpiWrap.appendChild(card);
   });
 
-  // 分组标签（五大联赛 / 世界杯 / 非五大联赛）
+  // 分组标签（五大联赛 / 非五大联赛）
   const GROUP_META = {
     five: { name: '五大联赛', icon: '🏆' },
-    world_cup: { name: '世界杯', icon: '🌍' },
     others: { name: '非五大联赛', icon: '⚔️' },
   };
-  const GROUP_ORDER = ['five', 'world_cup', 'others'];
+  const GROUP_ORDER = ['five', 'others'];
   let activeGroup = 'five';
 
   const tabsWrap = document.getElementById('tabs');
@@ -673,11 +910,124 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
   renderGroupDetail();
   renderLeagues();
 
-  // 逐场明细：分组维度（五大联赛/世界杯/非五大联赛）
+  const marketEffectsWrap = document.getElementById('marketEffects');
+  function renderMarketEffects() {
+    marketEffectsWrap.innerHTML = '';
+    const defs = [
+      { key: 'all', label: '全样本' },
+      { key: 'grade_s', label: 'S级样本' },
+      { key: 'grade_a', label: 'A级/A-' },
+      { key: 'grade_specialized', label: '泛化(specialized)' },
+      { key: 'ah_primary', label: '主推亚盘' },
+      { key: 'one_x_two_primary', label: '主推胜平负' },
+      { key: 'top3_secondary', label: '次选Top3' },
+      { key: 'style_strong_home', label: '强主深盘风格' },
+      { key: 'style_deep_direction', label: '深盘方向风格' },
+      { key: 'caution_tagged', label: '谨慎标签' },
+      { key: 'avoid_tagged', label: '回避标签' },
+    ];
+    defs.forEach(d => {
+      const s = DATA.market_effects?.[d.key] || {};
+      const m = el('div', 'mini');
+      const winDelta = (s.win_delta || 0) >= 0 ? `+${pct(s.win_delta || 0)}` : `${pct(s.win_delta || 0)}`;
+      const scoreDelta = (s.score_delta || 0) >= 0 ? `+${pct(s.score_delta || 0)}` : `${pct(s.score_delta || 0)}`;
+      const ouDelta = (s.ou_delta || 0) >= 0 ? `+${pct(s.ou_delta || 0)}` : `${pct(s.ou_delta || 0)}`;
+      m.innerHTML =
+        `<div class="m-label">${d.label}</div>` +
+        `<div class="m-val">${pct(s.win_accuracy || 0)}<small>%</small></div>` +
+        `<div class="m-label" style="margin-top:4px">胜负命中 · ${s.matches || 0} 场 · 较全样本 ${winDelta}pt</div>` +
+        `<div class="m-label" style="margin-top:8px">比分 ${pct(s.score_accuracy || 0)}% (${scoreDelta}pt) · 大小 ${pct(s.ou_accuracy || 0)}% (${ouDelta}pt)</div>`;
+      marketEffectsWrap.appendChild(m);
+    });
+  }
+  renderMarketEffects();
+
+  // 让球盘（亚盘）cover 命中率
+  const AH = DATA.asian_handicap || { overall: {}, by_league: [], by_line_bucket: [] };
+  // cover 方向命中率相对「无脑押主」基准的优势值（正=模型跑赢基准）。
+  const ahEdge = (rate, base) => Math.round(((rate || 0) - (base || 0)) * 100) / 100;
+  const ahEdgeText = (edge) => (edge >= 0 ? `+${pct(edge)}` : `${pct(edge)}`);
+
+  function renderAhOverall() {
+    const wrap = document.getElementById('ahOverall');
+    if (!wrap) return;
+    const o = AH.overall || {};
+    wrap.innerHTML = '';
+    const cards = [
+      {
+        label: '方向口径 cover 命中率',
+        val: pct(o.direction_hit_rate || 0) + '%',
+        sub: `${o.direction_hit || 0}/${o.settleable_count || 0} 场 · 走盘 ${o.push_count || 0} 场`,
+      },
+      {
+        label: '比分口径 cover 命中率',
+        val: (o.score_pick_count ? pct(o.score_hit_rate || 0) + '%' : '—'),
+        sub: `${o.score_hit || 0}/${o.score_pick_count || 0} 有比分预测场`,
+      },
+      {
+        label: '无脑押主基准 · 模型优势',
+        val: pct(o.home_cover_baseline_rate || 0) + '%',
+        sub: `模型方向较基准 ${ahEdgeText(ahEdge(o.direction_hit_rate, o.home_cover_baseline_rate))}pt`,
+      },
+    ];
+    cards.forEach(c => {
+      const m = el('div', 'mini');
+      m.innerHTML = `<div class="m-label">${c.label}</div><div class="m-val">${c.val}</div><div class="m-label" style="margin-top:4px">${c.sub}</div>`;
+      wrap.appendChild(m);
+    });
+  }
+
+  function renderAhLeagues() {
+    const wrap = document.getElementById('ahLeagues');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    const list = AH.by_league || [];
+    if (!list.length) { wrap.appendChild(el('div', 'empty', '暂无让球盘统计')); return; }
+    list.forEach(l => {
+      const edge = ahEdge(l.direction_hit_rate, l.home_cover_baseline_rate);
+      const edgeColor = edge >= 0 ? 'var(--green)' : 'var(--red)';
+      const c = el('div', 'league-card');
+      c.innerHTML =
+        `<div class="lg-name">${l.name}<span class="badge">${l.settleable_count} 场</span></div>` +
+        `<div class="big">${pct(l.direction_hit_rate)}<small style="font-size:16px;opacity:.6">%</small></div>` +
+        `<div style="font-size:12px;color:var(--muted)">方向口径 cover 命中率</div>` +
+        `<div class="rowline"><span>比分口径</span><b>${l.score_pick_count ? pct(l.score_hit_rate) + '%' : '—'}</b></div>` +
+        `<div class="rowline"><span>押主基准</span><b>${pct(l.home_cover_baseline_rate)}%</b></div>` +
+        `<div class="rowline"><span>模型优势</span><b style="color:${edgeColor}">${ahEdgeText(edge)}pt</b></div>` +
+        `<div class="rowline"><span>走盘场次</span><b>${l.push_count}</b></div>`;
+      wrap.appendChild(c);
+    });
+  }
+
+  function renderAhBuckets() {
+    const wrap = document.getElementById('ahBuckets');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    const list = AH.by_line_bucket || [];
+    if (!list.length) { wrap.appendChild(el('div', 'empty', '暂无盘口档位统计')); return; }
+    list.forEach(b => {
+      const edge = ahEdge(b.direction_hit_rate, b.home_cover_baseline_rate);
+      const edgeColor = edge >= 0 ? 'var(--green)' : 'var(--red)';
+      const c = el('div', 'league-card');
+      c.innerHTML =
+        `<div class="lg-name">盘口 ${b.bucket}<span class="badge">${b.settleable_count} 场</span></div>` +
+        `<div class="big">${pct(b.direction_hit_rate)}<small style="font-size:16px;opacity:.6">%</small></div>` +
+        `<div style="font-size:12px;color:var(--muted)">方向口径 cover 命中率</div>` +
+        `<div class="rowline"><span>押主基准</span><b>${pct(b.home_cover_baseline_rate)}%</b></div>` +
+        `<div class="rowline"><span>模型优势</span><b style="color:${edgeColor}">${ahEdgeText(edge)}pt</b></div>` +
+        `<div class="rowline"><span>走盘场次</span><b>${b.push_count}</b></div>`;
+      wrap.appendChild(c);
+    });
+  }
+
+  renderAhOverall();
+  renderAhLeagues();
+  renderAhBuckets();
+
+  // 逐场明细：分组维度（五大联赛/非五大联赛）
   const matchGroupDefs = [
     { key: 'all', label: '全部' },
     { key: 'five', label: '🏆 五大联赛' },
-    { key: 'world_cup', label: '🌍 世界杯' },
     { key: 'others', label: '⚔️ 非五大联赛' },
   ];
   let activeMatchGroup = 'all';
@@ -685,7 +1035,9 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   // 命中/联赛维度过滤器
   let activeFilter = 'all';
+  let activeMarketFilter = 'market:all';
   const filterWrap = document.getElementById('filters');
+  const marketFilterWrap = document.getElementById('marketFilters');
 
   function matchesInGroup() {
     return activeMatchGroup === 'all'
@@ -721,6 +1073,33 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     });
   }
 
+  function renderMarketFilterChips() {
+    marketFilterWrap.innerHTML = '';
+    const filterDefs = [
+      { key: 'market:all', label: '全部市场' },
+      { key: 'grade:S', label: 'S级' },
+      { key: 'grade:A', label: 'A级/A-' },
+      { key: 'grade:specialized', label: '泛化' },
+      { key: 'market:ah', label: '主推亚盘' },
+      { key: 'market:1x2', label: '主推胜平负' },
+      { key: 'market:top3', label: '次选Top3' },
+      { key: 'style:strong-home', label: '强主深盘' },
+      { key: 'style:deep-direction', label: '深盘方向' },
+      { key: 'state:caution', label: '谨慎' },
+      { key: 'state:avoid', label: '回避' },
+    ];
+    filterDefs.forEach((f, i) => {
+      const chip = el('div', 'chip' + (f.key === activeMarketFilter ? ' active' : (i === 0 && activeMarketFilter === 'market:all' ? ' active' : '')), f.label);
+      chip.onclick = () => {
+        activeMarketFilter = f.key;
+        [...marketFilterWrap.children].forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        renderMatches();
+      };
+      marketFilterWrap.appendChild(chip);
+    });
+  }
+
   matchGroupDefs.forEach((f, i) => {
     const chip = el('div', 'chip' + (i === 0 ? ' active' : ''), f.label);
     chip.onclick = () => {
@@ -729,6 +1108,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       [...matchGroupWrap.children].forEach(c => c.classList.remove('active'));
       chip.classList.add('active');
       renderFilterChips();
+      renderMarketFilterChips();
       renderMatches();
     };
     matchGroupWrap.appendChild(chip);
@@ -744,6 +1124,17 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
     else if (activeFilter === 'ou_miss') list = list.filter(m => m.ou_status === 'miss');
     else if (activeFilter === 'score') list = list.filter(m => m.score_hit);
     else if (activeFilter.startsWith('lg:')) list = list.filter(m => m.league === activeFilter.slice(3));
+
+    if (activeMarketFilter === 'grade:S') list = list.filter(m => (m.market_grade || '').startsWith('S'));
+    else if (activeMarketFilter === 'grade:A') list = list.filter(m => ['A', 'A-'].includes(m.market_grade || ''));
+    else if (activeMarketFilter === 'grade:specialized') list = list.filter(m => (m.market_grade || '') === 'specialized');
+    else if (activeMarketFilter === 'market:ah') list = list.filter(m => (m.recommended_market || '') === 'ah');
+    else if (activeMarketFilter === 'market:1x2') list = list.filter(m => (m.recommended_market || '') === '1x2');
+    else if (activeMarketFilter === 'market:top3') list = list.filter(m => (m.recommended_secondary_markets || []).includes('top3'));
+    else if (activeMarketFilter === 'style:strong-home') list = list.filter(m => (m.market_style || '') === 'strong-home-deep-direction');
+    else if (activeMarketFilter === 'style:deep-direction') list = list.filter(m => (m.market_style || '') === 'deep-direction-selective-ou');
+    else if (activeMarketFilter === 'state:caution') list = list.filter(m => !!m.market_caution);
+    else if (activeMarketFilter === 'state:avoid') list = list.filter(m => !!m.market_avoid);
 
     if (!list.length) { matchWrap.appendChild(el('div', 'empty', '没有符合条件的比赛')); return; }
 
@@ -762,7 +1153,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
         badge(status) +
       `</div>`;
 
-    list.forEach((m, idx) => {
+    const renderMatchRow = (m, idx) => {
       const row = el('div', 'match');
       row.style.animationDelay = Math.min(idx * 18, 400) + 'ms';
 
@@ -783,7 +1174,7 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
             m.ou_status || 'none')
         : '';
 
-      // 比分
+      // 比分（最多展示 3 个候选比分）
       const scoreRow = m.has_score
         ? dimRow('比分',
             `<b>${m.predicted_scores.join(' / ')}</b>`,
@@ -793,22 +1184,45 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
             ? dimRow('比分', '—', `<b>${m.actual_score}</b>`, 'none')
             : '');
 
+      const marketBits = [];
+      if (m.market_grade) marketBits.push(`<span class="market-chip ${m.market_avoid ? 'avoid' : m.market_caution ? 'caution' : ''}">${m.market_grade === 'specialized' ? '泛化' : m.market_grade + '级'}</span>`);
+      if (m.market_style) marketBits.push(`<span class="market-chip">风格 ${m.market_style}</span>`);
+      if (m.recommended_market) marketBits.push(`<span class="market-chip primary">主推 ${m.recommended_market}</span>`);
+      if (m.recommended_secondary_markets && m.recommended_secondary_markets.length) {
+        marketBits.push(`<span class="market-chip">次选 ${m.recommended_secondary_markets.join(' / ')}</span>`);
+      }
+      if (m.market_avoid) marketBits.push(`<span class="market-chip avoid">建议回避</span>`);
+      else if (m.market_caution) marketBits.push(`<span class="market-chip caution">谨慎</span>`);
+      const marketLine = marketBits.length ? `<div class="market-hint">${marketBits.join('')}</div>` : '';
+      const marketNote = m.market_note ? `<div class="market-note">🧭 ${m.market_note}</div>` : '';
+
       const core = el('div', 'm-core',
         `<div class="teams">${m.home}<span class="vs">vs</span>${m.away}</div>` +
+        marketLine +
+        marketNote +
         `<div class="m-dims">` + dirRow + ouRow + scoreRow + `</div>`);
 
       row.appendChild(date); row.appendChild(core);
       matchWrap.appendChild(row);
+    };
+
+    // 按联赛层级分区展示：每个联赛一个表头 + 该联赛命中率，随后是本联赛比赛卡片。
+    let idx = 0;
+    groupByLeague(list).forEach(bucket => {
+      const winHits = bucket.items.filter(x => x.win_hit).length;
+      const sub = `胜负命中 <b>${pct(winHits / bucket.items.length * 100)}%</b>`;
+      matchWrap.appendChild(leagueBand(bucket.name, bucket.items.length, sub));
+      bucket.items.forEach(m => renderMatchRow(m, idx++));
     });
   }
   renderFilterChips();
+  renderMarketFilterChips();
   renderMatches();
 
   // 赛程（未结束赛事）+ 分组过滤
   const schGroups = [
     { key: 'all', label: '全部' },
     { key: 'five', label: '🏆 五大联赛' },
-    { key: 'world_cup', label: '🌍 世界杯' },
     { key: 'others', label: '⚔️ 非五大联赛' },
   ];
   let schFilter = 'all';
@@ -819,19 +1233,93 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
       schFilter = f.key;
       [...schFilterWrap.children].forEach(c => c.classList.remove('active'));
       chip.classList.add('active');
+      renderSchLeagueTabs();
       renderSchedule();
     };
     schFilterWrap.appendChild(chip);
   });
 
+  // 赛程时间窗过滤：默认只看近 7 天，避免整赛季 1700+ 场平铺淹没近期比赛。
+  // 参考“今天”取自 data.generated_at（静态快照生成时刻），不依赖浏览器本地时钟。
+  const schWindows = [
+    { key: '7', label: '📅 近 7 天', days: 7 },
+    { key: '30', label: '近 30 天', days: 30 },
+    { key: 'all', label: '整赛季全部', days: 0 },
+  ];
+  let schWindow = '7';
+  const schGenDate = String(DATA.generated_at || '').slice(0, 10);
+  const schWindowWrap = document.getElementById('schWindowFilters');
+  schWindows.forEach((w, i) => {
+    const chip = el('div', 'chip' + (w.key === schWindow ? ' active' : ''), w.label);
+    chip.onclick = () => {
+      schWindow = w.key;
+      [...schWindowWrap.children].forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      renderSchLeagueTabs();
+      renderSchedule();
+    };
+    schWindowWrap.appendChild(chip);
+  });
+  function schCutoffDate() {
+    const win = schWindows.find(w => w.key === schWindow);
+    if (!win || !win.days || !schGenDate) return '';
+    const base = new Date(schGenDate + 'T00:00:00');
+    if (isNaN(base)) return '';
+    base.setDate(base.getDate() + win.days);
+    return base.toISOString().slice(0, 10);
+  }
+
+  // 赛程联赛分页：一次只聚焦一个联赛（默认「全部」），避免多联赛长列表堆叠。
+  // 标签集合随「分组 + 时间窗」联动刷新，只展示当前筛选下真实存在赛程的联赛。
+  let schLeague = 'all';
+  const schLeagueWrap = document.getElementById('schLeagueFilters');
+  // 返回“经分组 + 时间窗过滤后”的赛程列表（联赛过滤除外），供标签构建与渲染共用。
+  function schBaseList() {
+    let list = DATA.schedule;
+    if (schFilter !== 'all') list = list.filter(s => s.group === schFilter);
+    const cutoff = schCutoffDate();
+    if (cutoff && schGenDate) {
+      list = list.filter(s => {
+        const d = String(s.date || '');
+        return d && d >= schGenDate && d <= cutoff;
+      });
+    }
+    return list;
+  }
+  function renderSchLeagueTabs() {
+    schLeagueWrap.innerHTML = '';
+    const buckets = groupByLeague(schBaseList());
+    // 当前选中的联赛若已不在候选集合中，回退到「全部」。
+    if (schLeague !== 'all' && !buckets.some(b => b.league === schLeague)) schLeague = 'all';
+    const tabs = [{ league: 'all', name: '全部', count: schBaseList().length }]
+      .concat(buckets.map(b => ({ league: b.league, name: b.name, count: b.items.length })));
+    tabs.forEach(t => {
+      const chip = el('div', 'chip' + (t.league === schLeague ? ' active' : ''),
+        `${t.name} <span class="chip-count">${t.count}</span>`);
+      chip.onclick = () => {
+        schLeague = t.league;
+        [...schLeagueWrap.children].forEach(c => c.classList.remove('active'));
+        chip.classList.add('active');
+        renderSchedule();
+      };
+      schLeagueWrap.appendChild(chip);
+    });
+  }
+
   const schWrap = document.getElementById('schedule');
   function renderSchedule() {
     schWrap.innerHTML = '';
-    let list = DATA.schedule;
-    if (schFilter !== 'all') list = list.filter(s => s.group === schFilter);
-    if (!list.length) { schWrap.appendChild(el('div', 'empty', '暂无赛程')); return; }
+    let list = schBaseList();
+    if (schLeague !== 'all') list = list.filter(s => (s.league || 'unknown') === schLeague);
+    if (!list.length) {
+      const tip = (schWindow === 'all')
+        ? '暂无赛程'
+        : '该时间窗内暂无赛程，点击上方「整赛季全部」查看更多';
+      schWrap.appendChild(el('div', 'empty', tip));
+      return;
+    }
 
-    list.forEach((s, idx) => {
+    const renderSchRow = (s, idx) => {
       const row = el('div', 'sch');
       row.style.animationDelay = Math.min(idx * 12, 360) + 'ms';
 
@@ -859,8 +1347,16 @@ _HTML_TEMPLATE = r"""<!DOCTYPE html>
 
       row.appendChild(date); row.appendChild(core); row.appendChild(status);
       schWrap.appendChild(row);
+    };
+
+    // 赛程同样按联赛层级分区展示。
+    let idx = 0;
+    groupByLeague(list).forEach(bucket => {
+      schWrap.appendChild(leagueBand(bucket.name, bucket.items.length));
+      bucket.items.forEach(s => renderSchRow(s, idx++));
     });
   }
+  renderSchLeagueTabs();
   renderSchedule();
 
   // 回到顶部
@@ -884,22 +1380,29 @@ def build_dashboard(
 
     可复用入口：CLI 与数据更新链（赛果回填后自动重生成）均调用此函数。
     """
-    rm = ResultManager(base_dir) if base_dir else ResultManager()
+    from runtime.latest_accuracy import LatestAccuracyView
+    out_path = Path(output) if output else Path(base_dir or PROJECT_ROOT) / "accuracy_dashboard.html"
+    try:
+        rm = LatestAccuracyView(base_dir)
+    except (ValueError, OSError, KeyError) as exc:
+        out_path.write_text(render_unavailable(str(exc)), encoding="utf-8")
+        raise
     data = collect_dashboard_data(rm, days=int(days))
+    data["evaluation_mode"] = rm.evaluation_mode
+    data["input_provenance"] = rm.metrics.get("input_provenance", {})
+    data["draw_statistics"] = rm.metrics["formal_quality_gate"]
+    data["source"] = str(rm.source)
+    data["date_range"] = rm.metrics["date_range"]
+    data["source_generated_at"] = rm.metrics["generated_at"]
+    data["blocked_count"] = rm.metrics["cohort_n"] - len(rm.samples)
     html = render_html(data)
-    if output:
-        out_path = Path(output)
-    elif base_dir:
-        out_path = Path(base_dir) / "accuracy_dashboard.html"
-    else:
-        out_path = PROJECT_ROOT / "accuracy_dashboard.html"
     out_path.write_text(html, encoding="utf-8")
     data["_output"] = str(out_path)
     return data
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成预测准确率 HTML 仪表盘（复用 ResultManager 真实统计）")
+    parser = argparse.ArgumentParser(description="生成最新代码历史复算准确率页面（校验代码及输入指纹）")
     parser.add_argument("--days", type=int, default=3650, help="统计窗口天数（默认 3650，约等于全部历史）")
     parser.add_argument(
         "--output",
@@ -914,7 +1417,6 @@ def main() -> None:
         f"已生成仪表盘: {data['_output']}\n"
         f"  总计: {data['overall']['total']} 场已判定 | 胜负 {data['overall']['win_accuracy']}%\n"
         f"  五大联赛: {g['five']['win_accuracy']}% ({g['five']['correct']}/{g['five']['total']}) | "
-        f"世界杯: {g['world_cup']['win_accuracy']}% ({g['world_cup']['correct']}/{g['world_cup']['total']}) | "
         f"非五大: {g['others']['win_accuracy']}% ({g['others']['correct']}/{g['others']['total']})\n"
         f"  赛程: {len(data['schedule'])} 场未结束 | 联赛卡片 {len(data['by_league'])} 个"
     )

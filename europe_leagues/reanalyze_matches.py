@@ -146,6 +146,13 @@ def _build_replay_result(result: Dict[str, Any], baseline: Dict[str, Any]) -> Di
     predicted_winner_key = _winner_cn_to_key(predicted_winner)
     top_scores = result.get("top_scores") if isinstance(result.get("top_scores"), list) else []
     predicted_scores = [str(score) for score, _prob in top_scores[:3] if str(score).strip()]
+    over_under = result.get("over_under") if isinstance(result.get("over_under"), dict) else {}
+    predicted_ou = None
+    if over_under and over_under.get("available") and isinstance(over_under.get("line"), (int, float)):
+        predicted_ou = {
+            "side": "大" if float(over_under.get("over") or 0.0) > float(over_under.get("under") or 0.0) else "小",
+            "line": float(over_under.get("line")),
+        }
     realtime = result.get("realtime") if isinstance(result.get("realtime"), dict) else {}
     context_applied = realtime.get("context_applied") if isinstance(realtime.get("context_applied"), dict) else {}
     return {
@@ -155,6 +162,8 @@ def _build_replay_result(result: Dict[str, Any], baseline: Dict[str, Any]) -> Di
         "predicted_scores_top1": predicted_scores[0] if predicted_scores else "",
         "final_probabilities": result.get("final_probabilities") or {},
         "all_probabilities": result.get("all_probabilities") or {},
+        "over_under": over_under,
+        "predicted_ou": predicted_ou,
         "confidence": float(result.get("confidence") or 0.0),
         "prediction_blocked": bool(result.get("prediction_blocked")),
         "blocked_reason": str(result.get("blocked_reason") or ""),

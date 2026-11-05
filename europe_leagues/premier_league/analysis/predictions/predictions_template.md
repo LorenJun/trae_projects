@@ -1,7 +1,7 @@
 # 英超联赛旧预测模板
 
 > 当前说明：本文件是历史模板，不再作为正式主流程输出。  
-> 当前正式流程统一写回 `europe_leagues/premier_league/teams_2025-26.md` 的赛程表备注列。  
+> 当前正式流程统一写回 `europe_leagues/premier_league/teams_2026-27.md` 的赛程表备注列（可由 `SEASON` 覆盖）。
 > 赛后结果通过 `save-result`、`auto-sync-results` 或 `sync-pending-results-review` 回填，`prediction_system.py accuracy --refresh --json` 作为显式重建入口。
 
 ## 当前正式记录方式

@@ -1,0 +1,1111 @@
+{
+  "status": "READONLY_ALIAS_COVERAGE_INVENTORY",
+  "source_coverage_hash": "acd9a1eb235fe184a8e1fc426716e3c30a9c50687b75069b232502ed8416990e",
+  "static_alias_sha256": "cb6f088cb6ad1608b5c9e1a827d06e6b978eb3a22b2577d8701f14bc311b8583",
+  "leagues": {
+    "premier_league": {
+      "native_teams": 20,
+      "static_alias_hits": 13,
+      "static_alias_misses": 7,
+      "local_schedule_teams": [
+        "伊普斯维奇",
+        "伯恩茅斯",
+        "切尔西",
+        "利兹联",
+        "利物浦",
+        "埃弗顿",
+        "富勒姆",
+        "布伦特福德",
+        "布莱顿",
+        "曼城",
+        "曼联",
+        "桑德兰",
+        "水晶宫",
+        "热刺",
+        "纽卡斯尔联",
+        "考文垂",
+        "诺丁汉森林",
+        "赫尔城",
+        "阿斯顿维拉",
+        "阿森纳"
+      ],
+      "rows": [
+        {
+          "native_source_name": "Arsenal",
+          "static_proposed_canonical": "阿森纳",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Aston Villa",
+          "static_proposed_canonical": "阿斯顿维拉",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Bournemouth",
+          "static_proposed_canonical": "伯恩茅斯",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Brentford",
+          "static_proposed_canonical": "布伦特福德",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Brighton",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Chelsea",
+          "static_proposed_canonical": "切尔西",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Coventry",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Crystal Palace",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Everton",
+          "static_proposed_canonical": "埃弗顿",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Fulham",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Hull",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Ipswich",
+          "static_proposed_canonical": "伊普斯维奇",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Leeds",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Liverpool",
+          "static_proposed_canonical": "利物浦",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Manchester City",
+          "static_proposed_canonical": "曼城",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Manchester United",
+          "static_proposed_canonical": "曼联",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Newcastle United",
+          "static_proposed_canonical": "纽卡斯尔联",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Nottingham Forest",
+          "static_proposed_canonical": "诺丁汉森林",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Sunderland",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Tottenham",
+          "static_proposed_canonical": "热刺",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        }
+      ]
+    },
+    "la_liga": {
+      "native_teams": 20,
+      "static_alias_hits": 12,
+      "static_alias_misses": 8,
+      "local_schedule_teams": [
+        "埃尔切",
+        "塞尔塔",
+        "塞维利亚",
+        "奥萨苏纳",
+        "巴列卡诺",
+        "巴塞罗那",
+        "拉科鲁尼亚",
+        "桑坦德竞技",
+        "比利亚雷亚尔",
+        "毕尔巴鄂竞技",
+        "瓦伦西亚",
+        "皇家社会",
+        "皇家贝蒂斯",
+        "皇家马德里",
+        "莱万特",
+        "西班牙人",
+        "赫塔费",
+        "阿拉维斯",
+        "马德里竞技",
+        "马拉加"
+      ],
+      "rows": [
+        {
+          "native_source_name": "Alaves",
+          "static_proposed_canonical": "阿拉维斯",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Athletic Club",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Atletico Madrid",
+          "static_proposed_canonical": "马德里竞技",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Barcelona",
+          "static_proposed_canonical": "巴塞罗那",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Celta Vigo",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Deportivo La Coruna",
+          "static_proposed_canonical": "拉科鲁尼亚",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Elche",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Espanyol",
+          "static_proposed_canonical": "西班牙人",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Getafe",
+          "static_proposed_canonical": "赫塔费",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Levante",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Malaga",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Osasuna",
+          "static_proposed_canonical": "奥萨苏纳",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Racing Santander",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Rayo Vallecano",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Real Betis",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Real Madrid",
+          "static_proposed_canonical": "皇家马德里",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Real Sociedad",
+          "static_proposed_canonical": "皇家社会",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Sevilla",
+          "static_proposed_canonical": "塞维利亚",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Valencia",
+          "static_proposed_canonical": "瓦伦西亚",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Villarreal",
+          "static_proposed_canonical": "比利亚雷亚尔",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        }
+      ]
+    },
+    "serie_a": {
+      "native_teams": 20,
+      "static_alias_hits": 10,
+      "static_alias_misses": 10,
+      "local_schedule_teams": [
+        "AC米兰",
+        "乌迪内斯",
+        "亚特兰大",
+        "佛罗伦萨",
+        "博洛尼亚",
+        "卡利亚里",
+        "国际米兰",
+        "威尼斯",
+        "尤文图斯",
+        "帕尔马",
+        "弗洛西诺",
+        "拉齐奥",
+        "热那亚",
+        "科莫",
+        "罗马",
+        "莱切",
+        "萨索洛",
+        "蒙扎",
+        "那不勒斯",
+        "都灵"
+      ],
+      "rows": [
+        {
+          "native_source_name": "AC Milan",
+          "static_proposed_canonical": "AC米兰",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Atalanta",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Bologna",
+          "static_proposed_canonical": "博洛尼亚",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Cagliari",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Como",
+          "static_proposed_canonical": "科莫",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Fiorentina",
+          "static_proposed_canonical": "佛罗伦萨",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Frosinone",
+          "static_proposed_canonical": "弗洛西诺",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Genoa",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Inter",
+          "static_proposed_canonical": "国际米兰",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Juventus",
+          "static_proposed_canonical": "尤文图斯",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Lazio",
+          "static_proposed_canonical": "拉齐奥",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Lecce",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Monza",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Napoli",
+          "static_proposed_canonical": "那不勒斯",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Parma Calcio 1913",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Roma",
+          "static_proposed_canonical": "罗马",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Sassuolo",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Torino",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Udinese",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Venezia",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        }
+      ]
+    },
+    "bundesliga": {
+      "native_teams": 18,
+      "static_alias_hits": 8,
+      "static_alias_misses": 10,
+      "local_schedule_teams": [
+        "云达不莱梅",
+        "勒沃库森",
+        "埃尔沃斯堡",
+        "多特蒙德",
+        "奥格斯堡",
+        "帕德博恩",
+        "弗赖堡",
+        "拜仁慕尼黑",
+        "斯图加特",
+        "柏林联合",
+        "汉堡",
+        "沙尔克04",
+        "法兰克福",
+        "科隆",
+        "美因茨",
+        "莱比锡红牛",
+        "门兴格拉德巴赫",
+        "霍芬海姆"
+      ],
+      "rows": [
+        {
+          "native_source_name": "Augsburg",
+          "static_proposed_canonical": "奥格斯堡",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Bayer Leverkusen",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Bayern Munich",
+          "static_proposed_canonical": "拜仁慕尼黑",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Borussia Dortmund",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Borussia M.Gladbach",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Eintracht Frankfurt",
+          "static_proposed_canonical": "法兰克福",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Elversberg",
+          "static_proposed_canonical": "埃尔沃斯堡",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "FC Cologne",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Freiburg",
+          "static_proposed_canonical": "弗赖堡",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Hamburger SV",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Hoffenheim",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Mainz 05",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Paderborn",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "RasenBallsport Leipzig",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Schalke 04",
+          "static_proposed_canonical": "沙尔克04",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Union Berlin",
+          "static_proposed_canonical": "柏林联合",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "VfB Stuttgart",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Werder Bremen",
+          "static_proposed_canonical": "云达不莱梅",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        }
+      ]
+    },
+    "ligue_1": {
+      "native_teams": 18,
+      "static_alias_hits": 15,
+      "static_alias_misses": 3,
+      "local_schedule_teams": [
+        "勒芒",
+        "勒阿弗尔",
+        "图卢兹",
+        "尼斯",
+        "巴黎FC",
+        "巴黎圣日耳曼",
+        "布雷斯特",
+        "摩纳哥",
+        "斯特拉斯堡",
+        "昂热",
+        "朗斯",
+        "欧塞尔",
+        "洛里昂",
+        "特鲁瓦",
+        "里尔",
+        "里昂",
+        "雷恩",
+        "马赛"
+      ],
+      "rows": [
+        {
+          "native_source_name": "Angers",
+          "static_proposed_canonical": "昂热",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Auxerre",
+          "static_proposed_canonical": "欧塞尔",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Brest",
+          "static_proposed_canonical": "布雷斯特",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Le Havre",
+          "static_proposed_canonical": "勒阿弗尔",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Le Mans",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Lens",
+          "static_proposed_canonical": "朗斯",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Lille",
+          "static_proposed_canonical": "里尔",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Lorient",
+          "static_proposed_canonical": "洛里昂",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Lyon",
+          "static_proposed_canonical": "里昂",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Marseille",
+          "static_proposed_canonical": "马赛",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Monaco",
+          "static_proposed_canonical": "摩纳哥",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Nice",
+          "static_proposed_canonical": "尼斯",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Paris FC",
+          "static_proposed_canonical": "巴黎FC",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Paris Saint Germain",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Rennes",
+          "static_proposed_canonical": "雷恩",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Strasbourg",
+          "static_proposed_canonical": "斯特拉斯堡",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Toulouse",
+          "static_proposed_canonical": "图卢兹",
+          "present_in_local_schedule": true,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        },
+        {
+          "native_source_name": "Troyes",
+          "static_proposed_canonical": null,
+          "present_in_local_schedule": false,
+          "production_identity_qualified": false,
+          "missing": [
+            "evidence_backed_alias_identity",
+            "sofascore_native_fixture_identity"
+          ]
+        }
+      ]
+    }
+  },
+  "qualification_granted": false,
+  "ledger_writes": 0,
+  "source_times_rewritten": false
+}

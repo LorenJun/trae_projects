@@ -10,9 +10,13 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
 
 from collectors.aliasing import load_team_alias_map, normalize_team_name
+from collectors.okooo_schedule import fetch_day
+from domain.constants import COMPETITION_DISPLAY_NAMES, SOT_BACKED_LEAGUE_CODES
+from domain.market_review import build_market_review_snapshot
 from runtime.match_ids import build_okooo_match_url, first_valid_external_match_id
 from runtime.okooo_access import is_okooo_blocked_text
 from runtime.paths import get_default_paths
+from storage._jsonio import atomic_write_json, read_snapshot, commit_snapshot
 from storage.teams_md import TeamsMarkdownStore
 
 logger = logging.getLogger(__name__)
@@ -20,7 +24,18 @@ logger = logging.getLogger(__name__)
 MATCH_DURATION_HOURS = 2
 RESULT_SYNC_DELAY_HOURS = 2
 DEFAULT_FALLBACK_KICKOFF = "23:59"
-FALLBACK_MATCH_ID_PREFIXES = ("premier_league_", "la_liga_", "serie_a_", "bundesliga_", "ligue_1_", "world_cup_", "friendly_")
+FALLBACK_MATCH_ID_PREFIXES = (
+    "premier_league_",
+    "la_liga_",
+    "serie_a_",
+    "bundesliga_",
+    "ligue_1_",
+    "world_cup_",
+    "champions_league_",
+    "uefa_nations_league_",
+    "international_",
+    "friendly_",
+)
 
 LEAGUE_NAME_MAP = {
     "premier_league": "英超",
@@ -32,10 +47,14 @@ LEAGUE_NAME_MAP = {
     "europa_league": "欧联",
     "champions_league": "欧冠",
     "conference_league": "欧协联",
+    "uefa_nations_league": "欧国联",
+    "international": "国家队赛事",
     "world_cup": "世界杯",
 }
+LEAGUE_NAME_MAP.update(COMPETITION_DISPLAY_NAMES)
 
-LEAGUE_SOT_CODES = ("premier_league", "la_liga", "serie_a", "bundesliga", "ligue_1", "world_cup")
+# 单一事实来源在 domain/constants.py；此处保留旧名 LEAGUE_SOT_CODES 供 persistence.py 引用。
+LEAGUE_SOT_CODES = SOT_BACKED_LEAGUE_CODES
 
 
 def result_sync_registry_path(base_dir: Optional[str] = None):
@@ -43,21 +62,11 @@ def result_sync_registry_path(base_dir: Optional[str] = None):
 
 
 def _load_registry(base_dir: Optional[str] = None) -> Dict[str, Dict[str, Any]]:
-    path = result_sync_registry_path(base_dir)
-    if not path.exists():
-        return {}
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return {}
-    return payload if isinstance(payload, dict) else {}
+    return read_snapshot(result_sync_registry_path(base_dir))
 
 
 def _save_registry(base_dir: Optional[str], registry: Dict[str, Dict[str, Any]]) -> None:
-    result_sync_registry_path(base_dir).write_text(
-        json.dumps(registry, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    commit_snapshot(result_sync_registry_path(base_dir), registry)
 
 
 def _parse_kickoff(match_date: str, match_time: str) -> Tuple[Optional[datetime], str]:
@@ -235,6 +244,8 @@ def _build_finished_result_from_teams_row(row: Optional[Dict[str, str]]) -> Opti
 def _can_retry_mismatch_entry(entry: Dict[str, Any]) -> bool:
     if not isinstance(entry, dict):
         return False
+    if str(entry.get("storage_mode") or "").strip() == "runtime_only":
+        return False
     league_code = str(entry.get("league_code") or "").strip()
     if league_code not in LEAGUE_SOT_CODES:
         return False
@@ -248,6 +259,8 @@ def _can_retry_mismatch_entry(entry: Dict[str, Any]) -> bool:
 
 
 def _resolve_finished_result_from_teams(base_dir: Optional[str], entry: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    if str(entry.get("storage_mode") or "").strip() == "runtime_only":
+        return None
     teams_match_id = str(entry.get("teams_match_id") or entry.get("match_id") or "").strip()
     row = _lookup_teams_row(base_dir, teams_match_id) if teams_match_id else None
     if not row:
@@ -319,6 +332,8 @@ def _refresh_registry_schedule_from_teams(
     for key, entry in registry.items():
         if not isinstance(entry, dict):
             continue
+        if str(entry.get("storage_mode") or "").strip() == "runtime_only":
+            continue
         teams_match_id = str(entry.get("teams_match_id") or entry.get("match_id") or "").strip()
         row = _lookup_teams_row(base_dir, teams_match_id)
         if not row:
@@ -336,6 +351,8 @@ def _recanonicalize_registry_entry_from_teams(
 ) -> Tuple[str, Dict[str, Any], str, bool]:
     if not isinstance(entry, dict):
         return key, entry, "teams_row_missing", False
+    if str(entry.get("storage_mode") or "").strip() == "runtime_only":
+        return key, entry, "runtime_only", False
     teams_match_id = str(entry.get("teams_match_id") or entry.get("match_id") or "").strip()
     row = _lookup_teams_row(base_dir, teams_match_id)
     reason = "teams_row_exact"
@@ -397,6 +414,8 @@ def _build_match_id(payload: Dict[str, Any]) -> str:
 
 
 def _build_teams_match_id(payload: Dict[str, Any]) -> str:
+    if str(_get_prediction_field(payload, "storage_mode") or "").strip() == "runtime_only":
+        return ""
     for candidate in (
         payload.get("teams_match_id"),
         payload.get("internal_match_id"),
@@ -507,12 +526,19 @@ def register_prediction_result_sync(base_dir: Optional[str], prediction: Dict[st
     prior = registry.get(match_id, {}) if isinstance(registry.get(match_id), dict) else {}
     if teams_match_id and teams_match_id != match_id and isinstance(registry.get(teams_match_id), dict):
         prior = _merge_registry_entry(prior, registry[teams_match_id])
+    euro_closing_odds = _get_prediction_field(prediction, "euro_closing_odds")
+    asian_line = _get_prediction_field(prediction, "asian_line")
+    handicap_depth_bucket = str(_get_prediction_field(prediction, "handicap_depth_bucket") or "").strip()
+    strength_diff = _get_prediction_field(prediction, "strength_diff")
+    market_review_snapshot = build_market_review_snapshot(prediction)
+
     entry = {
         "match_id": match_id,
         "external_match_id": external_match_id,
         "teams_match_id": teams_match_id,
         "league_code": league_code,
         "league_name": str(_get_prediction_field(prediction, "league_name") or LEAGUE_NAME_MAP.get(league_code) or league_code),
+        "storage_mode": str(_get_prediction_field(prediction, "storage_mode") or "").strip(),
         "match_date": match_date,
         "match_time": match_time,
         "home_team": home_team,
@@ -530,6 +556,22 @@ def register_prediction_result_sync(base_dir: Optional[str], prediction: Dict[st
         "result_synced_at": str(prior.get("result_synced_at") or ""),
         "last_error": str(prior.get("last_error") or ""),
     }
+    if isinstance(euro_closing_odds, dict) and euro_closing_odds:
+        entry["euro_closing_odds"] = euro_closing_odds
+    if market_review_snapshot.get("available"):
+        entry["market_review_snapshot"] = market_review_snapshot
+    try:
+        if asian_line not in (None, ""):
+            entry["asian_line"] = float(asian_line)
+    except Exception:
+        pass
+    if handicap_depth_bucket:
+        entry["handicap_depth_bucket"] = handicap_depth_bucket
+    try:
+        if strength_diff not in (None, ""):
+            entry["strength_diff"] = float(strength_diff)
+    except Exception:
+        pass
     if prior.get("status") == "completed" and prior.get("result_synced_at"):
         entry["status"] = "completed"
     teams_row = _lookup_teams_row(base_dir, teams_match_id)
@@ -608,6 +650,11 @@ def migrate_result_sync_registry_match_ids(base_dir: Optional[str] = None) -> Di
         if target_key != key or external_match_id or teams_match_id:
             migrated += 1
     if migrated or merged:
+        baseline = getattr(registry, "baseline", None)
+        if baseline is not None:
+            registry.clear()
+            registry.update(normalized)
+            normalized = registry
         _save_registry(base_dir, normalized)
     return {
         "updated_at": datetime.now().isoformat(),
@@ -622,8 +669,6 @@ def _fetch_finished_matches(league_code: str, match_date: str) -> List[Dict[str,
     if not league_name:
         return []
     try:
-        from bulk_fetch_and_update import fetch_day
-
         payload = fetch_day(league_name, league_code, match_date)
     except Exception as exc:
         logger.warning("自动同步赛果抓取失败 %s %s: %s", league_code, match_date, exc)
@@ -889,8 +934,6 @@ def _fetch_match_by_match_id(
     if not league_name or not match_date:
         return None
     try:
-        from bulk_fetch_and_update import fetch_day
-
         base_day = datetime.strptime(match_date, "%Y-%m-%d")
         for delta in (0, -1, 1, -2, 2):
             query_date = (base_day + timedelta(days=delta)).strftime("%Y-%m-%d")
@@ -937,6 +980,7 @@ def sync_due_prediction_results(
     *,
     now: Optional[datetime] = None,
     limit: int = 20,
+    max_batches: int = 1,
 ) -> Dict[str, Any]:
     registry_migration = migrate_result_sync_registry_match_ids(base_dir)
     registry = _load_registry(base_dir)
@@ -959,16 +1003,29 @@ def sync_due_prediction_results(
                 due_entries.append((match_id, entry))
         except Exception:
             continue
-    due_entries.sort(key=lambda item: str(item[1].get("due_at") or ""))
-    due_entries = due_entries[: max(0, int(limit))]
+    # 先检查从未检查或最久未检查的记录，避免旧的缺赛果记录占满队列。
+    due_entries.sort(key=lambda item: (
+        str(item[1].get("last_checked_at") or ""),
+        str(item[1].get("due_at") or ""),
+    ))
+    total_due_count = len(due_entries)
+    batch_size = max(0, int(limit))
+    batch_limit = max(0, int(max_batches))
+    due_entries = due_entries[: batch_size * batch_limit]
 
     if not due_entries:
+        if registry_changed:
+            _save_registry(base_dir, registry)
         return {
             "checked_at": current_time.isoformat(),
             "registry_migration": registry_migration,
             "due_count": 0,
             "updated_count": 0,
             "pending_count": 0,
+            "total_due_count": total_due_count,
+            "remaining_due_count": total_due_count,
+            "unprocessed_due_count": total_due_count,
+            "batch_count": 0,
             "updates": [],
         }
 
@@ -979,7 +1036,9 @@ def sync_due_prediction_results(
     fetch_cache: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
     updates: List[Dict[str, Any]] = []
 
-    for original_match_id, original_entry in due_entries:
+    for index, (original_match_id, original_entry) in enumerate(due_entries):
+        if index and index % batch_size == 0:
+            _save_registry(base_dir, registry)
         match_id = original_match_id
         entry = dict(original_entry)
         rekeyed = False
@@ -1064,12 +1123,14 @@ def sync_due_prediction_results(
                     away_score,
                     league=target_league,
                     date_override=str(matched.get("date") or entry.get("match_date") or ""),
+                    refresh_derivatives=False,
                 )
             else:
                 result = manager.save_runtime_only_result(
                     entry,
                     home_score,
                     away_score,
+                    refresh_derivatives=False,
                 )
             entry["status"] = "completed"
             entry["result_synced_at"] = current_time.isoformat()
@@ -1096,12 +1157,29 @@ def sync_due_prediction_results(
         _save_registry(base_dir, registry)
     updated_count = sum(1 for item in updates if item.get("updated"))
     pending_count = sum(1 for item in updates if not item.get("updated") and registry.get(item.get("match_id"), {}).get("status") == "pending")
+    # 每个候选本轮最多检查一次；已检查但未取得赛果的记录也计入积压。
+    remaining_due_count = 0
+    for entry in registry.values():
+        if not isinstance(entry, dict) or entry.get("status") == "completed":
+            continue
+        if entry.get("status") == "mismatch" and not _can_retry_mismatch_entry(entry):
+            continue
+        try:
+            remaining_due_count += datetime.fromisoformat(str(entry.get("due_at") or "")) <= current_time
+        except ValueError:
+            continue
+    derivative_refresh = manager._refresh_result_derivatives() if updated_count else {}
     return {
         "checked_at": current_time.isoformat(),
         "registry_migration": registry_migration,
         "due_count": len(due_entries),
         "updated_count": updated_count,
         "pending_count": pending_count,
+        "total_due_count": total_due_count,
+        "remaining_due_count": remaining_due_count,
+        "unprocessed_due_count": max(0, total_due_count - len(due_entries)),
+        "batch_count": (len(due_entries) + batch_size - 1) // batch_size,
+        "derivative_refresh": derivative_refresh,
         "updates": updates,
     }
 

@@ -1,0 +1,48 @@
+{
+  "checks": {
+    "preparation_loaded": true,
+    "baseline_loaded": true,
+    "fusion_loaded": true,
+    "no_loaded_code_gaps": true,
+    "no_code_drift": true,
+    "shared_clock_code_bound": true
+  },
+  "new_stage_transforms": [
+    {
+      "source_path": "/Users/bytedance/trae_projects/europe_leagues/domain/inference_preparation.py",
+      "qualname": "prepare_teams",
+      "first_line": 46,
+      "hashes": [
+        "d7707a6c2b2c8f56b0ee086d4f45ae3646e26734682dee6381fe4a0197eff9d1"
+      ]
+    },
+    {
+      "source_path": "/Users/bytedance/trae_projects/europe_leagues/domain/inference_preparation.py",
+      "qualname": "generate_goal_baseline",
+      "first_line": 168,
+      "hashes": [
+        "b33a7cb0f5fb5dae8f68843a3fb8d81eb6d7c40f3131356bdadae10a9b6c208d"
+      ]
+    },
+    {
+      "source_path": "/Users/bytedance/trae_projects/europe_leagues/domain/inference_fusion.py",
+      "qualname": "fuse_models",
+      "first_line": 21,
+      "hashes": [
+        "4a5f432af420e2386002d6a297ed12442184ac10ee93a51cd76232a91e319911"
+      ]
+    }
+  ],
+  "shared_clock_bindings": {
+    "runtime.evidence_clock:constant:BEIJING": {
+      "timezone": "UTC+08:00",
+      "offset_seconds": 28800.0
+    },
+    "runtime.evidence_clock.parse_time": {
+      "business": "19485f85b1117edbb67116508979d849b401a5823802032d187b517ab4810d60",
+      "wrapper": "19485f85b1117edbb67116508979d849b401a5823802032d187b517ab4810d60",
+      "defaults": "214a3958029ce0f0f82b45c3d6cd0904e5c633bfabb75ad38416114a9cdf28f3"
+    }
+  },
+  "gaps": []
+}

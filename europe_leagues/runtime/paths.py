@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional, Union
@@ -9,9 +11,34 @@ from typing import Optional, Union
 
 PathLike = Union[str, Path]
 
+# 五大联赛默认赛季。可用环境变量 SEASON 覆盖（如回测历史赛季时 SEASON=2025-26）。
+DEFAULT_SEASON = '2026-27'
+
+# 特定联赛/赛事使用固定文件名，不随 SEASON 切换（如世界杯）。
 TEAMS_FILENAME_BY_LEAGUE = {
     'world_cup': 'teams_2026.md',
 }
+
+
+def current_season() -> str:
+    """返回当前生效赛季：优先环境变量 SEASON，否则用 DEFAULT_SEASON。"""
+    return (os.environ.get('SEASON') or '').strip() or DEFAULT_SEASON
+
+
+def previous_season(season: Optional[str] = None) -> Optional[str]:
+    """由赛季串（形如 '2026-27'）推导上一个赛季（'2025-26'）。
+
+    赛季初当前赛季 teams md 已完赛极少，跨赛季回溯近期战绩需要上赛季文件名。
+    仅支持标准 '{起始年}-{结束年后两位}' 格式；无法解析时返回 None（调用方回退当前赛季）。
+    """
+    season = (season or current_season()).strip()
+    m = re.match(r'^(\d{4})-(\d{2})$', season)
+    if not m:
+        return None
+    start = int(m.group(1))
+    prev_start = start - 1
+    prev_end = (prev_start + 1) % 100
+    return f'{prev_start}-{prev_end:02d}'
 
 
 @dataclass(frozen=True)
@@ -49,8 +76,29 @@ class EuropeLeaguesPaths:
         return self.runtime_dir
 
     def teams_file(self, league_code: str) -> Path:
-        filename = TEAMS_FILENAME_BY_LEAGUE.get(league_code, 'teams_2025-26.md')
-        return self.base_dir / league_code / filename
+        from storage.frozen_inputs import exists
+        # 世界杯等固定赛事用专属文件名；其余联赛按当前赛季拼接 teams_{SEASON}.md。
+        fixed = TEAMS_FILENAME_BY_LEAGUE.get(league_code)
+        if fixed:
+            return self.base_dir / league_code / fixed
+        season_path = self.base_dir / league_code / f'teams_{current_season()}.md'
+        # 安全回退：目标赛季文件缺失但历史赛季存在时，回退到 2025-26，避免读到空路径。
+        if not exists(season_path):
+            legacy = self.base_dir / league_code / 'teams_2025-26.md'
+            if exists(legacy):
+                return legacy
+        return season_path
+
+    def teams_file_for_season(self, league_code: str, season: str) -> Optional[Path]:
+        """返回指定赛季的 teams md 路径（存在才返回）；固定文件名赛事无历史赛季概念返回 None。
+
+        用于跨赛季回溯：赛季初当前赛季已完赛过少时，读取上赛季文件补足近期战绩。
+        """
+        if league_code in TEAMS_FILENAME_BY_LEAGUE or not season:
+            return None
+        path = self.base_dir / league_code / f'teams_{season}.md'
+        from storage.frozen_inputs import exists
+        return path if exists(path) else None
 
     def runtime_file(self, filename: str) -> Path:
         self.ensure_runtime_dir()

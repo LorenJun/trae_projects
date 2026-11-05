@@ -21,14 +21,19 @@ import json
 import os
 import random
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
+from urllib.parse import parse_qsl, urlsplit
 
 import requests
 from websocket import create_connection
@@ -42,6 +47,7 @@ from okooo_mobile_access import (
     mobile_headers,
     random_mobile_profile,
 )
+from runtime.browser import resolve_chrome_path
 from runtime.okooo_access import (
     is_okooo_blocked_text,
     open_okooo_verification_breaker,
@@ -83,6 +89,12 @@ HUB_NAV_SETTLE_SECONDS = 3.5
 # click/navigation settle above. Freely configurable via the OKOOO_MARKET_DWELL
 # env var or the --market-dwell CLI flag (which overrides this module global).
 MARKET_PARSE_DWELL_SECONDS = float(os.environ.get("OKOOO_MARKET_DWELL", "5.0"))
+# The inner 大小球 tab click on handicap.php occasionally fails to switch views and
+# leaves the parser on the 亚盘 (Asian-handicap) table, so it reads "平/半" water
+# values instead of Over/Under lines and returns parsed:false. When that happens
+# (and it is NOT a verification wall) we MUST re-navigate and re-fetch the OU tab.
+# Number of extra re-fetch attempts; set 0 to disable.
+OU_REFETCH_MAX_ATTEMPTS = int(os.environ.get("OKOOO_OU_REFETCH_ATTEMPTS", "2"))
 
 
 def _parse_wait_ladder(raw: str, fallback: List[float]) -> List[float]:
@@ -114,6 +126,46 @@ OUZHI_RETRY_WAITS = _parse_wait_ladder(
 OKOOO_MIN_REQUEST_INTERVAL = float(
     os.environ.get("OKOOO_MIN_REQUEST_INTERVAL", "2.5")
 )
+
+# === okooo 登录态 cookie 注入（可选后备；默认留空、不生效）===
+# 说明：抓空的真正根因是 handicap.php 上「点这里开通欧亚数据权限」红色横幅被展开逻辑
+# 误点后 302 到登录页（已在 _expand_asian_company_view 的宽松扫击里加陷阱词黑名单根治）。
+# cookie 注入并非必需，仅作为将来若 okooo 真的加登录墙时的应急后备保留：
+#   方式① 文件：把整段 Cookie 头写进 .okooo-scraper/okooo_cookie.txt（形如 k1=v1; k2=v2）
+#   方式② 环境变量：export OKOOO_COOKIE="k1=v1; k2=v2"
+# 两者都提供时以环境变量为准。留空（默认）则完全不注入，维持原生无登录态抓取。
+def _okooo_cookie_file() -> Path:
+    """cookie 文件路径（环境变量 OKOOO_COOKIE_FILE 优先，否则 .okooo-scraper/okooo_cookie.txt）。"""
+    env = os.environ.get("OKOOO_COOKIE_FILE", "").strip()
+    return Path(env) if env else (_default_data_root() / "okooo_cookie.txt")
+
+
+def _load_okooo_cookie() -> str:
+    """读取要注入的 okooo Cookie 头字符串（环境变量优先，其次文件）。返回去空白后的原串。"""
+    raw = os.environ.get("OKOOO_COOKIE", "").strip()
+    if raw:
+        return raw
+    try:
+        p = _okooo_cookie_file()
+        if p.exists():
+            return p.read_text(encoding="utf-8").strip()
+    except Exception:
+        pass
+    return ""
+
+
+def _parse_cookie_header(raw: str) -> List[Dict[str, str]]:
+    """把 "k1=v1; k2=v2" 形式的 Cookie 头拆成 [{name,value}, ...]，供 CDP Network.setCookie 用。"""
+    out: List[Dict[str, str]] = []
+    for part in str(raw).replace("\n", ";").split(";"):
+        part = part.strip()
+        if not part or "=" not in part:
+            continue
+        name, value = part.split("=", 1)
+        name, value = name.strip(), value.strip()
+        if name:
+            out.append({"name": name, "value": value})
+    return out
 
 
 def _jittered(seconds: float, *, ratio: float = 0.35) -> float:
@@ -182,11 +234,19 @@ def _league_slug(league: str) -> str:
         "欧联": "europa_league",
         "欧罗巴": "europa_league",
         "欧冠": "champions_league",
+        "欧国联": "uefa_nations_league",
+        "国家队赛事": "international",
+        "uefa_nations_league": "uefa_nations_league",
+        "international": "international",
         "欧协联": "conference_league",
         "瑞超": "allsvenskan",
         "瑞典超": "allsvenskan",
         "挪超": "eliteserien",
         "芬超": "veikkausliiga",
+        "英冠": "championship",
+        "德乙": "bundesliga_2",
+        "法乙": "ligue_2",
+        "葡超": "primeira_liga",
     }
     if name in mapping:
         return mapping[name]
@@ -203,9 +263,17 @@ def _normalize_okooo_league_name(league: str) -> str:
         "friendlies": "友谊赛",
         "international_friendly": "友谊赛",
         "友谊赛": "友谊赛",
+        "uefa_nations_league": "欧国联",
+        "nations_league": "欧国联",
+        "international": "国家队赛事",
+        "国家队": "国家队赛事",
         "allsvenskan": "瑞典超",
         "eliteserien": "挪超",
         "veikkausliiga": "芬超",
+        "championship": "英冠",
+        "bundesliga_2": "德乙",
+        "ligue_2": "法乙",
+        "primeira_liga": "葡超",
         "瑞超": "瑞典超",
     }
     return mapping.get(text, text)
@@ -569,9 +637,32 @@ def _schedule_cache_path(league: str, match_date: str) -> Path:
     return _default_data_root() / "schedules" / _league_slug(league) / f"{match_date}.json"
 
 
+_EMPTY_CACHE_REFRESH_MAX_AGE_SEC = 6 * 3600
+
+
+def _schedule_cache_is_empty_stale(path: Path, match_date: str) -> bool:
+    """空赛程缓存（matches=[]）多半来自抓取/解析丢行而非真的无比赛；
+    超过冷却期后应允许重新抓取覆盖，避免错误空缓存长期锁死当日 match_id 解析。
+    仅对临近预测的日期窗口生效，避免历史回填时无谓启动浏览器。"""
+    try:
+        if time.time() - path.stat().st_mtime < _EMPTY_CACHE_REFRESH_MAX_AGE_SEC:
+            return False
+        target = datetime.strptime(match_date, "%Y-%m-%d")
+        delta_days = (target.date() - datetime.now().date()).days
+        if delta_days < -1 or delta_days > 14:
+            return False
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            return False
+        matches = payload.get("matches")
+        return isinstance(matches, list) and not matches
+    except Exception:
+        return False
+
+
 def _ensure_daily_schedule_cache(league: str, match_date: str) -> Optional[Path]:
     path = _schedule_cache_path(league, match_date)
-    if path.exists():
+    if path.exists() and not _schedule_cache_is_empty_stale(path, match_date):
         return path
     script_path = Path(__file__).resolve().parent / "okooo_fetch_daily_schedule.py"
     if not script_path.exists():
@@ -647,6 +738,11 @@ def _find_match_id_from_schedule_cache(
                 "schedule_row": normalized_row,
                 "_matched_date_hint": current_date,
                 "_source": "daily_schedule_cache",
+                "_schedule_context": {
+                    "source_url": payload.get("source_url"),
+                    "month": (payload.get("month_navigation") or {}).get("final_state") or {},
+                    "league": payload.get("league"),
+                },
             }
     return best if best.get("match_id") else {}
 
@@ -713,16 +809,31 @@ def _team_aliases(alias_table: Dict[str, Any], league: str, team_name: str) -> l
         league_keys.extend(["世界杯"])
     elif league_slug == "friendly":
         league_keys.extend(["友谊赛"])
+    elif league_slug == "uefa_nations_league":
+        league_keys.extend(["欧国联"])
+    elif league_slug == "international":
+        league_keys.extend(["国家队赛事", "国家队"])
 
     out = [team_name]
     if isinstance(alias_table, dict):
         for league_key in league_keys:
             league_map = alias_table.get(league_key, {})
-            aliases = league_map.get(team_name, []) if isinstance(league_map, dict) else []
-            for a in aliases or []:
-                if a and isinstance(a, str):
-                    out.append(a)
-        if league_slug in ("world_cup", "friendly"):
+            if not isinstance(league_map, dict):
+                continue
+            bindings = []
+            for canonical, aliases in league_map.items():
+                names = [canonical] + (aliases if isinstance(aliases, list) else [])
+                if team_name in names:
+                    bindings.append(names)
+            # 同一联赛里的简称必须唯一绑定；不能合并两个球队的名字。
+            if len(bindings) == 1:
+                out.extend(a for a in bindings[0] if isinstance(a, str) and a)
+        # 世界杯/友谊赛/欧战资格赛：参赛球队来自各国联赛，其别名散落在各自联赛分组
+        # （如欧冠资格赛的"库奥皮奥→库普斯"别名在 veikkausliiga 分组）。这些跨联赛赛事
+        # 只查本分组会漏，需做全表跨分组兜底：任一分组的 canonical 或别名命中该队名，
+        # 就并入其全部别名，保证澳客译名（库普斯/沙巴巴库等）能被还原出来。
+        if league_slug in ("world_cup", "friendly", "international", "uefa_nations_league",
+                           "champions_league", "europa_league", "conference_league"):
             for league_key, league_map in alias_table.items():
                 if not isinstance(league_map, dict):
                     continue
@@ -853,8 +964,22 @@ def _extract_schedule_rows_for_date_on_current_page(
   const compact = (s) => String(s || '').replace(/\s+/g, '').trim();
   const hasDateToken = (text) => {
     const c = compact(text);
+    if (!c) return false;
     if (dateFull && c.includes(dateFull)) return true;
-    return (tokens || []).some(tok => tok && c.includes(tok));
+    return (tokens || []).some(tok => {
+      if (!tok) return false;
+      // Boundary-aware matching for MM-DD / M-D tokens: a bare substring test
+      // makes "9-1" match "09-13" (and "9-10".."9-19"), which caused the first
+      // date block of a month (rows without in-text date) to be shadowed by a
+      // later, larger block whose date spuriously contains the token.
+      const md = /^(\d{1,2})-(\d{1,2})$/.exec(tok);
+      if (md) {
+        const mm = md[1], dd = md[2];
+        const re = new RegExp('(^|[^0-9])0?' + mm + '-0?' + dd + '([^0-9]|$)');
+        return re.test(c);
+      }
+      return c.includes(tok);
+    });
   };
 
   const blocks = Array.from(document.querySelectorAll('div,section,li,tr,tbody'))
@@ -886,7 +1011,7 @@ def _extract_schedule_rows_for_date_on_current_page(
 
   const dateTitleNode = Array.from(root.children || [])
     .find(el => hasDateToken(el?.innerText || ''));
-  const sectionDateText = norm(dateTitleNode?.innerText || dateFull || '');
+  const sectionDateText = norm(dateTitleNode?.innerText || '');
 
   const out = [];
   const seen = new Set();
@@ -1282,6 +1407,60 @@ class VerificationRecoveryContext:
     mobile_profile_meta: Dict[str, Any] | None = None
 
 
+def _build_ua_metadata(profile: OkoooMobileProfile, is_android: bool) -> Dict[str, Any] | None:
+    """Build CDP userAgentMetadata so the Sec-CH-UA client hints agree with the
+    spoofed UA string.
+
+    Returning ``None`` leaves Chrome's real client hints intact; we only do that
+    if we cannot parse the UA. For iPhone profiles we return an empty-ish
+    metadata with ``mobile=True`` and no Chromium brands, matching iOS Safari
+    which does not emit Sec-CH-UA at all. For Android we mirror the UA's Chrome
+    major version and device model so every high-entropy hint is self-consistent.
+    """
+    ua = profile.user_agent or ""
+    if not is_android:
+        # iOS Safari sends no Sec-CH-UA. Suppress brands; keep platform iOS.
+        return {
+            "brands": [],
+            "fullVersionList": [],
+            "platform": "iOS",
+            "platformVersion": "",
+            "architecture": "",
+            "model": "",
+            "mobile": True,
+        }
+    chrome_m = re.search(r"Chrome/(\d+)\.(\d+)\.(\d+)\.(\d+)", ua)
+    android_m = re.search(r"Android (\d+(?:\.\d+)?)", ua)
+    model_m = re.search(r"Android [\d.]+; ([^)]+?)\)", ua)
+    if not chrome_m:
+        return None
+    full_version = ".".join(chrome_m.groups())
+    major = chrome_m.group(1)
+    platform_version = (android_m.group(1) if android_m else "13") + ".0.0"
+    model = model_m.group(1).strip() if model_m else ""
+    # Chrome's GREASE brand list: a real Chrome ships a not-a-brand entry plus
+    # the Chromium + branded pair, all at the same major version.
+    brands = [
+        {"brand": "Chromium", "version": major},
+        {"brand": "Google Chrome", "version": major},
+        {"brand": "Not.A/Brand", "version": "24"},
+    ]
+    full_version_list = [
+        {"brand": "Chromium", "version": full_version},
+        {"brand": "Google Chrome", "version": full_version},
+        {"brand": "Not.A/Brand", "version": "24.0.0.0"},
+    ]
+    return {
+        "brands": brands,
+        "fullVersionList": full_version_list,
+        "platform": "Android",
+        "platformVersion": platform_version,
+        "architecture": "",
+        "model": model,
+        "mobile": True,
+    }
+
+
 class LocalChromeSession:
     def __init__(self, port: int, session_name: str = "") -> None:
         self.port = port
@@ -1290,6 +1469,8 @@ class LocalChromeSession:
         self.ws = None
         self._msg_id = 0
         self.mobile_profile: OkoooMobileProfile | None = None
+        self.document_response = None
+        self.document_responses = {}
 
     def _browser_version(self) -> Dict[str, Any]:
         r = requests.get(f"http://127.0.0.1:{self.port}/json/version", timeout=10)
@@ -1322,7 +1503,33 @@ class LocalChromeSession:
         self._cdp("Runtime.enable")
         self._cdp("Network.enable")
         self._install_stealth_script()
+        self._inject_okooo_cookies()
         self._apply_okooo_mobile_profile(profile)
+
+    def _inject_okooo_cookies(self) -> None:
+        # okooo 2026-07-30 起对 handicap.php（亚盘/大小球）加了登录墙：未登录会被 302 到
+        # account.okooo.com/login。注入一份已登录的 cookie（手机端抓包/浏览器 DevTools 复制）
+        # 即可让 CDP 会话带登录态访问，绕过登录墙拿回亚盘/大小球。cookie 通过 CDP 一次性写入
+        # okooo 全域（.okooo.com），后续所有深链导航自动携带。留空则维持旧的无登录态行为。
+        # best-effort：cookie 缺失/格式异常绝不能中断抓取（无 cookie 时欧赔仍可抓）。
+        raw = _load_okooo_cookie()
+        if not raw:
+            return
+        cookies = _parse_cookie_header(raw)
+        if not cookies:
+            return
+        ok = 0
+        for c in cookies:
+            try:
+                self._cdp(
+                    "Network.setCookie",
+                    {"name": c["name"], "value": c["value"], "domain": ".okooo.com", "path": "/"},
+                )
+                ok += 1
+            except Exception:
+                pass
+        if ok:
+            print(f"  [cookie] 已注入 okooo 登录态 cookie {ok}/{len(cookies)} 项(绕过 handicap.php 登录墙)", flush=True)
 
     def _install_stealth_script(self) -> None:
         # On a fixed IP the wall scores behaviour + automation fingerprints far
@@ -1368,14 +1575,27 @@ class LocalChromeSession:
         resolved = profile or self.mobile_profile or random_mobile_profile()
         self.mobile_profile = resolved
         headers = mobile_headers(profile=resolved)
-        self._cdp(
-            "Network.setUserAgentOverride",
-            {
-                "userAgent": resolved.user_agent,
-                "acceptLanguage": resolved.accept_language,
-                "platform": "iOS",
-            },
-        )
+        # Keep the CDP platform hint consistent with the UA family. An Android UA
+        # paired with platform:"iOS" is an obvious fingerprint contradiction that
+        # the wall can flag, so derive it from the device pool instead.
+        is_android = not str(resolved.device_pool_id).startswith("iphone")
+        ua_platform = "Linux armv8l" if is_android else "iPhone"
+        ua_override: Dict[str, Any] = {
+            "userAgent": resolved.user_agent,
+            "acceptLanguage": resolved.accept_language,
+            "platform": ua_platform,
+        }
+        # CRITICAL: overriding only the UA string leaves Chrome emitting the real
+        # local Sec-CH-UA client hints (e.g. Chrome 150 on macOS). An Android UA
+        # string paired with macOS/desktop client hints is a blatant automation
+        # tell and is exactly what keeps tripping the Android profiles on the
+        # verification wall. Supply matching userAgentMetadata so the high-entropy
+        # client hints agree with the spoofed UA. iOS Safari never sends these
+        # hints, so for iPhone profiles we pass an empty metadata to suppress them.
+        meta = _build_ua_metadata(resolved, is_android)
+        if meta is not None:
+            ua_override["userAgentMetadata"] = meta
+        self._cdp("Network.setUserAgentOverride", ua_override)
         self._cdp("Network.setCacheDisabled", {"cacheDisabled": True})
         self._cdp("Network.setExtraHTTPHeaders", {"headers": headers})
         self._cdp(
@@ -1406,12 +1626,48 @@ class LocalChromeSession:
         while True:
             raw = self.ws.recv()
             msg = json.loads(raw)
+            if msg.get("method") == "Network.responseReceived":
+                event = msg.get("params") or {}
+                if event.get("type") == "Document":
+                    response = event.get("response") or {}
+                    self.document_response = {
+                        "request_id": event.get("requestId"), "url": response.get("url"),
+                        "status": response.get("status"),
+                        "from_cache": bool(response.get("fromDiskCache")
+                                           or response.get("fromServiceWorker")
+                                           or response.get("fromPrefetchCache")),
+                    }
+                    self.document_responses[event.get("frameId")] = self.document_response
             if msg.get("id") == self._msg_id:
                 if "error" in msg:
                     raise RuntimeError(f"CDP {method} failed: {msg['error']}")
                 return msg.get("result", {})
 
+    def source_document(self) -> Dict[str, Any]:
+        """取浏览器主文档响应原文；DOM重编码及抓取时间不充当报价事实。"""
+        # Drain queued network events before choosing the current document.
+        self.eval_json("JSON.stringify({url:location.href})")
+        frame = self._cdp("Page.getFrameTree")["frameTree"]["frame"]
+        response = dict(self.document_responses.get(frame["id"]) or {})
+        if response.get("url") != frame.get("url"):
+            return {"error": "native_document_frame_mismatch"}
+        if not response.get("request_id"):
+            return {"error": "native_document_response_missing"}
+        result = self._cdp("Network.getResponseBody", {"requestId": response["request_id"]})
+        import base64
+        import hashlib
+        raw = (base64.b64decode(result["body"]) if result.get("base64Encoded")
+               else result["body"].encode("utf-8"))
+        response["body"] = raw.decode("utf-8")
+        response["raw_sha256"] = hashlib.sha256(raw).hexdigest()
+        from datetime import datetime, timezone
+        response["first_seen_at"] = datetime.now(timezone.utc).isoformat()
+        response.pop("request_id", None)
+        return response
+
     def open(self, url: str) -> None:
+        self.document_response = None
+        self.document_responses = {}
         if not self.ws:
             self._connect_if_needed(url)
         if is_okooo_mobile_url(url):
@@ -1470,7 +1726,7 @@ def _wait_for_chrome_debug_port(port: int, timeout_seconds: float = 15.0) -> boo
     while time.time() - start < timeout_seconds:
         try:
             r = requests.get(f"http://127.0.0.1:{port}/json/version", timeout=1.5)
-            if r.ok:
+            if r.ok and isinstance(r.json(), dict) and r.json().get("webSocketDebuggerUrl"):
                 return True
         except Exception:
             pass
@@ -1478,47 +1734,140 @@ def _wait_for_chrome_debug_port(port: int, timeout_seconds: float = 15.0) -> boo
     return False
 
 
-def _ensure_local_chrome(port: int, chrome_path: str, user_data_dir: str) -> Dict[str, Any]:
-    try:
-        r = requests.get(f"http://127.0.0.1:{port}/json/version", timeout=1.5)
-        if r.ok:
-            return {"port": port, "started_by_script": False}
-    except Exception:
-        pass
+def _kill_stale_chrome_for_profile(profile_dir: str) -> None:
+    """SIGKILL 任何命令行含此 profile 目录的 Chrome 进程（僵死/孤儿）。
 
-    # If the desired port is unavailable/flaky, try a few adjacent ports.
-    port_candidates = [port] + [p for p in range(port + 1, port + 6)]
+    僵死 Chrome 会绑不上调试端口却不退出，还锁着 profile，导致新 Chrome 起不来、
+    反复漂移端口最终全失败（"port did not respond"），是"一直崩"的直接现场。
+    只按精确 profile 路径匹配，绝不误杀用户日常 Chrome。
+    """
+    import signal
+    try:
+        out = subprocess.run(
+            ["ps", "-axo", "pid=,command="], capture_output=True, text=True, timeout=10
+        ).stdout
+    except Exception:
+        return
+    for line in out.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if "Google Chrome" in line and profile_dir in line:
+            try:
+                pid = int(line.split(None, 1)[0])
+                os.kill(pid, signal.SIGKILL)
+            except Exception:
+                pass
+
+
+_CHROME_BATCH = ContextVar("owned_chrome_batch", default=None)
+
+
+@contextmanager
+def local_chrome_batch():
+    """一轮任务只复用自己启动的实例；退出立即清理，不借其他进程端口。"""
+    state = {"owner_pid": os.getpid(), "browsers": {}}
+    token = _CHROME_BATCH.set(state)
+    try:
+        yield
+    finally:
+        _CHROME_BATCH.reset(token)
+        if state["owner_pid"] == os.getpid():
+            for item in state["browsers"].values():
+                item["cleanup"]()
+                atexit.unregister(item["cleanup"])
+
+
+def _ensure_local_chrome(port: int, chrome_path: str, user_data_dir: str) -> Dict[str, Any]:
+    batch = _CHROME_BATCH.get()
+    if batch is not None and batch["owner_pid"] != os.getpid():
+        batch = None
+    key = str(Path(chrome_path).resolve())
+    prior = batch["browsers"].get(key) if batch is not None else None
+    if prior is not None:
+        if prior["process"].poll() is None and _wait_for_chrome_debug_port(
+                prior["metadata"]["port"], timeout_seconds=1.5):
+            return dict(prior["metadata"])
+        prior["cleanup"]()
+        atexit.unregister(prior["cleanup"])
+        del batch["browsers"][key]
+    # 短期采集进程各自持有 Chrome；让操作系统分配端口，避免“探空后启动”的竞态。
+    # port/user_data_dir 保留参数兼容；实际端口必须从本实例的 DevToolsActivePort 读取。
+    port_candidates = [0]
     last_err: str | None = None
     for cand in port_candidates:
-        profile_dir = (Path(user_data_dir).resolve() / f"port_{cand}")
-        profile_dir.mkdir(parents=True, exist_ok=True)
-        proc = subprocess.Popen(
+        # === 根因修复：持久 profile 加载慢导致 Chrome 绑不上调试端口（→"一直崩/起不来"）===
+        # 实测：全新空 profile Chrome 6s 秒起；反复复用的持久 profile（哪怕清了缓存，仍带
+        # 扩展/历史/Service Worker 状态）要 20~30s+ 才响应，常超启动超时被判失败、漂移端口、
+        # 六端口全灭。okooo 盘口页不需要登录态，故每次用「全新临时 profile」，保证秒起、
+        # 且用完即删、永不累积膨胀。这是"浏览器起不来"的真正根治。
+        profile_dir = Path(tempfile.mkdtemp(prefix=f"okooo_chrome_{cand}_"))
+        try:
+            proc = subprocess.Popen(
             [
                 chrome_path,
+                *(["--headless=new"] if os.environ.get("OKOOO_CHROME_HEADLESS", "1") != "0" else []),
                 f"--remote-debugging-port={cand}",
                 "--remote-allow-origins=*",
                 f"--user-data-dir={profile_dir}",
                 "--no-first-run",
                 "--no-default-browser-check",
                 "--disable-features=AutomationControlled",
+                # === 根因修复：受限环境下 Chrome 自带多进程沙盒初始化失败（日志：
+                # "sandbox initialization failed: Operation not permitted" →
+                # GPU/Network 进程连环崩溃 → 调试端口起了又塌 → 抓到空白页/抓空）。
+                # 下列加固 flag 让 Chrome 在受限/无窗口环境里稳定起来，不改变页面渲染：
+                "--no-sandbox",            # 关掉无法初始化的自带沙盒（真正的崩溃根因）
+                "--disable-gpu",           # 关掉崩溃的 GPU 进程（exit_code=6）
+                "--disable-dev-shm-usage", # 避免 /dev/shm 不足导致渲染进程崩
+                "--disable-software-rasterizer",
+                # === 根因修复：每次启动都弹「钥匙串」授权。macOS 上 Chrome 冷启动会去
+                # 登录钥匙串读 "Chrome Safe Storage" 密钥来加密 cookie/密码；因本脚本每次
+                # 用一次性临时 profile（不登录、不存凭证、用完即删），钥匙串 ACL 认不出是
+                # 同一请求，导致反复弹窗。抓盘场景无需系统凭证存储，改用内存后端彻底绕开：
+                "--password-store=basic",  # 不用系统钥匙串做密码/加密后端
+                "--use-mock-keychain",     # 用内存假钥匙串，不触发 macOS 钥匙串弹窗
             ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-        )
-        if _wait_for_chrome_debug_port(cand, timeout_seconds=20.0):
-            def _cleanup() -> None:
+            )
+        except Exception:
+            shutil.rmtree(str(profile_dir), ignore_errors=True)
+            raise
+        deadline = time.monotonic() + 30.0
+        actual_port = None
+        while time.monotonic() < deadline and proc.poll() is None:
+            try:
+                active = (profile_dir / "DevToolsActivePort").read_text().splitlines()
+                value = int(active[0])
+                if 1 <= value <= 65535 and len(active) > 1 and active[1].startswith("/devtools/browser/"):
+                    actual_port = value
+                    break
+            except (OSError, ValueError, IndexError):
+                pass
+            time.sleep(0.1)
+        if actual_port and _wait_for_chrome_debug_port(
+                actual_port, timeout_seconds=max(0.1, deadline - time.monotonic())):
+            def _cleanup(_p=proc, _d=str(profile_dir)) -> None:
                 try:
-                    proc.terminate()
+                    _p.kill()
+                    _p.wait(timeout=5)
                 except Exception:
                     pass
+                shutil.rmtree(_d, ignore_errors=True)
 
             atexit.register(_cleanup)
-            return {"port": cand, "started_by_script": True, "profile_dir": str(profile_dir)}
-        # failed; kill and try next port
+            metadata = {"port": actual_port, "started_by_script": True, "profile_dir": str(profile_dir)}
+            if batch is not None:
+                batch["browsers"][key] = {"process": proc, "cleanup": _cleanup, "metadata": metadata}
+            return metadata
+        # failed; SIGKILL(不给它变僵尸孤儿的机会) + 删临时 profile and try next port
         try:
-            proc.terminate()
+            proc.kill()
+            proc.wait(timeout=5)
         except Exception:
             pass
+        shutil.rmtree(str(profile_dir), ignore_errors=True)
         last_err = f"port {cand} did not respond"
 
     raise RuntimeError(f"本地 Chrome 远程调试端口启动失败（尝试 {port_candidates}）: {last_err or ''}".strip())
@@ -1658,6 +2007,15 @@ def _market_is_usable(market: Any) -> bool:
     final = market.get("final")
     if isinstance(final, dict) and (final.get("blocked") or _is_verification_required_payload(final)):
         return False
+    if isinstance(final, dict) and any(k in final for k in ("line", "over", "under")):
+        from domain.market_quality import assess_full_real_market
+        return assess_full_real_market({"大小球": market})["checks"]["totals_final"]
+    if isinstance(final, dict) and any(k in final for k in ("handicap", "handicap_value", "handicap_text")):
+        from domain.market_quality import assess_full_real_market
+        return assess_full_real_market({"亚值": market})["checks"]["asian_final"]
+    if isinstance(final, dict) and any(k in final for k in ("home", "draw", "away")):
+        from domain.market_quality import assess_full_real_market
+        return assess_full_real_market({"欧赔": market})["checks"]["euro_final"]
     # final 至少要有一项真实报价字段才算可用。
     return bool(final) and any(
         v not in (None, "", {}, [])
@@ -1673,6 +2031,46 @@ def _snapshot_has_usable_odds(payload: Dict[str, Any]) -> bool:
     return any(_market_is_usable(payload.get(k)) for k in ("欧赔", "亚值", "大小球"))
 
 
+def _write_failed_refresh_snapshot(payload: Dict[str, Any], previous: Path, failed_path: Path) -> Path:
+    """返回本次失败证据，保留历史有效快照，不把旧盘口冒充刷新结果。"""
+    payload["_note_no_usable_odds"] = "live refresh failed; previous usable snapshot retained only for history"
+    payload["_previous_snapshot_path"] = str(previous)
+    failed_path.parent.mkdir(parents=True, exist_ok=True)
+    failed_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return failed_path
+
+
+def _totals_needs_refetch(totals: Any) -> bool:
+    """大小球是否抓取失败、需要重新导航重抓。
+
+    典型失败：点「大小球」tab 没切成功、页面停在亚盘（handicap 内层 yazhi）视图，
+    parser 把「平/半」让球水位当成大小球去解析、凑不齐 6 个数 → parsed=False，
+    快照里没有真实的 over/under 盘口线。这种情况（且不是验证墙）必须触发重抓。
+
+    返回 True 表示应重抓；已经拿到真实 OU（含 final 数字）或被验证墙拦截（另有
+    熔断/验证重入流程处理）则返回 False。
+    """
+    if not isinstance(totals, dict):
+        return True
+    # 验证墙 / 熔断：交给专门的验证重入与熔断逻辑，不在此重抓。
+    if totals.get("blocked") or _is_verification_required_payload(totals):
+        return False
+    # 已拿到真实可用的大小球盘口线 → 不需要重抓。
+    if _market_is_usable(totals):
+        return False
+    # found=False（没找到大小球区块）或 parsed=False（抓串到亚盘、数字不足）→ 重抓。
+    if totals.get("found") is False or totals.get("parsed") is False:
+        return True
+    # 明确抓串到亚盘内层视图，或文本里出现「平/半」等让球水位特征 → 重抓。
+    if str(totals.get("_flow") or "").endswith("yazhi_inner"):
+        blob = str(totals.get("text") or "") + " ".join(
+            str(x) for x in (totals.get("tds") or [])
+        )
+        if ("平/半" in blob or "受" in blob) and not _market_is_usable(totals):
+            return True
+    return True
+
+
 def _extract_totals_time_point(totals: Any, captured_at: str) -> Optional[Dict[str, Any]]:
     """从大小球市场块抽出可用的 line/over/under 时序点（用 final 值代表当次抓取时刻的即时盘口）。"""
     if not isinstance(totals, dict):
@@ -1685,12 +2083,18 @@ def _extract_totals_time_point(totals: Any, captured_at: str) -> Optional[Dict[s
     under = final.get("under")
     if line is None or over is None or under is None:
         return None
-    return {
+    point = {
         "captured_at": captured_at,
         "line": line,
         "over": over,
         "under": under,
     }
+    for key in ("format", "water_format", "water_format_source", "water_companies", "water_raw"):
+        if key in final:
+            point[key] = final[key]
+        elif key in totals:
+            point[key] = totals[key]
+    return point
 
 
 def _merge_totals_snapshots(prior_payload: Optional[Dict[str, Any]], new_payload: Dict[str, Any]) -> None:
@@ -1882,8 +2286,14 @@ def _open_ready(bu: BrowserUse, url: str, settle_seconds: float = 2.5) -> str:
     || (html.includes('<canvas') && /(verify|captcha|geetest|aliyun|nc_|slider)/i.test(html))
     || hasVerifyIframe
     || hasVerifyImage;
+  // Odds pages routinely contain "验证码"-like anchor labels or unrelated hints
+  // in nav copy; if the page is dense with x.xx odds numbers it is a real odds
+  // view, never a wall. Mirrors the escape valve in _page_blocked_now so a
+  // mid-flow re-navigation for the OU refetch is not aborted on a false wall.
+  const oddsHits = (bodyText.match(/\d{1,2}\.\d{2}/g) || []).length;
+  const walled = blocked && oddsHits < 6;
   return JSON.stringify({
-    blocked,
+    blocked: walled,
     bodyText: bodyText.slice(0, 500),
     title: title.slice(0, 200),
   });
@@ -1912,8 +2322,12 @@ def _mobile_league_url(league: str) -> str | None:
         "欧冠": "https://m.okooo.com/saishi/7/",
         "欧联": "https://m.okooo.com/saishi/679/",
         "欧罗巴": "https://m.okooo.com/saishi/679/",
+        "欧国联": "https://m.okooo.com/saishi/2589/",
         "中超": "https://m.okooo.com/saishi/649/",
-        "英冠": "https://m.okooo.com/saishi/133/",
+        "英冠": "https://m.okooo.com/saishi/18/",
+        "德乙": "https://m.okooo.com/saishi/44/",
+        "法乙": "https://m.okooo.com/saishi/182/",
+        "葡超": "https://m.okooo.com/saishi/238/",
         "瑞典超": "https://m.okooo.com/saishi/40/",
         "挪超": "https://m.okooo.com/saishi/20/",
         "芬超": "https://m.okooo.com/saishi/41/",
@@ -1922,15 +2336,89 @@ def _mobile_league_url(league: str) -> str | None:
 
 
 def _click_visible_text(bu: BrowserUse, labels: list[str], settle_seconds: float = CLICK_SETTLE_SECONDS) -> Dict[str, Any]:
+    # Pick the best clickable candidate whose visible text matches one of the
+    # labels. The naive "first innerText === label" strategy was matching non-
+    # interactive breadcrumb/nav copies (e.g. a heading DIV that says "大小球"
+    # or "初赔" but does not switch tabs), so the click reported clicked:true
+    # while the page never actually navigated. We score each candidate by:
+    #   1) whether it is actually laid out (offsetWidth/Height > 0),
+    #   2) whether its ancestor chain looks like a tab-bar (role=tab, or a
+    #      class/id fragment containing tab/nav/menu/switch/subnav/type-list),
+    #   3) whether the element itself is a natural clickable (A/BUTTON) or
+    #      carries a role=tab / onclick / data-* handler,
+    #   4) proximity to a well-known odds-page anchor keyword ("初赔"/"即赔"/
+    #      "凯利"/"欧赔"/"大小球"/"总进球" nearby siblings within the same
+    #      tab-bar container) — matched by class-based container detection.
+    # The candidate with the highest score wins; ties fall back to DOM order.
     js = r"""
 (() => {
   const labels = %s;
-  const els = [...document.querySelectorAll('a,div,span,button,li')];
+  const KEYWORDS = ['tab', 'nav', 'menu', 'switch', 'subnav', 'sub_nav', 'type-list', 'typelist', 'type_list', 'tabs', 'tabbar', 'tab-bar'];
+  const isLaidOut = (el) => {
+    if (!el) return false;
+    const w = el.offsetWidth || 0;
+    const h = el.offsetHeight || 0;
+    if (w <= 0 || h <= 0) return false;
+    const rects = el.getClientRects ? el.getClientRects() : [];
+    return rects.length > 0;
+  };
+  const ancestorLooksLikeTabbar = (el) => {
+    let cur = el;
+    let depth = 0;
+    while (cur && depth < 6) {
+      const cls = (cur.className && typeof cur.className === 'string') ? cur.className.toLowerCase() : '';
+      const id = (cur.id || '').toLowerCase();
+      const role = (cur.getAttribute && cur.getAttribute('role')) || '';
+      if (role === 'tablist' || role === 'tab') return true;
+      for (const kw of KEYWORDS) {
+        if (cls.includes(kw) || id.includes(kw)) return true;
+      }
+      cur = cur.parentElement;
+      depth += 1;
+    }
+    return false;
+  };
+  const isInteractive = (el) => {
+    if (!el) return false;
+    const tag = el.tagName;
+    if (tag === 'A' || tag === 'BUTTON') return true;
+    const role = (el.getAttribute && el.getAttribute('role')) || '';
+    if (role === 'tab' || role === 'button' || role === 'link') return true;
+    if (el.onclick) return true;
+    for (const attr of el.getAttributeNames ? el.getAttributeNames() : []) {
+      if (attr.startsWith('data-') && (attr.includes('tab') || attr.includes('nav') || attr.includes('type') || attr.includes('switch'))) return true;
+    }
+    return false;
+  };
+  const scoreCandidate = (el) => {
+    let score = 0;
+    if (isLaidOut(el)) score += 4;
+    if (ancestorLooksLikeTabbar(el)) score += 3;
+    if (isInteractive(el)) score += 2;
+    if (el.tagName === 'A' || el.tagName === 'BUTTON') score += 1;
+    return score;
+  };
+  const nodes = [...document.querySelectorAll('a,div,span,button,li')];
   for (const label of labels) {
-    const el = els.find(e => ((e.innerText || '').replace(/\s+/g,'').trim() === label));
-    if (el) {
-      el.click();
-      return JSON.stringify({clicked:true, label, tag:el.tagName});
+    const matches = nodes.filter(e => ((e.innerText || '').replace(/\s+/g,'').trim() === label));
+    if (!matches.length) continue;
+    let best = null;
+    let bestScore = -1;
+    for (const el of matches) {
+      const s = scoreCandidate(el);
+      if (s > bestScore) { best = el; bestScore = s; }
+    }
+    if (best) {
+      best.click();
+      const cls = (best.className && typeof best.className === 'string') ? best.className : '';
+      return JSON.stringify({
+        clicked: true,
+        label,
+        tag: best.tagName,
+        score: bestScore,
+        candidates: matches.length,
+        cls: cls.slice(0, 120),
+      });
     }
   }
   return JSON.stringify({clicked:false, labels});
@@ -1941,8 +2429,25 @@ def _click_visible_text(bu: BrowserUse, labels: list[str], settle_seconds: float
     return result
 
 
+_UNIQUE_COMPANY_JS = r"""
+  // 同一公司同报价只计一次；矛盾报价整家公司退出共识，平均行不重复计票。
+  const uniqueCompanies = (items) => {
+    const groups = new Map();
+    for (const item of items) {
+      const name = item.company.toLowerCase();
+      if (!groups.has(name)) groups.set(name, new Map());
+      const quote = JSON.stringify([item.initial, item.final]);
+      if (!groups.get(name).has(quote)) groups.get(name).set(quote, item);
+    }
+    const unique = [...groups.values()].filter(g => g.size === 1).map(g => [...g.values()][0]);
+    const direct = unique.filter(x => !/均|average/i.test(x.company));
+    return direct.length ? direct : unique.filter(x => /均|average/i.test(x.company));
+  };
+"""
+
+
 def _parse_europe_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
-    js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + r"""
+    js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + _UNIQUE_COMPANY_JS + r"""
   const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const bodyText = norm(visibleInnerText(document.body));
   const html = String(document.documentElement?.outerHTML || '');
@@ -2060,7 +2565,14 @@ def _parse_europe_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     const idx = cleanLine.toLowerCase().indexOf(cleanAlias.toLowerCase());
     if (idx < 0) return null;
     const company = normalizeCompany(companyAlias);
-    const tail = cleanLine.slice(idx + cleanAlias.length).trim();
+    let tail = cleanLine.slice(idx + cleanAlias.length).trim();
+    // 初终盘必须来自同一公司，不能用下一公司的报价补齐缺失端。
+    let boundary = tail.length;
+    for (const alias of companyAliases) {
+      const next = tail.toLowerCase().indexOf(sanitizeText(alias).toLowerCase());
+      if (next >= 0) boundary = Math.min(boundary, next);
+    }
+    tail = tail.slice(0, boundary);
     const nums = (tail.match(compactOddsRe) || []).map(x => parseFloat(x));
     if (nums.length < 6) return null;
     const initial = { home: nums[0], draw: nums[1], away: nums[2] };
@@ -2111,7 +2623,55 @@ def _parse_europe_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     pushCandidate(parseLine(windowText, company, 'body_text_window'));
   }
 
-  const companies = [...dedup.values()];
+  // Structural fallback: the mobile odds.php page masks company names
+  // (e.g. "9***均", "b**365", "皇*", "威**尔"), so indexOf(companyAlias) never
+  // matches and the loops above find nothing. Parse each row purely by its
+  // odds structure instead: a valid 欧赔 row starts with a (masked) label then
+  // carries 6 in-range odds — 初盘 [胜 平 负] then 终盘 [胜 平 负]. We key the
+  // candidate on the leading label token so the aggregate row ("9***均" /
+  // any "*均" row) can be recognised and preferred later.
+  const parseStructRow = (line, sourceTag) => {
+    const clean = sanitizeText(line);
+    // Drop a leading label token (mask chars/letters/CJK) before the numbers.
+    const numMatch = clean.match(/\d{1,2}\.\d{2}/);
+    if (!numMatch) return;
+    const label = clean.slice(0, numMatch.index).replace(/[\s>]+$/,'').trim() || 'row';
+    const nums = (clean.match(compactOddsRe) || []).map(x => parseFloat(x));
+    if (nums.length < 6) return;
+    const init = nums.slice(0, 3);
+    const fin = nums.slice(3, 6);
+    const vals = [...init, ...fin];
+    // Odds sanity: home/draw/away in (1.01, 80). Draw is usually 2.8-4.x.
+    if (vals.some(v => !Number.isFinite(v) || v <= 1.01 || v >= 80)) return;
+    const isAgg = /均/.test(label);          // "9***均" == 99家平均 aggregate
+    const company = normalizeCompany(label);
+    dedupPushStruct({
+      company,
+      initial: {home: init[0], draw: init[1], away: init[2]},
+      final: {home: fin[0], draw: fin[1], away: fin[2]},
+      delta: {
+        home: round4(fin[0] - init[0]),
+        draw: round4(fin[1] - init[1]),
+        away: round4(fin[2] - init[2]),
+      },
+      _source: sourceTag,
+      _matched_line: clean,
+      _priority: isAgg ? 10 : 2,
+    });
+  };
+  const dedupPushStruct = (item) => {
+    if (!item) return;
+    const key = [item.company, round4(item.initial.home), round4(item.initial.draw), round4(item.initial.away), round4(item.final.home), round4(item.final.draw), round4(item.final.away)].join('|');
+    if (!dedup.has(key)) dedup.set(key, item);
+  };
+  if (!dedup.size) {
+    for (const line of tableRows) parseStructRow(line, 'struct_table_row');
+  }
+  if (!dedup.size) {
+    for (const line of lines) parseStructRow(line, 'struct_body_line');
+  }
+
+  const companies = uniqueCompanies([...dedup.values()]);
   if (companies.length) {
     const medHome = median(companies.map(x => x.final.home));
     const medDraw = median(companies.map(x => x.final.draw));
@@ -2312,17 +2872,25 @@ def _expand_asian_company_view(bu: BrowserUse, dwell: float = 2.0) -> Dict[str, 
 (() => {
   const want = %s;
   const flat = want.flat();
+  // 陷阱词黑名单：okooo handicap.php 上有一条红色横幅
+  // 「查看更多公司数据，点这里开通欧亚数据权限>」，文本同时包含"更多公司/查看更多"，
+  // 会被下面的宽松匹配命中；但它是【付费/登录诱导链接】，点了直接 302 到
+  // account.okooo.com/login，导致亚盘/大小球全落在登录页上抓空（真凶）。
+  // 凡文本含这些词的元素一律跳过，绝不点击。
+  const TRAP = ['开通', '权限', '数据权限', '欧亚数据', '开通会员', '会员', '购买', '付费', '登录', '注册'];
   const els = [...document.querySelectorAll('a,button,div,span,li,td,th')];
   const fired = [];
+  const skipped = [];
   for (const el of els) {
     const t = ((el.innerText || el.textContent || '').replace(/\s+/g,'').trim());
     if (!t) continue;
+    if (TRAP.some(w => t.includes(w))) { skipped.push(t.slice(0,40)); continue; }
     if (flat.some(w => t.includes(w))) {
       try { el.click(); fired.push({text: t.slice(0,40), tag: el.tagName}); } catch (e) {}
       if (fired.length >= 4) break;
     }
   }
-  return JSON.stringify({fired});
+  return JSON.stringify({fired, skipped: skipped.slice(0,6)});
 })()
 """ % json.dumps(ASIAN_EXPAND_LABEL_GROUPS, ensure_ascii=False)
         try:
@@ -2374,7 +2942,7 @@ def _expand_asian_company_view(bu: BrowserUse, dwell: float = 2.0) -> Dict[str, 
 
 
 def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
-    js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + r"""
+    js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + _UNIQUE_COMPANY_JS + r"""
   const blocked = (document.body?.innerText||'').includes('访问被阻断') || (document.title||'').includes('405');
   if (blocked) return JSON.stringify({blocked:true});
   // Build the deobfuscated views once: body / lines / compact / table rows.
@@ -2385,10 +2953,15 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   const aliasPairs = [
     ['澳门彩票', '澳门彩票'],
     ['澳门', '澳门彩票'],
+    ['澳**票', '澳门彩票'],
     ['Bet365', 'Bet365'],
     ['bet365', 'Bet365'],
+    ['B**365', 'Bet365'],
+    ['b**365', 'Bet365'],
     ['皇冠', '皇冠'],
+    ['皇*', '皇冠'],
     ['Pinnacle', 'Pinnacle'],
+    ['P******e', 'Pinnacle'],
     ['平博', '平博'],
     ['SBOBET', 'SBOBET'],
     ['SBO', 'SBOBET'],
@@ -2397,13 +2970,19 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     ['威廉.希尔', '威廉希尔'],
     ['威廉希尔', '威廉希尔'],
     ['立博', '立博'],
+    ['立*', '立博'],
     ['Bwin', 'Bwin'],
     ['Interwetten', 'Interwetten'],
     ['伟德', '伟德'],
+    ['伟**际', '伟德'],
     ['韦德', '伟德'],
     ['香港马会', '香港马会'],
+    ['香**会', '香港马会'],
     ['明陞', '明陞'],
-    ['利记', '利记']
+    ['利记', '利记'],
+    ['利*', '利记'],
+    ['10bet', '10bet'],
+    ['10**t', '10bet']
   ];
   const companyAliases = aliasPairs.map(x => x[0]);
   const priority = {
@@ -2445,9 +3024,22 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     '一/球半': -1.25,
     '球半': -1.5,
     '球半/两球': -1.75,
+    '球半/两': -1.75,
     '两球': -2.0,
     '两球/两球半': -2.25,
+    '两/两半': -2.25,
     '两球半': -2.5,
+    '两半': -2.5,
+    '两球半/三球': -2.75,
+    '两半/三': -2.75,
+    '三球': -3.0,
+    '三球/三球半': -3.25,
+    '三/三半': -3.25,
+    '三球半': -3.5,
+    '三半': -3.5,
+    '三球半/四球': -3.75,
+    '三半/四': -3.75,
+    '四球': -4.0,
     '受让平手': 0.0,
     '受让平手/半球': 0.25,
     '受让平/半': 0.25,
@@ -2459,14 +3051,31 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     '受让一/球半': 1.25,
     '受让球半': 1.5,
     '受让球半/两球': 1.75,
+    '受让球半/两': 1.75,
     '受让两球': 2.0,
     '受让两球/两球半': 2.25,
+    '受让两/两半': 2.25,
     '受让两球半': 2.5,
+    '受让两半': 2.5,
+    '受让两球半/三球': 2.75,
+    '受让两半/三': 2.75,
+    '受让三球': 3.0,
+    '受让三球/三球半': 3.25,
+    '受让三/三半': 3.25,
+    '受让三球半': 3.5,
+    '受让三半': 3.5,
+    '受让三球半/四球': 3.75,
+    '受让三半/四': 3.75,
+    '受让四球': 4.0,
   };
   const parseHandicap = (text) => {
     const s = String(text || '').replace(/\s+/g, '');
     if (!s) return null;
     if (Object.prototype.hasOwnProperty.call(handicapMap, s)) return handicapMap[s];
+    if (s.startsWith('受') && !s.startsWith('受让')) {
+      const normalized = '受让' + s.slice(1);
+      if (Object.prototype.hasOwnProperty.call(handicapMap, normalized)) return handicapMap[normalized];
+    }
     if (/^-?\d+(?:\.\d+)?$/.test(s)) return parseFloat(s);
     return null;
   };
@@ -2477,6 +3086,10 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     .replace(/\s+/g, ' ')
     .trim();
 
+  // 表格单元格路径也必须识别短「受」；否则跳过前缀会生成反号的重复公司。
+  for (const [token, value] of Object.entries(handicapMap)) {
+    if (token.startsWith('受让')) handicapMap['受' + token.slice(2)] = value;
+  }
   const sortedHandicapTokens = Object.keys(handicapMap).sort((a, b) => b.length - a.length);
 
   const buildFromSixSegments = (homeInitWater, initialText, awayInitWater, homeFinalWater, finalText, awayFinalWater) => {
@@ -2485,6 +3098,8 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     if (initialValue == null || finalValue == null) return null;
     const initial = {
       home_water: homeInitWater,
+      format: Math.max(homeInitWater, awayInitWater) <= 1.2 ? 'hong_kong' : 'decimal',
+      water_format_source: 'legacy_pair_inference',
       handicap_text: initialText,
       handicap_value: initialValue,
       handicap: initialValue,
@@ -2492,6 +3107,8 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     };
     const final = {
       home_water: homeFinalWater,
+      format: Math.max(homeFinalWater, awayFinalWater) <= 1.2 ? 'hong_kong' : 'decimal',
+      water_format_source: 'legacy_pair_inference',
       handicap_text: finalText,
       handicap_value: finalValue,
       handicap: finalValue,
@@ -2560,7 +3177,15 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     const idx = normalized.indexOf(companyAlias);
     if (idx < 0) return null;
     const company = normalizeCompany(companyAlias);
-    const tail = normalized.slice(idx + companyAlias.length).trim();
+    let tail = normalized.slice(idx + companyAlias.length).trim();
+    // 历史正文窗口可能包含未收录的掩码公司；报价行的「>」也必须截断。
+    tail = tail.split(/[>＞]/, 1)[0];
+    let boundary = tail.length;
+    for (const alias of companyAliases) {
+      const next = tail.indexOf(alias);
+      if (next >= 0) boundary = Math.min(boundary, next);
+    }
+    tail = tail.slice(0, boundary);
     const strictRe = /(\d+(?:\.\d+)?)\s*([\u4e00-\u9fff\/半球两一平受让]+)\s*(\d+(?:\.\d+)?)\s*(\d+(?:\.\d+)?)\s*([\u4e00-\u9fff\/半球两一平受让]+)\s*(\d+(?:\.\d+)?)/;
     const m = tail.match(strictRe);
     let segment = null;
@@ -2578,7 +3203,7 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
       final: segment.final,
       delta: segment.delta,
       _source: sourceTag,
-      _matched_line: normalized,
+      _matched_line: companyAlias + ' ' + tail,
       _priority: priority[company] || 1,
     };
   };
@@ -2635,7 +3260,7 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     pushCandidate(parseLine(windowText, company, 'body_text_window'));
   }
 
-  const companies = [...dedup.values()];
+  const companies = uniqueCompanies([...dedup.values()]);
   if (companies.length) {
     const finalGroups = {};
     for (const item of companies) {
@@ -2669,23 +3294,30 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     const initialKey = orderedInitialGroups[0][0];
     const initialBucket = orderedInitialGroups[0][1];
 
-    const finalLineCompanies = finalBucket.items;
+    // 初终报价必须来自同一批公司和同一条盘口迁移路径。
+    const finalLineCompanies = initialBucket.items;
     const initialLineCompanies = initialBucket.items;
     const finalLabel = finalLineCompanies[0]?.final?.handicap_text || '';
     const initialLabel = initialLineCompanies[0]?.initial?.handicap_text || '';
     const initial = {
-      home_water: round4(avg(initialLineCompanies.map(x => Number(x.initial.home_water)))),
+      home_water: round4(avg(initialLineCompanies.map(x => Number(x.initial.home_water) + (x.initial.format === 'hong_kong' ? 1 : 0)))),
+      format: 'decimal',
+      water_format_source: 'legacy_pair_inference',
+      water_companies: initialLineCompanies.map(x => x.company),
       handicap_text: initialLabel,
       handicap_value: parseFloat(initialKey),
       handicap: parseFloat(initialKey),
-      away_water: round4(avg(initialLineCompanies.map(x => Number(x.initial.away_water)))),
+      away_water: round4(avg(initialLineCompanies.map(x => Number(x.initial.away_water) + (x.initial.format === 'hong_kong' ? 1 : 0)))),
     };
     const final = {
-      home_water: round4(avg(finalLineCompanies.map(x => Number(x.final.home_water)))),
+      home_water: round4(avg(finalLineCompanies.map(x => Number(x.final.home_water) + (x.final.format === 'hong_kong' ? 1 : 0)))),
+      format: 'decimal',
+      water_format_source: 'legacy_pair_inference',
+      water_companies: finalLineCompanies.map(x => x.company),
       handicap_text: finalLabel,
       handicap_value: parseFloat(finalKey),
       handicap: parseFloat(finalKey),
-      away_water: round4(avg(finalLineCompanies.map(x => Number(x.final.away_water)))),
+      away_water: round4(avg(finalLineCompanies.map(x => Number(x.final.away_water) + (x.final.format === 'hong_kong' ? 1 : 0)))),
     };
     const allCompanies = companies
       .slice()
@@ -2768,7 +3400,7 @@ def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     - Build a market consensus line from the most common final line.
     - Keep the company-level details for traceability.
     """
-    js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + r"""
+    js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + _UNIQUE_COMPANY_JS + r"""
   const blocked = (document.body?.innerText||'').includes('访问被阻断') || (document.title||'').includes('405');
   if (blocked) return JSON.stringify({blocked:true});
 
@@ -2779,10 +3411,15 @@ def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   const aliasPairs = [
     ['澳门彩票', '澳门彩票'],
     ['澳门', '澳门彩票'],
+    ['澳**票', '澳门彩票'],
     ['Bet365', 'Bet365'],
     ['bet365', 'Bet365'],
+    ['B**365', 'Bet365'],
+    ['b**365', 'Bet365'],
     ['皇冠', '皇冠'],
+    ['皇*', '皇冠'],
     ['Pinnacle', 'Pinnacle'],
+    ['P******e', 'Pinnacle'],
     ['平博', '平博'],
     ['SBOBET', 'SBOBET'],
     ['SBO', 'SBOBET'],
@@ -2791,13 +3428,19 @@ def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     ['威廉.希尔', '威廉希尔'],
     ['威廉希尔', '威廉希尔'],
     ['立博', '立博'],
+    ['立*', '立博'],
     ['Bwin', 'Bwin'],
     ['Interwetten', 'Interwetten'],
     ['伟德', '伟德'],
+    ['伟**际', '伟德'],
     ['韦德', '伟德'],
     ['香港马会', '香港马会'],
+    ['香**会', '香港马会'],
     ['明陞', '明陞'],
-    ['利记', '利记']
+    ['利记', '利记'],
+    ['利*', '利记'],
+    ['10bet', '10bet'],
+    ['10**t', '10bet']
   ];
   const companyAliases = aliasPairs.map(x => x[0]);
   const priority = {
@@ -2833,13 +3476,26 @@ def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     const idx = line.indexOf(companyAlias);
     if (idx < 0) return null;
     const company = normalizeCompany(companyAlias);
-    const tail = line.slice(idx + companyAlias.length).trim();
+    let tail = line.slice(idx + companyAlias.length).trim();
+    // 正文窗口不得跨入下一家公司；让球文字不是大小球数字盘口。
+    const nextCompany = companyAliases
+      .map(alias => tail.indexOf(alias)).filter(pos => pos >= 0);
+    if (nextCompany.length) tail = tail.slice(0, Math.min(...nextCompany));
+    if (/平手|平\/半|半\/一|半球|球半|受让|受|两球|三球|四球/.test(tail)) return null;
     const nums = (tail.match(numRe) || []).map(x => parseFloat(x));
     if (nums.length < 6) return null;
+    if (![nums[1], nums[4]].every(v =>
+      Number.isFinite(v) && v > 0 && v <= 20 && Math.abs(v * 4 - Math.round(v * 4)) < 1e-8
+    )) return null;
+    if (![nums[0], nums[2], nums[3], nums[5]].every(v => Number.isFinite(v) && v > 0)) return null;
     return {
       company,
-      initial: { over: nums[0], line: nums[1], under: nums[2] },
-      final: { over: nums[3], line: nums[4], under: nums[5] },
+      initial: { over: nums[0], line: nums[1], under: nums[2],
+        water_format_source: 'legacy_pair_inference',
+        format: Math.max(nums[0], nums[2]) <= 1.2 ? 'hong_kong' : 'decimal' },
+      final: { over: nums[3], line: nums[4], under: nums[5],
+        water_format_source: 'legacy_pair_inference',
+        format: Math.max(nums[3], nums[5]) <= 1.2 ? 'hong_kong' : 'decimal' },
       delta: {
         over: round4(nums[3] - nums[0]),
         line: round4(nums[4] - nums[1]),
@@ -2884,13 +3540,56 @@ def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     pushCandidate(parseLine(windowText, company, 'body_text_window'));
   }
 
-  const companies = [...dedup.values()];
+  const companies = uniqueCompanies([...dedup.values()]);
   if (!companies.length) {
     const avgRow = [...document.querySelectorAll('tr')].find(tr => {
       const txt = (tr.innerText || '').replace(/\s+/g, ' ').trim();
       return txt.includes('平均指数') || txt.includes('澳门');
     });
-    if (!avgRow) return JSON.stringify({found:false, _source:'multi_company_fallback'});
+    if (!avgRow) {
+      const allTrs = [...document.querySelectorAll('tr')];
+      const trSummaries = allTrs.slice(0, 20).map((tr, idx) => {
+        const raw = (tr.innerText || '').replace(/\s+/g, ' ').trim();
+        const vis = visibleInnerText(tr).replace(/\s+/g, ' ').trim();
+        const style = window.getComputedStyle(tr);
+        return {
+          idx,
+          hidden: style.display === 'none' || style.visibility === 'hidden',
+          raw_len: raw.length,
+          vis_len: vis.length,
+          raw: raw.slice(0, 180),
+        };
+      });
+      const bodyRaw = (document.body?.innerText || '').replace(/\s+/g, ' ').trim();
+      const kwHits = {};
+      for (const kw of ['Bet365','皇冠','Pinnacle','澳门','平均指数','大小球','总进球','大/小','初盘','即时']) {
+        const re = new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+        const m = bodyRaw.match(re);
+        kwHits[kw] = m ? m.length : 0;
+      }
+      const iframes = [...document.querySelectorAll('iframe')].map(f => ({
+        id: f.id || '',
+        cls: (typeof f.className === 'string' ? f.className : '').slice(0, 80),
+        src: (f.src || '').slice(0, 160),
+      }));
+      const tabBar = document.querySelector('.tabObj')?.parentElement || null;
+      const tabBarHtml = tabBar ? (tabBar.outerHTML || '').slice(0, 800) : '';
+      return JSON.stringify({
+        found: false,
+        _source: 'multi_company_fallback',
+        _diag: {
+          url: location.href,
+          title: (document.title || '').slice(0, 120),
+          tr_total: allTrs.length,
+          tr_head: trSummaries,
+          kw_hits: kwHits,
+          body_len: bodyRaw.length,
+          body_head: bodyRaw.slice(0, 400),
+          iframes,
+          tabbar_html: tabBarHtml,
+        }
+      });
+    }
     const tds = [...avgRow.querySelectorAll('td')].map(td => (td.innerText||'').replace(/\s+/g,' ').trim());
     const nums = [];
     for (const td of tds) {
@@ -2898,10 +3597,53 @@ def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
       for (const x of m) nums.push(parseFloat(x));
     }
     if (nums.length < 6) {
-      return JSON.stringify({found:true, parsed:false, text:(avgRow.innerText||'').replace(/\s+/g,' ').trim(), tds});
+      const allTrs2 = [...document.querySelectorAll('tr')];
+      const trSummaries2 = allTrs2.slice(0, 20).map((tr, idx) => {
+        const raw = (tr.innerText || '').replace(/\s+/g, ' ').trim();
+        return { idx, raw_len: raw.length, raw: raw.slice(0, 180) };
+      });
+      const bodyRaw2 = (document.body?.innerText || '').replace(/\s+/g, ' ').trim();
+      const kwHits2 = {};
+      for (const kw of ['Bet365','皇冠','Pinnacle','澳门','平均指数','大小球','总进球','大/小','让球','平/半','半/一']) {
+        const re = new RegExp(kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g');
+        const m = bodyRaw2.match(re);
+        kwHits2[kw] = m ? m.length : 0;
+      }
+      const tabNodes = [...document.querySelectorAll('.tabObj, [class*=tab], [role=tab]')].slice(0, 15).map((el) => ({
+        tag: el.tagName,
+        cls: (typeof el.className === 'string' ? el.className : '').slice(0, 100),
+        text: (el.innerText || '').replace(/\s+/g,' ').trim().slice(0, 40),
+        onclick_str: (el.getAttribute && el.getAttribute('onclick')) || '',
+        href_str: (el.getAttribute && el.getAttribute('href')) || '',
+        data_type: (el.getAttribute && el.getAttribute('data-type')) || '',
+      }));
+      return JSON.stringify({
+        found:true,
+        parsed:false,
+        text:(avgRow.innerText||'').replace(/\s+/g,' ').trim(),
+        tds,
+        _diag: {
+          url: location.href,
+          title: (document.title || '').slice(0, 120),
+          tr_total: allTrs2.length,
+          tr_head: trSummaries2,
+          kw_hits: kwHits2,
+          body_len: bodyRaw2.length,
+          body_head: bodyRaw2.slice(0, 600),
+          tab_nodes: tabNodes,
+        }
+      });
     }
-    const initial = { over: nums[0], line: nums[1], under: nums[2] };
-    const final = { over: nums[3], line: nums[4], under: nums[5] };
+    const initial = { over: nums[0], line: nums[1], under: nums[2],
+      water_format_source: 'legacy_pair_inference',
+      format: Math.max(nums[0], nums[2]) <= 1.2 ? 'hong_kong' : 'decimal' };
+    const final = { over: nums[3], line: nums[4], under: nums[5],
+      water_format_source: 'legacy_pair_inference',
+      format: Math.max(nums[3], nums[5]) <= 1.2 ? 'hong_kong' : 'decimal' };
+    if (/[平受]|半球|球半/.test((avgRow.innerText || ''))
+      || ![initial.line, final.line].every(v =>
+        Number.isFinite(v) && v > 0 && v <= 20 && Math.abs(v * 4 - Math.round(v * 4)) < 1e-8
+      )) return JSON.stringify({found:true, parsed:false, reason:'invalid_totals_row'});
     return JSON.stringify({
       found:true,
       parsed:true,
@@ -2956,17 +3698,23 @@ def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   const initialKey = orderedInitialGroups[0][0];
   const initialBucket = orderedInitialGroups[0][1];
 
-  const finalLineCompanies = finalBucket.items;
+  const finalLineCompanies = initialBucket.items;
   const consensusInitialItems = initialBucket.items;
   const initial = {
-    over: round4(avg(consensusInitialItems.map(x => Number(x.initial.over)))),
+    over: round4(avg(consensusInitialItems.map(x => Number(x.initial.over) + (x.initial.format === 'hong_kong' ? 1 : 0)))),
+    format: 'decimal',
+    water_format_source: 'legacy_pair_inference',
+    water_companies: consensusInitialItems.map(x => x.company),
     line: parseFloat(initialKey),
-    under: round4(avg(consensusInitialItems.map(x => Number(x.initial.under)))),
+    under: round4(avg(consensusInitialItems.map(x => Number(x.initial.under) + (x.initial.format === 'hong_kong' ? 1 : 0)))),
   };
   const final = {
-    over: round4(avg(finalLineCompanies.map(x => Number(x.final.over)))),
+    over: round4(avg(finalLineCompanies.map(x => Number(x.final.over) + (x.final.format === 'hong_kong' ? 1 : 0)))),
+    format: 'decimal',
+    water_format_source: 'legacy_pair_inference',
+    water_companies: finalLineCompanies.map(x => x.company),
     line: parseFloat(finalKey),
-    under: round4(avg(finalLineCompanies.map(x => Number(x.final.under)))),
+    under: round4(avg(finalLineCompanies.map(x => Number(x.final.under) + (x.final.format === 'hong_kong' ? 1 : 0)))),
   };
   const allCompanies = companies
     .slice()
@@ -3023,7 +3771,7 @@ def _parse_kelly_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     # multi-company consensus, mirroring _parse_europe_on_current_page, instead of
     # reading a single 99家平均 aggregate cell (which only exposes the payout rate
     # and collapsed all three outcomes onto the same number).
-    js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + r"""
+    js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + _UNIQUE_COMPANY_JS + r"""
   const blocked = (document.body?.innerText||'').includes('访问被阻断') || (document.title||'').includes('405');
   if (blocked) return JSON.stringify({blocked:true});
 
@@ -3069,7 +3817,13 @@ def _parse_kelly_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     const idx = cleanLine.toLowerCase().indexOf(cleanAlias.toLowerCase());
     if (idx < 0) return null;
     const company = normalizeCompany(alias);
-    const tail = cleanLine.slice(idx + cleanAlias.length).trim();
+    let tail = cleanLine.slice(idx + cleanAlias.length).trim();
+    let boundary = tail.length;
+    for (const [other] of aliasPairs) {
+      const next = tail.toLowerCase().indexOf(sanitizeText(other).toLowerCase());
+      if (next >= 0) boundary = Math.min(boundary, next);
+    }
+    tail = tail.slice(0, boundary);
     const nums = (tail.match(kellyRe) || []).map(parseFloat);
     if (nums.length < 6) return null;
     const initial = { home: nums[0], draw: nums[1], away: nums[2] };
@@ -3100,7 +3854,7 @@ def _parse_kelly_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   const bodyLines = visibleInnerText(document.body).split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
   for (const a of aliases) for (const line of bodyLines) push(parseLine(line, a));
 
-  const companies = [...dedup.values()];
+  const companies = uniqueCompanies([...dedup.values()]);
   if (!companies.length) return JSON.stringify({found:false});
 
   const medHome = median(companies.map(x => x.final.home));
@@ -3122,7 +3876,8 @@ def _parse_kelly_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   const payoutVals = companies.map(x => x.payout_rate).filter(v => Number.isFinite(v));
   const filteredNames = filtered.slice().sort((a, b) => (b._priority||1)-(a._priority||1) || a.company.localeCompare(b.company)).map(x => x.company);
   const allCompanies = companies.slice().sort((a, b) => (b._priority||1)-(a._priority||1) || a.company.localeCompare(b.company))
-    .map(x => ({company:x.company, initial:x.initial, final:x.final, delta:x.delta, payout_rate:x.payout_rate}));
+    .map(x => ({company:x.company, initial:x.initial, final:x.final, delta:x.delta,
+               payout_rate:x.payout_rate, _matched_line:x._matched_line}));
 
   return JSON.stringify({
     found:true,
@@ -3148,15 +3903,8 @@ def _parse_kelly_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
 
 
 def _parse_kelly_anywhere_on_page(bu: BrowserUse) -> Dict[str, Any]:
-    """Fallback: scan any table/text row that exposes a full 主/平/客 kelly triplet.
-
-    Used when the per-company consensus parser finds no recognizable bookmaker
-    rows. We accept any row carrying at least six in-range (0.3..2.5) x.xx values
-    — first three are 初始凯利 主/平/客, next three 最新凯利 主/平/客, an optional
-    seventh is the 返还率. A 99家平均 aggregate row is preferred when present.
-    """
-    js = r"""
-(() => {
+    """遮罩公司名兜底：逐行取完整初终凯利，保留公司与原文，不跨行拼接。"""
+    js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + _UNIQUE_COMPANY_JS + r"""
   const blocked = (document.body?.innerText||'').includes('访问被阻断') || (document.title||'').includes('405');
   if (blocked) return JSON.stringify({blocked:true});
 
@@ -3164,50 +3912,157 @@ def _parse_kelly_anywhere_on_page(bu: BrowserUse) -> Dict[str, Any]:
   const okKelly = (v) => Number.isFinite(v) && v >= 0.3 && v <= 2.5;
   const round4 = (v) => +Number(v).toFixed(4);
 
-  const buildFromNums = (nums, source) => {
-    if (nums.length < 6) return null;
+  const buildFromNums = (nums, source, company, raw) => {
+    if (nums.length < 6 || nums.length > 7 || !company) return null;
     const init = nums.slice(0, 3);
     const fin = nums.slice(3, 6);
     if (!init.every(okKelly) || !fin.every(okKelly)) return null;
     const initial = {home:init[0], draw:init[1], away:init[2]};
     const final = {home:fin[0], draw:fin[1], away:fin[2]};
-    const payout = (nums[6] !== undefined && nums[6] >= 0.8 && nums[6] <= 1.2) ? nums[6] : null;
-    return JSON.stringify({
-      found:true, initial, final,
+    const payout = (nums[6] !== undefined && nums[6] > 0 && nums[6] <= 1) ? nums[6] : null;
+    return {
+      company, initial, final,
       delta:{home:round4(final.home-initial.home), draw:round4(final.draw-initial.draw), away:round4(final.away-initial.away)},
-      payout_rate:payout, _source:source
-    });
+      payout_rate:payout, _source:source, _matched_line:raw
+    };
   };
 
   const allRows = [...document.querySelectorAll('tr')];
-  const aggRows = allRows.filter(tr => (tr.innerText||'').includes('99家平均') || (tr.innerText||'').includes('平均'));
-  // Try aggregate rows first (most stable), then any other row.
-  for (const row of [...aggRows, ...allRows]) {
-    const tds = [...row.querySelectorAll('td')].map(td => (td.innerText||'').trim());
-    // Dedicated kelly table: tds[1]=初始(3) tds[2]=最新(3) tds[3]=返还率.
+  const candidates = [];
+  for (const row of allRows) {
+    const raw = visibleInnerText(row).replace(/\s+/g, ' ').trim();
+    const label = raw.match(/^(.*?)\d+\.\d{2}/)?.[1]?.trim();
+    const tds = [...row.querySelectorAll('td')].map(td => visibleInnerText(td).trim());
     if (tds.length >= 3) {
       const init = toNums(tds[1]);
       const fin = toNums(tds[2]);
-      if (init.length >= 3 && fin.length >= 3 && init.slice(0,3).every(okKelly) && fin.slice(0,3).every(okKelly)) {
-        const out = buildFromNums([...init.slice(0,3), ...fin.slice(0,3), ...toNums(tds[3]||'')], 'row_tds');
-        if (out) return out;
+      if (init.length === 3 && fin.length === 3) {
+        const out = buildFromNums([...init, ...fin, ...toNums(tds[3]||'')], 'row_tds', tds[0], raw);
+        if (out) { candidates.push(out); continue; }
       }
     }
-    const out = buildFromNums(toNums(row.innerText), 'row_innerText');
-    if (out) return out;
+    const out = buildFromNums(toNums(raw), 'row_innerText', label, raw);
+    if (out) candidates.push(out);
   }
 
-  // Last resort: scan body text lines.
-  const lines = (document.body?.innerText || '').split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
-  for (const line of lines) {
-    const out = buildFromNums(toNums(line), 'body_line');
-    if (out) return out;
+  if (!candidates.length) {
+    const lines = visibleInnerText(document.body).split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    for (const line of lines) {
+      const label = line.match(/^(.*?)\d+\.\d{2}/)?.[1]?.trim();
+      const out = buildFromNums(toNums(line), 'body_line', label, line);
+      if (out) candidates.push(out);
+    }
   }
-
-  return JSON.stringify({found:false});
+  const companies = uniqueCompanies(candidates);
+  if (!companies.length) return JSON.stringify({found:false});
+  const average = (phase, key) => round4(companies.reduce((sum, c) => sum + c[phase][key], 0) / companies.length);
+  const initial = {}, final = {}, delta = {};
+  for (const key of ['home','draw','away']) {
+    initial[key] = average('initial', key);
+    final[key] = average('final', key);
+    delta[key] = round4(final[key] - initial[key]);
+  }
+  const mode = companies.length > 1 ? 'multi_company_consensus' : 'single_company';
+  return JSON.stringify({
+    found:true, parsed:true, company:companies[0].company, company_mode:mode,
+    initial, final, delta, companies,
+    consensus:{mode, company_count:companies.length, filtered_company_count:companies.length,
+               companies:companies.map(c => c.company)},
+    _source:'struct_kelly_consensus',
+  });
 })()
 """
     return bu.eval_json(js)
+
+
+def _certify_schedule_candidate(bu, candidate, league, team1, team2, date_hint, time_hint, alias_table):
+    """严格模式从源行、源页面和年月核验；请求字段不充当证据。"""
+    from okooo_fetch_daily_schedule import _parse_row_text
+    from domain.prediction_evidence import BEIJING
+    row = candidate.get("schedule_row") or {}
+    raw = str(row.get("raw_text") or row.get("text") or "")
+    parsed = _parse_row_text(raw)
+    context = candidate.get("_schedule_context") or {}
+    source_url = context.get("source_url") or _current_url(bu)
+    expected_url = _mobile_league_url(league)
+    if expected_url:
+        actual, expected = urlsplit(str(source_url)), urlsplit(expected_url)
+        query = parse_qsl(actual.query, keep_blank_values=True)
+        query_values = dict(query)
+        # 只忽略采集器自身生成的完整防缓存三元组，不忽略任意查询参数。
+        query_ok = not actual.query or any(
+            len(query) == 3
+            and set(query_values) == {profile.cache_key, profile.ts_key, profile.nonce_key}
+            and query_values.get(profile.cache_key) == profile.profile_id
+            and re.fullmatch(r"\d{13}", query_values.get(profile.ts_key, ""))
+            and re.fullmatch(re.escape(profile.nonce_prefix) + r"_[0-9a-f]{10}",
+                             query_values.get(profile.nonce_key, ""))
+            for profile in available_mobile_profiles())
+        league_ok = (query_ok and not actual.fragment
+                     and actual._replace(query="").geturl().rstrip("/") == expected_url.rstrip("/"))
+        league_id = re.fullmatch(r"/saishi/([1-9]\d*)/", expected.path)
+        if league_id and actual.scheme == expected.scheme and actual.netloc == expected.netloc:
+            # 月份页仍属于同一原生联赛；不接受其他联赛、任意子路径或重定向域。
+            month_path = re.fullmatch(
+                r"/saishi/" + league_id[1] + r"-(\d{4})-(\d{2})/", actual.path)
+            if month_path and query_ok and not actual.fragment:
+                league_ok = (month_path[1] + "-" + month_path[2]) == date_hint[:7]
+    else:
+        # 无直连映射时，必须看到独立赛事页的联赛标题；热门页不授资格。
+        page = bu.eval_json(
+            "(() => JSON.stringify({url:location.href, headings:Array.from("
+            "document.querySelectorAll('h1,h2,h3,.title,.league-name')).map("
+            "e=>(e.innerText||'').trim())}))()") or {}
+        source_url = page.get("url") or source_url
+        league_ok = (_normalize_okooo_league_name(league) in (page.get("headings") or [])
+                     and str(source_url).startswith("https://m.okooo.com/")
+                     and source_url != REMEN_URL)
+    if not league_ok:
+        raise RuntimeError("strict_match_identity_unverified: source_league")
+    dates = re.findall(r"(?<!\d)(\d{4}-\d{1,2}-\d{1,2})(?!\d)", raw)
+    if dates:
+        source_dates = {datetime.strptime(value, "%Y-%m-%d").date().isoformat() for value in dates}
+        if source_dates != {date_hint}:
+            raise RuntimeError("strict_match_identity_unverified: source_date")
+        source_date = next(iter(source_dates))
+    else:
+        month = context.get("month") or _read_schedule_month_state(bu)
+        short_dates = re.findall(r"(?<!\d)(\d{1,2})-(\d{1,2})(?!\d)", raw)
+        source_dates = {
+            f"{int(month['year']):04d}-{int(mm):02d}-{int(dd):02d}"
+            for mm, dd in short_dates
+        } if month.get("found") and month.get("year") else set()
+        if source_dates != {date_hint} or int(month.get("month") or 0) != int(date_hint[5:7]):
+            raise RuntimeError("strict_match_identity_unverified: source_full_date")
+        source_date = next(iter(source_dates))
+    def same_team(actual, requested):
+        compact = lambda value: re.sub(r"\s+", "", str(value)).casefold()
+        return compact(actual) in {compact(name) for name in _team_aliases(alias_table, league, requested)}
+    if not same_team(parsed.get("home_team"), team1) or not same_team(parsed.get("away_team"), team2):
+        raise RuntimeError("strict_match_identity_unverified: ordered_teams")
+    source_time = str(parsed.get("kickoff_time") or "")
+    if not re.fullmatch(r"\d{2}:\d{2}", time_hint) or not source_time:
+        raise RuntimeError("strict_match_identity_unverified: source_kickoff")
+    source_kickoff = datetime.fromisoformat(source_date + "T00:00").replace(tzinfo=BEIJING)
+    hh, mm = [int(part) for part in source_time.split(":")]
+    if hh > 24 or mm > 59 or (hh == 24 and mm):
+        raise RuntimeError("strict_match_identity_unverified: source_kickoff")
+    source_kickoff += timedelta(hours=hh, minutes=mm)
+    requested = datetime.fromisoformat(date_hint + "T" + time_hint).replace(tzinfo=BEIJING)
+    if source_kickoff != requested:
+        raise RuntimeError("strict_match_identity_unverified: source_kickoff")
+    if re.search(r"延期|推迟|取消|中断|待定|完|结束|进行中", raw):
+        raise RuntimeError("strict_match_identity_unverified: fixture_status")
+    mid = str(candidate.get("match_id") or "")
+    href_mid = re.search(r"MatchID=(\d+)", str(row.get("href") or row.get("history_url") or ""), re.I)
+    if not mid.isdigit() or not href_mid or href_mid.group(1) != mid:
+        raise RuntimeError("strict_match_identity_unverified: match_id")
+    proof = {"match_id": mid, "league": _normalize_okooo_league_name(league),
+             "home_team": parsed["home_team"], "away_team": parsed["away_team"],
+             "kickoff_at": source_kickoff.isoformat(), "status": "scheduled",
+             "source_url": source_url, "raw_text": raw}
+    return {**candidate, "identity_verified": True, "identity_source": "independent_schedule",
+            "identity_proof": proof}
 
 
 def _find_match_id(
@@ -3221,7 +4076,7 @@ def _find_match_id(
     strict_identity: bool = False,
 ) -> Dict[str, Any]:
     online_search_only = _prefers_online_team_search(league)
-    if online_search_only:
+    if online_search_only and not strict_identity:
         online = _find_match_id_via_online_search(
             league=league,
             team1=team1,
@@ -3330,7 +4185,8 @@ def _find_match_id(
         return {}
 
     display_league = _normalize_okooo_league_name(league)
-    bu.open(REMEN_URL)
+    direct_url = _mobile_league_url(league) if strict_identity else None
+    bu.open(direct_url or REMEN_URL)
 
     # Click the league entry by visible text.
     click_league = r"""
@@ -3343,7 +4199,8 @@ def _find_match_id(
   return JSON.stringify({clicked:true, tag:el.tagName});
 })()
 """ % json.dumps(display_league, ensure_ascii=False)
-    bu.eval_json(click_league)
+    if not direct_url:
+        bu.eval_json(click_league)
     time.sleep(2.0)
 
     if date_hint:
@@ -3373,16 +4230,27 @@ def _find_match_id(
     if (not isinstance(found, dict) or not found.get("rows")) and time_hint and not strict_identity:
         found = search_with_candidates(relax_time=True)
     if not isinstance(found, dict) or not found.get("rows"):
-        if not strict_identity or online_search_only:
-            cached = _find_match_id_from_schedule_cache(
-                league=league,
-                team1=team1,
-                team2=team2,
-                candidate_dates=candidate_dates,
-                alias_table=alias_table or {},
-            )
-            if isinstance(cached, dict) and cached.get("match_id"):
-                return cached
+        # 日期边界兜底：临近午夜的比赛（如北京时间 23:59）常被澳客按其本地次日归档，
+        # 按请求日期在赛程页扫不到该行，导致 match_id 解析失败 -> missing_real_market_line。
+        # 赛程缓存兜底逐行复核「主客双方球队 token + 缓存自身日期」，不放宽球队身份
+        # （无串场风险），只是把查找日窗扩到相邻日，故即使 strict 模式也安全启用；缓存缺失时
+        # _find_match_id_from_schedule_cache 会按需自动抓取对应日赛程。
+        cache_candidate_dates = candidate_dates if strict_identity else (
+            _candidate_date_hints(date_hint, time_hint, strict_identity=False) or candidate_dates)
+        cached = _find_match_id_from_schedule_cache(
+            league=league,
+            team1=team1,
+            team2=team2,
+            candidate_dates=cache_candidate_dates,
+            alias_table=alias_table or {},
+        )
+        if isinstance(cached, dict) and cached.get("match_id"):
+            if strict_identity:
+                return _certify_schedule_candidate(
+                    bu, cached, league, team1, team2, date_hint, time_hint, alias_table or {})
+            return cached
+        # 在线宽松搜索会放宽匹配口径，仅在非严格身份或纯在线搜索模式下启用。
+        if not strict_identity:
             online = _find_match_id_via_online_search(
                 league=league,
                 team1=team1,
@@ -3405,7 +4273,11 @@ def _find_match_id(
     )
     if not isinstance(best, dict):
         best = found["rows"][0]
-    return {"match_id": best["mid"], "schedule_row": best}
+    candidate = {"match_id": best["mid"], "schedule_row": best}
+    if strict_identity:
+        return _certify_schedule_candidate(
+            bu, candidate, league, team1, team2, date_hint, time_hint, alias_table or {})
+    return candidate
 
 
 def _current_url(bu: BrowserUse) -> str:
@@ -3447,7 +4319,13 @@ def _parse_lineup_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
     return {count: cm ? parseInt(cm[1], 10) : 0, value_wan: vm ? toWan(vm[1]) : 0};
   };
 
-  const result = {found: false};
+  const result = {
+    found: false,
+    lineup_type: /预计首发|预测首发|预测阵容/.test(compact) ? 'predicted'
+      : /首发已公布|首发已确认|官方首发|confirmed\s+lineup/i.test(compact) ? 'confirmed' : 'unverified',
+    source_teams: Array.from(document.querySelectorAll('.match-nav-content a')).map(e=>e.innerText.trim()),
+    source: location.href
+  };
 
   // 阵容概览: 总身价 (home left / away right)
   let m = compact.match(/阵容概览\s*([\d.]+\s*[亿万])\s*总身价[€\s]*([\d.]+\s*[亿万])/);
@@ -3472,18 +4350,80 @@ def _parse_lineup_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   if (segStart >= 0) seg = compact.slice(segStart, segEnd > segStart ? segEnd : undefined);
   const homePlayers = [];
   const awayPlayers = [];
+  // 按真实左右列与球员链接取身份；身价缺失不应删掉首发球员。
+  const blocks = document.querySelectorAll('.shoufa');
+  if (blocks.length === 1) {
+    for (const item of blocks[0].children) {
+      if (!item.classList.contains('item') || item.classList.contains('itemtitle')) continue;
+      for (const [cls, players] of [['list-l', homePlayers], ['list-r', awayPlayers]]) {
+        const panels = Array.from(item.children).filter(e => e.classList.contains(cls));
+        if (panels.length !== 1) continue;
+        const panel = panels[0];
+        const anchors = panel.querySelectorAll('a.jsPlayerJump');
+        if (anchors.length !== 1) continue;
+        const anchor = anchors[0];
+        const id = (anchor.getAttribute('href') || '').match(/^\/player\/f([1-9]\d*)\/$/);
+        if (!id) continue;
+        const text = panel.innerText || '';
+        const value = text.match(/€\s*([\d.]+\s*[亿万])/);
+        players.push({player_id:id[1], name:anchor.innerText.trim(),
+          number:parseInt(panel.querySelector('.num')?.innerText || '',10) || null,
+          position:text.match(/门将|后卫|中场|前锋/)?.[0] || null,
+          value_wan:value ? toWan(value[1]) : null});
+      }
+    }
+  }
+  const useTextFallback = blocks.length === 0;
   let pm;
   const nameChars = '[\\u4e00-\\u9fffA-Za-zÀ-ÖØ-öø-ÿ·•・.．’\'-]{2,}';
   const homeRe = new RegExp('(\\d{1,2})\\s+(' + nameChars + ')\\s+(门将|后卫|中场|前锋)\\s+€\\s*([\\d.]+\\s*[亿万])', 'g');
-  while ((pm = homeRe.exec(seg)) && homePlayers.length < 14) {
+  while (useTextFallback && (pm = homeRe.exec(seg)) && homePlayers.length < 14) {
     homePlayers.push({number: parseInt(pm[1],10), name: pm[2], position: pm[3], value_wan: toWan(pm[4])});
   }
   const awayRe = new RegExp('(\\d{1,2})\\s+(门将|后卫|中场|前锋)\\s+(' + nameChars + ')\\s+€\\s*([\\d.]+\\s*[亿万])', 'g');
-  while ((pm = awayRe.exec(seg)) && awayPlayers.length < 14) {
+  while (useTextFallback && (pm = awayRe.exec(seg)) && awayPlayers.length < 14) {
     awayPlayers.push({number: parseInt(pm[1],10), position: pm[2], name: pm[3], value_wan: toWan(pm[4])});
   }
   if (homePlayers.length) result.home_starting_xi = homePlayers;
   if (awayPlayers.length) result.away_starting_xi = awayPlayers;
+
+  // 预计伤停：逐球员缺阵名单（主/客各一段），格式 <名字> <身价>[万/亿] <伤|停|疑> 缺阵 ...
+  // 这是**全联赛通用、按 MatchID 驱动**的当前伤停真实源（不依赖任何本地球员库或 FPL）。
+  // 状态：伤=injured、停=suspended、疑=doubtful(有出场概率，下游可选择不计整场缺阵)。
+  const parseAbsentBlock = (block) => {
+    const out = [];
+    if (!block) return out;
+    // 名字：连续 CJK（含·•・.．’'-），或拉丁「姓, 名」形式（如 "Pogba, Paul"）。
+    const nm = "((?:[\\u4e00-\\u9fff·•・.．’'\\-]+)|(?:[A-Za-zÀ-ÖØ-öø-ÿ.'\\-]+(?:,\\s*[A-Za-zÀ-ÖØ-öø-ÿ.'\\-]+)*))";
+    const re = new RegExp(nm + "\\s+([\\d.]+)\\s*(亿|万)\\s*(伤|停|疑)\\s+缺阵", 'g');
+    let am;
+    while ((am = re.exec(block)) && out.length < 30) {
+      let v = parseFloat(am[2]);
+      if (am[3] === '亿') v *= 10000;
+      const st = am[4] === '伤' ? 'injured' : (am[4] === '停' ? 'suspended' : 'doubtful');
+      out.push({name: am[1].trim(), value_wan: +v.toFixed(2), status: st});
+    }
+    return out;
+  };
+  const injStart = compact.indexOf('预计伤停');
+  if (injStart >= 0) {
+    const injSeg = compact.slice(injStart);
+    const homeIdx = injSeg.indexOf('主队伤停');
+    const awayIdx = injSeg.indexOf('客队伤停');
+    // 段落末尾常以「刷新」结束，超出则不切。
+    let endIdx = injSeg.indexOf('刷新', awayIdx >= 0 ? awayIdx : 0);
+    if (endIdx < 0) endIdx = injSeg.length;
+    if (homeIdx >= 0) {
+      const homeBlock = injSeg.slice(homeIdx, awayIdx > homeIdx ? awayIdx : endIdx);
+      const hi = parseAbsentBlock(homeBlock);
+      if (hi.length) result.home_injuries = hi;
+    }
+    if (awayIdx >= 0) {
+      const awayBlock = injSeg.slice(awayIdx, endIdx > awayIdx ? endIdx : undefined);
+      const ai = parseAbsentBlock(awayBlock);
+      if (ai.length) result.away_injuries = ai;
+    }
+  }
 
   // success: prefer core λ value signal, but do not discard a fully parsed lineup tab
   // when the aggregate value row is absent/lazy. 阵容 tab 本身应给出 11 人名单。
@@ -3492,7 +4432,13 @@ def _parse_lineup_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   return JSON.stringify(result);
 })()
 """
-    return bu.eval_json(js)
+    payload = bu.eval_json(js)
+    if isinstance(payload, dict):
+        from domain.prediction_evidence import BEIJING
+        payload["captured_at"] = datetime.now(BEIJING).isoformat(timespec="seconds")
+        match = re.search(r"[?&]MatchID=([1-9]\d*)(?:&|$)", str(payload.get("source") or ""))
+        payload["match_id"] = match[1] if match else ""
+    return payload
 
 
 def _pull_lineup_leg(bu: BrowserUse, history_url: str, dwell: float) -> Dict[str, Any]:
@@ -3559,20 +4505,37 @@ def _pull_odds_leg(bu: BrowserUse, history_url: str, dwell: float) -> Dict[str, 
     # 欧赔 sometimes renders a transient/empty view right after navigation, which
     # the parser's blocked-keyword heuristics can misread as a verification wall.
     # Explicitly click the 欧赔/初赔 main tab to force the odds table to render,
-    # then re-parse after a short settle and keep the better-scored result.
+    # then re-parse after a short settle and keep the better-scored result. If
+    # the first tab-click retry still finds nothing (odds.php on a fresh mobile
+    # profile can lazy-render for 6-10s), do one more longer-dwell retry before
+    # giving up — matching the observed real render latency instead of the
+    # optimistic HUB_TAB_DWELL_SECONDS.
     time.sleep(dwell)
     europe = _parse_europe_on_current_page(bu)
+    europe_tab_click: Dict[str, Any] | None = None
     if not _is_success_payload(europe) or _score_europe_payload(europe) < (3, 2, 2):
         europe_tab_click = _click_visible_text(bu, ["欧赔", "初赔", "欧值", "欧指"], settle_seconds=CLICK_SETTLE_SECONDS)
         time.sleep(HUB_TAB_DWELL_SECONDS)
         europe_retry = _parse_europe_on_current_page(bu)
         europe = _pick_preferred_europe_result(europe, europe_retry)
+    if not _is_success_payload(europe):
+        time.sleep(_jittered(4.0))
+        europe_retry2 = _parse_europe_on_current_page(bu)
+        europe = _pick_preferred_europe_result(europe, europe_retry2)
+    if europe_tab_click is not None:
         europe["_tab_click"] = europe_tab_click
     europe["url"] = europe_url or history_url
     europe["_flow"] = "hub_nav_ouzhi"
     europe["_click"] = europe_click
     if ouzhi_attempts:
         europe["_ouzhi_retries"] = ouzhi_attempts
+    europe["current_quote_document"] = _capture_current_quote_on_current_page(bu, "欧赔")
+    if (europe["current_quote_document"].get("verification_required")
+            or europe["current_quote_document"].get("access_blocked")):
+        europe.update(blocked=True, verification_required=bool(
+                      europe["current_quote_document"].get("verification_required")),
+                      _blocked_at="current_quote_capture")
+        return {"europe": europe, "kelly": {"blocked": True, "verification_required": True}}
 
     kelly_click = _click_visible_text(bu, ["凯利", "凯利指数"], settle_seconds=CLICK_SETTLE_SECONDS)
     time.sleep(dwell)
@@ -3624,6 +4587,70 @@ def _extract_odds_only_from_hub(bu: BrowserUse, history_url: str, market_dwell_s
     return bundle
 
 
+def _capture_current_quote_on_current_page(bu, market):
+    """保全当前页主响应与当前DOM，不再为正式即时盘额外导航历史变化页。"""
+    if not callable(getattr(bu, "source_document", None)):
+        return {"error": "native_document_capture_unsupported"}
+    if _page_blocked_now(bu):
+        return {"error": "current_quote_access_blocked", "verification_required": True}
+    try:
+        document = bu.source_document()
+        view = bu.eval_json("JSON.stringify({url:location.href,html:document.documentElement.outerHTML})")
+        import hashlib
+        document.update(market=market, observation_url=view.get("url"),
+                        observed_dom=view.get("html"),
+                        observed_dom_sha256=hashlib.sha256(
+                            str(view.get("html") or "").encode("utf-8")).hexdigest(),
+                        source_quote_at=None, source_quote_time_status="unknown")
+        if document.get("status") != 200 or document.get("from_cache") is not False:
+            document.update(access_blocked=True, error="current_quote_response_unverified")
+        return document
+    except Exception:
+        return {"error": "current_quote_response_unavailable", "access_blocked": True}
+
+
+def _capture_quote_history_on_current_page(bu, market):
+    """在同一自有tab取一个公开公司变化页；遇验证即止，不增加浏览器。"""
+    if not callable(getattr(bu, "source_document", None)):
+        return {"error": "native_document_capture_unsupported"}
+    original = str(bu.eval_json("JSON.stringify({url:location.href})").get("url") or "")
+    candidate = bu.eval_json("""JSON.stringify({links:[...document.querySelectorAll('tr[onclick]')]
+      .filter(tr=>tr.getClientRects().length && getComputedStyle(tr).visibility!=='hidden')
+      .map(tr=>{const m=(tr.getAttribute('onclick')||'').match(/window.location='([^']+)'/);
+        return m?m[1]:'';}).filter(Boolean)})""")
+    from urllib.parse import urljoin, urlsplit, parse_qs
+    expected = {"欧赔": "odds", "亚值": "handicap", "大小球": "overunder"}[market]
+    selected = None
+    for link in candidate.get("links") or []:
+        url = urljoin("https://m.okooo.com", link)
+        parts = urlsplit(url)
+        args = parse_qs(parts.query)
+        if (parts.netloc == "m.okooo.com" and parts.path == "/match/change.php"
+                and args.get("Type", [""])[0].lower() == expected
+                and args.get("pid", ["24"])[0] != "24"):
+            selected = url
+            break
+    if not selected:
+        return {"error": "native_quote_history_link_missing"}
+    try:
+        bu.open(selected)
+        if _page_blocked_now(bu):
+            return {"error": "native_quote_history_access_blocked", "url": selected,
+                    "verification_required": True}
+        document = bu.source_document()
+    except Exception:
+        # Optional quote proof must not erase already captured market numbers.
+        # Unknown navigation/body failure ends the branch rather than retrying.
+        return {"error": "native_quote_history_response_unavailable",
+                "url": selected, "access_blocked": True}
+    if document.get("status") not in (None, 200):
+        document.update(access_blocked=True, error="native_quote_history_http_failed")
+        return document
+    # Keep raw HTTP bytes, not outerHTML. Restore the tab only after an ordinary response.
+    bu.open(original)
+    return document
+
+
 def _extract_all_markets_from_hub(bu: BrowserUse, history_url: str, market_dwell_seconds: Optional[float] = None) -> Dict[str, Any]:
     """One warm session, real in-page navigation: pull all four markets.
 
@@ -3669,6 +4696,12 @@ def _extract_all_markets_from_hub(bu: BrowserUse, history_url: str, market_dwell
     asian["_flow"] = "hub_nav_yazhi"
     asian["_click"] = asian_click
     asian["_expand"] = asian_expand
+    asian["current_quote_document"] = _capture_current_quote_on_current_page(bu, "亚值")
+    if (asian["current_quote_document"].get("verification_required")
+            or asian["current_quote_document"].get("access_blocked")):
+        return {"blocked": True, "verification_required": bool(
+                asian["current_quote_document"].get("verification_required")),
+                "_blocked_at": "current_quote_capture", "asian": asian}
 
     time.sleep(ASIAN_TO_TOTALS_DWELL_SECONDS)
     totals_click = _click_visible_text(bu, ["大小球", "大/小", "总进球"], settle_seconds=CLICK_SETTLE_SECONDS)
@@ -3677,6 +4710,53 @@ def _extract_all_markets_from_hub(bu: BrowserUse, history_url: str, market_dwell
     totals["url"] = _cur_url() or asian_url or history_url
     totals["_flow"] = "hub_nav_yazhi_inner"
     totals["_click"] = totals_click
+
+    # Recover from the classic OU miss: the 大小球 tab click sometimes fails to
+    # switch views, leaving the parser on the 亚盘 table (reads "平/半" water, not
+    # Over/Under lines) → parsed:false / no real line. When that happens and it is
+    # NOT a verification wall, re-navigate to handicap.php and re-click the OU tab.
+    # Only attempt this when the handicap page itself loaded (asian leg succeeded);
+    # if the whole page was walled/empty, the normal blocked-escalation handles it.
+    totals_url = totals.get("url") or asian_url or history_url
+    refetch_diag: list[Dict[str, Any]] = []
+    if _is_success_payload(asian):
+        for attempt in range(1, OU_REFETCH_MAX_ATTEMPTS + 1):
+            if not _totals_needs_refetch(totals):
+                break
+            _open_ready(bu, totals_url, settle_seconds=HUB_NAV_SETTLE_SECONDS)
+            # Use the DOM-level wall check (which has the oddsHits>=6 escape
+            # valve) instead of _is_blocked_text on state text — the page still
+            # contains "验证" hint copy even on a fully rendered handicap.php,
+            # so the text-based check aborts the refetch on a false positive.
+            if _page_blocked_now(bu):
+                refetch_diag.append({"attempt": attempt, "result": "blocked"})
+                break
+            time.sleep(ASIAN_TO_TOTALS_DWELL_SECONDS)
+            retry_click = _click_visible_text(bu, ["大小球", "大/小", "总进球"], settle_seconds=CLICK_SETTLE_SECONDS)
+            time.sleep(dwell)
+            retry_totals = _parse_totals_on_current_page(bu)
+            retry_totals["url"] = _cur_url() or totals_url
+            retry_totals["_flow"] = "hub_nav_yazhi_inner"
+            retry_totals["_click"] = retry_click
+            refetch_diag.append({
+                "attempt": attempt,
+                "parsed": retry_totals.get("parsed"),
+                "found": retry_totals.get("found"),
+                "usable": _market_is_usable(retry_totals),
+            })
+            # Keep the better payload: a usable/parsed retry always wins.
+            if not _totals_needs_refetch(retry_totals):
+                totals = retry_totals
+                break
+            totals = retry_totals
+    if refetch_diag:
+        totals["_ou_refetch"] = refetch_diag
+    totals["current_quote_document"] = _capture_current_quote_on_current_page(bu, "大小球")
+    if (totals["current_quote_document"].get("verification_required")
+            or totals["current_quote_document"].get("access_blocked")):
+        return {"blocked": True, "verification_required": bool(
+                totals["current_quote_document"].get("verification_required")),
+                "_blocked_at": "current_quote_capture", "asian": asian, "totals": totals}
 
     # 2) Back to hub, then pull the odds leg (欧值 -> odds.php: 欧赔 + 凯利). This
     # mirrors a real user tabbing to the odds page within the same warm session.
@@ -3992,8 +5072,8 @@ def main() -> None:
     parser.add_argument("--chrome-port", type=int, default=9222, help="local-chrome 模式使用的 CDP 端口")
     parser.add_argument(
         "--chrome-path",
-        default="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        help="Google Chrome 可执行文件路径",
+        default=resolve_chrome_path(),
+        help="抓盘浏览器可执行文件路径（默认优先独立 Chrome for Testing/Chromium，规避 GoogleUpdater 弹窗）",
     )
     parser.add_argument(
         "--chrome-user-data-dir",
@@ -4083,15 +5163,29 @@ def main() -> None:
     try:
         if args.match_id:
             match_id = str(args.match_id)
-            found = {
-                "match_id": match_id,
-                "schedule_row": {
-                    "mid": match_id,
-                    "href": f"https://m.okooo.com/match/history.php?MatchID={match_id}",
-                    "text": "",
-                    "score": None,
-                },
-            }
+            if args.strict_identity:
+                schedule_bu = client_factory(f"{session_prefix}_sched")
+                try:
+                    found = _find_match_id(
+                        schedule_bu, args.league, args.team1, args.team2,
+                        date_hint=args.date, time_hint=args.time,
+                        alias_table=_load_alias_table(), strict_identity=True)
+                    if str(found["match_id"]) != match_id:
+                        raise RuntimeError("explicit_match_id_identity_mismatch")
+                finally:
+                    if not keep_schedule_session_alive:
+                        schedule_bu.close()
+                        schedule_bu = None
+            else:
+                found = {
+                    "match_id": match_id,
+                    "schedule_row": {
+                        "mid": match_id,
+                        "href": f"https://m.okooo.com/match/history.php?MatchID={match_id}",
+                        "text": "",
+                        "score": None,
+                    },
+                }
         else:
             alias_table = _load_alias_table()
             schedule_bu = client_factory(f"{session_prefix}_sched")
@@ -4138,6 +5232,8 @@ def main() -> None:
             "driver": args.driver,
             "chrome": chrome_meta if chrome_meta else None,
             "league": args.league,
+            # FixtureRepository.bind_current_target 按项目联赛代码核对目标身份。
+            "league_code": _league_slug(args.league),
             "event": event_name,
             "match_id": match_id,
             "match_date": args.date or "",
@@ -4145,6 +5241,9 @@ def main() -> None:
             "away_team": args.team2,
             "match_time": found["schedule_row"].get("text", ""),
             "schedule": found["schedule_row"],
+            "identity_verified": found.get("identity_verified") is True,
+            "identity_source": found.get("identity_source") or "unverified_request",
+            "identity_proof": found.get("identity_proof"),
             "欧赔": None,
             "亚值": None,
             "大小球": None,
@@ -4192,6 +5291,11 @@ def main() -> None:
                     payload["亚值"] = all_markets.get("asian")
                     payload["大小球"] = all_markets.get("totals")
                     payload["阵容"] = all_markets.get("lineup")
+                    if isinstance(payload["阵容"], dict):
+                        from domain.lineup_quality import classify_okooo_release
+                        payload["阵容"] = classify_okooo_release(
+                            payload["阵容"], identity_proof=payload.get("identity_proof"),
+                            match_id=str(match_id))
 
         if args.overwrite:
             payload["_note"] = "overwrite=true: same event writes to a stable filename"
@@ -4216,15 +5320,23 @@ def main() -> None:
             if isinstance(prior_payload_for_merge, dict):
                 prior_ok = _snapshot_has_usable_odds(prior_payload_for_merge)
             if prior_ok:
+                # 保留旧盘口，但把本次失败快照交给调用方；返回旧文件会被误判为刷新成功。
+                failed_dir = Path(__file__).resolve().parent / ".okooo-scraper" / "runtime" / "failed_snapshots"
+                failed_path = _write_failed_refresh_snapshot(
+                    payload, existing, failed_dir / f"{match_id or out_path.stem}.json",
+                )
                 print(
                     f"[skip] 本次抓取盘口为空/被熔断，保留已有有效快照不覆盖: {existing}",
                     file=sys.stderr,
                 )
-                print(str(existing))
+                print(str(failed_path))
                 return
             # 没有可保留的旧快照时，仍写出占位快照，但显式标注无可用盘口。
             payload["_note_no_usable_odds"] = "scrape returned no usable odds (blocked/empty); not a valid market snapshot"
 
+        from domain.evidence_records import record_market_capture
+        evidence = record_market_capture(Path(__file__).resolve().parent, payload, raw_uri=out_path)
+        payload["evidence_record"] = evidence
         out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
         print(str(out_path))
     finally:

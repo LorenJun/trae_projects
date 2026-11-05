@@ -1,11 +1,20 @@
 ---
 title: Europe Leagues 项目架构与模块划分
 owner: europe_leagues
-version: v2.7
-last_updated: 2026-06-23
+version: v2.8
+last_updated: 2026-10-18
 ---
 
 # Europe Leagues 项目架构与模块划分（技术分析）
+
+> 当前运行链、三盘质量门、联赛 v2 画像与 2026-27 严格验证以
+> [`europe_leagues/docs/PREDICTION_FLOW_CURRENT.md`](../../europe_leagues/docs/PREDICTION_FLOW_CURRENT.md)
+> 为准。本文保留较完整的模块演进背景。
+
+定时流程当前状态见 [调度现状](../../europe_leagues/docs/SCHEDULER_CURRENT.md)：
+nightly/prematch 每次启动加载当前正式代码，强制刷新三盘、显式 `local-chrome`；
+nightly 全局按开球时间预测后发送，执行/重试前复查未开赛，单次超时360秒。
+队力攻防抵消与时间隔离修复属于正式链；独立xG/xGA等新候选仍限影子验证。
 
 本文目标：
 - 用当前仓库中的真实代码结构解释分层、依赖与职责边界
@@ -49,9 +58,11 @@ last_updated: 2026-06-23
 
 ### 1.2 正式联赛范围
 
-当前正式纳入 `LEAGUE_CONFIG`、可直接通过主链命令调用的 competition code 共有 8 个：
+当前正式主链可处理：
 - 五大联赛：`premier_league`、`la_liga`、`serie_a`、`bundesliga`、`ligue_1`
 - 欧战：`europa_league`、`champions_league`、`conference_league`
+- 世界杯：`world_cup`
+- 友谊赛等 reference-only 赛事可进入非 SoT `archive_only` 路径
 
 需要特别注意：
 - 仓库里出现某个联赛目录，不等于它已经进入正式主链
@@ -60,7 +71,7 @@ last_updated: 2026-06-23
 ### 1.3 事实写回与归档边界
 
 项目当前的“事实写回”为二元边界：
-- **SoT 联赛完整写回**（五大联赛 + 世界杯）：`europe_leagues/<league>/teams_2025-26.md`（世界杯 `teams_2026.md`）+ 项目根 `MEMORY.md` 滚动记忆 + RAG + 归档
+- **SoT 联赛完整写回**（五大联赛 + 世界杯）：`europe_leagues/<league>/teams_{season}.md`（当前默认 `2026-27`；世界杯 `teams_2026.md`）+ 项目根 `MEMORY.md` 滚动记忆 + RAG + 归档
 - **非 SoT 赛事 `archive_only`**：仅归档预测 + 登记赛果同步，不写 `MEMORY.md`/RAG/teams md
 - **运行时归档与索引**：`europe_leagues/.okooo-scraper/runtime/*.json`
 
@@ -136,7 +147,7 @@ flowchart TB
     Runtime[runtime/cache.py / memory_samples.py / result_sync.py / rag_store.py]
     RuntimeDir[.okooo-scraper/runtime/*.json]
     Snapshots[.okooo-scraper/snapshots]
-    SoT[<league>/teams_2025-26.md]
+    SoT[<league>/teams_{season}.md]
     Memory[MEMORY.md]
   end
 
@@ -222,13 +233,13 @@ flowchart TB
 | 特征服务 | `domain/features.py` | EWMA、analysis context、上下文增强与赛前补齐 |
 | 赔率服务 | `domain/odds.py` | 盘口解析、真实大小球线补齐、历史赔率参考 |
 | 临场服务 | `domain/live.py` | 实时刷新、已有快照复用、driver 透传、上下文注入 |
-| 推理服务 | `domain/inference.py` | 组织核心推理输入、盘口/概率校准与主预测输出；产出 `tri_axis_consistency` 影子诊断层（见 3.7）；`apply_market_operation_adjustment` 用让球 6 口诀常开偏置驱动胜平负概率 |
-| 比分投影 | `domain/score_projection.py` | 比分（top3）唯一数据源：亚值口诀定方向、OU 6 规则定大小球，在泊松网格交集上取条件概率（见 3.8） |
+| 推理服务 | `domain/inference.py` | 组织核心推理输入、盘口/概率校准与主预测输出；产出 `tri_axis_consistency` 影子诊断层（见 3.7）；操盘口诀在未完成逐日留出联合验收前只作诊断 |
+| 比分投影 | `domain/score_projection.py` | 比分（top3）唯一数据源：按最终方向及大小球筛选泊松网格；未认证口诀禁止覆盖比分方向（见 3.8） |
 | 后处理 | `domain/postprocess.py` | 概率归一、凯利、review-learning 调整、大小球水位引擎（`extract_over_under_market_signal` 含 OU 操盘 6 规则）、结果对象整形与 RAG 解释文本拼装 |
 | 持久化 | `domain/persistence.py` | 作为 `PredictionPersistenceService` owner 编排预测落盘，统一写入 `MEMORY.md`、runtime archive、滚动记忆样本、RAG 索引与赛果同步登记 |
 | RAG 服务 | `domain/rag.py` | 封装 `HybridRAGService`，供主链读取结构化相似案例与轻量决策增强 |
 | 报告服务 | `domain/reporting.py` | 预测报告格式化与 RAG 记忆解释输出 |
-| 文本写回 | `domain/writeback.py` | 写回 `teams_2025-26.md` 备注列 |
+| 文本写回 | `domain/writeback.py` | 写回当前 `teams_{season}.md` 备注列 |
 | 球队实力 | `domain/team_strength.py` | 球队强弱、伤病与比赛画像支撑 |
 | 情报/爆冷 | `domain/intelligence.py`、`domain/upset.py` | 市场共振、爆冷风险、错配提示；`_derive_lineup_edge` 用首发身价+缺阵驱动主客 λ（见 3.9） |
 
@@ -262,7 +273,7 @@ flowchart TB
 | 模块 | 文件 | 当前职责 |
 |---|---|---|
 | 模型 | `models/poisson.py`、`models/dixon_coles.py`、`models/fusion.py` | 核心概率模型与融合逻辑 |
-| SoT 存储 | `storage/teams_md.py` | 五大联赛 `teams_2025-26.md` 的稳定读写边界 |
+| SoT 存储 | `storage/teams_md.py` | 五大联赛 `teams_{season}.md` 的稳定读写边界 |
 | 归档存储 | `storage/archive.py` | `.okooo-scraper/runtime/prediction_archive.json` 的读写边界 |
 | 统计存储 | `storage/accuracy.py` | `.okooo-scraper/runtime/accuracy_stats.json` 的读写边界 |
 | 路径管理 | `runtime/paths.py` | 统一管理 `MEMORY.md`、runtime、snapshots、schedules 与 teams 文件路径 |
@@ -289,6 +300,16 @@ flowchart TB
 - **虚热诱下回撤参数化**（`apply_market_sentiment_adjustment`）：回撤强度抽出为可调实例属性 `sentiment_retreat_coef` / `sentiment_retreat_cap` / `sentiment_retreat_draw_share`，默认值与原硬编码一致（0.10 / 0.07 / 0.6），零回归，留作未来大样本再调。
 
 2022 世界杯 64 场样本外回测：1X2 命中 50.0%→53.1%，平局召回 6.7%→20.0%，无原本正确预测被改错。详见 `docs/CHANGELOG.md` 2026-06-22 条目。
+
+#### 3.4.1.a 西甲 draw 规则当前收敛状态（2026-08）
+
+西甲近一轮 draw 规则实验已收敛到更保守的正式状态：
+
+- `source compensation` 已从正式链路移除，不再作为 live rewrite 规则保留；
+- 当前保留的是更保守的 `false-draw suppression`，目标是压缩已识别的坏平局簇，而不是继续扩大平局提升面；
+- `ultra-near promotion` 已作为实验回退，不应再被文档或复盘说明写成当前正式方案；
+- draw attribution / review / guard 相关诊断仍保留用于审计和后续分析，但“当前正式 live 规则”应以上述 suppression-only 结论为准；
+- 其他联赛本轮无新增正式策略变更。
 
 #### 3.4.2 λ 校准联合拟合大小球盘口线（治本：缓解比分系统性偏小）
 
@@ -335,7 +356,7 @@ RAG 当前真实依赖的数据源包括：
 - 批处理与补数：`backfill_odds_*`、`migrate_prediction_history_to_teams_md.py`
 - 球员与名单更新：`batch_update_players.py`、`update_2026_players.py`、`supplement_rosters_and_numbers_from_sofascore.py`
 - 排名与数据维护：`update_standings_from_*`
-- 旧预测/旧工作流兼容：`optimized_prediction_workflow.py`、`match_predictor.py`
+- 正式预测入口：`prediction_system.py → app/cli.py → DomainPredictor → EnhancedPredictor`
 - 脚本式测试：`test_data_collector.py`、`test_okooo_browser.py`、`test_result_manager.py`
 
 这些文件说明当前仓库仍不是“完全收敛到一个 package”：
@@ -379,11 +400,11 @@ RAG 当前真实依赖的数据源包括：
 - **触发门控**：仅当亚盘有动作（`hm`）且能取到让球方终盘水位时启用；升盘看热门(上盘)水位、降盘看客队(下盘)水位。
 - **优先级**：降盘+下盘低水时，「主看衰/客加注→防客」优先于「急降盘→诱客」。升盘+低水若欧赔同时深压主队（smart money 背书）则不判诱上，让位给既有升盘背书印证逻辑。
 
-> **2026-06-18 起口径变化（常开偏置 + 驱动比分方向）**：原「矩阵只打标、不单独加权改概率」的纪律已调整。现行口径分两条落地链路：
-> 1. **驱动胜平负概率（`apply_market_operation_adjustment`，常开偏置路）**：历史学习权重路（`operation_weight_learner`）在世界杯样本不足（< `MIN_SAMPLES=80`）时 `reliability=0`，导致 6 口诀过去只透传标签。现新增类常量 `_DIRECTION_MATRIX_BIAS`（6 口诀 → 强侧视角有符号偏置）+ `_direction_matrix_bias` classmethod，构成**不依赖历史样本量的常开矩阵偏置路** `delta_matrix`（`±0.04` 封顶 = bias×0.18），与历史权重路 `delta_learned` 同向求和后合成 `delta`（`±0.06` 封顶）；正=印证强侧（从平局让给强侧），负=诱导（从强侧回撤，60% 平局 / 40% 冷门）。两路皆 0 时早退 `no_signal_label_only`。
-> 2. **驱动比分方向（`domain/score_projection.py`，见 3.8）**：`verdict_dir` 经 `_VERDICT_DIR_INTENT` 映射为比分方向意图（印证类→强侧获胜；诱导类→平局+弱侧），覆盖原「模型 1X2 定方向」。
+> **2026-10-29 证据门修复**：取消未经验证的常开矩阵偏置及情绪回撤。口诀保留识别标签，但 `delta_matrix=0`，不能从比分投影通道覆盖最终方向。固定 OU 平局映射保留 `candidate_draw_delta` 诊断而不修改概率；同一情报共振只通过一个平局贡献通道生效。
 >
-> 三轴影子层本身仍只标注、不改概率；上述加权发生在**主链 `apply_market_operation_adjustment` 与比分投影模块**，不在三轴诊断层内。
+> `operation_weight_learner` schema 3 只读取本联赛、严格早于 `match_date` 的赛前冻结版本，并要求执行来源、盘口采集时间、身份及三盘质量均可核验。缓存绑定联赛、cutoff 和归档指纹，使用预测服务自己的 `base_dir`。历史版本缺少冻结盘口时不回退到可变归档盘口；全样本 AUC 的 `candidate_reliability` 仅供诊断，生产 `reliability=0`。
+>
+> **信市场／反市场的验收边界**：多盘同向或造热嫌疑属于经验特征，不等于已验证收益；热门历史错失率也不能证明反向胜负或平局更准确。新增规则需在同联赛、严格隔离同日的 expanding walk-forward 中证明相对既有基线的增量收益，分别报告信市场与反市场的命中、平局精确率/召回、NLL、Brier 和误伤原正确胜负次数。当前未产生通过验收的新增规则，诊断为 `insufficient_evidence`；常规市场融合仍是数据质量驱动的基线策略，不标作收益认证。
 
 ### 临场资金轴 + 置信度质检层（`market_drift`）
 
@@ -424,13 +445,13 @@ RAG 当前真实依赖的数据源包括：
 比分（top3 预测比分）此前散落在三处各算各的：网页卡片用本地实现按「方向+大小球」从泊松网格重算，而 `MEMORY.md` 与 `teams_2026.md` 直接取模型原始 `top_scores`，导致同一场三处对不上。2026-06 起抽出 `domain/score_projection.py` 作为**唯一比分数据源**，网页 `scripts/build_world_cup_daily_html.py`、写回 `domain/writeback.py`、持久化 `domain/persistence.py` 全部 import 它，模型原始 `top_scores` 仅作兜底。
 
 核心三函数：
-- `direction_of(d)`：**比分方向**。优先用亚值让球口诀 `verdict_dir` 经 `_VERDICT_DIR_INTENT` 映射——印证类（`block_up_home_genuine`/`lure_dog_no_point`/`block_down_dog_hard`）→ 让球方(`fav_side`)获胜；诱导类（`lure_up_home_fade`/`lure_up_hot_death`/`protect_dog_genuine`）→ 强侧不赢，在 平局/弱侧 中取模型概率更高者。**口诀未触发时回退模型 1X2**。口诀来源优先 `tri_axis_consistency.direction_handicap`，回退 `realtime.context_applied.market_operation_pattern.direction_handicap_matrix`。
-- `allowed_outcomes(d)`：允许展示的胜负结果集合。印证类仅放行强侧获胜；诱导类放行 平局+弱侧；爆冷（中/高）再全放行。无口诀时回退模型方向，并保留「平局概率达标并入平局 / 方向为平局并入第二高方向 / 爆冷放行反向」逻辑。
+- `direction_of(d)`：**比分方向**。按最终 1X2 与既有低置信防平策略确定；未认证的亚盘口诀不能覆盖方向。当前没有通过逐日留出验证的口诀覆盖规则。
+- `allowed_outcomes(d)`：允许展示的胜负结果集合。按最终模型方向，并保留「平局概率达标并入平局 / 方向为平局并入第二高方向 / 爆冷放行反向」逻辑；未认证口诀不能删去原本允许的平局或强侧胜负。
 - `project_scores_for_side(d)`：在「方向允许集 ∩ 大小球同侧」的泊松网格格子上算条件概率，取 top3。大小球侧由 OU 操盘 6 规则经 `over_under` 概率体现（`_build(apply_dir, apply_ou)`）。候选不足 3 个时尾部在 `allowed_outcomes` 内放宽 OU 凑满 top3（既有契约），不再无视方向从全 1X2 拉取。
 
 > **已知缺陷（待修）**：方向=平局 且 OU 判大球 且不对称 λ 时，平局比分（对角线）与「大球同侧」硬约束求交集后，merge-then-sort 可能把平局比分全部挤掉。建议修法「方向保底配额」（平局方向至少保留 1 个平局比分再用第二方向补足），尚未实施。
 
-回归测试 `test_score_projection_direction.py`（8 例）覆盖印证/诱导/无口诀回退/OU 约束/来源回退；用真实分类器 `classify_market_operation_pattern` 构造模拟盘口验证过 `lure_up_home_fade`、`lure_up_hot_death` 两条诱导口诀能正确把比分方向从主胜翻为平局/弱侧。
+回归测试 `test_score_projection_direction.py` 覆盖未认证口诀的方向保护、OU 约束及来源回退；真实分类器产出的造热嫌疑也不能单独覆盖最终主胜方向。
 
 ---
 
@@ -466,8 +487,9 @@ sequenceDiagram
   participant Live as LiveRefreshService
   participant Infer as InferencePipelineService
   participant RAG as HybridRAGService
+  participant Gate as FullRealMarketGate
   participant Persist as PredictionPersistenceService
-  participant SoT as teams_2025-26.md
+  participant SoT as teams_{season}.md
   participant Memory as MEMORY.md
   participant Runtime as .okooo-scraper/runtime/*
 
@@ -479,10 +501,15 @@ sequenceDiagram
   Live->>Live: 复用已有快照 / 刷新澳客快照
   EP->>Infer: run(...)
   EP->>RAG: retrieve_match_memory(...)
+  EP->>Gate: 欧赔终盘 + 亚值终盘 + 大小球终盘
+  alt 三盘不完整
+    Gate-->>CLI: blocked_shadow_prediction（不持久化）
+  else 三盘完整
   EP->>Persist: persist_prediction(...)
   Persist->>SoT: 五大联赛写回预测备注
   Persist->>Memory: 追加滚动记忆
   Persist->>Runtime: archive / memory_samples / result_sync / rag_index
+  end
   EP-->>CLI: result + runtime_profile
   CLI-->>U: JSON envelope
 ```
@@ -491,10 +518,10 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-  A[predict-match / predict-fourteen-issue] --> R[.okooo-scraper/runtime/result_sync_registry.json]
+  A[predict-match] --> R[.okooo-scraper/runtime/result_sync_registry.json]
   R --> T[result-sync-daemon / auto-sync-results]
   T --> B[result_manager.py]
-  B --> C[league teams_2025-26.md]
+  B --> C[league teams_{season}.md]
   B --> M[MEMORY.md]
   B --> P[.okooo-scraper/runtime/prediction_archive.json]
   B --> S[.okooo-scraper/runtime/prediction_memory_odds_samples.json]
@@ -506,6 +533,9 @@ flowchart LR
   G --> D
   D --> E[.okooo-scraper/runtime/accuracy_stats.json]
 ```
+
+`predict-fourteen-issue` 逐场固定 `persist=False`，只按需写整期 Markdown，不进入上图的
+单场持久化与 result-sync registry 链。
 
 ### 4.3 Harness 编排
 
@@ -568,6 +598,8 @@ Harness 当前应理解为：
 - `runtime/paths.py` 让主链对物理路径解耦，是当前 runtime 目录收敛的关键
 - `collectors/okooo.py` 已从纯工具函数升级为“环境状态 + driver 选择 + 快照访问”的桥接层
 - `harness/core.py` 与 `harness/football.py` 已提供可审计、可阶段化的正式编排能力，而不是简单的脚本包装
+- `domain/market_quality.py` 是正式三盘门，阻断时保留影子审计但不允许落盘
+- `domain/outcome_calibration.py` 从严格早于比赛日的归档样本构建 cutoff-safe 校准模型
 
 当前仍保留的现实约束：
 - `result_manager.py` 依然很大，兼容职责重
@@ -643,12 +675,12 @@ europe_leagues/
   backfill_odds_*.py
   update_*.py
   test_*.py
-  <league>/teams_2025-26.md
+  <league>/teams_{season}.md
 ```
 
 兼容策略仍然存在于以下几类文件：
 - `prediction_system.py`：旧 CLI 路径兼容
-- `optimized_prediction_workflow.py`：旧工作流/旧结果结构兼容
+- `runtime/latest_accuracy.py`：最新CLI复算视图与代码/输入一致性校验
 - `result_manager.py`：历史赛果与归档处理兼容
 - 根目录大量脚本：历史操作习惯与批量维护任务兼容
 

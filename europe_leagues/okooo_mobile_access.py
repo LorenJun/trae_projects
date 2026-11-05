@@ -31,43 +31,60 @@ class OkoooMobileProfile:
 
 
 def _build_profiles() -> tuple[OkoooMobileProfile, ...]:
-    # Keep the pool fully in iPhone Safari shape because `m.okooo.com`
-    # is much more permissive to this traffic pattern than mixed mobile UAs.
-    # For bursty workloads like 14-match runs, rotate not only UA versions but
-    # also a few realistic device pools so each access looks less homogeneous.
+    # The pool is intentionally iPhone-Safari ONLY. iOS Safari does not emit
+    # `Sec-CH-UA` client-hints, so a spoofed iPhone UA stays self-consistent
+    # under CDP (no UA-string-vs-client-hints mismatch). Android Chrome, by
+    # contrast, DOES send client-hints, and overriding only the UA string
+    # leaks the real local Chrome/macOS build — a textbook automation tell that
+    # tripped verification walls. We therefore drop Android entirely and get
+    # fingerprint diversity from a wide range of iPhone models and iOS versions.
+    profiles: list[OkoooMobileProfile] = []
+    profiles.extend(_build_ios_profiles())
+    return tuple(profiles)
+
+
+def _build_ios_profiles() -> list[OkoooMobileProfile]:
     device_pools = [
-        {
-            "pool_id": "iphone_se",
-            "device_name": "iPhone SE",
-            "viewport": {"width": 375, "height": 667},
-            "device_scale_factor": 2,
-        },
-        {
-            "pool_id": "iphone_12",
-            "device_name": "iPhone 12",
-            "viewport": {"width": 390, "height": 844},
-            "device_scale_factor": 3,
-        },
-        {
-            "pool_id": "iphone_13_mini",
-            "device_name": "iPhone 13 mini",
-            "viewport": {"width": 375, "height": 812},
-            "device_scale_factor": 3,
-        },
-        {
-            "pool_id": "iphone_14_plus",
-            "device_name": "iPhone 14 Plus",
-            "viewport": {"width": 428, "height": 926},
-            "device_scale_factor": 3,
-        },
-        {
-            "pool_id": "iphone_15_pro",
-            "device_name": "iPhone 15 Pro",
-            "viewport": {"width": 393, "height": 852},
-            "device_scale_factor": 3,
-        },
+        {"pool_id": "iphone_se_2", "device_name": "iPhone SE (2nd gen)", "viewport": {"width": 375, "height": 667}, "device_scale_factor": 2},
+        {"pool_id": "iphone_se_3", "device_name": "iPhone SE (3rd gen)", "viewport": {"width": 375, "height": 667}, "device_scale_factor": 2},
+        {"pool_id": "iphone_x", "device_name": "iPhone X", "viewport": {"width": 375, "height": 812}, "device_scale_factor": 3},
+        {"pool_id": "iphone_xr", "device_name": "iPhone XR", "viewport": {"width": 414, "height": 896}, "device_scale_factor": 2},
+        {"pool_id": "iphone_xs_max", "device_name": "iPhone XS Max", "viewport": {"width": 414, "height": 896}, "device_scale_factor": 3},
+        {"pool_id": "iphone_11", "device_name": "iPhone 11", "viewport": {"width": 414, "height": 896}, "device_scale_factor": 2},
+        {"pool_id": "iphone_11_pro", "device_name": "iPhone 11 Pro", "viewport": {"width": 375, "height": 812}, "device_scale_factor": 3},
+        {"pool_id": "iphone_11_pro_max", "device_name": "iPhone 11 Pro Max", "viewport": {"width": 414, "height": 896}, "device_scale_factor": 3},
+        {"pool_id": "iphone_12_mini", "device_name": "iPhone 12 mini", "viewport": {"width": 360, "height": 780}, "device_scale_factor": 3},
+        {"pool_id": "iphone_12", "device_name": "iPhone 12", "viewport": {"width": 390, "height": 844}, "device_scale_factor": 3},
+        {"pool_id": "iphone_12_pro", "device_name": "iPhone 12 Pro", "viewport": {"width": 390, "height": 844}, "device_scale_factor": 3},
+        {"pool_id": "iphone_12_pro_max", "device_name": "iPhone 12 Pro Max", "viewport": {"width": 428, "height": 926}, "device_scale_factor": 3},
+        {"pool_id": "iphone_13_mini", "device_name": "iPhone 13 mini", "viewport": {"width": 375, "height": 812}, "device_scale_factor": 3},
+        {"pool_id": "iphone_13", "device_name": "iPhone 13", "viewport": {"width": 390, "height": 844}, "device_scale_factor": 3},
+        {"pool_id": "iphone_13_pro", "device_name": "iPhone 13 Pro", "viewport": {"width": 390, "height": 844}, "device_scale_factor": 3},
+        {"pool_id": "iphone_13_pro_max", "device_name": "iPhone 13 Pro Max", "viewport": {"width": 428, "height": 926}, "device_scale_factor": 3},
+        {"pool_id": "iphone_14", "device_name": "iPhone 14", "viewport": {"width": 390, "height": 844}, "device_scale_factor": 3},
+        {"pool_id": "iphone_14_plus", "device_name": "iPhone 14 Plus", "viewport": {"width": 428, "height": 926}, "device_scale_factor": 3},
+        {"pool_id": "iphone_14_pro", "device_name": "iPhone 14 Pro", "viewport": {"width": 393, "height": 852}, "device_scale_factor": 3},
+        {"pool_id": "iphone_14_pro_max", "device_name": "iPhone 14 Pro Max", "viewport": {"width": 430, "height": 932}, "device_scale_factor": 3},
+        {"pool_id": "iphone_15", "device_name": "iPhone 15", "viewport": {"width": 393, "height": 852}, "device_scale_factor": 3},
+        {"pool_id": "iphone_15_plus", "device_name": "iPhone 15 Plus", "viewport": {"width": 430, "height": 932}, "device_scale_factor": 3},
+        {"pool_id": "iphone_15_pro", "device_name": "iPhone 15 Pro", "viewport": {"width": 393, "height": 852}, "device_scale_factor": 3},
+        {"pool_id": "iphone_15_pro_max", "device_name": "iPhone 15 Pro Max", "viewport": {"width": 430, "height": 932}, "device_scale_factor": 3},
+        {"pool_id": "iphone_16", "device_name": "iPhone 16", "viewport": {"width": 393, "height": 852}, "device_scale_factor": 3},
+        {"pool_id": "iphone_16_plus", "device_name": "iPhone 16 Plus", "viewport": {"width": 430, "height": 932}, "device_scale_factor": 3},
+        {"pool_id": "iphone_16_pro", "device_name": "iPhone 16 Pro", "viewport": {"width": 402, "height": 874}, "device_scale_factor": 3},
+        {"pool_id": "iphone_16_pro_max", "device_name": "iPhone 16 Pro Max", "viewport": {"width": 440, "height": 956}, "device_scale_factor": 3},
     ]
-    version_specs = [f"{major}_{minor}" for major in range(18, 8, -1) for minor in range(10)]
+    # Curated, realistic iOS release strings (Safari UA reports these verbatim).
+    # Implausible values like "9_9" would themselves be a fingerprint red flag,
+    # so we only use versions Apple actually shipped, spanning iOS 14 -> 18.
+    version_specs = [
+        "14_6", "14_7", "14_7_1", "14_8", "14_8_1",
+        "15_1", "15_2", "15_3", "15_4", "15_5", "15_6", "15_6_1", "15_7", "15_7_1", "15_8", "15_8_2",
+        "16_0", "16_1", "16_2", "16_3", "16_3_1", "16_4", "16_5", "16_6", "16_6_1", "16_7", "16_7_2",
+        "17_0", "17_0_3", "17_1", "17_1_2", "17_2", "17_2_1", "17_3", "17_3_1", "17_4", "17_4_1",
+        "17_5", "17_5_1", "17_6", "17_6_1", "17_7",
+        "18_0", "18_0_1", "18_1", "18_1_1", "18_2", "18_2_1", "18_3", "18_3_1", "18_4", "18_5",
+    ]
     language_cycle = [
         "zh-CN,zh;q=0.9,en;q=0.8",
         "zh-CN,zh;q=0.95,en-US;q=0.8,en;q=0.7",
@@ -85,7 +102,6 @@ def _build_profiles() -> tuple[OkoooMobileProfile, ...]:
         ("_mreq", "_t", "_r", "mr"),
         ("_touch", "_mt", "_id", "touch"),
         ("_ios", "_stamp", "_req", "ios"),
-        ("_android", "_tick", "_sid", "and"),
     ]
     profiles: list[OkoooMobileProfile] = []
     for device_index, device in enumerate(device_pools):
@@ -115,7 +131,7 @@ def _build_profiles() -> tuple[OkoooMobileProfile, ...]:
                     nonce_prefix=f"{nonce_prefix}{idx + 1:03d}",
                 )
             )
-    return tuple(profiles)
+    return profiles
 
 
 OKOOO_MOBILE_PROFILES = _build_profiles()
@@ -132,6 +148,10 @@ def random_mobile_profile() -> OkoooMobileProfile:
 def fresh_mobile_profile(current: OkoooMobileProfile | None = None) -> OkoooMobileProfile:
     if current is None:
         return random_mobile_profile()
+    # Pool is iPhone-only, so the biggest fingerprint jump after a verification
+    # wall is a different device model (SE vs 16 Pro Max: different viewport,
+    # DPR, dimensions). Prefer a different device pool first, then any other
+    # profile (a different iOS version on the same model).
     cross_pool = [
         profile
         for profile in OKOOO_MOBILE_PROFILES
@@ -167,8 +187,6 @@ def mobile_headers(
         # `m.okooo.com` is much more likely to serve the real odds page when
         # requests look like in-site mobile navigation instead of a cold direct hit.
         "Referer": OKOOO_MOBILE_BASE,
-        "X-Okooo-Mobile-Profile": resolved.profile_id,
-        "X-Okooo-Mobile-Device-Pool": resolved.device_pool_id,
     }
     if extra:
         headers.update(extra)

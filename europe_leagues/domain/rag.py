@@ -426,17 +426,25 @@ class HybridRAGService:
         actual_score_counter: Counter[str] = Counter()
         total_goals_counter: Counter[int] = Counter()
         margin_counter: Counter[int] = Counter()
+        stage_score_counters: Dict[str, Counter[str]] = {}
+        stage_total_goals_counters: Dict[str, Counter[int]] = {}
+        stage_margin_counters: Dict[str, Counter[int]] = {}
         score_source = directional_ou_cases or direction_cases or ou_cases
         for item in score_source:
+            stage_name = str(item.get("competition_stage_name") or "").strip()
+            stage_bucket = 'knockout' if any(keyword in stage_name for keyword in ("淘汰赛", "半决赛", "决赛", "附加赛")) else 'group_md3' if '第3轮' in stage_name else 'group_md1_2'
             actual_score = str(item.get("actual_score") or "").strip()
             if actual_score:
                 score_counter[actual_score] += 2
                 actual_score_counter[actual_score] += 1
+                stage_score_counters.setdefault(stage_bucket, Counter())[actual_score] += 1
                 parsed = re.match(r"^\s*(\d+)\s*-\s*(\d+)\s*$", actual_score)
                 if parsed:
                     hg, ag = int(parsed.group(1)), int(parsed.group(2))
                     total_goals_counter[hg + ag] += 1
                     margin_counter[hg - ag] += 1
+                    stage_total_goals_counters.setdefault(stage_bucket, Counter())[hg + ag] += 1
+                    stage_margin_counters.setdefault(stage_bucket, Counter())[hg - ag] += 1
             for score in item.get("predicted_scores") or []:
                 text = str(score or "").strip()
                 if text:
@@ -462,6 +470,28 @@ class HybridRAGService:
             if empirical_sample_count > 0
             else {}
         )
+        empirical_by_stage = {}
+        for stage_bucket, score_counter_stage in stage_score_counters.items():
+            stage_sample_count = int(sum(score_counter_stage.values()))
+            if stage_sample_count <= 0:
+                continue
+            stage_total_counter = stage_total_goals_counters.get(stage_bucket, Counter())
+            stage_margin_counter = stage_margin_counters.get(stage_bucket, Counter())
+            empirical_by_stage[stage_bucket] = {
+                "empirical_sample_count": stage_sample_count,
+                "empirical_score_distribution": {
+                    score: round(count / stage_sample_count, 6)
+                    for score, count in score_counter_stage.most_common()
+                },
+                "total_goals_distribution": {
+                    str(k): round(v / stage_sample_count, 6)
+                    for k, v in stage_total_counter.items()
+                },
+                "margin_distribution": {
+                    str(k): round(v / stage_sample_count, 6)
+                    for k, v in stage_margin_counter.items()
+                },
+            }
         return {
             **summary,
             "direction_priority": {
@@ -480,6 +510,7 @@ class HybridRAGService:
                 "empirical_sample_count": empirical_sample_count,
                 "total_goals_distribution": total_goals_distribution,
                 "margin_distribution": margin_distribution,
+                "empirical_by_stage": empirical_by_stage,
             },
         }
 

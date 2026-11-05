@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""模块说明：根据 teams_2025-26.md 已写回的赛果更新积分榜。
+"""模块说明：根据当前赛季 teams 文件已写回的赛果更新积分榜。
 
-Update standings tables in five leagues teams_2025-26.md by computing from finished match results
+Update standings tables in five leagues by computing from finished match results
 already present in the schedule tables.
 
 Why:
@@ -16,7 +16,7 @@ What it does:
   - Updates only the "## 积分榜（截至第X轮）" header and the table under it.
 
 Limitations:
-  - If teams_2025-26.md only contains a partial season schedule/results, the standings reflect that subset."""
+  - If the active-season file only contains a partial schedule/results, the standings reflect that subset."""
 
 from __future__ import annotations
 
@@ -25,6 +25,8 @@ import os
 import re
 from dataclasses import dataclass
 from typing import Dict, List, Tuple
+
+from runtime.paths import current_season
 
 
 LEAGUES = ["premier_league", "la_liga", "serie_a", "bundesliga", "ligue_1"]
@@ -176,11 +178,12 @@ def main() -> None:
     args = parser.parse_args()
 
     base_dir = os.path.dirname(os.path.abspath(__file__))
+    season = current_season()
     targets = LEAGUES if args.league == "all" else [args.league]
     updated_files = []
 
     for league in targets:
-        path = os.path.join(base_dir, league, "teams_2025-26.md")
+        path = os.path.join(base_dir, league, f"teams_{season}.md")
         if not os.path.exists(path):
             continue
         stats, max_round = parse_results_from_teams_md(path)
@@ -195,4 +198,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

@@ -14,10 +14,48 @@ from collectors.okooo import refresh_snapshot as refresh_okooo_snapshot
 from collectors.okooo import snapshot_matches_request
 from runtime.debug_events import emit_local_debug_event
 from domain.features import auto_enrich_team_context_if_enabled
+from domain.market_quality import assess_full_real_market
 from domain.odds import auto_fetch_okooo_totals_if_needed
 
 
 class LiveRefreshService:
+    def verified_sfc_teams(self, payload, *, home_team, away_team, match_id,
+                           match_date, match_time, league_code, league_name):
+        """独立赛程原文绑定简称；不以 SFC 标签或 passed 布尔值授予身份。"""
+        from collectors.aliasing import load_team_alias_map, normalize_team_name
+        from domain.prediction_evidence import parse_time
+        if not isinstance(payload, dict):
+            return None
+        proof = payload.get("identity_proof")
+        if (payload.get("identity_verified") is not True
+                or payload.get("identity_source") != "independent_schedule"
+                or not isinstance(proof, dict)
+                or not match_id
+                or str(payload.get("match_id") or "") != str(match_id)
+                or str(proof.get("match_id") or "") != str(match_id)
+                or payload.get("match_date") != match_date
+                or proof.get("league") != league_name
+                or proof.get("status") != "scheduled"
+                or not str(proof.get("source_url") or "").startswith("https://m.okooo.com/")
+                or not proof.get("raw_text")
+                or not match_time):
+            return None
+        kickoff = parse_time(proof.get("kickoff_at"))
+        requested = parse_time(f"{match_date}T{match_time}:00+08:00")
+        if kickoff is None or requested is None or kickoff != requested:
+            return None
+        aliases = load_team_alias_map(self.base_dir)
+        names = []
+        for side, requested_name in (("home_team", home_team), ("away_team", away_team)):
+            source_name = str(proof.get(side) or "").strip()
+            if (not source_name or normalize_team_name(league_code, source_name, aliases)
+                    != normalize_team_name(league_code, requested_name, aliases)):
+                return None
+            names.append(source_name)
+        if names[0] == names[1]:
+            return None
+        return tuple(names)
+
     def __init__(self, base_dir: str, league_config: Dict[str, Dict[str, Any]], team_ewma_learning: Any):
         self.base_dir = base_dir
         self.league_config = league_config
@@ -41,6 +79,7 @@ class LiveRefreshService:
             'okooo': {
                 'attempted': False,
                 'refreshed': False,
+                'refresh_status': 'not_attempted',
                 'snapshot_path': '',
                 'match_id': str(match_id or ''),
                 'driver': okooo_driver,
@@ -133,7 +172,7 @@ class LiveRefreshService:
         realtime: Dict[str, Any],
     ) -> None:
         try:
-            if 'home_form' not in analysis_context or 'away_form' not in analysis_context:
+            if 'ewma_form' not in analysis_context:
                 home_ewma = self.team_ewma_learning.get_team_ewma_features(
                     league_code=league_code,
                     team_name=home_team,
@@ -149,8 +188,39 @@ class LiveRefreshService:
                 if 'away_form' not in analysis_context and isinstance(away_ewma, dict) and away_ewma.get('available'):
                     analysis_context['away_form'] = int(away_ewma.get('form_scale', 3))
                 realtime['context_applied']['ewma_form'] = {'home': home_ewma, 'away': away_ewma}
+                analysis_context['ewma_form'] = {'home': home_ewma, 'away': away_ewma}
         except Exception as exc:
             realtime['context_applied']['ewma_form'] = {'attempted': True, 'error': str(exc)}
+
+    @staticmethod
+    def _inject_recent_signals(
+        analysis_context: Dict[str, Any],
+        side: str,
+        ewma_feature: Any,
+    ) -> None:
+        """把 EWMA 连续近期信号写入 analysis_context(供 λ 动态重估)。
+
+        side ∈ {'home','away'}；ewma_feature 为 get_team_ewma_features 返回。
+        仅在 available 且对应值非空时写入，避免污染缺历史的比赛。
+
+        正式链路直接读取带排他截止日、样本数与逐场日期的 ewma_form，
+        不接受这里生成的无日期扁平字段作为近期 λ 证据。
+        """
+        if not isinstance(ewma_feature, dict) or not ewma_feature.get('available'):
+            return
+        ewma = ewma_feature.get('ewma') if isinstance(ewma_feature.get('ewma'), dict) else {}
+        gf5 = ewma.get('gf_5')
+        ga5 = ewma.get('ga_5')
+        pts5 = ewma.get('points_5')
+        sample = ewma_feature.get('sample_size')
+        if gf5 is not None:
+            analysis_context[f'{side}_gf5'] = float(gf5)
+        if ga5 is not None:
+            analysis_context[f'{side}_ga5'] = float(ga5)
+        if pts5 is not None:
+            analysis_context[f'{side}_points5'] = float(pts5)
+        if sample is not None:
+            analysis_context[f'{side}_recent_sample'] = int(sample)
 
     def refresh_live_snapshot(
         self,
@@ -167,6 +237,7 @@ class LiveRefreshService:
         match_time: str,
         match_id: str,
         league_name_override: str = '',
+        sfc_identity: bool = False,
     ) -> Optional[Dict[str, Any]]:
         if (
             not force_refresh_odds
@@ -177,6 +248,7 @@ class LiveRefreshService:
             return current_odds
 
         realtime['okooo']['attempted'] = True
+        realtime['okooo']['refresh_status'] = 'fetch_failed'
         mid = str(match_id or '')
         realtime['okooo']['warnings'].extend(
             describe_unavailable_okooo_drivers(okooo_driver)
@@ -209,6 +281,15 @@ class LiveRefreshService:
                 if not refreshed:
                     continue
                 path, payload = refreshed
+                if sfc_identity and not self.verified_sfc_teams(
+                    payload, home_team=home_team, away_team=away_team, match_id=mid,
+                    match_date=match_date, match_time=match_time, league_code=league_code,
+                    league_name=league_name_override,
+                ):
+                    realtime['okooo']['errors'].append({
+                        'driver': driver, 'error': 'sfc_schedule_identity_mismatch',
+                        'requested_match_id': mid, 'identity_proof': payload.get('identity_proof')})
+                    continue
                 if not snapshot_matches_request(
                     payload,
                     home_team=home_team,
@@ -246,8 +327,41 @@ class LiveRefreshService:
                     continue
                 realtime['okooo']['snapshot_path'] = path or ''
                 realtime['okooo']['match_id'] = str(payload.get('match_id') or mid or '')
-                realtime['okooo']['refreshed'] = True
                 realtime['okooo']['driver'] = driver
+                quality = assess_full_real_market(payload)
+                blocked = [
+                    key for key in ('欧赔', '亚值', '大小球')
+                    if isinstance(payload.get(key), dict)
+                    and (payload[key].get('blocked') or payload[key].get('verification_required'))
+                ]
+                state = realtime['okooo']
+                state['captured_at'] = payload.get('captured_at')
+                state['missing_markets'] = quality['missing_markets']
+                state['verification_required'] = bool(blocked)
+                state['refreshed'] = not blocked and any(
+                    quality['checks'].get(key)
+                    for key in ('euro_final', 'asian_final', 'totals_final')
+                )
+                state['refresh_status'] = (
+                    'verification_required' if blocked else
+                    'complete' if quality['passed'] else
+                    'partial' if state['refreshed'] else 'fetch_failed'
+                )
+                state['retryable'] = not blocked and not quality['passed']
+                if not quality['passed'] or blocked:
+                    state['errors'].append({
+                        'driver': driver,
+                        'error': 'verification_required' if blocked else 'incomplete_market_snapshot',
+                        'missing_markets': quality['missing_markets'],
+                        'market_errors': {
+                            key: payload[key].get('error') or payload[key].get('status')
+                            for key in blocked
+                        },
+                        'retry_after': max(
+                            (float(payload[key].get('breaker_expires_at') or 0) for key in blocked),
+                            default=0,
+                        ),
+                    })
                 # #region debug-point C:live-refresh-hit
                 emit_local_debug_event({"sessionId":"snapshot-routing-chain","runId":"pre-fix","hypothesisId":"C","location":"domain/live.py:196","msg":"[DEBUG] live refresh snapshot hit","data":{"league_code":league_code,"home_team":home_team,"away_team":away_team,"requested_match_id":mid,"driver":driver,"snapshot_path":path,"payload_match_id":str(payload.get("match_id") or ""),"payload_home_team":str(payload.get("home_team") or payload.get("team1") or ""),"payload_away_team":str(payload.get("away_team") or payload.get("team2") or ""),"totals_found":bool(isinstance(payload.get("大小球"), dict) and payload.get("大小球", {}).get("found")),"totals_final_line":((payload.get("大小球") or {}).get("final") or {}).get("line")}})
                 # #endregion
@@ -325,8 +439,15 @@ class LiveRefreshService:
     ) -> Dict[str, Any]:
         effective_match_date = match_date or datetime.now().strftime('%Y-%m-%d')
         effective_analysis_context = dict(analysis_context or {})
+        if effective_match_date <= datetime.now().strftime('%Y-%m-%d'):
+            effective_analysis_context['as_of_date'] = effective_match_date
         league_name_override = str(effective_analysis_context.get('okooo_league_name_override') or '').strip()
         realtime = self.build_realtime(match_id, okooo_driver, okooo_headed)
+        if effective_analysis_context.get('report_refresh_failed'):
+            realtime['okooo'].update(attempted=True, refreshed=False, refresh_status='fetch_failed')
+            realtime['okooo']['errors'].append('report_live_refresh_failed')
+            return {'match_date': effective_match_date, 'analysis_context': effective_analysis_context,
+                    'current_odds': {}, 'realtime': realtime, 'cache_params': {}}
 
         self.fill_ewma_form(
             league_code=league_code,
@@ -358,6 +479,7 @@ class LiveRefreshService:
             match_time=match_time,
             match_id=str(realtime.get('okooo', {}).get('match_id') or match_id or ''),
             league_name_override=league_name_override,
+            sfc_identity=bool(effective_analysis_context.get('sfc_issue')),
         )
         current_odds = self.ensure_totals_if_needed(
             league_code=league_code,
@@ -469,4 +591,4 @@ class LiveRefreshService:
                 return extract_okooo_current_odds(payload)
             except Exception:
                 continue
-        return current_odds
+        return None

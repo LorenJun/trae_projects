@@ -13,9 +13,10 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from runtime.rag_store import LEAGUE_CN_NAMES
+from runtime.paths import current_season
 from scripts.build_recent_five_leagues_review import LEAGUE_ORDER, build_recent_five_leagues_review, summarize_recent_five_leagues_cases
 
-DEFAULT_SEASON = "2025-26"
+DEFAULT_SEASON = current_season()
 
 
 def _default_master_review_path(base_dir: str, season: str) -> Path:
@@ -62,7 +63,7 @@ def _render_initial_master_document(season: str) -> str:
         f"- 赛季：`{season}`\n"
         "- 联赛范围：`英超 / 西甲 / 意甲 / 德甲 / 法甲`\n"
         "- 当前状态：`初始化`\n"
-        "- 正式赛果以 `europe_leagues/<league>/teams_2025-26.md` 为准。\n"
+        f"- 正式赛果以 `europe_leagues/<league>/teams_{season}.md` 为准。\n"
         "- 预测与复盘补充来源为 `prediction_archive.json`、`prediction_memory_odds_samples.json`、`rag_cases.json` 和 `runtime/recent_five_leagues_review_<date>.md`。\n\n"
         "## 最近窗口基线\n\n"
         "- 来源文档：`待生成`\n"
@@ -107,8 +108,8 @@ def _find_existing_batch_heading(document: str, window_start: str, window_end: s
     return None
 
 
-def _teams_file_path(base_dir: str, league_code: str) -> Path:
-    return Path(base_dir) / league_code / "teams_2025-26.md"
+def _teams_file_path(base_dir: str, league_code: str, season: str) -> Path:
+    return Path(base_dir) / league_code / f"teams_{season}.md"
 
 
 def _extract_round_number(round_label: str) -> Optional[int]:
@@ -165,12 +166,17 @@ def _collapse_round_labels(round_labels: List[str]) -> str:
     return "/".join(unique_labels)
 
 
-def _resolve_league_round_label(base_dir: str, league_code: str, completed_dates: List[str]) -> str:
+def _resolve_league_round_label(
+    base_dir: str,
+    league_code: str,
+    completed_dates: List[str],
+    season: str = DEFAULT_SEASON,
+) -> str:
     if not completed_dates:
         return ""
 
     matched_rounds: List[str] = []
-    for section in _parse_round_sections(_teams_file_path(base_dir, league_code)):
+    for section in _parse_round_sections(_teams_file_path(base_dir, league_code, season)):
         if set(completed_dates) & set(section.get("dates") or set()):
             matched_rounds.append(str(section.get("heading") or ""))
 
@@ -179,27 +185,38 @@ def _resolve_league_round_label(base_dir: str, league_code: str, completed_dates
     return _collapse_round_labels(matched_rounds)
 
 
-def _build_auto_batch_label(base_dir: str, summary: Dict[str, Any]) -> str:
+def _build_auto_batch_label(base_dir: str, summary: Dict[str, Any], season: str = DEFAULT_SEASON) -> str:
     league_parts = []
     for league_code in LEAGUE_ORDER:
         section = summary["league_sections"].get(league_code) or {}
         if not section.get("completed_count"):
             continue
-        round_label = _resolve_league_round_label(base_dir, league_code, list(section.get("completed_dates") or []))
+        round_label = _resolve_league_round_label(
+            base_dir,
+            league_code,
+            list(section.get("completed_dates") or []),
+            season,
+        )
         if round_label:
             league_parts.append(f"{LEAGUE_CN_NAMES.get(league_code, league_code)}{round_label}")
 
     return " / ".join(league_parts)
 
 
-def _next_batch_heading(base_dir: str, document: str, summary: Dict[str, Any], batch_label: Optional[str]) -> str:
+def _next_batch_heading(
+    base_dir: str,
+    document: str,
+    summary: Dict[str, Any],
+    batch_label: Optional[str],
+    season: str = DEFAULT_SEASON,
+) -> str:
     window_start = summary["window_start"]
     window_end = summary["window_end"]
     if batch_label:
         if "（" in batch_label or "(" in batch_label:
             return f"### {batch_label}"
         return f"### {batch_label}（{window_start} 至 {window_end}）"
-    auto_label = _build_auto_batch_label(base_dir, summary)
+    auto_label = _build_auto_batch_label(base_dir, summary, season)
     if auto_label:
         return f"### {auto_label}（{window_start} 至 {window_end}）"
     existing_numbers = [int(value) for value in re.findall(r"^### 第\s*(\d+)\s*批次", document, flags=re.MULTILINE)]
@@ -369,10 +386,16 @@ def build_season_master_review(
         document,
         count=1,
     )
+    document = re.sub(
+        r"- 正式赛果以 `europe_leagues/<league>/teams_[^`]+\.md` 为准。",
+        f"- 正式赛果以 `europe_leagues/<league>/teams_{season}.md` 为准。",
+        document,
+        count=1,
+    )
     document = _upsert_recent_baseline(document, summary, str(recent_review_file))
 
     existing_batch_heading = _find_existing_batch_heading(document, summary["window_start"], summary["window_end"])
-    batch_heading = _next_batch_heading(base_dir, document, summary, batch_label)
+    batch_heading = _next_batch_heading(base_dir, document, summary, batch_label, season)
     batch_block = _render_batch_block(batch_heading, summary)
     document, action = _upsert_batch_block(document, existing_batch_heading or batch_heading, batch_block)
 

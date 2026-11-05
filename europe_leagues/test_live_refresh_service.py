@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from collectors.odds_snapshots import OddsSnapshotRepository
+from domain.features import auto_enrich_team_context_if_enabled
 from domain.live import LiveRefreshService
 from domain.odds import auto_fetch_okooo_totals_if_needed
 
@@ -18,6 +19,106 @@ class LiveRefreshServiceTest(unittest.TestCase):
             league_config={"premier_league": {"name": "英超"}},
             team_ewma_learning=_DummyEwmaLearning(),
         )
+
+    def test_sfc_full_names_require_ordered_schedule_binding(self):
+        from copy import deepcopy
+        payload = {
+            "match_id": "1336386", "match_date": "2026-10-31",
+            "identity_verified": True, "identity_source": "independent_schedule",
+            "identity_proof": {
+                "match_id": "1336386", "league": "德甲",
+                "home_team": "埃尔沃斯堡", "away_team": "美因茨",
+                "kickoff_at": "2026-10-31T03:30:00+08:00", "status": "scheduled",
+                "source_url": "https://m.okooo.com/soccer/league/54/",
+                "raw_text": "10-31 03:30 埃尔沃斯堡 VS 美因茨",
+            },
+        }
+        arguments = dict(home_team="埃沃斯", away_team="美因茨", match_id="1336386",
+                         match_date="2026-10-31", match_time="03:30",
+                         league_code="bundesliga", league_name="德甲")
+        aliases = {"bundesliga": {"埃沃斯": "埃尔沃斯堡", "埃尔沃斯堡": "埃尔沃斯堡"}}
+        with patch("collectors.aliasing.load_team_alias_map", return_value=aliases):
+            self.assertEqual(self.service.verified_sfc_teams(payload, **arguments),
+                             ("埃尔沃斯堡", "美因茨"))
+            for key, value in (("match_id", "999"), ("league", "西甲"),
+                               ("home_team", "美因茨"), ("away_team", "埃尔沃斯堡"),
+                               ("kickoff_at", "2026-11-01T03:30:00+08:00"),
+                               ("kickoff_at", "2026-10-31T04:00:00+08:00"),
+                               ("status", "finished"), ("raw_text", "")):
+                bad = deepcopy(payload)
+                bad["identity_proof"][key] = value
+                with self.subTest(key=key, value=value):
+                    self.assertIsNone(self.service.verified_sfc_teams(bad, **arguments))
+            for key, value in (("match_id", "999"), ("match_date", "2026-11-01"),
+                               ("identity_verified", False), ("identity_source", "request")):
+                bad = deepcopy(payload)
+                bad[key] = value
+                self.assertIsNone(self.service.verified_sfc_teams(bad, **arguments))
+
+    def test_historical_replay_skips_live_team_context(self):
+        analysis_context = {"as_of_date": "2026-08-30"}
+        realtime_context = {}
+
+        with patch("domain.features.build_match_team_context") as mock_build:
+            auto_enrich_team_context_if_enabled(
+                base_dir="/tmp",
+                league_code="premier_league",
+                home_team="热刺",
+                away_team="纽卡斯尔联",
+                analysis_context=analysis_context,
+                realtime_context_applied=realtime_context,
+            )
+
+        mock_build.assert_not_called()
+        self.assertNotIn("team_context", analysis_context)
+        self.assertEqual(
+            realtime_context["team_context"]["skipped"],
+            "historical_replay_requires_frozen_team_context",
+        )
+
+    def test_blocked_or_empty_snapshot_is_not_a_successful_refresh(self):
+        for verification in (False, True):
+            with self.subTest(verification=verification):
+                payload = {
+                    "match_id": "1296096", "home_team": "阿斯顿维拉",
+                    "away_team": "利物浦", "match_date": "2026-05-16",
+                    **{key: {"blocked": True, "verification_required": True, "error": "ttl_circuit_open"}
+                       if verification else {"found": False}
+                       for key in ("欧赔", "亚值", "大小球")},
+                }
+                realtime = self.service.build_realtime("1296096", "local-chrome", False)
+                with patch("domain.live.build_okooo_driver_chain", return_value=["local-chrome"]), patch(
+                    "domain.live.describe_unavailable_okooo_drivers", return_value=[]
+                ), patch("domain.live.refresh_okooo_snapshot", return_value=("/tmp/failed.json", payload)):
+                    self.service.refresh_live_snapshot(
+                        league_code="premier_league", home_team="阿斯顿维拉", away_team="利物浦",
+                        match_date="2026-05-16", current_odds=None, realtime=realtime,
+                        force_refresh_odds=True, okooo_driver="local-chrome", okooo_headed=False,
+                        match_time="", match_id="1296096",
+                    )
+                self.assertFalse(realtime["okooo"]["refreshed"])
+                self.assertEqual(realtime["okooo"]["verification_required"], verification)
+                self.assertEqual(realtime["okooo"]["retryable"], not verification)
+                self.assertTrue(realtime["okooo"]["errors"])
+                if verification:
+                    self.assertEqual(realtime["okooo"]["errors"][0]["market_errors"]["欧赔"], "ttl_circuit_open")
+
+    def test_historical_replay_keeps_supplied_frozen_team_context(self):
+        frozen = {"home": {"avg_possession": 51.0}, "away": {"avg_possession": 49.0}}
+        analysis_context = {"as_of_date": "2026-08-30", "team_context": frozen}
+
+        with patch("domain.features.build_match_team_context") as mock_build:
+            auto_enrich_team_context_if_enabled(
+                base_dir="/tmp",
+                league_code="premier_league",
+                home_team="热刺",
+                away_team="纽卡斯尔联",
+                analysis_context=analysis_context,
+                realtime_context_applied={},
+            )
+
+        mock_build.assert_not_called()
+        self.assertIs(analysis_context["team_context"], frozen)
 
     def test_refresh_live_snapshot_does_not_pollute_realtime_when_snapshot_mismatch(self):
         realtime = self.service.build_realtime("1296096", "driver-a", False)
@@ -180,10 +281,12 @@ class LiveRefreshServiceTest(unittest.TestCase):
         self.assertEqual(current_odds["欧赔"]["final"]["home"], 1.31)
         self.assertEqual(current_odds["亚值"]["final"]["handicap_text"], "球半")
         self.assertEqual(current_odds["亚值"]["company_mode"], "average_row_fallback")
-        self.assertEqual(current_odds["market_fetch_status"]["欧赔"]["status"], "available")
-        self.assertEqual(current_odds["market_fetch_status"]["亚值"]["status"], "available")
+        self.assertTrue(current_odds["欧赔"]["blocked"])
+        self.assertTrue(current_odds["亚值"]["blocked"])
+        self.assertEqual(current_odds["market_fetch_status"]["欧赔"]["status"], "verification_required")
+        self.assertEqual(current_odds["market_fetch_status"]["亚值"]["status"], "verification_required")
         self.assertEqual(current_odds["market_fetch_status"]["大小球"]["status"], "unavailable")
-        self.assertEqual(current_odds["market_coverage"]["coverage_label"], "partial")
+        self.assertEqual(current_odds["market_coverage"]["coverage_label"], "none")
 
     def test_prepare_prediction_inputs_skips_network_refresh_and_totals_fetch_when_force_refresh_odds_false(self):
         with patch.object(self.service, "refresh_live_snapshot", wraps=self.service.refresh_live_snapshot) as mock_refresh, patch.object(

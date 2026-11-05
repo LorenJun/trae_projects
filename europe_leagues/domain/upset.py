@@ -1,10 +1,13 @@
 """模块说明：负责爆冷风险评估、赔率反打案例与冷门知识检索。"""
 
 from __future__ import annotations
+from storage.frozen_inputs import open, snapshot_state
 
 import json
 import logging
 import os
+import re
+from collections import Counter
 from typing import Any, Dict, List, Optional
 
 from runtime.cache import PredictionCache
@@ -142,6 +145,238 @@ class UpsetAnalyzer:
             if fin_v and ini_v and fin_v != ini_v:
                 tags.add('handicap_move')
         return tags
+
+    @staticmethod
+    def _extract_euro_triplet(source: Any) -> Dict[str, Optional[float]]:
+        if not isinstance(source, dict):
+            return {'home': None, 'draw': None, 'away': None}
+        return {
+            'home': UpsetAnalyzer._safe_optional_float(source.get('home') if 'home' in source else source.get('主')),
+            'draw': UpsetAnalyzer._safe_optional_float(source.get('draw') if 'draw' in source else source.get('平')),
+            'away': UpsetAnalyzer._safe_optional_float(source.get('away') if 'away' in source else source.get('客')),
+        }
+
+    @staticmethod
+    def _safe_optional_float(value: Any) -> Optional[float]:
+        try:
+            if value in (None, ''):
+                return None
+            return float(value)
+        except Exception:
+            return None
+
+    @staticmethod
+    def _complete_triplet(values: Dict[str, Optional[float]]) -> bool:
+        return all(UpsetAnalyzer._safe_optional_float(values.get(key)) is not None for key in ('home', 'draw', 'away'))
+
+    @staticmethod
+    def _normalize_euro_snapshot(european_odds: Optional[Dict[str, Any]]) -> Optional[Dict[str, Dict[str, float]]]:
+        if not isinstance(european_odds, dict):
+            return None
+        initial = UpsetAnalyzer._extract_euro_triplet(european_odds.get('initial'))
+        final = UpsetAnalyzer._extract_euro_triplet(european_odds.get('final'))
+        if not UpsetAnalyzer._complete_triplet(initial) and UpsetAnalyzer._complete_triplet(final):
+            initial = dict(final)
+        if not UpsetAnalyzer._complete_triplet(final) and UpsetAnalyzer._complete_triplet(initial):
+            final = dict(initial)
+        if not UpsetAnalyzer._complete_triplet(initial) or not UpsetAnalyzer._complete_triplet(final):
+            return None
+        normalized = {
+            'initial': {key: float(initial[key]) for key in ('home', 'draw', 'away')},
+            'final': {key: float(final[key]) for key in ('home', 'draw', 'away')},
+        }
+        normalized['delta'] = {
+            key: round(normalized['final'][key] - normalized['initial'][key], 4)
+            for key in ('home', 'draw', 'away')
+        }
+        return normalized
+
+    @staticmethod
+    def _extract_case_euro_snapshot(case: Dict[str, Any]) -> Optional[Dict[str, Dict[str, float]]]:
+        structured = case.get('欧赔') or case.get('european_odds')
+        normalized = UpsetAnalyzer._normalize_euro_snapshot(structured)
+        if normalized:
+            return normalized
+        text = str(UpsetAnalyzer._case_get(case, '赔率变化') or '')
+        if not text:
+            return None
+        # 支持现有格式：欧赔初赔 3.31/3.39/2.10 -> 3.37/3.59/2.06
+        match = re.search(
+            r'欧赔(?:初赔|初盘|初值)?\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*([0-9]+(?:\.[0-9]+)?)'
+            r'\s*(?:->|→|至|到)\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*([0-9]+(?:\.[0-9]+)?)\s*/\s*([0-9]+(?:\.[0-9]+)?)',
+            text,
+        )
+        if not match:
+            return None
+        nums = [float(item) for item in match.groups()]
+        return UpsetAnalyzer._normalize_euro_snapshot(
+            {
+                'initial': {'home': nums[0], 'draw': nums[1], 'away': nums[2]},
+                'final': {'home': nums[3], 'draw': nums[4], 'away': nums[5]},
+            }
+        )
+
+    @staticmethod
+    def _implied_1x2_probs(snapshot: Dict[str, Dict[str, float]], phase: str = 'final') -> Dict[str, float]:
+        odds = snapshot.get(phase) if isinstance(snapshot.get(phase), dict) else {}
+        inverse = {
+            key: (1.0 / float(odds[key]))
+            for key in ('home', 'draw', 'away')
+            if UpsetAnalyzer._safe_optional_float(odds.get(key)) and float(odds[key]) > 1e-9
+        }
+        total = sum(inverse.values())
+        if total <= 0 or len(inverse) != 3:
+            return {}
+        return {key: value / total for key, value in inverse.items()}
+
+    @staticmethod
+    def _compare_euro_snapshots(
+        current: Dict[str, Dict[str, float]],
+        historical: Dict[str, Dict[str, float]],
+    ) -> Dict[str, Any]:
+        final_diffs = {
+            key: abs(float(current['final'][key]) - float(historical['final'][key]))
+            for key in ('home', 'draw', 'away')
+        }
+        delta_diffs = {
+            key: abs(float(current['delta'][key]) - float(historical['delta'][key]))
+            for key in ('home', 'draw', 'away')
+        }
+        cur_probs = UpsetAnalyzer._implied_1x2_probs(current, 'final')
+        hist_probs = UpsetAnalyzer._implied_1x2_probs(historical, 'final')
+        prob_diffs = {
+            key: abs(float(cur_probs.get(key) or 0.0) - float(hist_probs.get(key) or 0.0))
+            for key in ('home', 'draw', 'away')
+        } if cur_probs and hist_probs else {}
+        avg_final_diff = sum(final_diffs.values()) / 3.0
+        avg_delta_diff = sum(delta_diffs.values()) / 3.0
+        avg_prob_diff = (sum(prob_diffs.values()) / 3.0) if prob_diffs else 0.0
+        final_score = max(0.0, 1.0 - avg_final_diff / 0.75)
+        delta_score = max(0.0, 1.0 - avg_delta_diff / 0.28)
+        prob_score = max(0.0, 1.0 - avg_prob_diff / 0.12) if prob_diffs else 0.5
+        same_move = sum(
+            1
+            for key in ('home', 'draw', 'away')
+            if (
+                abs(float(current['delta'][key])) < 0.01
+                and abs(float(historical['delta'][key])) < 0.01
+            )
+            or float(current['delta'][key]) * float(historical['delta'][key]) > 0
+        )
+        move_score = same_move / 3.0
+        score = 0.45 * final_score + 0.25 * delta_score + 0.20 * prob_score + 0.10 * move_score
+        return {
+            'score': round(float(score), 4),
+            'avg_final_diff': round(avg_final_diff, 4),
+            'avg_delta_diff': round(avg_delta_diff, 4),
+            'avg_prob_diff': round(avg_prob_diff, 4),
+            'same_move_count': same_move,
+            'final_diffs': {key: round(value, 4) for key, value in final_diffs.items()},
+            'delta_diffs': {key: round(value, 4) for key, value in delta_diffs.items()},
+            'prob_diffs': {key: round(value, 4) for key, value in prob_diffs.items()},
+        }
+
+    @staticmethod
+    def _parse_handicap_for_trap(value: Any) -> Optional[float]:
+        parsed = UpsetAnalyzer._safe_optional_float(value)
+        if parsed is not None:
+            return parsed
+        text = str(value or '').strip()
+        mapping = {
+            '平手': 0.0,
+            '平/半': -0.25,
+            '半球': -0.5,
+            '半/一': -0.75,
+            '一球': -1.0,
+            '一/球半': -1.25,
+            '球半': -1.5,
+        }
+        return mapping.get(text)
+
+    @staticmethod
+    def _extract_ou_line(block: Dict[str, Any]) -> Optional[float]:
+        if not isinstance(block, dict):
+            return None
+        for key in ('line', '盘口值', 'handicap_value'):
+            value = UpsetAnalyzer._safe_optional_float(block.get(key))
+            if value is not None:
+                return value
+        return None
+
+    @staticmethod
+    def _detect_laliga_home_pump_away_over_trap(
+        *,
+        league_code: str,
+        predicted_outcome: Optional[str],
+        asian_handicap: Optional[Dict[str, Any]],
+        european_odds: Optional[Dict[str, Any]],
+        over_under_odds: Optional[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        diag: Dict[str, Any] = {'detected': False, 'reason': 'not_laliga'}
+        if str(league_code or '').strip() != 'la_liga':
+            return diag
+        if str(predicted_outcome or '').strip() != '主胜':
+            diag['reason'] = 'prediction_not_home'
+            return diag
+        euro = UpsetAnalyzer._normalize_euro_snapshot(european_odds)
+        if not euro:
+            diag['reason'] = 'missing_euro'
+            return diag
+        asian_initial = asian_handicap.get('initial') if isinstance(asian_handicap, dict) and isinstance(asian_handicap.get('initial'), dict) else {}
+        asian_final = asian_handicap.get('final') if isinstance(asian_handicap, dict) and isinstance(asian_handicap.get('final'), dict) else {}
+        hcp_i = UpsetAnalyzer._parse_handicap_for_trap(
+            asian_initial.get('handicap_value') if 'handicap_value' in asian_initial else asian_initial.get('handicap') if 'handicap' in asian_initial else asian_initial.get('handicap_text')
+        )
+        hcp_f = UpsetAnalyzer._parse_handicap_for_trap(
+            asian_final.get('handicap_value') if 'handicap_value' in asian_final else asian_final.get('handicap') if 'handicap' in asian_final else asian_final.get('handicap_text')
+        )
+        home_water_i = UpsetAnalyzer._safe_optional_float(asian_initial.get('home_water'))
+        home_water_f = UpsetAnalyzer._safe_optional_float(asian_final.get('home_water'))
+        ou_initial = over_under_odds.get('initial') if isinstance(over_under_odds, dict) and isinstance(over_under_odds.get('initial'), dict) else {}
+        ou_final = over_under_odds.get('final') if isinstance(over_under_odds, dict) and isinstance(over_under_odds.get('final'), dict) else {}
+        ou_i = UpsetAnalyzer._extract_ou_line(ou_initial)
+        ou_f = UpsetAnalyzer._extract_ou_line(ou_final)
+        over_i = UpsetAnalyzer._safe_optional_float(ou_initial.get('over'))
+        over_f = UpsetAnalyzer._safe_optional_float(ou_final.get('over'))
+
+        home_move = (euro['final']['home'] - euro['initial']['home']) / euro['initial']['home']
+        away_move = (euro['final']['away'] - euro['initial']['away']) / euro['initial']['away']
+        handicap_deepened = (
+            hcp_i is not None and hcp_f is not None and abs(float(hcp_f)) - abs(float(hcp_i)) >= 0.20
+        )
+        home_high_water = home_water_f is not None and float(home_water_f) >= 1.95
+        home_water_up = home_water_i is not None and home_water_f is not None and float(home_water_f) - float(home_water_i) >= 0.08
+        ou_line_up = ou_i is not None and ou_f is not None and float(ou_f) - float(ou_i) >= 0.24
+        over_supported = over_i is not None and over_f is not None and float(over_f) <= float(over_i) + 0.02
+        diag.update({
+            'home_odds_move': round(home_move, 4),
+            'away_odds_move': round(away_move, 4),
+            'handicap_initial': round(float(hcp_i), 4) if hcp_i is not None else None,
+            'handicap_final': round(float(hcp_f), 4) if hcp_f is not None else None,
+            'home_water_initial': round(float(home_water_i), 4) if home_water_i is not None else None,
+            'home_water_final': round(float(home_water_f), 4) if home_water_f is not None else None,
+            'ou_initial_line': round(float(ou_i), 4) if ou_i is not None else None,
+            'ou_final_line': round(float(ou_f), 4) if ou_f is not None else None,
+            'over_supported': over_supported,
+        })
+        if (
+            home_move <= -0.04
+            and away_move >= 0.08
+            and handicap_deepened
+            and home_high_water
+            and home_water_up
+            and ou_line_up
+            and (ou_f is None or float(ou_f) >= 2.75)
+        ):
+            diag.update({
+                'detected': True,
+                'reason': 'laliga_home_pump_line_up_high_water_ou_up',
+                'protect_outcomes': ['平局', '客胜'],
+                'score_tail_side': 'away_over',
+            })
+        else:
+            diag['reason'] = 'conditions_not_met'
+        return diag
 
     def _score_motivation_risk(
         self,
@@ -393,6 +628,110 @@ class UpsetAnalyzer:
                 'score': round(float(score), 3),
             })
         return top
+
+    def _build_euro_upset_similarity(
+        self,
+        *,
+        league_name: str,
+        european_odds: Optional[Dict[str, Any]],
+        predicted_outcome: Optional[str],
+        top_k: int = 5,
+    ) -> Dict[str, Any]:
+        current = self._normalize_euro_snapshot(european_odds)
+        if not current:
+            return {
+                'available': False,
+                'reason': 'missing_current_euro_odds',
+                'sample_size': 0,
+                'top_cases': [],
+            }
+
+        scored: List[Dict[str, Any]] = []
+        for case in self._league_cases(league_name):
+            level = str(self._case_get(case, '爆冷等级') or '')
+            actual = str(self._case_get(case, 'actual_outcome', '实际结果') or '').strip()
+            upset_type = str(self._case_get(case, '爆冷类型') or '').strip()
+            if level == '待验证' or actual == '待验证' or not actual or upset_type in {'', '无', '待验证'}:
+                continue
+            historical = self._extract_case_euro_snapshot(case)
+            if not historical:
+                continue
+            diff = self._compare_euro_snapshots(current, historical)
+            score = float(diff.get('score') or 0.0)
+            if score < 0.68:
+                continue
+            scored.append(
+                {
+                    'case_id': self._case_get(case, '案例ID') or '',
+                    'match_date': self._case_get(case, '比赛日期') or '',
+                    'home_team': self._case_get(case, '主队') or '',
+                    'away_team': self._case_get(case, '客队') or '',
+                    'predicted_outcome': self._case_get(case, 'predicted_outcome', '预测结果') or '',
+                    'actual_result': actual,
+                    'actual_score': self._case_get(case, 'actual_score', '实际比分') or '',
+                    'upset_level': level,
+                    'upset_type': upset_type,
+                    'euro_odds': historical,
+                    'similarity_score': round(score, 4),
+                    'diff': diff,
+                }
+            )
+
+        scored.sort(key=lambda item: float(item.get('similarity_score') or 0.0), reverse=True)
+        top_cases = scored[:top_k]
+        if not top_cases:
+            return {
+                'available': False,
+                'reason': 'no_similar_euro_upset_cases',
+                'sample_size': 0,
+                'top_cases': [],
+                'current_euro': current,
+            }
+
+        result_counts = Counter(str(item.get('actual_result') or '').strip() for item in top_cases if str(item.get('actual_result') or '').strip())
+        sample_size = sum(result_counts.values())
+        result_rates = {
+            outcome: round(count / sample_size, 4)
+            for outcome, count in result_counts.items()
+        } if sample_size else {}
+        dominant_outcome = result_counts.most_common(1)[0][0] if result_counts else ''
+        dominant_rate = float(result_rates.get(dominant_outcome) or 0.0) if dominant_outcome else 0.0
+        predicted = str(predicted_outcome or '').strip()
+        prediction_support_rate = float(result_rates.get(predicted) or 0.0) if predicted else 0.0
+        avg_similarity = sum(float(item.get('similarity_score') or 0.0) for item in top_cases) / len(top_cases)
+
+        recommended_action = 'observe'
+        if predicted and sample_size >= 2 and dominant_outcome and dominant_outcome != predicted and dominant_rate >= 0.60:
+            recommended_action = 'hedge'
+        elif predicted and sample_size >= 2 and prediction_support_rate >= 0.60:
+            recommended_action = 'follow'
+
+        distribution_text = '/'.join(
+            f"{outcome}{count}"
+            for outcome, count in result_counts.most_common()
+        )
+        if recommended_action == 'hedge':
+            hint = f"结构化欧赔相似冷门盘{sample_size}场，历史赛果更偏{dominant_outcome}({dominant_rate:.0%})，与当前{predicted}存在差异"
+        elif recommended_action == 'follow':
+            hint = f"结构化欧赔相似冷门盘{sample_size}场，历史赛果支持当前{predicted}({prediction_support_rate:.0%})"
+        else:
+            hint = f"结构化欧赔相似冷门盘{sample_size}场，历史分布{distribution_text or '分散'}，仅作观察"
+
+        return {
+            'available': True,
+            'reason': 'matched',
+            'sample_size': sample_size,
+            'avg_similarity': round(avg_similarity, 4),
+            'result_counts': dict(result_counts),
+            'result_rates': result_rates,
+            'dominant_outcome': dominant_outcome,
+            'dominant_rate': round(dominant_rate, 4),
+            'prediction_support_rate': round(prediction_support_rate, 4),
+            'recommended_action': recommended_action,
+            'hint': hint,
+            'current_euro': current,
+            'top_cases': top_cases,
+        }
     
     def _league_cases(self, league_name: str) -> List[Dict]:
         return [
@@ -484,6 +823,8 @@ class UpsetAnalyzer:
         
         # 1. 亚盘分析 - 强队让球是否足够
         if asian_handicap:
+            from domain.market_water import normalize_water_block
+            asian_handicap = normalize_water_block(asian_handicap)
             final_handicap = asian_handicap.get('final', {})
             handicap_value = self._to_float(final_handicap.get('handicap_value'), 0.0)
             home_water = self._to_float(final_handicap.get('home_water'), 0.0)
@@ -518,10 +859,10 @@ class UpsetAnalyzer:
                 warning_factors.append(f"{strong_name}实力占优但盘口让球不足")
                     
             # 水位异常 - 强队水位过高
-            if is_strong_home and home_water > 1.0:
+            if is_strong_home and home_water > 2.0:
                 gap += 5
                 warning_factors.append(f"{home_team}水位偏高({home_water})，庄家赔付压力大")
-            elif not is_strong_home and away_water > 1.0:
+            elif not is_strong_home and away_water > 2.0:
                 gap += 5
                 warning_factors.append(f"{away_team}水位偏高({away_water})，庄家赔付压力大")
                 
@@ -597,6 +938,7 @@ class UpsetAnalyzer:
         historical_odds_reference: Optional[Dict] = None,
         asian_handicap: Optional[Dict] = None,
         european_odds: Optional[Dict] = None,
+        over_under_odds: Optional[Dict] = None,
         match_intelligence: Optional[Dict[str, Any]] = None,
     ) -> Dict:
         """评估爆冷可能性（增强版）"""
@@ -629,11 +971,14 @@ class UpsetAnalyzer:
             'odds_ref': historical_odds_reference,
             'asian_handicap': asian_handicap,
             'european_odds': european_odds,
+            'over_under_odds': over_under_odds,
             'motivation_sig': motivation_signature,
         }
         cached = self.cache.get('assess_upset_potential', cache_params)
         if cached:
             return cached
+        if snapshot_state() is not None:
+            self.upset_cases = self._load_upset_cases()
         
         upset_index = 0.0
         factors: List[str] = []
@@ -758,7 +1103,9 @@ class UpsetAnalyzer:
             add_score('base_score', 'key_player_absence', 25.0, f"{away_team}核心球员缺席")
 
         # 5. 历史相似赔率参考
-        if historical_odds_reference and historical_odds_reference.get('available'):
+        if (historical_odds_reference and historical_odds_reference.get('available')
+                and (historical_odds_reference.get('support') or {}).get(
+                    'probability_adjustment_authorized') is True):
             summary = historical_odds_reference.get('summary', {})
             sample_size = summary.get('sample_size', 0)
             cold_rate = summary.get('cold_result_rate', 0.0)
@@ -781,6 +1128,21 @@ class UpsetAnalyzer:
                     reverse_rate = 1.0 - result_rates.get(predicted_outcome, 0.0)
                     if reverse_rate >= 0.6:
                         add_score('market_score', 'historical_odds', min(10.0, reverse_rate * 10.0), f"相似赔率反向结果偏多({reverse_rate:.0%})")
+
+        laliga_home_pump_trap = self._detect_laliga_home_pump_away_over_trap(
+            league_code=league_code,
+            predicted_outcome=predicted_outcome,
+            asian_handicap=asian_handicap,
+            european_odds=european_odds,
+            over_under_odds=over_under_odds,
+        )
+        if laliga_home_pump_trap.get('detected'):
+            add_score(
+                'market_score',
+                'laliga_home_pump_away_over_trap',
+                30.0,
+                '[西甲反打盘] 主赔深压+升盘高水+大小球升盘，防客胜大球尾部',
+            )
         
         # 6. 【新增】强队实力指数与让步数据不匹配分析
         if asian_handicap or european_odds:
@@ -848,6 +1210,40 @@ class UpsetAnalyzer:
         except Exception:
             # Keep prediction robust; knowledge is best-effort.
             knowledge = {'available': False, 'top_cases': [], 'hint': ''}
+
+        euro_upset_similarity = {'available': False, 'reason': 'not_evaluated', 'sample_size': 0, 'top_cases': []}
+        try:
+            euro_upset_similarity = self._build_euro_upset_similarity(
+                league_name=league_name,
+                european_odds=european_odds,
+                predicted_outcome=predicted_outcome,
+                top_k=5,
+            )
+            if euro_upset_similarity.get('available'):
+                action = str(euro_upset_similarity.get('recommended_action') or '')
+                dominant = str(euro_upset_similarity.get('dominant_outcome') or '')
+                sample_size = int(euro_upset_similarity.get('sample_size') or 0)
+                dominant_rate = float(euro_upset_similarity.get('dominant_rate') or 0.0)
+                avg_similarity = float(euro_upset_similarity.get('avg_similarity') or 0.0)
+                if action == 'hedge':
+                    boost = min(12.0, 4.0 + sample_size * 1.2 + max(0.0, avg_similarity - 0.68) * 10.0)
+                    add_score(
+                        'knowledge_score',
+                        'euro_upset_similarity',
+                        boost,
+                        f"[欧赔相似盘] 历史冷门样本更偏{dominant}({dominant_rate:.0%}, n={sample_size})",
+                    )
+                elif action == 'follow':
+                    add_factor(str(euro_upset_similarity.get('hint') or '结构化欧赔相似盘支持当前方向'))
+                    self._record_breakdown_module(
+                        breakdown,
+                        category='knowledge',
+                        module_key='euro_upset_similarity',
+                        score=0.0,
+                        factor=str(euro_upset_similarity.get('hint') or ''),
+                    )
+        except Exception as exc:
+            euro_upset_similarity = {'available': False, 'reason': f'error:{type(exc).__name__}', 'sample_size': 0, 'top_cases': []}
         
         # 确定爆冷等级
         raw_total_score = round(
@@ -887,7 +1283,9 @@ class UpsetAnalyzer:
             'historical_odds_reference': historical_odds_reference,
             'motivation_risk': motivation_risk,
             'handicap_strength_mismatch': mismatch_analysis,
+            'laliga_home_pump_away_over_trap': laliga_home_pump_trap,
             'case_knowledge': knowledge,
+            'euro_upset_similarity': euro_upset_similarity,
         }
         
         self.cache.set('assess_upset_potential', cache_params, result)

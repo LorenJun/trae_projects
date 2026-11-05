@@ -1,0 +1,7174 @@
+{
+  "generated_at": "2026-11-05T15:12:14.556480+08:00",
+  "conclusion": "no_observed_accuracy_improvement_because_no_eligible_weight_changes",
+  "model_tested": "fixed_league_market_143_candidate_v1 recommended dated OOF probabilities; excludes later clean-shot overlay and does not substitute xg12 or consensus odds",
+  "scope": "historical incremental overlay diagnostic; existing cohort used for route selection, not untouched live acceptance",
+  "schema": "paired_odds_prior_day_v1",
+  "policy": {
+    "enabled": true,
+    "minimum_pair_matches": 20,
+    "minimum_control_matches": 30,
+    "neighbor_radius": 0.1,
+    "shrinkage_matches": 80,
+    "maximum_migration": 0.02
+  },
+  "all_oof_targets": 257,
+  "eligible_targets": 250,
+  "exclusions": [
+    {
+      "id": "fotmob:5868048",
+      "league": "la_liga",
+      "date": "2026-09-06",
+      "reason": "at_or_after_kickoff"
+    },
+    {
+      "id": "fotmob:5868049",
+      "league": "la_liga",
+      "date": "2026-09-06",
+      "reason": "at_or_after_kickoff"
+    },
+    {
+      "id": "fotmob:5868050",
+      "league": "la_liga",
+      "date": "2026-09-06",
+      "reason": "at_or_after_kickoff"
+    },
+    {
+      "id": "fotmob:5868094",
+      "league": "la_liga",
+      "date": "2026-10-17",
+      "reason": "at_or_after_kickoff"
+    },
+    {
+      "id": "fotmob:5795445",
+      "league": "premier_league",
+      "date": "2026-09-12",
+      "reason": "at_or_after_kickoff"
+    },
+    {
+      "id": "fotmob:5749692",
+      "league": "serie_a",
+      "date": "2026-10-11",
+      "reason": "at_or_after_kickoff"
+    },
+    {
+      "id": "fotmob:5749708",
+      "league": "serie_a",
+      "date": "2026-10-18",
+      "reason": "at_or_after_kickoff"
+    }
+  ],
+  "overall": {
+    "matches": 250,
+    "before_hits": 140,
+    "after_hits": 140,
+    "before_accuracy": 0.56,
+    "after_accuracy": 0.56,
+    "delta_accuracy_pp": 0.0,
+    "paired_triggered": 0,
+    "changed_probabilities": 0,
+    "paired_price_present_matches": 237,
+    "before_nll": 0.9420026853978268,
+    "after_nll": 0.9420026853978268,
+    "before_brier": 0.5591893417731427,
+    "after_brier": 0.5591893417731427
+  },
+  "by_league": {
+    "bundesliga": {
+      "matches": 36,
+      "before_hits": 21,
+      "after_hits": 21,
+      "before_accuracy": 0.5833333333333334,
+      "after_accuracy": 0.5833333333333334,
+      "delta_accuracy_pp": 0.0,
+      "paired_triggered": 0,
+      "changed_probabilities": 0,
+      "paired_price_present_matches": 35,
+      "before_nll": 1.015491271490703,
+      "after_nll": 1.015491271490703,
+      "before_brier": 0.6119641493709305,
+      "after_brier": 0.6119641493709305
+    },
+    "la_liga": {
+      "matches": 65,
+      "before_hits": 36,
+      "after_hits": 36,
+      "before_accuracy": 0.5538461538461539,
+      "after_accuracy": 0.5538461538461539,
+      "delta_accuracy_pp": 0.0,
+      "paired_triggered": 0,
+      "changed_probabilities": 0,
+      "paired_price_present_matches": 62,
+      "before_nll": 0.9177749604678134,
+      "after_nll": 0.9177749604678134,
+      "before_brier": 0.5481123180053302,
+      "after_brier": 0.5481123180053302
+    },
+    "ligue_1": {
+      "matches": 43,
+      "before_hits": 25,
+      "after_hits": 25,
+      "before_accuracy": 0.5813953488372093,
+      "after_accuracy": 0.5813953488372093,
+      "delta_accuracy_pp": 0.0,
+      "paired_triggered": 0,
+      "changed_probabilities": 0,
+      "paired_price_present_matches": 42,
+      "before_nll": 0.8796365457729295,
+      "after_nll": 0.8796365457729295,
+      "before_brier": 0.5136469558222049,
+      "after_brier": 0.5136469558222049
+    },
+    "premier_league": {
+      "matches": 49,
+      "before_hits": 24,
+      "after_hits": 24,
+      "before_accuracy": 0.4897959183673469,
+      "after_accuracy": 0.4897959183673469,
+      "delta_accuracy_pp": 0.0,
+      "paired_triggered": 0,
+      "changed_probabilities": 0,
+      "paired_price_present_matches": 46,
+      "before_nll": 1.01486339278024,
+      "after_nll": 1.01486339278024,
+      "before_brier": 0.6092330355295098,
+      "after_brier": 0.6092330355295098
+    },
+    "serie_a": {
+      "matches": 57,
+      "before_hits": 34,
+      "after_hits": 34,
+      "before_accuracy": 0.5964912280701754,
+      "after_accuracy": 0.5964912280701754,
+      "delta_accuracy_pp": 0.0,
+      "paired_triggered": 0,
+      "changed_probabilities": 0,
+      "paired_price_present_matches": 52,
+      "before_nll": 0.9076304461564179,
+      "after_nll": 0.9076304461564179,
+      "before_brier": 0.5298260974435954,
+      "after_brier": 0.5298260974435954
+    }
+  },
+  "fourteen_26158": {
+    "primary_hits": 8,
+    "primary_total": 14,
+    "primary_rate": 0.5714285714285714,
+    "coverage_hits": 12,
+    "coverage_rate": 0.8571428571428571,
+    "scope": "existing frozen results before paired integration; Champions League/Championship/runtime-only routes are outside paired five-league integration; these are not treatment gains"
+  },
+  "qualified_history_matches": 145,
+  "history_season_counts": {
+    "2025-26": 18,
+    "2026-27": 127
+  },
+  "source_sha256": {
+    "selected_oof": "4bed2d5064945fde99f641caa91e9a50270208d97ca234a7f6ec3ada44c6242f",
+    "market_targets": "eefc6784ddc67810904ed7ae18e0b251a8a8b3ee0e340c0132a58f255c8cc709",
+    "paired_history": "d9c93993200adaae748f67b82c5697e782beb4faa0d8cae9ba19fd4f93a2f292",
+    "fourteen": "a7d1400acd8ea87007b0061d25b9307b49e2a3064d3160e3237f39ed35b2ac24"
+  },
+  "observations": [
+    {
+      "id": "fotmob:5881171",
+      "match_id": "1336342",
+      "league": "bundesliga",
+      "date": "2026-09-19",
+      "event": "拜仁vs柏林联",
+      "as_of": "2026-09-18T21:02:55",
+      "label": 0,
+      "before": [
+        0.930731189613745,
+        0.04768808602107831,
+        0.02158072436517669
+      ],
+      "after": [
+        0.930731189613745,
+        0.04768808602107831,
+        0.02158072436517669
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.07178477635698821,
+      "after_nll": 0.07178477635698821,
+      "before_brier": 0.007538049304806442,
+      "after_brier": 0.007538049304806442,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 16
+    },
+    {
+      "id": "fotmob:5881172",
+      "match_id": "1336346",
+      "league": "bundesliga",
+      "date": "2026-09-19",
+      "event": "门兴vs美因茨",
+      "as_of": "2026-09-19T19:17:46",
+      "label": 2,
+      "before": [
+        0.3019981068755338,
+        0.18922779649221927,
+        0.5087740966322468
+      ],
+      "after": [
+        0.3019981068755338,
+        0.18922779649221927,
+        0.5087740966322468
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6757511789592807,
+      "after_nll": 0.6757511789592807,
+      "before_brier": 0.36831290366117225,
+      "after_brier": 0.36831290366117225,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 16
+    },
+    {
+      "id": "fotmob:5881173",
+      "match_id": "1336345",
+      "league": "bundesliga",
+      "date": "2026-09-19",
+      "event": "法兰克vs弗赖堡",
+      "as_of": "2026-09-19T19:13:57",
+      "label": 1,
+      "before": [
+        0.36291342006274924,
+        0.2344258128852817,
+        0.4026607670519691
+      ],
+      "after": [
+        0.36291342006274924,
+        0.2344258128852817,
+        0.4026607670519691
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4506161041116734,
+      "after_nll": 1.4506161041116734,
+      "before_brier": 0.8799456797608834,
+      "after_brier": 0.8799456797608834,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 16
+    },
+    {
+      "id": "fotmob:5881174",
+      "match_id": "1336347",
+      "league": "bundesliga",
+      "date": "2026-09-19",
+      "event": "汉堡vs科隆",
+      "as_of": "2026-09-19T20:28:48",
+      "label": 0,
+      "before": [
+        0.34914886234077486,
+        0.21500697662546453,
+        0.4358441610337606
+      ],
+      "after": [
+        0.34914886234077486,
+        0.21500697662546453,
+        0.4358441610337606
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.05225690806351,
+      "after_nll": 1.05225690806351,
+      "before_brier": 0.6597953360971535,
+      "after_brier": 0.6597953360971535,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 16
+    },
+    {
+      "id": "fotmob:5881178",
+      "match_id": "1336348",
+      "league": "bundesliga",
+      "date": "2026-09-19",
+      "event": "不来梅vs奥格斯",
+      "as_of": "2026-09-19T19:19:36",
+      "label": 0,
+      "before": [
+        0.3962494374149988,
+        0.24540246762966117,
+        0.3583480949553401
+      ],
+      "after": [
+        0.3962494374149988,
+        0.24540246762966117,
+        0.3583480949553401
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9257113735645283,
+      "after_nll": 0.9257113735645283,
+      "before_brier": 0.5531504700985539,
+      "after_brier": 0.5531504700985539,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 16
+    },
+    {
+      "id": "fotmob:5881170",
+      "match_id": "1336344",
+      "league": "bundesliga",
+      "date": "2026-09-20",
+      "event": "勒沃库森vs莱比锡红牛",
+      "as_of": "2026-09-20T20:35:40",
+      "label": 0,
+      "before": [
+        0.5023348562566909,
+        0.24505925828098296,
+        0.25260588546232615
+      ],
+      "after": [
+        0.5023348562566909,
+        0.24505925828098296,
+        0.25260588546232615
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6884883373295594,
+      "after_nll": 0.6884883373295594,
+      "before_brier": 0.3715343687364798,
+      "after_brier": 0.3715343687364798,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881176",
+      "match_id": "1336349",
+      "league": "bundesliga",
+      "date": "2026-09-20",
+      "event": "沙尔克04vs埃尔沃斯堡",
+      "as_of": "2026-09-20T22:26:17",
+      "label": 1,
+      "before": [
+        0.4990189343998092,
+        0.23590536102906198,
+        0.2650757045711288
+      ],
+      "after": [
+        0.4990189343998092,
+        0.23590536102906198,
+        0.2650757045711288
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4443245669722977,
+      "after_nll": 1.4443245669722977,
+      "before_brier": 0.9031256433475295,
+      "after_brier": 0.9031256433475295,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881177",
+      "match_id": "1336343",
+      "league": "bundesliga",
+      "date": "2026-09-20",
+      "event": "斯图加vs多特",
+      "as_of": "2026-09-19T19:21:26",
+      "label": 2,
+      "before": [
+        0.3841687830214962,
+        0.21466208931728176,
+        0.4011691276612221
+      ],
+      "after": [
+        0.3841687830214962,
+        0.21466208931728176,
+        0.4011691276612221
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9133721758521134,
+      "after_nll": 0.9133721758521134,
+      "before_brier": 0.5522638801042997,
+      "after_brier": 0.5522638801042997,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5881175",
+      "match_id": "1336350",
+      "league": "bundesliga",
+      "date": "2026-09-21",
+      "event": "帕德博恩vs霍芬海姆",
+      "as_of": "2026-09-21T00:27:30",
+      "label": 0,
+      "before": [
+        0.24396728941768286,
+        0.21840293016174944,
+        0.5376297804205677
+      ],
+      "after": [
+        0.24396728941768286,
+        0.21840293016174944,
+        0.5376297804205677
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4107211224393432,
+      "after_nll": 1.4107211224393432,
+      "before_brier": 0.9083310801687516,
+      "after_brier": 0.9083310801687516,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881179",
+      "match_id": "1336355",
+      "league": "bundesliga",
+      "date": "2026-10-10",
+      "event": "奥格斯vs拜仁",
+      "as_of": "2026-10-10T17:30:22",
+      "label": 1,
+      "before": [
+        0.06722884173176566,
+        0.08444970050867387,
+        0.8483214577595605
+      ],
+      "after": [
+        0.06722884173176566,
+        0.08444970050867387,
+        0.8483214577595605
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 2.4715991821091117,
+      "after_nll": 2.4715991821091117,
+      "before_brier": 1.5624013637545575,
+      "after_brier": 1.5624013637545575,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881180",
+      "match_id": "1336351",
+      "league": "bundesliga",
+      "date": "2026-10-10",
+      "event": "多特蒙德vs云达不莱梅",
+      "as_of": "2026-10-10T01:28:29",
+      "label": 1,
+      "before": [
+        0.6988592237505431,
+        0.20057512559748325,
+        0.10056565065197363
+      ],
+      "after": [
+        0.6988592237505431,
+        0.20057512559748325,
+        0.10056565065197363
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.6065664111554852,
+      "after_nll": 1.6065664111554852,
+      "before_brier": 1.1375977945257463,
+      "after_brier": 1.1375977945257463,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881183",
+      "match_id": "1336353",
+      "league": "bundesliga",
+      "date": "2026-10-10",
+      "event": "霍芬海姆vs汉堡",
+      "as_of": "2026-10-10T20:31:44",
+      "label": 2,
+      "before": [
+        0.6891984735441291,
+        0.18618205497048107,
+        0.1246194714853898
+      ],
+      "after": [
+        0.6891984735441291,
+        0.18618205497048107,
+        0.1246194714853898
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 2.082490412884605,
+      "after_nll": 2.082490412884605,
+      "before_brier": 1.2759493632311072,
+      "after_brier": 1.2759493632311072,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881184",
+      "match_id": "1336356",
+      "league": "bundesliga",
+      "date": "2026-10-10",
+      "event": "美因茨vs勒沃库森",
+      "as_of": "2026-10-10T20:28:55",
+      "label": 2,
+      "before": [
+        0.3158181597947969,
+        0.23908734847304863,
+        0.4450944917321544
+      ],
+      "after": [
+        0.3158181597947969,
+        0.23908734847304863,
+        0.4450944917321544
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8094686783859165,
+      "after_nll": 0.8094686783859165,
+      "before_brier": 0.4648239933620409,
+      "after_brier": 0.4648239933620409,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881185",
+      "match_id": "1336359",
+      "league": "bundesliga",
+      "date": "2026-10-10",
+      "event": "帕德博恩vs斯图加特",
+      "as_of": "2026-10-10T20:23:21",
+      "label": 2,
+      "before": [
+        0.2325919188114372,
+        0.20655985027611318,
+        0.5608482309124496
+      ],
+      "after": [
+        0.2325919188114372,
+        0.20655985027611318,
+        0.5608482309124496
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5783049431930184,
+      "after_nll": 0.5783049431930184,
+      "before_brier": 0.28962024873520165,
+      "after_brier": 0.28962024873520165,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881187",
+      "match_id": "1336357",
+      "league": "bundesliga",
+      "date": "2026-10-10",
+      "event": "柏林联合vs埃尔沃斯堡",
+      "as_of": "2026-10-10T20:26:03",
+      "label": 0,
+      "before": [
+        0.39527139714796655,
+        0.24954833295250747,
+        0.355180269899526
+      ],
+      "after": [
+        0.39527139714796655,
+        0.24954833295250747,
+        0.355180269899526
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9281826686261108,
+      "after_nll": 0.9281826686261108,
+      "before_brier": 0.554124077712648,
+      "after_brier": 0.554124077712648,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881181",
+      "match_id": "1336358",
+      "league": "bundesliga",
+      "date": "2026-10-11",
+      "event": "科隆vs门兴",
+      "as_of": "2026-10-11T19:47:41",
+      "label": 0,
+      "before": [
+        0.4998320777251698,
+        0.22716078403765338,
+        0.2730071382371768
+      ],
+      "after": [
+        0.4998320777251698,
+        0.22716078403765338,
+        0.2730071382371768
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6934830815180165,
+      "after_nll": 0.6934830815180165,
+      "before_brier": 0.376302869805775,
+      "after_brier": 0.376302869805775,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881182",
+      "match_id": "1336354",
+      "league": "bundesliga",
+      "date": "2026-10-11",
+      "event": "弗赖堡vs沙尔克",
+      "as_of": "2026-10-11T19:49:17",
+      "label": 0,
+      "before": [
+        0.6238659035973978,
+        0.19308449253795668,
+        0.1830496038646455
+      ],
+      "after": [
+        0.6238659035973978,
+        0.19308449253795668,
+        0.1830496038646455
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.4718198317877039,
+      "after_nll": 0.4718198317877039,
+      "before_brier": 0.21226563721024594,
+      "after_brier": 0.21226563721024594,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881186",
+      "match_id": "1336352",
+      "league": "bundesliga",
+      "date": "2026-10-11",
+      "event": "莱比锡vs法兰克",
+      "as_of": "2026-10-10T17:36:45",
+      "label": 0,
+      "before": [
+        0.6069035527447744,
+        0.1997066853675078,
+        0.19338976188771778
+      ],
+      "after": [
+        0.6069035527447744,
+        0.1997066853675078,
+        0.19338976188771778
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.4993853922362649,
+      "after_nll": 0.4993853922362649,
+      "before_brier": 0.23180717702814532,
+      "after_brier": 0.23180717702814532,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5881191",
+      "match_id": "1336362",
+      "league": "bundesliga",
+      "date": "2026-10-17",
+      "event": "法兰克vs科隆",
+      "as_of": "2026-10-16T23:12:15",
+      "label": 0,
+      "before": [
+        0.52193936586757,
+        0.20940403255197182,
+        0.26865660158045823
+      ],
+      "after": [
+        0.52193936586757,
+        0.20940403255197182,
+        0.26865660158045823
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6502038551881049,
+      "after_nll": 0.6502038551881049,
+      "before_brier": 0.34456838832888953,
+      "after_brier": 0.34456838832888953,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5881192",
+      "match_id": "1336368",
+      "league": "bundesliga",
+      "date": "2026-10-17",
+      "event": "埃尔沃斯堡vs奥格斯堡",
+      "as_of": "2026-10-17T20:38:31",
+      "label": 0,
+      "before": [
+        0.4145213933766357,
+        0.2361399368142991,
+        0.3493386698090652
+      ],
+      "after": [
+        0.4145213933766357,
+        0.2361399368142991,
+        0.3493386698090652
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8806306932497983,
+      "after_nll": 0.8806306932497983,
+      "before_brier": 0.5205847747962644,
+      "after_brier": 0.5205847747962644,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5881193",
+      "match_id": "1336365",
+      "league": "bundesliga",
+      "date": "2026-10-17",
+      "event": "汉堡vs斯图加",
+      "as_of": "2026-10-17T17:49:09",
+      "label": 0,
+      "before": [
+        0.2754006542347405,
+        0.20427267313251304,
+        0.5203266726327463
+      ],
+      "after": [
+        0.2754006542347405,
+        0.20427267313251304,
+        0.5203266726327463
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2895283171103733,
+      "after_nll": 1.2895283171103733,
+      "before_brier": 0.8375113831252098,
+      "after_brier": 0.8375113831252098,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5881194",
+      "match_id": "1336367",
+      "league": "bundesliga",
+      "date": "2026-10-17",
+      "event": "沙尔克04vs美因茨",
+      "as_of": "2026-10-17T20:56:56",
+      "label": 2,
+      "before": [
+        0.33516166318965535,
+        0.2357938379331376,
+        0.42904449887720714
+      ],
+      "after": [
+        0.33516166318965535,
+        0.2357938379331376,
+        0.42904449887720714
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8461946384468951,
+      "after_nll": 0.8461946384468951,
+      "before_brier": 0.4939222587416743,
+      "after_brier": 0.4939222587416743,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5881195",
+      "match_id": "1336363",
+      "league": "bundesliga",
+      "date": "2026-10-17",
+      "event": "柏林联vs多特",
+      "as_of": "2026-10-17T17:52:36",
+      "label": 1,
+      "before": [
+        0.17796493303041985,
+        0.21402217725293127,
+        0.6080128897166489
+      ],
+      "after": [
+        0.17796493303041985,
+        0.21402217725293127,
+        0.6080128897166489
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.5416756373066693,
+      "after_nll": 1.5416756373066693,
+      "before_brier": 1.0191123293003344,
+      "after_brier": 1.0191123293003344,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5881196",
+      "match_id": "1336366",
+      "league": "bundesliga",
+      "date": "2026-10-17",
+      "event": "云达不莱梅vs帕德博恩",
+      "as_of": "2026-10-17T20:32:27",
+      "label": 1,
+      "before": [
+        0.5460815852284144,
+        0.24105390415269723,
+        0.2128645106188883
+      ],
+      "after": [
+        0.5460815852284144,
+        0.24105390415269723,
+        0.2128645106188883
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4227347018182017,
+      "after_nll": 1.4227347018182017,
+      "before_brier": 0.9195155740084602,
+      "after_brier": 0.9195155740084602,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5881188",
+      "match_id": "1336361",
+      "league": "bundesliga",
+      "date": "2026-10-18",
+      "event": "勒沃库森vs弗赖堡",
+      "as_of": "2026-10-18T20:22:47",
+      "label": 0,
+      "before": [
+        0.5620483254098843,
+        0.2654982679627249,
+        0.17245340662739078
+      ],
+      "after": [
+        0.5620483254098843,
+        0.2654982679627249,
+        0.17245340662739078
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5761674445114103,
+      "after_nll": 0.5761674445114103,
+      "before_brier": 0.29203117702488574,
+      "after_brier": 0.29203117702488574,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881189",
+      "match_id": "1336360",
+      "league": "bundesliga",
+      "date": "2026-10-18",
+      "event": "拜仁vs莱比锡",
+      "as_of": "2026-10-17T17:56:03",
+      "label": 0,
+      "before": [
+        0.7911567429574352,
+        0.12861202770222413,
+        0.08023122934034067
+      ],
+      "after": [
+        0.7911567429574352,
+        0.12861202770222413,
+        0.08023122934034067
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.2342591728711797,
+      "after_nll": 0.2342591728711797,
+      "before_brier": 0.0665936098432868,
+      "after_brier": 0.0665936098432868,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5881190",
+      "match_id": "1336364",
+      "league": "bundesliga",
+      "date": "2026-10-18",
+      "event": "门兴格拉德巴赫vs霍芬海姆",
+      "as_of": "2026-10-18T22:38:04",
+      "label": 2,
+      "before": [
+        0.3537691021194972,
+        0.18884309069000332,
+        0.45738780719049943
+      ],
+      "after": [
+        0.3537691021194972,
+        0.18884309069000332,
+        0.45738780719049943
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7822236545251002,
+      "after_nll": 0.7822236545251002,
+      "before_brier": 0.4552422823013227,
+      "after_brier": 0.4552422823013227,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881197",
+      "match_id": "1336374",
+      "league": "bundesliga",
+      "date": "2026-10-24",
+      "event": "奥格斯vs柏林联",
+      "as_of": "2026-10-24T18:26:51",
+      "label": 1,
+      "before": [
+        0.5185704718019939,
+        0.23085405520086036,
+        0.25057547299714583
+      ],
+      "after": [
+        0.5185704718019939,
+        0.23085405520086036,
+        0.25057547299714583
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4659695637946009,
+      "after_nll": 1.4659695637946009,
+      "before_brier": 0.9232888862936472,
+      "after_brier": 0.9232888862936472,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881199",
+      "match_id": "1336376",
+      "league": "bundesliga",
+      "date": "2026-10-24",
+      "event": "科隆vs沙尔克",
+      "as_of": "2026-10-24T18:28:34",
+      "label": 1,
+      "before": [
+        0.4808424176820225,
+        0.2667348144796028,
+        0.2524227678383747
+      ],
+      "after": [
+        0.4808424176820225,
+        0.2667348144796028,
+        0.2524227678383747
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3215003183322465,
+      "after_nll": 1.3215003183322465,
+      "before_brier": 0.8326045166617412,
+      "after_brier": 0.8326045166617412,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881202",
+      "match_id": "1336375",
+      "league": "bundesliga",
+      "date": "2026-10-24",
+      "event": "美因茨vs不来梅",
+      "as_of": "2026-10-24T18:30:19",
+      "label": 2,
+      "before": [
+        0.570258349256416,
+        0.19558573658583003,
+        0.2341559141577539
+      ],
+      "after": [
+        0.570258349256416,
+        0.19558573658583003,
+        0.2341559141577539
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.451768085684146,
+      "after_nll": 1.451768085684146,
+      "before_brier": 0.9499655290720198,
+      "after_brier": 0.9499655290720198,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881203",
+      "match_id": "1336377",
+      "league": "bundesliga",
+      "date": "2026-10-24",
+      "event": "帕德博恩vs汉堡",
+      "as_of": "2026-10-24T20:24:58",
+      "label": 0,
+      "before": [
+        0.422630954421435,
+        0.26184771306792304,
+        0.3155213325106419
+      ],
+      "after": [
+        0.422630954421435,
+        0.26184771306792304,
+        0.3155213325106419
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.86125592891655,
+      "after_nll": 0.86125592891655,
+      "before_brier": 0.5014729509004954,
+      "after_brier": 0.5014729509004954,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881204",
+      "match_id": "1336370",
+      "league": "bundesliga",
+      "date": "2026-10-24",
+      "event": "莱比锡vs埃沃斯",
+      "as_of": "2026-10-24T20:00:32",
+      "label": 0,
+      "before": [
+        0.6896477621878816,
+        0.1665068196721423,
+        0.14384541813997612
+      ],
+      "after": [
+        0.6896477621878816,
+        0.1665068196721423,
+        0.14384541813997612
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.3715743013177808,
+      "after_nll": 0.3715743013177808,
+      "before_brier": 0.14473453683218557,
+      "after_brier": 0.14473453683218557,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881205",
+      "match_id": "1336371",
+      "league": "bundesliga",
+      "date": "2026-10-24",
+      "event": "斯图加vs门兴",
+      "as_of": "2026-10-23T23:07:38",
+      "label": 2,
+      "before": [
+        0.6978137797390613,
+        0.16573552991254048,
+        0.13645069034839824
+      ],
+      "after": [
+        0.6978137797390613,
+        0.16573552991254048,
+        0.13645069034839824
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.9917919724899231,
+      "after_nll": 1.9917919724899231,
+      "before_brier": 1.260129747268864,
+      "after_brier": 1.260129747268864,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881198",
+      "match_id": "1336369",
+      "league": "bundesliga",
+      "date": "2026-10-25",
+      "event": "多特vs法兰克",
+      "as_of": "2026-10-24T20:03:39",
+      "label": 0,
+      "before": [
+        0.6331745479555384,
+        0.20807829171575057,
+        0.158747160328711
+      ],
+      "after": [
+        0.6331745479555384,
+        0.20807829171575057,
+        0.158747160328711
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.45700914768407536,
+      "after_nll": 0.45700914768407536,
+      "before_brier": 0.20305814866339805,
+      "after_brier": 0.20305814866339805,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881201",
+      "match_id": "1336372",
+      "league": "bundesliga",
+      "date": "2026-10-25",
+      "event": "霍芬海姆vs勒沃库森",
+      "as_of": "2026-10-25T21:28:54",
+      "label": 0,
+      "before": [
+        0.328885068661459,
+        0.21458661414904265,
+        0.4565283171894983
+      ],
+      "after": [
+        0.328885068661459,
+        0.21458661414904265,
+        0.4565283171894983
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.112046924624086,
+      "after_nll": 1.112046924624086,
+      "before_brier": 0.7048607704333598,
+      "after_brier": 0.7048607704333598,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5881200",
+      "match_id": "1336373",
+      "league": "bundesliga",
+      "date": "2026-10-26",
+      "event": "弗赖堡vs拜仁",
+      "as_of": "2026-10-25T19:58:14",
+      "label": 2,
+      "before": [
+        0.18174857330828834,
+        0.22777423543795708,
+        0.5904771912537545
+      ],
+      "after": [
+        0.18174857330828834,
+        0.22777423543795708,
+        0.5904771912537545
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5268242702486386,
+      "after_nll": 0.5268242702486386,
+      "before_brier": 0.25262257711235814,
+      "after_brier": 0.25262257711235814,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868070",
+      "match_id": "1335529",
+      "league": "la_liga",
+      "date": "2026-09-04",
+      "event": "皇家社会vs塞尔塔",
+      "as_of": "2026-09-04T01:59:56",
+      "label": 1,
+      "before": [
+        0.532787819116092,
+        0.25107896345023273,
+        0.2161332174336753
+      ],
+      "after": [
+        0.532787819116092,
+        0.25107896345023273,
+        0.2161332174336753
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.381987793905862,
+      "after_nll": 1.381987793905862,
+      "before_brier": 0.8914591468634918,
+      "after_brier": 0.8914591468634918,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 20
+    },
+    {
+      "id": "fotmob:5868042",
+      "match_id": "1335501",
+      "league": "la_liga",
+      "date": "2026-09-05",
+      "event": "毕尔巴鄂竞技vs马德里竞技",
+      "as_of": "2026-09-05T21:21:20",
+      "label": 0,
+      "before": [
+        0.332436455544691,
+        0.2804911137486575,
+        0.3870724307066516
+      ],
+      "after": [
+        0.332436455544691,
+        0.2804911137486575,
+        0.3870724307066516
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.1013065482940765,
+      "after_nll": 1.1013065482940765,
+      "before_brier": 0.6741414173908531,
+      "after_brier": 0.6741414173908531,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5868043",
+      "match_id": "1335502",
+      "league": "la_liga",
+      "date": "2026-09-05",
+      "event": "皇家贝蒂斯vs皇家马德里",
+      "as_of": "2026-09-05T01:54:04",
+      "label": 0,
+      "before": [
+        0.14724216808987944,
+        0.1763507062590246,
+        0.676407125651096
+      ],
+      "after": [
+        0.14724216808987944,
+        0.1763507062590246,
+        0.676407125651096
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.9156766457095864,
+      "after_nll": 1.9156766457095864,
+      "before_brier": 1.2158220911136837,
+      "after_brier": 1.2158220911136837,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5868041",
+      "match_id": "1335500",
+      "league": "la_liga",
+      "date": "2026-09-07",
+      "event": "阿拉维斯vs奥萨苏纳",
+      "as_of": "2026-09-06T23:29:21",
+      "label": 0,
+      "before": [
+        0.4197598607536037,
+        0.30568214942770483,
+        0.2745579898186914
+      ],
+      "after": [
+        0.4197598607536037,
+        0.30568214942770483,
+        0.2745579898186914
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8680724913323337,
+      "after_nll": 0.8680724913323337,
+      "before_brier": 0.5055022854446997,
+      "after_brier": 0.5055022854446997,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5868045",
+      "match_id": "1335504",
+      "league": "la_liga",
+      "date": "2026-09-07",
+      "event": "西班牙人vs塞维利亚",
+      "as_of": "2026-09-07T01:58:59",
+      "label": 1,
+      "before": [
+        0.4116534461840962,
+        0.29223935894276315,
+        0.2961071948731406
+      ],
+      "after": [
+        0.4116534461840962,
+        0.29223935894276315,
+        0.2961071948731406
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2301820900960543,
+      "after_nll": 1.2301820900960543,
+      "before_brier": 0.7580631556406334,
+      "after_brier": 0.7580631556406334,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5868047",
+      "match_id": "1335506",
+      "league": "la_liga",
+      "date": "2026-09-07",
+      "event": "马拉加vs莱万特",
+      "as_of": "2026-09-06T23:31:30",
+      "label": 1,
+      "before": [
+        0.3937354466762717,
+        0.2785686130559347,
+        0.3276959402677936
+      ],
+      "after": [
+        0.3937354466762717,
+        0.2785686130559347,
+        0.3276959402677936
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2780908835094296,
+      "after_nll": 1.2780908835094296,
+      "before_brier": 0.7828754773053942,
+      "after_brier": 0.7828754773053942,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5868044",
+      "match_id": "1335503",
+      "league": "la_liga",
+      "date": "2026-09-08",
+      "event": "埃尔切vs皇家社会",
+      "as_of": "2026-09-08T02:20:08",
+      "label": 2,
+      "before": [
+        0.2759859927849157,
+        0.26464790287800954,
+        0.45936610433707475
+      ],
+      "after": [
+        0.2759859927849157,
+        0.26464790287800954,
+        0.45936610433707475
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.777907773910943,
+      "after_nll": 0.777907773910943,
+      "before_brier": 0.4384917898508747,
+      "after_brier": 0.4384917898508747,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868046",
+      "match_id": "1335505",
+      "league": "la_liga",
+      "date": "2026-09-08",
+      "event": "赫塔费vs塞尔塔",
+      "as_of": "2026-09-07T23:54:59",
+      "label": 1,
+      "before": [
+        0.3683551112261218,
+        0.3459430784574881,
+        0.28570181031639
+      ],
+      "after": [
+        0.3683551112261218,
+        0.3459430784574881,
+        0.28570181031639
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.061481030586829,
+      "after_nll": 1.061481030586829,
+      "before_brier": 0.6451014690021385,
+      "after_brier": 0.6451014690021385,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868055",
+      "match_id": "1335514",
+      "league": "la_liga",
+      "date": "2026-09-12",
+      "event": "奥萨苏纳vs西班牙人",
+      "as_of": "2026-09-12T21:18:57",
+      "label": 2,
+      "before": [
+        0.42425029659618674,
+        0.2984444081970451,
+        0.27730529520676817
+      ],
+      "after": [
+        0.42425029659618674,
+        0.2984444081970451,
+        0.27730529520676817
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.282636230953945,
+      "after_nll": 1.282636230953945,
+      "before_brier": 0.7913450152822133,
+      "after_brier": 0.7913450152822133,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868056",
+      "match_id": "1335515",
+      "league": "la_liga",
+      "date": "2026-09-12",
+      "event": "桑坦德竞技vs阿拉维斯",
+      "as_of": "2026-09-12T19:00:39",
+      "label": 0,
+      "before": [
+        0.3667886507331656,
+        0.2655786009612182,
+        0.36763274830561626
+      ],
+      "after": [
+        0.3667886507331656,
+        0.2655786009612182,
+        0.36763274830561626
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.0029694803730513,
+      "after_nll": 1.0029694803730513,
+      "before_brier": 0.6066424437555835,
+      "after_brier": 0.6066424437555835,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868059",
+      "match_id": "1335518",
+      "league": "la_liga",
+      "date": "2026-09-12",
+      "event": "塞维利亚vs巴伦西亚",
+      "as_of": "2026-09-11T22:41:46",
+      "label": 0,
+      "before": [
+        0.4956160331362002,
+        0.2832082008503882,
+        0.22117576601341157
+      ],
+      "after": [
+        0.4956160331362002,
+        0.2832082008503882,
+        0.22117576601341157
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7019537787895749,
+      "after_nll": 0.7019537787895749,
+      "before_brier": 0.38352879052979594,
+      "after_brier": 0.38352879052979594,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868051",
+      "match_id": "1335510",
+      "league": "la_liga",
+      "date": "2026-09-13",
+      "event": "毕尔巴鄂竞技vs埃尔切",
+      "as_of": "2026-09-12T23:31:39",
+      "label": 1,
+      "before": [
+        0.7092057508245153,
+        0.17988255409599493,
+        0.11091169507948977
+      ],
+      "after": [
+        0.7092057508245153,
+        0.17988255409599493,
+        0.11091169507948977
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.7154511182923142,
+      "after_nll": 1.7154511182923142,
+      "before_brier": 1.1878668261840788,
+      "after_brier": 1.1878668261840788,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868052",
+      "match_id": "1335511",
+      "league": "la_liga",
+      "date": "2026-09-13",
+      "event": "塞尔塔vs马拉加",
+      "as_of": "2026-09-13T18:57:27",
+      "label": 1,
+      "before": [
+        0.566785820004922,
+        0.2531298043513304,
+        0.18008437564374769
+      ],
+      "after": [
+        0.566785820004922,
+        0.2531298043513304,
+        0.18008437564374769
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.37385286114805,
+      "after_nll": 1.37385286114805,
+      "before_brier": 0.9114916372579323,
+      "after_brier": 0.9114916372579323,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868054",
+      "match_id": "1335513",
+      "league": "la_liga",
+      "date": "2026-09-13",
+      "event": "莱万特vs巴塞罗那",
+      "as_of": "2026-09-13T21:09:58",
+      "label": 2,
+      "before": [
+        0.06272533816017568,
+        0.10168834531473393,
+        0.8355863165250904
+      ],
+      "after": [
+        0.06272533816017568,
+        0.10168834531473393,
+        0.8355863165250904
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.17962162506199125,
+      "after_nll": 0.17962162506199125,
+      "before_brier": 0.04130684693394472,
+      "after_brier": 0.04130684693394472,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868057",
+      "match_id": "1335516",
+      "league": "la_liga",
+      "date": "2026-09-13",
+      "event": "皇家马德里vs巴列卡诺",
+      "as_of": "2026-09-13T02:10:26",
+      "label": 0,
+      "before": [
+        0.8645848463305305,
+        0.09038476560349414,
+        0.04503038806597536
+      ],
+      "after": [
+        0.8645848463305305,
+        0.09038476560349414,
+        0.04503038806597536
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.14550583370010778,
+      "after_nll": 0.14550583370010778,
+      "before_brier": 0.028534405545896965,
+      "after_brier": 0.028534405545896965,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868053",
+      "match_id": "1335512",
+      "league": "la_liga",
+      "date": "2026-09-14",
+      "event": "赫塔费vs拉科鲁尼亚",
+      "as_of": "2026-09-13T23:22:46",
+      "label": 1,
+      "before": [
+        0.3576279176381541,
+        0.33138936143757824,
+        0.31098272092426765
+      ],
+      "after": [
+        0.3576279176381541,
+        0.33138936143757824,
+        0.31098272092426765
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.1044612763831094,
+      "after_nll": 1.1044612763831094,
+      "before_brier": 0.6716481661865127,
+      "after_brier": 0.6716481661865127,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868058",
+      "match_id": "1335517",
+      "league": "la_liga",
+      "date": "2026-09-14",
+      "event": "皇家社会vs马德里竞技",
+      "as_of": "2026-09-14T01:50:24",
+      "label": 2,
+      "before": [
+        0.2871690980674998,
+        0.25769043488636356,
+        0.45514046704613664
+      ],
+      "after": [
+        0.2871690980674998,
+        0.25769043488636356,
+        0.45514046704613664
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7871491888923067,
+      "after_nll": 0.7871491888923067,
+      "before_brier": 0.44574236176752663,
+      "after_brier": 0.44574236176752663,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5868060",
+      "match_id": "1335519",
+      "league": "la_liga",
+      "date": "2026-09-15",
+      "event": "比利亚雷亚尔vs皇家贝蒂斯",
+      "as_of": "2026-09-15T01:58:57",
+      "label": 2,
+      "before": [
+        0.4938687660651102,
+        0.23455367343101327,
+        0.2715775605038765
+      ],
+      "after": [
+        0.4938687660651102,
+        0.23455367343101327,
+        0.2715775605038765
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3035075063577808,
+      "after_nll": 1.3035075063577808,
+      "before_brier": 0.8295210341761406,
+      "after_brier": 0.8295210341761406,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5868061",
+      "match_id": "1335520",
+      "league": "la_liga",
+      "date": "2026-09-16",
+      "event": "阿拉维斯vs瓦伦西亚",
+      "as_of": "2026-09-16T00:50:18",
+      "label": 2,
+      "before": [
+        0.5906072653669378,
+        0.24880255621162675,
+        0.16059017842143558
+      ],
+      "after": [
+        0.5906072653669378,
+        0.24880255621162675,
+        0.16059017842143558
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.8288996348723312,
+      "after_nll": 1.8288996348723312,
+      "before_brier": 1.1153285024442094,
+      "after_brier": 1.1153285024442094,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 26
+    },
+    {
+      "id": "fotmob:5868065",
+      "match_id": "1335524",
+      "league": "la_liga",
+      "date": "2026-09-16",
+      "event": "埃尔切vs皇家马德里",
+      "as_of": "2026-09-16T02:23:05",
+      "label": 2,
+      "before": [
+        0.07178082530920342,
+        0.11803910123771433,
+        0.8101800734530823
+      ],
+      "after": [
+        0.07178082530920342,
+        0.11803910123771433,
+        0.8101800734530823
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.21049874311846475,
+      "after_nll": 0.21049874311846475,
+      "before_brier": 0.05511732081735499,
+      "after_brier": 0.05511732081735499,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 26
+    },
+    {
+      "id": "fotmob:5868069",
+      "match_id": "1335528",
+      "league": "la_liga",
+      "date": "2026-09-16",
+      "event": "巴列卡诺vs西班牙人",
+      "as_of": "2026-09-15T23:57:39",
+      "label": 0,
+      "before": [
+        0.4100414138566962,
+        0.278386277184379,
+        0.3115723089589248
+      ],
+      "after": [
+        0.4100414138566962,
+        0.278386277184379,
+        0.3115723089589248
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8914971149783141,
+      "after_nll": 0.8914971149783141,
+      "before_brier": 0.5226273563987798,
+      "after_brier": 0.5226273563987798,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 26
+    },
+    {
+      "id": "fotmob:5868062",
+      "match_id": "1335521",
+      "league": "la_liga",
+      "date": "2026-09-17",
+      "event": "马德里竞技vs奥萨苏纳",
+      "as_of": "2026-09-16T23:54:04",
+      "label": 0,
+      "before": [
+        0.7289428491247049,
+        0.17757380301555858,
+        0.09348334785973661
+      ],
+      "after": [
+        0.7289428491247049,
+        0.17757380301555858,
+        0.09348334785973661
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.3161599463090341,
+      "after_nll": 0.3161599463090341,
+      "before_brier": 0.11374357088510544,
+      "after_brier": 0.11374357088510544,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 28
+    },
+    {
+      "id": "fotmob:5868064",
+      "match_id": "1335523",
+      "league": "la_liga",
+      "date": "2026-09-17",
+      "event": "拉科鲁尼亚vs塞维利亚",
+      "as_of": "2026-09-16T23:51:47",
+      "label": 2,
+      "before": [
+        0.36420219616630106,
+        0.30455210830673873,
+        0.3312456955269602
+      ],
+      "after": [
+        0.36420219616630106,
+        0.30455210830673873,
+        0.3312456955269602
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.104894896401728,
+      "after_nll": 1.104894896401728,
+      "before_brier": 0.6726275461176555,
+      "after_brier": 0.6726275461176555,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 28
+    },
+    {
+      "id": "fotmob:5868066",
+      "match_id": "1335525",
+      "league": "la_liga",
+      "date": "2026-09-17",
+      "event": "巴塞罗那vs桑坦德竞技",
+      "as_of": "2026-09-17T02:27:09",
+      "label": 0,
+      "before": [
+        0.9208004533854953,
+        0.05072226215199292,
+        0.02847728446251171
+      ],
+      "after": [
+        0.9208004533854953,
+        0.05072226215199292,
+        0.02847728446251171
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.08251192919242278,
+      "after_nll": 0.08251192919242278,
+      "before_brier": 0.009656271792117404,
+      "after_brier": 0.009656271792117404,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 28
+    },
+    {
+      "id": "fotmob:5868063",
+      "match_id": "1335522",
+      "league": "la_liga",
+      "date": "2026-09-18",
+      "event": "皇家贝蒂斯vs赫塔费",
+      "as_of": "2026-09-17T23:58:07",
+      "label": 0,
+      "before": [
+        0.634252240857524,
+        0.23014236800984011,
+        0.13560539113263592
+      ],
+      "after": [
+        0.634252240857524,
+        0.23014236800984011,
+        0.13560539113263592
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.45530854742656857,
+      "after_nll": 0.45530854742656857,
+      "before_brier": 0.2051257549751545,
+      "after_brier": 0.2051257549751545,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 30
+    },
+    {
+      "id": "fotmob:5868068",
+      "match_id": "1335527",
+      "league": "la_liga",
+      "date": "2026-09-18",
+      "event": "马拉加vs比利亚雷亚尔",
+      "as_of": "2026-09-18T02:21:17",
+      "label": 2,
+      "before": [
+        0.2745152158372639,
+        0.25260668952636944,
+        0.47287809463636665
+      ],
+      "after": [
+        0.2745152158372639,
+        0.25260668952636944,
+        0.47287809463636665
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7489176517492915,
+      "after_nll": 0.7489176517492915,
+      "before_brier": 0.4170262464338384,
+      "after_brier": 0.4170262464338384,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 30
+    },
+    {
+      "id": "fotmob:5868071",
+      "match_id": "1335530",
+      "league": "la_liga",
+      "date": "2026-09-19",
+      "event": "毕尔巴鄂竞技vs阿拉维斯",
+      "as_of": "2026-09-19T21:13:35",
+      "label": 1,
+      "before": [
+        0.6034406711084177,
+        0.23401294192066005,
+        0.1625463869709223
+      ],
+      "after": [
+        0.6034406711084177,
+        0.23401294192066005,
+        0.1625463869709223
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4523788578005827,
+      "after_nll": 1.4523788578005827,
+      "before_brier": 0.9772981446101204,
+      "after_brier": 0.9772981446101204,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 31
+    },
+    {
+      "id": "fotmob:5868075",
+      "match_id": "1335534",
+      "league": "la_liga",
+      "date": "2026-09-19",
+      "event": "西班牙人vs埃尔切",
+      "as_of": "2026-09-19T02:00:00",
+      "label": 2,
+      "before": [
+        0.5445654311599817,
+        0.24850037283416895,
+        0.20693419600584934
+      ],
+      "after": [
+        0.5445654311599817,
+        0.24850037283416895,
+        0.20693419600584934
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.5753544299472275,
+      "after_nll": 1.5753544299472275,
+      "before_brier": 0.9872573135780663,
+      "after_brier": 0.9872573135780663,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 31
+    },
+    {
+      "id": "fotmob:5868077",
+      "match_id": "1335536",
+      "league": "la_liga",
+      "date": "2026-09-19",
+      "event": "奥萨苏纳vs巴列卡诺",
+      "as_of": "2026-09-19T18:12:39",
+      "label": 1,
+      "before": [
+        0.3790190804063512,
+        0.2834663831264236,
+        0.33751453646722523
+      ],
+      "after": [
+        0.3790190804063512,
+        0.2834663831264236,
+        0.33751453646722523
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2606617408825682,
+      "after_nll": 1.2606617408825682,
+      "before_brier": 0.7709919497486912,
+      "after_brier": 0.7709919497486912,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 31
+    },
+    {
+      "id": "fotmob:5868072",
+      "match_id": "1335531",
+      "league": "la_liga",
+      "date": "2026-09-20",
+      "event": "马德里竞技vs皇家马德里",
+      "as_of": "2026-09-20T21:08:26",
+      "label": 0,
+      "before": [
+        0.3020657438090839,
+        0.1721610762368227,
+        0.5257731799540935
+      ],
+      "after": [
+        0.3020657438090839,
+        0.1721610762368227,
+        0.5257731799540935
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.1971105905672612,
+      "after_nll": 1.1971105905672612,
+      "before_brier": 0.7931890988948279,
+      "after_brier": 0.7931890988948279,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 33
+    },
+    {
+      "id": "fotmob:5868073",
+      "match_id": "1335532",
+      "league": "la_liga",
+      "date": "2026-09-20",
+      "event": "塞尔塔vs桑坦德竞技",
+      "as_of": "2026-09-19T23:26:29",
+      "label": 0,
+      "before": [
+        0.5147355026547007,
+        0.27322077403049744,
+        0.21204372331480179
+      ],
+      "after": [
+        0.5147355026547007,
+        0.27322077403049744,
+        0.21204372331480179
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6641020973276694,
+      "after_nll": 0.6641020973276694,
+      "before_brier": 0.35509376434281437,
+      "after_brier": 0.35509376434281437,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 32
+    },
+    {
+      "id": "fotmob:5868076",
+      "match_id": "1335535",
+      "league": "la_liga",
+      "date": "2026-09-20",
+      "event": "赫塔费vs马拉加",
+      "as_of": "2026-09-20T18:19:46",
+      "label": 0,
+      "before": [
+        0.3626225236980525,
+        0.4716770575482547,
+        0.16570041875369282
+      ],
+      "after": [
+        0.3626225236980525,
+        0.4716770575482547,
+        0.16570041875369282
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.0143928653869052,
+      "after_nll": 1.0143928653869052,
+      "before_brier": 0.6561859226895684,
+      "after_brier": 0.6561859226895684,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 33
+    },
+    {
+      "id": "fotmob:5868078",
+      "match_id": "1335537",
+      "league": "la_liga",
+      "date": "2026-09-20",
+      "event": "塞维利亚vs巴塞罗那",
+      "as_of": "2026-09-20T02:01:52",
+      "label": 2,
+      "before": [
+        0.09225407732758331,
+        0.10942861086565828,
+        0.7983173118067585
+      ],
+      "after": [
+        0.09225407732758331,
+        0.10942861086565828,
+        0.7983173118067585
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.2252491267246584,
+      "after_nll": 0.2252491267246584,
+      "before_brier": 0.06116134237640368,
+      "after_brier": 0.06116134237640368,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 32
+    },
+    {
+      "id": "fotmob:5868074",
+      "match_id": "1335533",
+      "league": "la_liga",
+      "date": "2026-09-21",
+      "event": "拉科鲁尼亚vs皇家贝蒂斯",
+      "as_of": "2026-09-20T23:22:04",
+      "label": 1,
+      "before": [
+        0.2595069692800334,
+        0.2760733580806553,
+        0.4644196726393112
+      ],
+      "after": [
+        0.2595069692800334,
+        0.2760733580806553,
+        0.4644196726393112
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2870886584336287,
+      "after_nll": 1.2870886584336287,
+      "before_brier": 0.8070992823199322,
+      "after_brier": 0.8070992823199322,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 34
+    },
+    {
+      "id": "fotmob:5868079",
+      "match_id": "1335538",
+      "league": "la_liga",
+      "date": "2026-09-21",
+      "event": "瓦伦西亚vs皇家社会",
+      "as_of": "2026-09-21T01:55:31",
+      "label": 2,
+      "before": [
+        0.31630874696992034,
+        0.3314185761083077,
+        0.352272676921772
+      ],
+      "after": [
+        0.31630874696992034,
+        0.3314185761083077,
+        0.352272676921772
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 1.0433497529248144,
+      "after_nll": 1.0433497529248144,
+      "before_brier": 0.6294401810614264,
+      "after_brier": 0.6294401810614264,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 34
+    },
+    {
+      "id": "fotmob:5868080",
+      "match_id": "1335539",
+      "league": "la_liga",
+      "date": "2026-09-21",
+      "event": "比利亚雷亚尔vs莱万特",
+      "as_of": "2026-09-20T23:24:34",
+      "label": 0,
+      "before": [
+        0.6452638839246511,
+        0.18459919625092658,
+        0.1701369198244224
+      ],
+      "after": [
+        0.6452638839246511,
+        0.18459919625092658,
+        0.1701369198244224
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.4380959234902993,
+      "after_nll": 0.4380959234902993,
+      "before_brier": 0.18886114679205349,
+      "after_brier": 0.18886114679205349,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 34
+    },
+    {
+      "id": "fotmob:5868081",
+      "match_id": "1335540",
+      "league": "la_liga",
+      "date": "2026-10-10",
+      "event": "阿拉维斯vs马德里竞技",
+      "as_of": "2026-10-10T21:15:50",
+      "label": 2,
+      "before": [
+        0.2081529308209455,
+        0.2710781891644859,
+        0.5207688800145686
+      ],
+      "after": [
+        0.2081529308209455,
+        0.2710781891644859,
+        0.5207688800145686
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6524489440694277,
+      "after_nll": 0.6524489440694277,
+      "before_brier": 0.3464734936125371,
+      "after_brier": 0.3464734936125371,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 34
+    },
+    {
+      "id": "fotmob:5868086",
+      "match_id": "1335545",
+      "league": "la_liga",
+      "date": "2026-10-10",
+      "event": "马拉加vs西班牙人",
+      "as_of": "2026-10-10T01:53:59",
+      "label": 1,
+      "before": [
+        0.31869876334539454,
+        0.3371949636111657,
+        0.3441062730434397
+      ],
+      "after": [
+        0.31869876334539454,
+        0.3371949636111657,
+        0.3441062730434397
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.0870939888759261,
+      "after_nll": 1.0870939888759261,
+      "before_brier": 0.659288545168134,
+      "after_brier": 0.659288545168134,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 34
+    },
+    {
+      "id": "fotmob:5868083",
+      "match_id": "1335542",
+      "league": "la_liga",
+      "date": "2026-10-11",
+      "event": "埃尔切vs塞尔塔",
+      "as_of": "2026-10-11T18:51:10",
+      "label": 1,
+      "before": [
+        0.2987512500758346,
+        0.36043195772027137,
+        0.34081679220389405
+      ],
+      "after": [
+        0.2987512500758346,
+        0.36043195772027137,
+        0.34081679220389405
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 1.0204520842594333,
+      "after_nll": 1.0204520842594333,
+      "before_brier": 0.614455675975551,
+      "after_brier": 0.614455675975551,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 34
+    },
+    {
+      "id": "fotmob:5868084",
+      "match_id": "1335543",
+      "league": "la_liga",
+      "date": "2026-10-11",
+      "event": "巴塞罗那vs赫塔费",
+      "as_of": "2026-10-10T23:33:28",
+      "label": 0,
+      "before": [
+        0.9218903273277539,
+        0.04334179698250972,
+        0.03476787568973642
+      ],
+      "after": [
+        0.9218903273277539,
+        0.04334179698250972,
+        0.03476787568973642
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.0813290133383323,
+      "after_nll": 0.0813290133383323,
+      "before_brier": 0.009188437510615485,
+      "after_brier": 0.009188437510615485,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 34
+    },
+    {
+      "id": "fotmob:5868089",
+      "match_id": "1335548",
+      "league": "la_liga",
+      "date": "2026-10-11",
+      "event": "皇家马德里vs比利亚雷亚尔",
+      "as_of": "2026-10-11T02:00:47",
+      "label": 0,
+      "before": [
+        0.7661634146604501,
+        0.10866563462430856,
+        0.12517095071524134
+      ],
+      "after": [
+        0.7661634146604501,
+        0.10866563462430856,
+        0.12517095071524134
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.26635979692837325,
+      "after_nll": 0.26635979692837325,
+      "before_brier": 0.08215553569452169,
+      "after_brier": 0.08215553569452169,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 34
+    },
+    {
+      "id": "fotmob:5868090",
+      "match_id": "1335549",
+      "league": "la_liga",
+      "date": "2026-10-11",
+      "event": "皇家社会vs拉科鲁尼亚",
+      "as_of": "2026-10-11T21:10:32",
+      "label": 0,
+      "before": [
+        0.5664336338792251,
+        0.25485762476660956,
+        0.17870874135416537
+      ],
+      "after": [
+        0.5664336338792251,
+        0.25485762476660956,
+        0.17870874135416537
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5683953565167449,
+      "after_nll": 0.5683953565167449,
+      "before_brier": 0.2848690169692418,
+      "after_brier": 0.2848690169692418,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 34
+    },
+    {
+      "id": "fotmob:5868082",
+      "match_id": "1335541",
+      "league": "la_liga",
+      "date": "2026-10-12",
+      "event": "皇家贝蒂斯vs奥萨苏纳",
+      "as_of": "2026-10-11T23:25:52",
+      "label": 0,
+      "before": [
+        0.6344971384615723,
+        0.22791695548911722,
+        0.1375859060493106
+      ],
+      "after": [
+        0.6344971384615723,
+        0.22791695548911722,
+        0.1375859060493106
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.45492250174870397,
+      "after_nll": 0.45492250174870397,
+      "before_brier": 0.204468361935617,
+      "after_brier": 0.204468361935617,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 35
+    },
+    {
+      "id": "fotmob:5868087",
+      "match_id": "1335546",
+      "league": "la_liga",
+      "date": "2026-10-12",
+      "event": "桑坦德竞技vs瓦伦西亚",
+      "as_of": "2026-10-12T01:55:25",
+      "label": 1,
+      "before": [
+        0.4260243003274299,
+        0.25540535077093585,
+        0.31857034890163427
+      ],
+      "after": [
+        0.4260243003274299,
+        0.25540535077093585,
+        0.31857034890163427
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.364903385051334,
+      "after_nll": 1.364903385051334,
+      "before_brier": 0.8374049633293382,
+      "after_brier": 0.8374049633293382,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 35
+    },
+    {
+      "id": "fotmob:5868085",
+      "match_id": "1335544",
+      "league": "la_liga",
+      "date": "2026-10-13",
+      "event": "莱万特vs塞维利亚",
+      "as_of": "2026-10-13T01:53:47",
+      "label": 1,
+      "before": [
+        0.3023467805670264,
+        0.42030232759581754,
+        0.27735089183715605
+      ],
+      "after": [
+        0.3023467805670264,
+        0.42030232759581754,
+        0.27735089183715605
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8667809990472675,
+      "after_nll": 0.8667809990472675,
+      "before_brier": 0.5043864843129383,
+      "after_brier": 0.5043864843129383,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868093",
+      "match_id": "1335552",
+      "league": "la_liga",
+      "date": "2026-10-17",
+      "event": "拉科鲁vs莱万特",
+      "as_of": "2026-10-16T23:19:05",
+      "label": 1,
+      "before": [
+        0.4216232060661095,
+        0.3242358340718799,
+        0.2541409598620107
+      ],
+      "after": [
+        0.4216232060661095,
+        0.3242358340718799,
+        0.2541409598620107
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.1262841450302152,
+      "after_nll": 1.1262841450302152,
+      "before_brier": 0.699010963325577,
+      "after_brier": 0.699010963325577,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868100",
+      "match_id": "1335559",
+      "league": "la_liga",
+      "date": "2026-10-17",
+      "event": "比利亚雷亚尔vs埃尔切",
+      "as_of": "2026-10-17T21:31:39",
+      "label": 1,
+      "before": [
+        0.7097030601849682,
+        0.14342869894086888,
+        0.14686824087416292
+      ],
+      "after": [
+        0.7097030601849682,
+        0.14342869894086888,
+        0.14686824087416292
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.9419172387562087,
+      "after_nll": 1.9419172387562087,
+      "before_brier": 1.2589631076115124,
+      "after_brier": 1.2589631076115124,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868091",
+      "match_id": "1335550",
+      "league": "la_liga",
+      "date": "2026-10-18",
+      "event": "皇家贝蒂斯vs巴塞罗那",
+      "as_of": "2026-10-17T23:28:38",
+      "label": 2,
+      "before": [
+        0.16547972414477383,
+        0.09349353458737497,
+        0.7410267412678512
+      ],
+      "after": [
+        0.16547972414477383,
+        0.09349353458737497,
+        0.7410267412678512
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.29971856625643845,
+      "after_nll": 0.29971856625643845,
+      "before_brier": 0.10319172885101963,
+      "after_brier": 0.10319172885101963,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868092",
+      "match_id": "1335551",
+      "league": "la_liga",
+      "date": "2026-10-18",
+      "event": "塞尔塔vs阿拉维斯",
+      "as_of": "2026-10-18T21:07:01",
+      "label": 0,
+      "before": [
+        0.3439474018812271,
+        0.428317440073919,
+        0.22773515804485397
+      ],
+      "after": [
+        0.3439474018812271,
+        0.428317440073919,
+        0.22773515804485397
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.0672665348074268,
+      "after_nll": 1.0672665348074268,
+      "before_brier": 0.665724143179582,
+      "after_brier": 0.665724143179582,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868097",
+      "match_id": "1335556",
+      "league": "la_liga",
+      "date": "2026-10-18",
+      "event": "奥萨苏纳vs桑坦德竞技",
+      "as_of": "2026-10-18T18:20:41",
+      "label": 0,
+      "before": [
+        0.4724814822260677,
+        0.2758250185080372,
+        0.2516934992658951
+      ],
+      "after": [
+        0.4724814822260677,
+        0.2758250185080372,
+        0.2516934992658951
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7497567238722705,
+      "after_nll": 0.7497567238722705,
+      "before_brier": 0.4177048450020768,
+      "after_brier": 0.4177048450020768,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868099",
+      "match_id": "1335558",
+      "league": "la_liga",
+      "date": "2026-10-18",
+      "event": "瓦伦西亚vs毕尔巴鄂竞技",
+      "as_of": "2026-10-18T02:02:55",
+      "label": 1,
+      "before": [
+        0.2580290995559095,
+        0.38315962925641195,
+        0.3588112711876786
+      ],
+      "after": [
+        0.2580290995559095,
+        0.38315962925641195,
+        0.3588112711876786
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9593035900626216,
+      "after_nll": 0.9593035900626216,
+      "before_brier": 0.5758165875280385,
+      "after_brier": 0.5758165875280385,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868096",
+      "match_id": "1335555",
+      "league": "la_liga",
+      "date": "2026-10-19",
+      "event": "马拉加vs皇家社会",
+      "as_of": "2026-10-18T23:25:57",
+      "label": 2,
+      "before": [
+        0.27825331731803016,
+        0.31060047017900266,
+        0.41114621250296723
+      ],
+      "after": [
+        0.27825331731803016,
+        0.31060047017900266,
+        0.41114621250296723
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8888063795668816,
+      "after_nll": 0.8888063795668816,
+      "before_brier": 0.5206463437235065,
+      "after_brier": 0.5206463437235065,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868098",
+      "match_id": "1335557",
+      "league": "la_liga",
+      "date": "2026-10-19",
+      "event": "皇家马德里vs塞维利亚",
+      "as_of": "2026-10-19T01:57:27",
+      "label": 0,
+      "before": [
+        0.8196000705295572,
+        0.10622985588185833,
+        0.07417007358858449
+      ],
+      "after": [
+        0.8196000705295572,
+        0.10622985588185833,
+        0.07417007358858449
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.19893877656376358,
+      "after_nll": 0.19893877656376358,
+      "before_brier": 0.049330116649757165,
+      "after_brier": 0.049330116649757165,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868095",
+      "match_id": "1335554",
+      "league": "la_liga",
+      "date": "2026-10-20",
+      "event": "赫塔费vs巴列卡诺",
+      "as_of": "2026-10-20T01:56:03",
+      "label": 1,
+      "before": [
+        0.23166213861271362,
+        0.5146207006770365,
+        0.25371716071024997
+      ],
+      "after": [
+        0.23166213861271362,
+        0.5146207006770365,
+        0.25371716071024997
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6643251532101105,
+      "after_nll": 0.6643251532101105,
+      "before_brier": 0.353632808316738,
+      "after_brier": 0.353632808316738,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868067",
+      "match_id": "1348975",
+      "league": "la_liga",
+      "date": "2026-10-22",
+      "event": "莱万特vs毕尔巴鄂竞技",
+      "as_of": "2026-10-22T00:58:01",
+      "label": 0,
+      "before": [
+        0.23454143135804106,
+        0.39164082765974284,
+        0.3738177409822161
+      ],
+      "after": [
+        0.23454143135804106,
+        0.39164082765974284,
+        0.3738177409822161
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4501230271365921,
+      "after_nll": 1.4501230271365921,
+      "before_brier": 0.879049061670452,
+      "after_brier": 0.879049061670452,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868101",
+      "match_id": "1335569",
+      "league": "la_liga",
+      "date": "2026-10-24",
+      "event": "阿拉维斯vs马拉加",
+      "as_of": "2026-10-24T02:01:26",
+      "label": 1,
+      "before": [
+        0.5733316538313881,
+        0.28947256403474936,
+        0.13719578213386266
+      ],
+      "after": [
+        0.5733316538313881,
+        0.28947256403474936,
+        0.13719578213386266
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2396947566336411,
+      "after_nll": 1.2396947566336411,
+      "before_brier": 0.8523811051797103,
+      "after_brier": 0.8523811051797103,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868106",
+      "match_id": "1335563",
+      "league": "la_liga",
+      "date": "2026-10-24",
+      "event": "桑坦德竞技vs西班牙人",
+      "as_of": "2026-10-24T21:07:49",
+      "label": 0,
+      "before": [
+        0.39649227855007535,
+        0.32097151211397335,
+        0.2825362093359513
+      ],
+      "after": [
+        0.39649227855007535,
+        0.32097151211397335,
+        0.2825362093359513
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9250987121193642,
+      "after_nll": 0.9250987121193642,
+      "before_brier": 0.547070991024339,
+      "after_brier": 0.547070991024339,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868107",
+      "match_id": "1335565",
+      "league": "la_liga",
+      "date": "2026-10-24",
+      "event": "巴列卡诺vs埃尔切",
+      "as_of": "2026-10-24T19:09:11",
+      "label": 2,
+      "before": [
+        0.5369803094127223,
+        0.26899698220696555,
+        0.1940227083803121
+      ],
+      "after": [
+        0.5369803094127223,
+        0.26899698220696555,
+        0.1940227083803121
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.6397800732622727,
+      "after_nll": 1.6397800732622727,
+      "before_brier": 1.010306623740045,
+      "after_brier": 1.010306623740045,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868102",
+      "match_id": "1335560",
+      "league": "la_liga",
+      "date": "2026-10-25",
+      "event": "毕尔巴鄂竞技vs赫塔费",
+      "as_of": "2026-10-25T19:56:24",
+      "label": 0,
+      "before": [
+        0.5791797688443235,
+        0.29115990433572325,
+        0.12966032681995315
+      ],
+      "after": [
+        0.5791797688443235,
+        0.29115990433572325,
+        0.12966032681995315
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5461423680021645,
+      "after_nll": 0.5461423680021645,
+      "before_brier": 0.2786755571937615,
+      "after_brier": 0.2786755571937615,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 38
+    },
+    {
+      "id": "fotmob:5868103",
+      "match_id": "1335561",
+      "league": "la_liga",
+      "date": "2026-10-25",
+      "event": "马德里竞技vs拉科鲁尼亚",
+      "as_of": "2026-10-25T01:57:14",
+      "label": 0,
+      "before": [
+        0.7684181109513643,
+        0.14839165842038413,
+        0.08319023062825157
+      ],
+      "after": [
+        0.7684181109513643,
+        0.14839165842038413,
+        0.08319023062825157
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.2634212786734554,
+      "after_nll": 0.2634212786734554,
+      "before_brier": 0.08257087009606828,
+      "after_brier": 0.08257087009606828,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868104",
+      "match_id": "1335562",
+      "league": "la_liga",
+      "date": "2026-10-25",
+      "event": "塞尔塔vs皇家贝蒂斯",
+      "as_of": "2026-10-25T22:13:07",
+      "label": 1,
+      "before": [
+        0.26064262646790504,
+        0.38951984547508994,
+        0.3498375280570051
+      ],
+      "after": [
+        0.26064262646790504,
+        0.38951984547508994,
+        0.3498375280570051
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9428404638137419,
+      "after_nll": 0.9428404638137419,
+      "before_brier": 0.5630068938378818,
+      "after_brier": 0.5630068938378818,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 38
+    },
+    {
+      "id": "fotmob:5868110",
+      "match_id": "1335568",
+      "league": "la_liga",
+      "date": "2026-10-25",
+      "event": "瓦伦西亚vs比利亚雷亚尔",
+      "as_of": "2026-10-24T23:35:00",
+      "label": 2,
+      "before": [
+        0.2775905728947585,
+        0.2863355652623401,
+        0.4360738618429014
+      ],
+      "after": [
+        0.2775905728947585,
+        0.2863355652623401,
+        0.4360738618429014
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8299436420844372,
+      "after_nll": 0.8299436420844372,
+      "before_brier": 0.4770572713909231,
+      "after_brier": 0.4770572713909231,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 37
+    },
+    {
+      "id": "fotmob:5868105",
+      "match_id": "1335564",
+      "league": "la_liga",
+      "date": "2026-10-26",
+      "event": "巴塞罗那vs皇家马德里",
+      "as_of": "2026-10-26T02:58:16",
+      "label": 2,
+      "before": [
+        0.6654727961120953,
+        0.09161574400846843,
+        0.24291145987943635
+      ],
+      "after": [
+        0.6654727961120953,
+        0.09161574400846843,
+        0.24291145987943635
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.415058264673847,
+      "after_nll": 1.415058264673847,
+      "before_brier": 1.0244305444973618,
+      "after_brier": 1.0244305444973618,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 38
+    },
+    {
+      "id": "fotmob:5868108",
+      "match_id": "1335566",
+      "league": "la_liga",
+      "date": "2026-10-26",
+      "event": "皇家社会vs莱万特",
+      "as_of": "2026-10-26T00:29:29",
+      "label": 0,
+      "before": [
+        0.656546710884832,
+        0.16733358441446564,
+        0.17611970470070237
+      ],
+      "after": [
+        0.656546710884832,
+        0.16733358441446564,
+        0.17611970470070237
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.42076143638454333,
+      "after_nll": 0.42076143638454333,
+      "before_brier": 0.1769788406608829,
+      "after_brier": 0.1769788406608829,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 38
+    },
+    {
+      "id": "fotmob:5868109",
+      "match_id": "1335567",
+      "league": "la_liga",
+      "date": "2026-10-27",
+      "event": "塞维利亚vs奥萨苏纳",
+      "as_of": "2026-10-27T02:50:25",
+      "label": 0,
+      "before": [
+        0.4890852032886342,
+        0.3282440097663592,
+        0.18267078694500657
+      ],
+      "after": [
+        0.4890852032886342,
+        0.3282440097663592,
+        0.18267078694500657
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7152185648312077,
+      "after_nll": 0.7152185648312077,
+      "before_brier": 0.40214667584922204,
+      "after_brier": 0.40214667584922204,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 40
+    },
+    {
+      "id": "fotmob:5802935",
+      "match_id": "1328525",
+      "league": "ligue_1",
+      "date": "2026-09-12",
+      "event": "雷恩vs马赛",
+      "as_of": "2026-09-12T01:40:36",
+      "label": 0,
+      "before": [
+        0.46012980502987305,
+        0.24089932929711422,
+        0.29897086567301273
+      ],
+      "after": [
+        0.46012980502987305,
+        0.24089932929711422,
+        0.29897086567301273
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.776246644458102,
+      "after_nll": 0.776246644458102,
+      "before_brier": 0.438875892794153,
+      "after_brier": 0.438875892794153,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 11
+    },
+    {
+      "id": "fotmob:5802936",
+      "match_id": "1328526",
+      "league": "ligue_1",
+      "date": "2026-09-12",
+      "event": "斯特拉斯堡vs摩纳哥",
+      "as_of": "2026-09-12T22:11:32",
+      "label": 1,
+      "before": [
+        0.30101666499097685,
+        0.2486173613375999,
+        0.4503659736714232
+      ],
+      "after": [
+        0.30101666499097685,
+        0.2486173613375999,
+        0.4503659736714232
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3918402659095441,
+      "after_nll": 1.3918402659095441,
+      "before_brier": 0.8580164125265699,
+      "after_brier": 0.8580164125265699,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 11
+    },
+    {
+      "id": "fotmob:5802928",
+      "match_id": "1328518",
+      "league": "ligue_1",
+      "date": "2026-09-13",
+      "event": "欧塞尔vs尼斯",
+      "as_of": "2026-09-13T01:52:39",
+      "label": 0,
+      "before": [
+        0.3300791585636687,
+        0.27888750391678485,
+        0.39103333751954644
+      ],
+      "after": [
+        0.3300791585636687,
+        0.27888750391678485,
+        0.39103333751954644
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.1084227788515237,
+      "after_nll": 1.1084227788515237,
+      "before_brier": 0.6794792446833724,
+      "after_brier": 0.6794792446833724,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 11
+    },
+    {
+      "id": "fotmob:5802930",
+      "match_id": "1328520",
+      "league": "ligue_1",
+      "date": "2026-09-13",
+      "event": "勒阿弗尔vs昂热",
+      "as_of": "2026-09-13T01:47:17",
+      "label": 1,
+      "before": [
+        0.37216727231394525,
+        0.2826848560731268,
+        0.345147871612928
+      ],
+      "after": [
+        0.37216727231394525,
+        0.2826848560731268,
+        0.345147871612928
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2634225846133649,
+      "after_nll": 1.2634225846133649,
+      "before_brier": 0.7721765475673674,
+      "after_brier": 0.7721765475673674,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 11
+    },
+    {
+      "id": "fotmob:5802931",
+      "match_id": "1328521",
+      "league": "ligue_1",
+      "date": "2026-09-13",
+      "event": "勒芒vs朗斯",
+      "as_of": "2026-09-13T22:12:32",
+      "label": 1,
+      "before": [
+        0.18553069660184135,
+        0.21592316409004902,
+        0.5985461393081096
+      ],
+      "after": [
+        0.18553069660184135,
+        0.21592316409004902,
+        0.5985461393081096
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.5328326563873103,
+      "after_nll": 1.5328326563873103,
+      "before_brier": 1.0074556048727676,
+      "after_brier": 1.0074556048727676,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 11
+    },
+    {
+      "id": "fotmob:5802932",
+      "match_id": "1328522",
+      "league": "ligue_1",
+      "date": "2026-09-13",
+      "event": "里尔vs特鲁瓦",
+      "as_of": "2026-09-13T20:04:59",
+      "label": 0,
+      "before": [
+        0.6916071036777147,
+        0.1872558677601308,
+        0.12113702856215451
+      ],
+      "after": [
+        0.6916071036777147,
+        0.1872558677601308,
+        0.12113702856215451
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.36873725385832157,
+      "after_nll": 0.36873725385832157,
+      "before_brier": 0.14484511820151563,
+      "after_brier": 0.14484511820151563,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 11
+    },
+    {
+      "id": "fotmob:5802933",
+      "match_id": "1328523",
+      "league": "ligue_1",
+      "date": "2026-09-13",
+      "event": "洛里昂vs图卢兹",
+      "as_of": "2026-09-13T01:54:57",
+      "label": 1,
+      "before": [
+        0.40231843291721764,
+        0.280020219296677,
+        0.3176613477861054
+      ],
+      "after": [
+        0.40231843291721764,
+        0.280020219296677,
+        0.3176613477861054
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2728934666461857,
+      "after_nll": 1.2728934666461857,
+      "before_brier": 0.7811397379638558,
+      "after_brier": 0.7811397379638558,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 11
+    },
+    {
+      "id": "fotmob:5802934",
+      "match_id": "1328524",
+      "league": "ligue_1",
+      "date": "2026-09-13",
+      "event": "巴黎FCvs里昂",
+      "as_of": "2026-09-13T01:49:58",
+      "label": 1,
+      "before": [
+        0.3854118798044819,
+        0.25298022839484147,
+        0.36160789180067665
+      ],
+      "after": [
+        0.3854118798044819,
+        0.25298022839484147,
+        0.36160789180067665
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.374443941945371,
+      "after_nll": 1.374443941945371,
+      "before_brier": 0.8373411236759776,
+      "after_brier": 0.8373411236759776,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 11
+    },
+    {
+      "id": "fotmob:5802929",
+      "match_id": "1328519",
+      "league": "ligue_1",
+      "date": "2026-09-14",
+      "event": "布雷斯特vs巴黎圣日耳曼",
+      "as_of": "2026-09-14T01:38:02",
+      "label": 2,
+      "before": [
+        0.06974129877383763,
+        0.11916179722765777,
+        0.8110969039985046
+      ],
+      "after": [
+        0.06974129877383763,
+        0.11916179722765777,
+        0.8110969039985046
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.20936774495355612,
+      "after_nll": 0.20936774495355612,
+      "before_brier": 0.05474776235213728,
+      "after_brier": 0.05474776235213728,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 11
+    },
+    {
+      "id": "fotmob:5802941",
+      "match_id": "1328532",
+      "league": "ligue_1",
+      "date": "2026-09-19",
+      "event": "摩纳哥vs朗斯",
+      "as_of": "2026-09-19T01:45:25",
+      "label": 0,
+      "before": [
+        0.5078262154889824,
+        0.24224293622917084,
+        0.24993084828184678
+      ],
+      "after": [
+        0.5078262154889824,
+        0.24224293622917084,
+        0.24993084828184678
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6776159854257963,
+      "after_nll": 0.6776159854257963,
+      "before_brier": 0.3633821032357112,
+      "after_brier": 0.3633821032357112,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 12
+    },
+    {
+      "id": "fotmob:5802943",
+      "match_id": "1328534",
+      "league": "ligue_1",
+      "date": "2026-09-19",
+      "event": "巴黎FCvs斯特拉斯堡",
+      "as_of": "2026-09-19T22:06:17",
+      "label": 0,
+      "before": [
+        0.5319043232781467,
+        0.23809894001661197,
+        0.22999673670524118
+      ],
+      "after": [
+        0.5319043232781467,
+        0.23809894001661197,
+        0.22999673670524118
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6312916492763975,
+      "after_nll": 0.6312916492763975,
+      "before_brier": 0.328703166697784,
+      "after_brier": 0.328703166697784,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 12
+    },
+    {
+      "id": "fotmob:5802937",
+      "match_id": "1328527",
+      "league": "ligue_1",
+      "date": "2026-09-20",
+      "event": "昂热vs特鲁瓦",
+      "as_of": "2026-09-20T01:46:59",
+      "label": 0,
+      "before": [
+        0.45673608352737155,
+        0.26952573525458595,
+        0.27373818121804255
+      ],
+      "after": [
+        0.45673608352737155,
+        0.26952573525458595,
+        0.27373818121804255
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7836495526559083,
+      "after_nll": 0.7836495526559083,
+      "before_brier": 0.44271239676226615,
+      "after_brier": 0.44271239676226615,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 12
+    },
+    {
+      "id": "fotmob:5802938",
+      "match_id": "1328528",
+      "league": "ligue_1",
+      "date": "2026-09-20",
+      "event": "欧塞尔vs布雷斯特",
+      "as_of": "2026-09-20T20:05:34",
+      "label": 0,
+      "before": [
+        0.3205467967099502,
+        0.26486914055690364,
+        0.41458406273314613
+      ],
+      "after": [
+        0.3205467967099502,
+        0.26486914055690364,
+        0.41458406273314613
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.1377270017045573,
+      "after_nll": 1.1377270017045573,
+      "before_brier": 0.7036922621527837,
+      "after_brier": 0.7036922621527837,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 13
+    },
+    {
+      "id": "fotmob:5802939",
+      "match_id": "1328529",
+      "league": "ligue_1",
+      "date": "2026-09-20",
+      "event": "勒芒vs洛里昂",
+      "as_of": "2026-09-20T01:42:06",
+      "label": 0,
+      "before": [
+        0.3433289920855915,
+        0.28017370442833506,
+        0.3764973034860735
+      ],
+      "after": [
+        0.3433289920855915,
+        0.28017370442833506,
+        0.3764973034860735
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.0690661309174052,
+      "after_nll": 1.0690661309174052,
+      "before_brier": 0.6514643368207057,
+      "after_brier": 0.6514643368207057,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 12
+    },
+    {
+      "id": "fotmob:5802940",
+      "match_id": "1328530",
+      "league": "ligue_1",
+      "date": "2026-09-20",
+      "event": "里昂vs雷恩",
+      "as_of": "2026-09-20T01:49:23",
+      "label": 0,
+      "before": [
+        0.45401290409642436,
+        0.2467183881958553,
+        0.2992687077077204
+      ],
+      "after": [
+        0.45401290409642436,
+        0.2467183881958553,
+        0.2992687077077204
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7896296582248409,
+      "after_nll": 0.7896296582248409,
+      "before_brier": 0.44853363138023006,
+      "after_brier": 0.44853363138023006,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 12
+    },
+    {
+      "id": "fotmob:5802942",
+      "match_id": "1328533",
+      "league": "ligue_1",
+      "date": "2026-09-20",
+      "event": "尼斯vs里尔",
+      "as_of": "2026-09-20T22:11:13",
+      "label": 0,
+      "before": [
+        0.28962067610191394,
+        0.26555556485116294,
+        0.4448237590469231
+      ],
+      "after": [
+        0.28962067610191394,
+        0.26555556485116294,
+        0.4448237590469231
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2391832256395674,
+      "after_nll": 1.2391832256395674,
+      "before_brier": 0.7730267184579571,
+      "after_brier": 0.7730267184579571,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 13
+    },
+    {
+      "id": "fotmob:5802944",
+      "match_id": "1328535",
+      "league": "ligue_1",
+      "date": "2026-09-20",
+      "event": "图卢兹vs勒阿弗尔",
+      "as_of": "2026-09-20T01:44:31",
+      "label": 0,
+      "before": [
+        0.579089990992764,
+        0.2287360544364059,
+        0.19217395457083006
+      ],
+      "after": [
+        0.579089990992764,
+        0.2287360544364059,
+        0.19217395457083006
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5462973886283647,
+      "after_nll": 0.5462973886283647,
+      "before_brier": 0.26641624709699735,
+      "after_brier": 0.26641624709699735,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 12
+    },
+    {
+      "id": "fotmob:5802945",
+      "match_id": "1328531",
+      "league": "ligue_1",
+      "date": "2026-09-21",
+      "event": "马赛vs巴黎圣日耳曼",
+      "as_of": "2026-09-21T01:42:53",
+      "label": 2,
+      "before": [
+        0.1369469092143053,
+        0.17002494032129215,
+        0.6930281504644026
+      ],
+      "after": [
+        0.1369469092143053,
+        0.17002494032129215,
+        0.6930281504644026
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.36668465945649675,
+      "after_nll": 0.36668465945649675,
+      "before_brier": 0.1418946526819156,
+      "after_brier": 0.1418946526819156,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5802947",
+      "match_id": "1328537",
+      "league": "ligue_1",
+      "date": "2026-10-10",
+      "event": "朗斯vs里昂",
+      "as_of": "2026-10-10T01:41:15",
+      "label": 0,
+      "before": [
+        0.373500107862268,
+        0.2549035204529414,
+        0.3715963716847906
+      ],
+      "after": [
+        0.373500107862268,
+        0.2549035204529414,
+        0.3715963716847906
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9848369856214406,
+      "after_nll": 0.9848369856214406,
+      "before_brier": 0.595561783037194,
+      "after_brier": 0.595561783037194,
+      "paired_triggered": false,
+      "comparison_count": 6,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5802948",
+      "match_id": "1328538",
+      "league": "ligue_1",
+      "date": "2026-10-10",
+      "event": "里尔vs勒阿弗尔",
+      "as_of": "2026-10-10T22:08:50",
+      "label": 0,
+      "before": [
+        0.6775794830819338,
+        0.19176459981606345,
+        0.13065591710200272
+      ],
+      "after": [
+        0.6775794830819338,
+        0.19176459981606345,
+        0.13065591710200272
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.38922841490740684,
+      "after_nll": 0.38922841490740684,
+      "before_brier": 0.15779962014609336,
+      "after_brier": 0.15779962014609336,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5802946",
+      "match_id": "1328536",
+      "league": "ligue_1",
+      "date": "2026-10-11",
+      "event": "布雷斯特vs昂热",
+      "as_of": "2026-10-11T01:42:25",
+      "label": 0,
+      "before": [
+        0.519877332980184,
+        0.26166712206206855,
+        0.2184555449577474
+      ],
+      "after": [
+        0.519877332980184,
+        0.26166712206206855,
+        0.2184555449577474
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6541623933500316,
+      "after_nll": 0.6541623933500316,
+      "before_brier": 0.34671028327725295,
+      "after_brier": 0.34671028327725295,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5802949",
+      "match_id": "1328539",
+      "league": "ligue_1",
+      "date": "2026-10-11",
+      "event": "洛里昂vs巴黎FC",
+      "as_of": "2026-10-11T01:47:54",
+      "label": 0,
+      "before": [
+        0.2756587789156458,
+        0.3029972168320338,
+        0.4213440042523204
+      ],
+      "after": [
+        0.2756587789156458,
+        0.3029972168320338,
+        0.4213440042523204
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2885914864011767,
+      "after_nll": 1.2885914864011767,
+      "before_brier": 0.7940082878893113,
+      "after_brier": 0.7940082878893113,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5802950",
+      "match_id": "1328540",
+      "league": "ligue_1",
+      "date": "2026-10-11",
+      "event": "摩纳哥vs图卢兹",
+      "as_of": "2026-10-11T01:45:08",
+      "label": 1,
+      "before": [
+        0.6156971462811193,
+        0.2269654144009535,
+        0.15733743931792718
+      ],
+      "after": [
+        0.6156971462811193,
+        0.2269654144009535,
+        0.15733743931792718
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4829576325757823,
+      "after_nll": 1.4829576325757823,
+      "before_brier": 1.001420516282126,
+      "after_brier": 1.001420516282126,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5802951",
+      "match_id": "1328541",
+      "league": "ligue_1",
+      "date": "2026-10-11",
+      "event": "尼斯vs斯特拉斯堡",
+      "as_of": "2026-10-11T20:04:21",
+      "label": 0,
+      "before": [
+        0.4272022631248695,
+        0.2668486926717966,
+        0.30594904420333396
+      ],
+      "after": [
+        0.4272022631248695,
+        0.2668486926717966,
+        0.30594904420333396
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8504976937732425,
+      "after_nll": 0.8504976937732425,
+      "before_brier": 0.49291028979885176,
+      "after_brier": 0.49291028979885176,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 16
+    },
+    {
+      "id": "fotmob:5802952",
+      "match_id": "1328542",
+      "league": "ligue_1",
+      "date": "2026-10-11",
+      "event": "巴黎圣日耳曼vs勒芒",
+      "as_of": "2026-10-11T01:39:42",
+      "label": 0,
+      "before": [
+        0.8726868270168353,
+        0.08302542569331775,
+        0.04428774728984695
+      ],
+      "after": [
+        0.8726868270168353,
+        0.08302542569331775,
+        0.04428774728984695
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.1361785194417079,
+      "after_nll": 0.1361785194417079,
+      "before_brier": 0.02506326988660719,
+      "after_brier": 0.02506326988660719,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5802953",
+      "match_id": "1328543",
+      "league": "ligue_1",
+      "date": "2026-10-11",
+      "event": "雷恩vs欧塞尔",
+      "as_of": "2026-10-11T22:13:48",
+      "label": 0,
+      "before": [
+        0.6845774312431431,
+        0.18251544547826432,
+        0.13290712327859266
+      ],
+      "after": [
+        0.6845774312431431,
+        0.18251544547826432,
+        0.13290712327859266
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.3789535197701739,
+      "after_nll": 0.3789535197701739,
+      "before_brier": 0.15046758813749445,
+      "after_brier": 0.15046758813749445,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 16
+    },
+    {
+      "id": "fotmob:5802954",
+      "match_id": "1328544",
+      "league": "ligue_1",
+      "date": "2026-10-12",
+      "event": "特鲁瓦vs马赛",
+      "as_of": "2026-10-12T01:42:26",
+      "label": 2,
+      "before": [
+        0.27601999635152275,
+        0.25293136314997605,
+        0.47104864049850115
+      ],
+      "after": [
+        0.27601999635152275,
+        0.25293136314997605,
+        0.47104864049850115
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.752793919600316,
+      "after_nll": 0.752793919600316,
+      "before_brier": 0.4199508535692836,
+      "after_brier": 0.4199508535692836,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5802957",
+      "match_id": "1328547",
+      "league": "ligue_1",
+      "date": "2026-10-17",
+      "event": "勒芒vs图卢兹",
+      "as_of": "2026-10-17T01:48:22",
+      "label": 2,
+      "before": [
+        0.31884551502576125,
+        0.262499420337907,
+        0.4186550646363318
+      ],
+      "after": [
+        0.31884551502576125,
+        0.262499420337907,
+        0.4186550646363318
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8707079328619788,
+      "after_nll": 0.8707079328619788,
+      "before_brier": 0.5085303420027676,
+      "after_brier": 0.5085303420027676,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5802962",
+      "match_id": "1328552",
+      "league": "ligue_1",
+      "date": "2026-10-17",
+      "event": "斯特拉斯堡vs巴黎圣日耳曼",
+      "as_of": "2026-10-17T22:14:50",
+      "label": 2,
+      "before": [
+        0.13533723598395558,
+        0.1668123466313074,
+        0.6978504173847371
+      ],
+      "after": [
+        0.13533723598395558,
+        0.1668123466313074,
+        0.6978504173847371
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.3597505009267282,
+      "after_nll": 0.3597505009267282,
+      "before_brier": 0.13743689670699794,
+      "after_brier": 0.13743689670699794,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5802955",
+      "match_id": "1328545",
+      "league": "ligue_1",
+      "date": "2026-10-18",
+      "event": "昂热vs马赛",
+      "as_of": "2026-10-18T20:13:54",
+      "label": 2,
+      "before": [
+        0.2532638559790063,
+        0.24968155893440078,
+        0.4970545850865929
+      ],
+      "after": [
+        0.2532638559790063,
+        0.24968155893440078,
+        0.4970545850865929
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6990554297682134,
+      "after_nll": 0.6990554297682134,
+      "before_brier": 0.37943755199968676,
+      "after_brier": 0.37943755199968676,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5802956",
+      "match_id": "1328546",
+      "league": "ligue_1",
+      "date": "2026-10-18",
+      "event": "勒阿弗尔vs欧塞尔",
+      "as_of": "2026-10-18T22:11:32",
+      "label": 2,
+      "before": [
+        0.4363938136921333,
+        0.27441824207304694,
+        0.2891879442348197
+      ],
+      "after": [
+        0.4363938136921333,
+        0.27441824207304694,
+        0.2891879442348197
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2406784761680296,
+      "after_nll": 1.2406784761680296,
+      "before_brier": 0.7709987108323475,
+      "after_brier": 0.7709987108323475,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5802958",
+      "match_id": "1328548",
+      "league": "ligue_1",
+      "date": "2026-10-18",
+      "event": "里尔vs布雷斯特",
+      "as_of": "2026-10-18T01:49:28",
+      "label": 1,
+      "before": [
+        0.48113162346025573,
+        0.27642261437503257,
+        0.2424457621647117
+      ],
+      "after": [
+        0.48113162346025573,
+        0.27642261437503257,
+        0.2424457621647117
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2858243728702559,
+      "after_nll": 1.2858243728702559,
+      "before_brier": 0.8138318196729921,
+      "after_brier": 0.8138318196729921,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5802959",
+      "match_id": "1328549",
+      "league": "ligue_1",
+      "date": "2026-10-18",
+      "event": "洛里昂vs摩纳哥",
+      "as_of": "2026-10-18T22:19:49",
+      "label": 0,
+      "before": [
+        0.28955500565455633,
+        0.2527749758297784,
+        0.4576700185156653
+      ],
+      "after": [
+        0.28955500565455633,
+        0.2527749758297784,
+        0.4576700185156653
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2394099977562416,
+      "after_nll": 1.2394099977562416,
+      "before_brier": 0.7780891242443719,
+      "after_brier": 0.7780891242443719,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5802961",
+      "match_id": "1328551",
+      "league": "ligue_1",
+      "date": "2026-10-18",
+      "event": "巴黎FCvs雷恩",
+      "as_of": "2026-10-18T22:15:46",
+      "label": 0,
+      "before": [
+        0.46485991549435624,
+        0.2476632917420955,
+        0.2874767927635482
+      ],
+      "after": [
+        0.46485991549435624,
+        0.2476632917420955,
+        0.2874767927635482
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7660191757831712,
+      "after_nll": 0.7660191757831712,
+      "before_brier": 0.4303549224988539,
+      "after_brier": 0.4303549224988539,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5802963",
+      "match_id": "1328553",
+      "league": "ligue_1",
+      "date": "2026-10-18",
+      "event": "特鲁瓦vs朗斯",
+      "as_of": "2026-10-18T01:46:06",
+      "label": 2,
+      "before": [
+        0.2389255859882715,
+        0.23935295394060263,
+        0.521721460071126
+      ],
+      "after": [
+        0.2389255859882715,
+        0.23935295394060263,
+        0.521721460071126
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6506214349116983,
+      "after_nll": 0.6506214349116983,
+      "before_brier": 0.3431256339564267,
+      "after_brier": 0.3431256339564267,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5802960",
+      "match_id": "1328550",
+      "league": "ligue_1",
+      "date": "2026-10-19",
+      "event": "里昂vs尼斯",
+      "as_of": "2026-10-19T01:43:49",
+      "label": 0,
+      "before": [
+        0.6134059967736414,
+        0.21502455874930507,
+        0.17156944447705358
+      ],
+      "after": [
+        0.6134059967736414,
+        0.21502455874930507,
+        0.17156944447705358
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.48872825106408485,
+      "after_nll": 0.48872825106408485,
+      "before_brier": 0.2251265584740799,
+      "after_brier": 0.2251265584740799,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5802966",
+      "match_id": "1328556",
+      "league": "ligue_1",
+      "date": "2026-10-24",
+      "event": "布雷斯特vs尼斯",
+      "as_of": "2026-10-24T01:44:08",
+      "label": 2,
+      "before": [
+        0.4502963476993798,
+        0.26195268624117113,
+        0.287750966059449
+      ],
+      "after": [
+        0.4502963476993798,
+        0.26195268624117113,
+        0.287750966059449
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.245659874098382,
+      "after_nll": 1.245659874098382,
+      "before_brier": 0.7786846969296144,
+      "after_brier": 0.7786846969296144,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5802967",
+      "match_id": "1328557",
+      "league": "ligue_1",
+      "date": "2026-10-25",
+      "event": "朗斯vs巴黎FC",
+      "as_of": "2026-10-25T01:43:18",
+      "label": 0,
+      "before": [
+        0.4849220428248953,
+        0.22784660022745126,
+        0.2872313569476534
+      ],
+      "after": [
+        0.4849220428248953,
+        0.22784660022745126,
+        0.2872313569476534
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7237671374076552,
+      "after_nll": 0.7237671374076552,
+      "before_brier": 0.39972122761687734,
+      "after_brier": 0.39972122761687734,
+      "paired_triggered": false,
+      "comparison_count": 6,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5802969",
+      "match_id": "1328559",
+      "league": "ligue_1",
+      "date": "2026-10-25",
+      "event": "摩纳哥vs里尔",
+      "as_of": "2026-10-25T21:14:33",
+      "label": 1,
+      "before": [
+        0.5370656225506673,
+        0.24419169627151902,
+        0.21874268117781367
+      ],
+      "after": [
+        0.5370656225506673,
+        0.24419169627151902,
+        0.21874268117781367
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4098017216858085,
+      "after_nll": 1.4098017216858085,
+      "before_brier": 0.9075340354795182,
+      "after_brier": 0.9075340354795182,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5802964",
+      "match_id": "1328554",
+      "league": "ligue_1",
+      "date": "2026-10-26",
+      "event": "昂热vs洛里昂",
+      "as_of": "2026-10-25T23:11:19",
+      "label": 1,
+      "before": [
+        0.34904141965244245,
+        0.2878781039525163,
+        0.3630804763950413
+      ],
+      "after": [
+        0.34904141965244245,
+        0.2878781039525163,
+        0.3630804763950413
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.245218138606698,
+      "after_nll": 1.245218138606698,
+      "before_brier": 0.7607749398025059,
+      "after_brier": 0.7607749398025059,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5802965",
+      "match_id": "1328555",
+      "league": "ligue_1",
+      "date": "2026-10-26",
+      "event": "欧塞尔vs勒芒",
+      "as_of": "2026-10-25T23:15:19",
+      "label": 1,
+      "before": [
+        0.4997309917381912,
+        0.24897293035741647,
+        0.2512960779043924
+      ],
+      "after": [
+        0.4997309917381912,
+        0.24897293035741647,
+        0.2512960779043924
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3904111018511922,
+      "after_nll": 1.3904111018511922,
+      "before_brier": 0.8769224422096926,
+      "after_brier": 0.8769224422096926,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5802968",
+      "match_id": "1328558",
+      "league": "ligue_1",
+      "date": "2026-10-26",
+      "event": "马赛vs勒阿弗尔",
+      "as_of": "2026-10-25T23:23:12",
+      "label": 0,
+      "before": [
+        0.7193803499600753,
+        0.17439576173459306,
+        0.10622388830533169
+      ],
+      "after": [
+        0.7193803499600753,
+        0.17439576173459306,
+        0.10622388830533169
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.32936506257784864,
+      "after_nll": 0.32936506257784864,
+      "before_brier": 0.12044478414622237,
+      "after_brier": 0.12044478414622237,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5802970",
+      "match_id": "1328561",
+      "league": "ligue_1",
+      "date": "2026-10-26",
+      "event": "雷恩vs斯特拉斯堡",
+      "as_of": "2026-10-25T23:19:17",
+      "label": 0,
+      "before": [
+        0.6558653928600444,
+        0.18561389145240995,
+        0.15852071568754564
+      ],
+      "after": [
+        0.6558653928600444,
+        0.18561389145240995,
+        0.15852071568754564
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.42179970490408625,
+      "after_nll": 0.42179970490408625,
+      "before_brier": 0.17800996183357026,
+      "after_brier": 0.17800996183357026,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5795446",
+      "match_id": "1331798",
+      "league": "premier_league",
+      "date": "2026-09-12",
+      "event": "维拉vs诺丁汉",
+      "as_of": "2026-09-12T18:02:30",
+      "label": 2,
+      "before": [
+        0.4310728339757362,
+        0.2772947208551546,
+        0.2916324451691092
+      ],
+      "after": [
+        0.4310728339757362,
+        0.2772947208551546,
+        0.2916324451691092
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2322610190252032,
+      "after_nll": 1.2322610190252032,
+      "before_brier": 0.7645007431431057,
+      "after_brier": 0.7645007431431057,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 10
+    },
+    {
+      "id": "fotmob:5795447",
+      "match_id": "1331800",
+      "league": "premier_league",
+      "date": "2026-09-12",
+      "event": "切尔西vs赫尔城",
+      "as_of": "2026-09-12T20:59:25",
+      "label": 1,
+      "before": [
+        0.8135333886733428,
+        0.12203343395892656,
+        0.06443317736773073
+      ],
+      "after": [
+        0.8135333886733428,
+        0.12203343395892656,
+        0.06443317736773073
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 2.1034602229497454,
+      "after_nll": 2.1034602229497454,
+      "before_brier": 1.4368134999179885,
+      "after_brier": 1.4368134999179885,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 10
+    },
+    {
+      "id": "fotmob:5795449",
+      "match_id": "1331802",
+      "league": "premier_league",
+      "date": "2026-09-12",
+      "event": "水晶宫vs伊普斯",
+      "as_of": "2026-09-12T18:39:19",
+      "label": 2,
+      "before": [
+        0.5137459702225167,
+        0.24771473853961956,
+        0.23853929123786372
+      ],
+      "after": [
+        0.5137459702225167,
+        0.24771473853961956,
+        0.23853929123786372
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4332212390867043,
+      "after_nll": 1.4332212390867043,
+      "before_brier": 0.9051199245981622,
+      "after_brier": 0.9051199245981622,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 10
+    },
+    {
+      "id": "fotmob:5795451",
+      "match_id": "1331804",
+      "league": "premier_league",
+      "date": "2026-09-12",
+      "event": "利物浦vs富勒姆",
+      "as_of": "2026-09-12T21:01:37",
+      "label": 1,
+      "before": [
+        0.6556999962936274,
+        0.19231940049456087,
+        0.15198060321181175
+      ],
+      "after": [
+        0.6556999962936274,
+        0.19231940049456087,
+        0.15198060321181175
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.6485977448689337,
+      "after_nll": 1.6485977448689337,
+      "before_brier": 1.1053885397095546,
+      "after_brier": 1.1053885397095546,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 10
+    },
+    {
+      "id": "fotmob:5795448",
+      "match_id": "1331801",
+      "league": "premier_league",
+      "date": "2026-09-13",
+      "event": "考文垂vs布莱顿",
+      "as_of": "2026-09-13T20:00:04",
+      "label": 2,
+      "before": [
+        0.24446423240178644,
+        0.24922492251586237,
+        0.5063108450823512
+      ],
+      "after": [
+        0.24446423240178644,
+        0.24922492251586237,
+        0.5063108450823512
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6806044799663751,
+      "after_nll": 0.6806044799663751,
+      "before_brier": 0.36560480461013445,
+      "after_brier": 0.36560480461013445,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 13
+    },
+    {
+      "id": "fotmob:5795452",
+      "match_id": "1331805",
+      "league": "premier_league",
+      "date": "2026-09-13",
+      "event": "曼联vs曼城",
+      "as_of": "2026-09-13T22:25:12",
+      "label": 2,
+      "before": [
+        0.31278837535129833,
+        0.24855864753208412,
+        0.4386529771166175
+      ],
+      "after": [
+        0.31278837535129833,
+        0.24855864753208412,
+        0.4386529771166175
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8240466634329016,
+      "after_nll": 0.8240466634329016,
+      "before_brier": 0.47472844911792034,
+      "after_brier": 0.47472844911792034,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 13
+    },
+    {
+      "id": "fotmob:5795453",
+      "match_id": "1331806",
+      "league": "premier_league",
+      "date": "2026-09-13",
+      "event": "桑德兰vs阿森纳",
+      "as_of": "2026-09-13T02:07:38",
+      "label": 2,
+      "before": [
+        0.14442981453815873,
+        0.23651629088653833,
+        0.6190538945753029
+      ],
+      "after": [
+        0.14442981453815873,
+        0.23651629088653833,
+        0.6190538945753029
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.4795629429223953,
+      "after_nll": 0.4795629429223953,
+      "before_brier": 0.22191986242049697,
+      "after_brier": 0.22191986242049697,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 10
+    },
+    {
+      "id": "fotmob:5795454",
+      "match_id": "1331807",
+      "league": "premier_league",
+      "date": "2026-09-13",
+      "event": "热刺vs埃弗顿",
+      "as_of": "2026-09-12T23:26:24",
+      "label": 1,
+      "before": [
+        0.4807188300155659,
+        0.25564850096126046,
+        0.2636326690231736
+      ],
+      "after": [
+        0.4807188300155659,
+        0.25564850096126046,
+        0.2636326690231736
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3639518211100872,
+      "after_nll": 1.3639518211100872,
+      "before_brier": 0.8546519318290354,
+      "after_brier": 0.8546519318290354,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 10
+    },
+    {
+      "id": "fotmob:5795450",
+      "match_id": "1331803",
+      "league": "premier_league",
+      "date": "2026-09-15",
+      "event": "利兹联vs纽卡斯尔联",
+      "as_of": "2026-09-15T01:56:38",
+      "label": 0,
+      "before": [
+        0.411666177401057,
+        0.26935669369856025,
+        0.3189771289003827
+      ],
+      "after": [
+        0.411666177401057,
+        0.26935669369856025,
+        0.3189771289003827
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8875425070883322,
+      "after_nll": 0.8875425070883322,
+      "before_brier": 0.5204361240156359,
+      "after_brier": 0.5204361240156359,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 14
+    },
+    {
+      "id": "fotmob:5795456",
+      "match_id": "1331809",
+      "league": "premier_league",
+      "date": "2026-09-19",
+      "event": "布伦特vs切尔西",
+      "as_of": "2026-09-18T20:59:25",
+      "label": 0,
+      "before": [
+        0.37321269491911274,
+        0.2502514053993953,
+        0.376535899681492
+      ],
+      "after": [
+        0.37321269491911274,
+        0.2502514053993953,
+        0.376535899681492
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 0.9856067941911564,
+      "after_nll": 0.9856067941911564,
+      "before_brier": 0.5972673754638843,
+      "after_brier": 0.5972673754638843,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5795457",
+      "match_id": "1331810",
+      "league": "premier_league",
+      "date": "2026-09-19",
+      "event": "布莱顿vs阿森纳",
+      "as_of": "2026-09-19T20:58:44",
+      "label": 0,
+      "before": [
+        0.18229131923195113,
+        0.2386805704159084,
+        0.5790281103521404
+      ],
+      "after": [
+        0.18229131923195113,
+        0.2386805704159084,
+        0.5790281103521404
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.7021492164677665,
+      "after_nll": 1.7021492164677665,
+      "before_brier": 1.060889453875457,
+      "after_brier": 1.060889453875457,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5795458",
+      "match_id": "1331811",
+      "league": "premier_league",
+      "date": "2026-09-19",
+      "event": "埃弗顿vs伊普斯",
+      "as_of": "2026-09-19T18:26:13",
+      "label": 0,
+      "before": [
+        0.5383423054272486,
+        0.24485618257279299,
+        0.21680151199995845
+      ],
+      "after": [
+        0.5383423054272486,
+        0.24485618257279299,
+        0.21680151199995845
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6192606657040477,
+      "after_nll": 0.6192606657040477,
+      "before_brier": 0.3200852727078169,
+      "after_brier": 0.3200852727078169,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5795462",
+      "match_id": "1331815",
+      "league": "premier_league",
+      "date": "2026-09-19",
+      "event": "纽卡斯尔联vs赫尔城",
+      "as_of": "2026-09-19T21:01:08",
+      "label": 0,
+      "before": [
+        0.6103363367433006,
+        0.21471512005162355,
+        0.17494854320507594
+      ],
+      "after": [
+        0.6103363367433006,
+        0.21471512005162355,
+        0.17494854320507594
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.4937451020539816,
+      "after_nll": 0.4937451020539816,
+      "before_brier": 0.2285473460109919,
+      "after_brier": 0.2285473460109919,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5795464",
+      "match_id": "1331817",
+      "league": "premier_league",
+      "date": "2026-09-19",
+      "event": "热刺vs阿斯顿维拉",
+      "as_of": "2026-09-19T18:27:22",
+      "label": 2,
+      "before": [
+        0.497203728544931,
+        0.25245277255645704,
+        0.25034349889861196
+      ],
+      "after": [
+        0.497203728544931,
+        0.25245277255645704,
+        0.25034349889861196
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3849213085936407,
+      "after_nll": 1.3849213085936407,
+      "before_brier": 0.872928819693999,
+      "after_brier": 0.872928819693999,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5795455",
+      "match_id": "1331808",
+      "league": "premier_league",
+      "date": "2026-09-20",
+      "event": "伯恩茅vs利物浦",
+      "as_of": "2026-09-20T18:21:24",
+      "label": 2,
+      "before": [
+        0.31106496523045085,
+        0.24772865800386296,
+        0.44120637676568625
+      ],
+      "after": [
+        0.31106496523045085,
+        0.24772865800386296,
+        0.44120637676568625
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8182425384758535,
+      "after_nll": 0.8182425384758535,
+      "before_brier": 0.4703812139575488,
+      "after_brier": 0.4703812139575488,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5795459",
+      "match_id": "1331812",
+      "league": "premier_league",
+      "date": "2026-09-20",
+      "event": "富勒姆vs曼联",
+      "as_of": "2026-09-20T22:23:46",
+      "label": 1,
+      "before": [
+        0.27066009378785516,
+        0.24746719062689768,
+        0.48187271558524714
+      ],
+      "after": [
+        0.27066009378785516,
+        0.24746719062689768,
+        0.48187271558524714
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3964772688843052,
+      "after_nll": 1.3964772688843052,
+      "before_brier": 0.8717638295777249,
+      "after_brier": 0.8717638295777249,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5795460",
+      "match_id": "1331813",
+      "league": "premier_league",
+      "date": "2026-09-20",
+      "event": "利兹联vs水晶宫",
+      "as_of": "2026-09-20T19:53:21",
+      "label": 1,
+      "before": [
+        0.5722853326182833,
+        0.23506193767182287,
+        0.19265272970989392
+      ],
+      "after": [
+        0.5722853326182833,
+        0.23506193767182287,
+        0.19265272970989392
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4479062350040668,
+      "after_nll": 1.4479062350040668,
+      "before_brier": 0.9497558153930789,
+      "after_brier": 0.9497558153930789,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5795461",
+      "match_id": "1331814",
+      "league": "premier_league",
+      "date": "2026-09-20",
+      "event": "曼城vs桑德兰",
+      "as_of": "2026-09-20T19:55:48",
+      "label": 0,
+      "before": [
+        0.7361486295096782,
+        0.1659273925096378,
+        0.09792397798068395
+      ],
+      "after": [
+        0.7361486295096782,
+        0.1659273925096378,
+        0.09792397798068395
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.30632323837227154,
+      "after_nll": 0.30632323837227154,
+      "before_brier": 0.10673855075822994,
+      "after_brier": 0.10673855075822994,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5795463",
+      "match_id": "1331816",
+      "league": "premier_league",
+      "date": "2026-09-20",
+      "event": "诺丁汉vs考文垂",
+      "as_of": "2026-09-19T19:12:01",
+      "label": 2,
+      "before": [
+        0.6011693340110322,
+        0.22980615539350532,
+        0.1690245105954624
+      ],
+      "after": [
+        0.6011693340110322,
+        0.22980615539350532,
+        0.1690245105954624
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.7777115414661033,
+      "after_nll": 1.7777115414661033,
+      "before_brier": 1.1047357012031227,
+      "after_brier": 1.1047357012031227,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 15
+    },
+    {
+      "id": "fotmob:5795465",
+      "match_id": "1331818",
+      "league": "premier_league",
+      "date": "2026-10-10",
+      "event": "阿森纳vs利兹联",
+      "as_of": "2026-10-10T18:21:28",
+      "label": 0,
+      "before": [
+        0.6932156371379063,
+        0.19454209039678985,
+        0.11224227246530381
+      ],
+      "after": [
+        0.6932156371379063,
+        0.19454209039678985,
+        0.11224227246530381
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.36641416349276557,
+      "after_nll": 0.36641416349276557,
+      "before_brier": 0.144561597960829,
+      "after_brier": 0.144561597960829,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5795466",
+      "match_id": "1331819",
+      "league": "premier_league",
+      "date": "2026-10-10",
+      "event": "维拉vs布伦特",
+      "as_of": "2026-10-10T17:23:48",
+      "label": 1,
+      "before": [
+        0.3493633134703013,
+        0.263833758560315,
+        0.38680292796938365
+      ],
+      "after": [
+        0.3493633134703013,
+        0.263833758560315,
+        0.38680292796938365
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3324360766047112,
+      "after_nll": 1.3324360766047112,
+      "before_brier": 0.8136119649200688,
+      "after_brier": 0.8136119649200688,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5795467",
+      "match_id": "1331820",
+      "league": "premier_league",
+      "date": "2026-10-10",
+      "event": "切尔西vs伯恩茅",
+      "as_of": "2026-10-10T17:25:29",
+      "label": 0,
+      "before": [
+        0.5413434539720403,
+        0.23336596235997692,
+        0.22529058366798285
+      ],
+      "after": [
+        0.5413434539720403,
+        0.23336596235997692,
+        0.22529058366798285
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6137013513422288,
+      "after_nll": 0.6137013513422288,
+      "before_brier": 0.3155813466919565,
+      "after_brier": 0.3155813466919565,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5795471",
+      "match_id": "1331824",
+      "league": "premier_league",
+      "date": "2026-10-10",
+      "event": "伊普斯vs富勒姆",
+      "as_of": "2026-10-10T17:27:05",
+      "label": 0,
+      "before": [
+        0.34855408390421155,
+        0.26880684121962817,
+        0.3826390748761603
+      ],
+      "after": [
+        0.34855408390421155,
+        0.26880684121962817,
+        0.3826390748761603
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.0539618702794338,
+      "after_nll": 1.0539618702794338,
+      "before_brier": 0.6430515611064391,
+      "after_brier": 0.6430515611064391,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5795474",
+      "match_id": "1331827",
+      "league": "premier_league",
+      "date": "2026-10-10",
+      "event": "桑德兰vs布莱顿",
+      "as_of": "2026-10-10T21:00:11",
+      "label": 2,
+      "before": [
+        0.311005276108275,
+        0.27319562559152055,
+        0.41579909830020445
+      ],
+      "after": [
+        0.311005276108275,
+        0.27319562559152055,
+        0.41579909830020445
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8775530721507527,
+      "after_nll": 0.8775530721507527,
+      "before_brier": 0.5126508251563808,
+      "after_brier": 0.5126508251563808,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5795469",
+      "match_id": "1331822",
+      "league": "premier_league",
+      "date": "2026-10-11",
+      "event": "水晶宫vs诺丁汉",
+      "as_of": "2026-10-11T20:03:34",
+      "label": 0,
+      "before": [
+        0.33871605302928065,
+        0.2781453495811571,
+        0.3831385973895623
+      ],
+      "after": [
+        0.33871605302928065,
+        0.2781453495811571,
+        0.3831385973895623
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.0825931242695186,
+      "after_nll": 1.0825931242695186,
+      "before_brier": 0.6614564788244384,
+      "after_brier": 0.6614564788244384,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 20
+    },
+    {
+      "id": "fotmob:5795470",
+      "match_id": "1331823",
+      "league": "premier_league",
+      "date": "2026-10-11",
+      "event": "赫尔城vs埃弗顿",
+      "as_of": "2026-10-11T20:12:53",
+      "label": 1,
+      "before": [
+        0.2456501675492742,
+        0.26633774281385536,
+        0.48801208963687037
+      ],
+      "after": [
+        0.2456501675492742,
+        0.26633774281385536,
+        0.48801208963687037
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3229900657737586,
+      "after_nll": 1.3229900657737586,
+      "before_brier": 0.8367601120681999,
+      "after_brier": 0.8367601120681999,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 20
+    },
+    {
+      "id": "fotmob:5795472",
+      "match_id": "1331825",
+      "league": "premier_league",
+      "date": "2026-10-11",
+      "event": "利物浦vs曼城",
+      "as_of": "2026-10-11T22:26:44",
+      "label": 2,
+      "before": [
+        0.29239885886100225,
+        0.2509996571975749,
+        0.45660148394142286
+      ],
+      "after": [
+        0.29239885886100225,
+        0.2509996571975749,
+        0.45660148394142286
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7839442949105079,
+      "after_nll": 0.7839442949105079,
+      "before_brier": 0.4437798678311802,
+      "after_brier": 0.4437798678311802,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 20
+    },
+    {
+      "id": "fotmob:5795473",
+      "match_id": "1331826",
+      "league": "premier_league",
+      "date": "2026-10-11",
+      "event": "曼联vs热刺",
+      "as_of": "2026-10-10T23:27:54",
+      "label": 1,
+      "before": [
+        0.5544160424722462,
+        0.2222701147808188,
+        0.22331384274693494
+      ],
+      "after": [
+        0.5544160424722462,
+        0.2222701147808188,
+        0.22331384274693494
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.5038619034829372,
+      "after_nll": 1.5038619034829372,
+      "before_brier": 0.962109994876031,
+      "after_brier": 0.962109994876031,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5795468",
+      "match_id": "1331821",
+      "league": "premier_league",
+      "date": "2026-10-13",
+      "event": "考文垂vs纽卡斯尔联",
+      "as_of": "2026-10-13T01:50:55",
+      "label": 0,
+      "before": [
+        0.2590986115154941,
+        0.259870125686848,
+        0.4810312627976579
+      ],
+      "after": [
+        0.2590986115154941,
+        0.259870125686848,
+        0.4810312627976579
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.350546550303406,
+      "after_nll": 1.350546550303406,
+      "before_brier": 0.8478584254714764,
+      "after_brier": 0.8478584254714764,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5795476",
+      "match_id": "1331829",
+      "league": "premier_league",
+      "date": "2026-10-17",
+      "event": "布伦特vs利物浦",
+      "as_of": "2026-10-17T18:06:42",
+      "label": 2,
+      "before": [
+        0.42393983445566213,
+        0.2434709719566602,
+        0.33258919358767763
+      ],
+      "after": [
+        0.42393983445566213,
+        0.2434709719566602,
+        0.33258919358767763
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.100847203467688,
+      "after_nll": 1.100847203467688,
+      "before_brier": 0.6844402819397615,
+      "after_brier": 0.6844402819397615,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5795478",
+      "match_id": "1331831",
+      "league": "premier_league",
+      "date": "2026-10-17",
+      "event": "埃弗顿vs切尔西",
+      "as_of": "2026-10-17T18:07:14",
+      "label": 2,
+      "before": [
+        0.32828911055659243,
+        0.2411249154086681,
+        0.43058597403473947
+      ],
+      "after": [
+        0.32828911055659243,
+        0.2411249154086681,
+        0.43058597403473947
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8426082676554505,
+      "after_nll": 0.8426082676554505,
+      "before_brier": 0.49014729790684225,
+      "after_brier": 0.49014729790684225,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5795479",
+      "match_id": "1331832",
+      "league": "premier_league",
+      "date": "2026-10-17",
+      "event": "富勒姆vs赫尔城",
+      "as_of": "2026-10-17T21:13:10",
+      "label": 0,
+      "before": [
+        0.6000556945326284,
+        0.21550671559808043,
+        0.18443758986929115
+      ],
+      "after": [
+        0.6000556945326284,
+        0.21550671559808043,
+        0.18443758986929115
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5107328038528447,
+      "after_nll": 0.5107328038528447,
+      "before_brier": 0.240415816500443,
+      "after_brier": 0.240415816500443,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5795481",
+      "match_id": "1331834",
+      "league": "premier_league",
+      "date": "2026-10-17",
+      "event": "曼城vs伊普斯",
+      "as_of": "2026-10-17T18:10:09",
+      "label": 0,
+      "before": [
+        0.7729240290924788,
+        0.15194320528424654,
+        0.07513276562327467
+      ],
+      "after": [
+        0.7729240290924788,
+        0.15194320528424654,
+        0.07513276562327467
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.2575745158293841,
+      "after_nll": 0.2575745158293841,
+      "before_brier": 0.08029516666584602,
+      "after_brier": 0.08029516666584602,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5795475",
+      "match_id": "1331828",
+      "league": "premier_league",
+      "date": "2026-10-18",
+      "event": "伯恩茅vs桑德兰",
+      "as_of": "2026-10-18T19:54:05",
+      "label": 0,
+      "before": [
+        0.46526503545028475,
+        0.26146333540599537,
+        0.27327162914371983
+      ],
+      "after": [
+        0.46526503545028475,
+        0.26146333540599537,
+        0.27327162914371983
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7651480670549619,
+      "after_nll": 0.7651480670549619,
+      "before_brier": 0.428981941368476,
+      "after_brier": 0.428981941368476,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5795477",
+      "match_id": "1331830",
+      "league": "premier_league",
+      "date": "2026-10-18",
+      "event": "布莱顿vs水晶宫",
+      "as_of": "2026-10-18T18:13:33",
+      "label": 0,
+      "before": [
+        0.6527628498275455,
+        0.20621463398594717,
+        0.1410225161865073
+      ],
+      "after": [
+        0.6527628498275455,
+        0.20621463398594717,
+        0.1410225161865073
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.4265413859167734,
+      "after_nll": 0.4265413859167734,
+      "before_brier": 0.18298546380141958,
+      "after_brier": 0.18298546380141958,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5795480",
+      "match_id": "1331833",
+      "league": "premier_league",
+      "date": "2026-10-18",
+      "event": "利兹联vs曼联",
+      "as_of": "2026-10-18T19:58:03",
+      "label": 1,
+      "before": [
+        0.36107345589024464,
+        0.2603104952881305,
+        0.3786160488216248
+      ],
+      "after": [
+        0.36107345589024464,
+        0.2603104952881305,
+        0.3786160488216248
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.345880147824678,
+      "after_nll": 1.345880147824678,
+      "before_brier": 0.8208647163547143,
+      "after_brier": 0.8208647163547143,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5795482",
+      "match_id": "1331835",
+      "league": "premier_league",
+      "date": "2026-10-18",
+      "event": "纽卡斯尔联vs阿斯顿维拉",
+      "as_of": "2026-10-17T23:21:53",
+      "label": 2,
+      "before": [
+        0.4190741070241794,
+        0.20890230926592,
+        0.3720235837099006
+      ],
+      "after": [
+        0.4190741070241794,
+        0.20890230926592,
+        0.3720235837099006
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 0.9887980296488745,
+      "after_nll": 0.9887980296488745,
+      "before_brier": 0.6136176614113036,
+      "after_brier": 0.6136176614113036,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 21
+    },
+    {
+      "id": "fotmob:5795483",
+      "match_id": "1331836",
+      "league": "premier_league",
+      "date": "2026-10-18",
+      "event": "诺丁汉vs阿森纳",
+      "as_of": "2026-10-18T19:57:46",
+      "label": 2,
+      "before": [
+        0.15617961457684773,
+        0.21311286544598176,
+        0.6307075199771706
+      ],
+      "after": [
+        0.15617961457684773,
+        0.21311286544598176,
+        0.6307075199771706
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.46091304215993956,
+      "after_nll": 0.46091304215993956,
+      "before_brier": 0.20618610122938172,
+      "after_brier": 0.20618610122938172,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5795484",
+      "match_id": "1331837",
+      "league": "premier_league",
+      "date": "2026-10-20",
+      "event": "热刺vs考文垂",
+      "as_of": "2026-10-20T01:52:38",
+      "label": 0,
+      "before": [
+        0.6496891132269786,
+        0.19818499036997267,
+        0.15212589640304874
+      ],
+      "after": [
+        0.6496891132269786,
+        0.19818499036997267,
+        0.15212589640304874
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.43126131785143923,
+      "after_nll": 0.43126131785143923,
+      "before_brier": 0.18513729615607788,
+      "after_brier": 0.18513729615607788,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5795485",
+      "match_id": "1331838",
+      "league": "premier_league",
+      "date": "2026-10-24",
+      "event": "阿森纳vs埃弗顿",
+      "as_of": "2026-10-24T20:53:50",
+      "label": 0,
+      "before": [
+        0.6824049867591201,
+        0.20020139062563147,
+        0.11739362261524844
+      ],
+      "after": [
+        0.6824049867591201,
+        0.20020139062563147,
+        0.11739362261524844
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.3821319751538773,
+      "after_nll": 0.3821319751538773,
+      "before_brier": 0.15472845187464274,
+      "after_brier": 0.15472845187464274,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5795486",
+      "match_id": "1331840",
+      "league": "premier_league",
+      "date": "2026-10-24",
+      "event": "阿斯顿维拉vs曼城",
+      "as_of": "2026-10-24T18:01:23",
+      "label": 0,
+      "before": [
+        0.1939425861226766,
+        0.22581673079773493,
+        0.5802406830795885
+      ],
+      "after": [
+        0.1939425861226766,
+        0.22581673079773493,
+        0.5802406830795885
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.6401931115412622,
+      "after_nll": 1.6401931115412622,
+      "before_brier": 1.0374010006754428,
+      "after_brier": 1.0374010006754428,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5795488",
+      "match_id": "1331841",
+      "league": "premier_league",
+      "date": "2026-10-24",
+      "event": "考文垂vs富勒姆",
+      "as_of": "2026-10-24T20:50:07",
+      "label": 2,
+      "before": [
+        0.3064651379632623,
+        0.25833698267608446,
+        0.43519787936065335
+      ],
+      "after": [
+        0.3064651379632623,
+        0.25833698267608446,
+        0.43519787936065335
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8319544562448926,
+      "after_nll": 0.8319544562448926,
+      "before_brier": 0.479660312883728,
+      "after_brier": 0.479660312883728,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5795491",
+      "match_id": "1331844",
+      "league": "premier_league",
+      "date": "2026-10-24",
+      "event": "伊普斯vs诺丁汉",
+      "as_of": "2026-10-23T23:04:07",
+      "label": 1,
+      "before": [
+        0.30526884684003325,
+        0.271559945227769,
+        0.4231712079321977
+      ],
+      "after": [
+        0.30526884684003325,
+        0.271559945227769,
+        0.4231712079321977
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3035723712434784,
+      "after_nll": 1.3035723712434784,
+      "before_brier": 0.8028878534704098,
+      "after_brier": 0.8028878534704098,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5795487",
+      "match_id": "1331839",
+      "league": "premier_league",
+      "date": "2026-10-25",
+      "event": "切尔西vs热刺",
+      "as_of": "2026-10-24T23:27:20",
+      "label": 2,
+      "before": [
+        0.4773672019064726,
+        0.20705632320145334,
+        0.31557647489207413
+      ],
+      "after": [
+        0.4773672019064726,
+        0.20705632320145334,
+        0.31557647489207413
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.153354233688367,
+      "after_nll": 1.153354233688367,
+      "before_brier": 0.7391873281548792,
+      "after_brier": 0.7391873281548792,
+      "paired_triggered": false,
+      "comparison_count": 5,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5795489",
+      "match_id": "1331842",
+      "league": "premier_league",
+      "date": "2026-10-25",
+      "event": "水晶宫vs纽卡斯尔联",
+      "as_of": "2026-10-25T20:58:49",
+      "label": 2,
+      "before": [
+        0.351314133829052,
+        0.2533953514335602,
+        0.39529051473738774
+      ],
+      "after": [
+        0.351314133829052,
+        0.2533953514335602,
+        0.39529051473738774
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9281343040663275,
+      "after_nll": 0.9281343040663275,
+      "before_brier": 0.553304386322768,
+      "after_brier": 0.553304386322768,
+      "paired_triggered": false,
+      "comparison_count": 6,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5795490",
+      "match_id": "1331843",
+      "league": "premier_league",
+      "date": "2026-10-25",
+      "event": "赫尔城vs布伦特",
+      "as_of": "2026-10-25T19:50:57",
+      "label": 1,
+      "before": [
+        0.21212778294491264,
+        0.19813023036360888,
+        0.5897419866914785
+      ],
+      "after": [
+        0.21212778294491264,
+        0.19813023036360888,
+        0.5897419866914785
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.6188307353874571,
+      "after_nll": 1.6188307353874571,
+      "before_brier": 1.0357889346206548,
+      "after_brier": 1.0357889346206548,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5795492",
+      "match_id": "1331845",
+      "league": "premier_league",
+      "date": "2026-10-25",
+      "event": "利物浦vs布莱顿",
+      "as_of": "2026-10-25T20:50:50",
+      "label": 0,
+      "before": [
+        0.4751797589703597,
+        0.23431496049034597,
+        0.29050528053929436
+      ],
+      "after": [
+        0.4751797589703597,
+        0.23431496049034597,
+        0.29050528053929436
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7440621066002285,
+      "after_nll": 0.7440621066002285,
+      "before_brier": 0.41473310412521625,
+      "after_brier": 0.41473310412521625,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5795493",
+      "match_id": "1331846",
+      "league": "premier_league",
+      "date": "2026-10-25",
+      "event": "曼联vs伯恩茅",
+      "as_of": "2026-10-25T19:52:46",
+      "label": 2,
+      "before": [
+        0.3565547522737519,
+        0.2404767499556213,
+        0.4029684977706268
+      ],
+      "after": [
+        0.3565547522737519,
+        0.2404767499556213,
+        0.4029684977706268
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9088968893944889,
+      "after_nll": 0.9088968893944889,
+      "before_brier": 0.541406973292477,
+      "after_brier": 0.541406973292477,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5795494",
+      "match_id": "1331847",
+      "league": "premier_league",
+      "date": "2026-10-26",
+      "event": "桑德兰vs利兹联",
+      "as_of": "2026-10-25T23:37:19",
+      "label": 1,
+      "before": [
+        0.29789303694187175,
+        0.2972219064573058,
+        0.4048850566008224
+      ],
+      "after": [
+        0.29789303694187175,
+        0.2972219064573058,
+        0.4048850566008224
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2132762593754487,
+      "after_nll": 1.2132762593754487,
+      "before_brier": 0.7465692192806063,
+      "after_brier": 0.7465692192806063,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5749672",
+      "match_id": "1328092",
+      "league": "serie_a",
+      "date": "2026-09-12",
+      "event": "热那亚vs弗洛西诺",
+      "as_of": "2026-09-12T19:53:16",
+      "label": 1,
+      "before": [
+        0.4258415096245781,
+        0.27748022479559037,
+        0.29667826557983157
+      ],
+      "after": [
+        0.4258415096245781,
+        0.27748022479559037,
+        0.29667826557983157
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2820056103327773,
+      "after_nll": 1.2820056103327773,
+      "before_brier": 0.7913938101482274,
+      "after_brier": 0.7913938101482274,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5749679",
+      "match_id": "1328099",
+      "league": "serie_a",
+      "date": "2026-09-12",
+      "event": "威尼斯vs佛罗伦萨",
+      "as_of": "2026-09-12T01:38:14",
+      "label": 2,
+      "before": [
+        0.35872101938149936,
+        0.27181678474314,
+        0.36946219587536056
+      ],
+      "after": [
+        0.35872101938149936,
+        0.27181678474314,
+        0.36946219587536056
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9957068553967792,
+      "after_nll": 0.9957068553967792,
+      "before_brier": 0.6001430566445227,
+      "after_brier": 0.6001430566445227,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5749670",
+      "match_id": "1328090",
+      "league": "serie_a",
+      "date": "2026-09-13",
+      "event": "亚特兰大vs卡利亚里",
+      "as_of": "2026-09-13T01:44:35",
+      "label": 2,
+      "before": [
+        0.5761000814989773,
+        0.24307479666725107,
+        0.1808251218337716
+      ],
+      "after": [
+        0.5761000814989773,
+        0.24307479666725107,
+        0.1808251218337716
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.7102248924808279,
+      "after_nll": 1.7102248924808279,
+      "before_brier": 1.0620241416966087,
+      "after_brier": 1.0620241416966087,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5749674",
+      "match_id": "1328094",
+      "league": "serie_a",
+      "date": "2026-09-13",
+      "event": "拉齐奥vsAC米兰",
+      "as_of": "2026-09-12T22:53:59",
+      "label": 1,
+      "before": [
+        0.2480674420627697,
+        0.29423473494430824,
+        0.4576978229929221
+      ],
+      "after": [
+        0.2480674420627697,
+        0.29423473494430824,
+        0.4576978229929221
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2233774120317749,
+      "after_nll": 1.2233774120317749,
+      "before_brier": 0.7691293623431568,
+      "after_brier": 0.7691293623431568,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5749675",
+      "match_id": "1328095",
+      "league": "serie_a",
+      "date": "2026-09-13",
+      "event": "莱切vs蒙扎",
+      "as_of": "2026-09-13T20:02:45",
+      "label": 0,
+      "before": [
+        0.3414267938680317,
+        0.31152166654477675,
+        0.34705153958719154
+      ],
+      "after": [
+        0.3414267938680317,
+        0.31152166654477675,
+        0.34705153958719154
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.074621989369705,
+      "after_nll": 1.074621989369705,
+      "before_brier": 0.651209187691615,
+      "after_brier": 0.651209187691615,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 17
+    },
+    {
+      "id": "fotmob:5749676",
+      "match_id": "1328096",
+      "league": "serie_a",
+      "date": "2026-09-14",
+      "event": "那不勒斯vs博洛尼亚",
+      "as_of": "2026-09-13T22:50:21",
+      "label": 0,
+      "before": [
+        0.5177121791664843,
+        0.25975853628295026,
+        0.2225292845505655
+      ],
+      "after": [
+        0.5177121791664843,
+        0.25975853628295026,
+        0.2225292845505655
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.6583358298217686,
+      "after_nll": 0.6583358298217686,
+      "before_brier": 0.3495953217787887,
+      "after_brier": 0.3495953217787887,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 18
+    },
+    {
+      "id": "fotmob:5749677",
+      "match_id": "1328097",
+      "league": "serie_a",
+      "date": "2026-09-14",
+      "event": "萨索洛vs尤文图斯",
+      "as_of": "2026-09-14T01:35:48",
+      "label": 0,
+      "before": [
+        0.17330769738025859,
+        0.233681626609821,
+        0.5930106760099205
+      ],
+      "after": [
+        0.17330769738025859,
+        0.233681626609821,
+        0.5930106760099205
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.7526866667422947,
+      "after_nll": 1.7526866667422947,
+      "before_brier": 1.0896889276874848,
+      "after_brier": 1.0896889276874848,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 18
+    },
+    {
+      "id": "fotmob:5749671",
+      "match_id": "1328091",
+      "league": "serie_a",
+      "date": "2026-09-15",
+      "event": "科莫vs帕尔马",
+      "as_of": "2026-09-14T23:31:20",
+      "label": 0,
+      "before": [
+        0.8117138280868996,
+        0.12847591933480632,
+        0.059810252578294046
+      ],
+      "after": [
+        0.8117138280868996,
+        0.12847591933480632,
+        0.059810252578294046
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.20860742940237478,
+      "after_nll": 0.20860742940237478,
+      "before_brier": 0.05553501069609258,
+      "after_brier": 0.05553501069609258,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749673",
+      "match_id": "1328093",
+      "league": "serie_a",
+      "date": "2026-09-15",
+      "event": "国际米兰vs乌迪内斯",
+      "as_of": "2026-09-15T01:44:21",
+      "label": 0,
+      "before": [
+        0.8085032115608438,
+        0.12668676490323694,
+        0.06481002353591928
+      ],
+      "after": [
+        0.8085032115608438,
+        0.12668676490323694,
+        0.06481002353591928
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.21257062772692323,
+      "after_nll": 0.21257062772692323,
+      "before_brier": 0.05692089553488538,
+      "after_brier": 0.05692089553488538,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749678",
+      "match_id": "1328098",
+      "league": "serie_a",
+      "date": "2026-09-15",
+      "event": "都灵vs罗马",
+      "as_of": "2026-09-14T23:29:05",
+      "label": 2,
+      "before": [
+        0.13833710267140792,
+        0.20782510875769522,
+        0.6538377885708968
+      ],
+      "after": [
+        0.13833710267140792,
+        0.20782510875769522,
+        0.6538377885708968
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.4248959879975024,
+      "after_nll": 0.4248959879975024,
+      "before_brier": 0.18215670642715465,
+      "after_brier": 0.18215670642715465,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749682",
+      "match_id": "1328100",
+      "league": "serie_a",
+      "date": "2026-09-19",
+      "event": "博洛尼亚vs都灵",
+      "as_of": "2026-09-19T19:53:40",
+      "label": 1,
+      "before": [
+        0.496718678086417,
+        0.28197762754481814,
+        0.22130369436876485
+      ],
+      "after": [
+        0.496718678086417,
+        0.28197762754481814,
+        0.22130369436876485
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.2659275461386603,
+      "after_nll": 1.2659275461386603,
+      "before_brier": 0.8112608976473491,
+      "after_brier": 0.8112608976473491,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749686",
+      "match_id": "1328105",
+      "league": "serie_a",
+      "date": "2026-09-19",
+      "event": "蒙扎vs萨索洛",
+      "as_of": "2026-09-19T01:43:03",
+      "label": 0,
+      "before": [
+        0.34724884322033533,
+        0.28205639793873977,
+        0.37069475884092484
+      ],
+      "after": [
+        0.34724884322033533,
+        0.28205639793873977,
+        0.37069475884092484
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.057713628612166,
+      "after_nll": 1.057713628612166,
+      "before_brier": 0.6430544885274985,
+      "after_brier": 0.6430544885274985,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749688",
+      "match_id": "1328108",
+      "league": "serie_a",
+      "date": "2026-09-19",
+      "event": "乌迪内斯vs卡利亚里",
+      "as_of": "2026-09-19T19:51:15",
+      "label": 2,
+      "before": [
+        0.43011152158379357,
+        0.2874332582366351,
+        0.2824552201795713
+      ],
+      "after": [
+        0.43011152158379357,
+        0.2874332582366351,
+        0.2824552201795713
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.264235253598783,
+      "after_nll": 1.264235253598783,
+      "before_brier": 0.7824843099872018,
+      "after_brier": 0.7824843099872018,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749681",
+      "match_id": "1328107",
+      "league": "serie_a",
+      "date": "2026-09-20",
+      "event": "罗马vs国际米兰",
+      "as_of": "2026-09-19T22:58:57",
+      "label": 1,
+      "before": [
+        0.35711156819080986,
+        0.26967381508391525,
+        0.3732146167252749
+      ],
+      "after": [
+        0.35711156819080986,
+        0.26967381508391525,
+        0.3732146167252749
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.310542142597303,
+      "after_nll": 1.310542142597303,
+      "before_brier": 0.8001941586471764,
+      "after_brier": 0.8001941586471764,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749683",
+      "match_id": "1328101",
+      "league": "serie_a",
+      "date": "2026-09-20",
+      "event": "佛罗伦萨vs那不勒斯",
+      "as_of": "2026-09-20T17:29:04",
+      "label": 1,
+      "before": [
+        0.2954527053720849,
+        0.27219384563562476,
+        0.4323534489922904
+      ],
+      "after": [
+        0.2954527053720849,
+        0.27219384563562476,
+        0.4323534489922904
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3012407987351993,
+      "after_nll": 1.3012407987351993,
+      "before_brier": 0.8039236042978739,
+      "after_brier": 0.8039236042978739,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749684",
+      "match_id": "1328102",
+      "league": "serie_a",
+      "date": "2026-09-20",
+      "event": "弗洛西诺vs科莫",
+      "as_of": "2026-09-20T20:03:03",
+      "label": 0,
+      "before": [
+        0.15360719369889186,
+        0.18919791452040247,
+        0.6571948917807057
+      ],
+      "after": [
+        0.15360719369889186,
+        0.18919791452040247,
+        0.6571948917807057
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.8733566253880811,
+      "after_nll": 1.8733566253880811,
+      "before_brier": 1.184081759199788,
+      "after_brier": 1.184081759199788,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749687",
+      "match_id": "1328106",
+      "league": "serie_a",
+      "date": "2026-09-20",
+      "event": "帕尔马vs热那亚",
+      "as_of": "2026-09-20T20:00:36",
+      "label": 0,
+      "before": [
+        0.3086105660687386,
+        0.31830000674220305,
+        0.37308942718905835
+      ],
+      "after": [
+        0.3086105660687386,
+        0.31830000674220305,
+        0.37308942718905835
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.1756751009200292,
+      "after_nll": 1.1756751009200292,
+      "before_brier": 0.7185299643241363,
+      "after_brier": 0.7185299643241363,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749689",
+      "match_id": "1328109",
+      "league": "serie_a",
+      "date": "2026-09-20",
+      "event": "威尼斯vs拉齐奥",
+      "as_of": "2026-09-20T01:39:40",
+      "label": 2,
+      "before": [
+        0.2540279349604966,
+        0.26017595920778236,
+        0.485796105831721
+      ],
+      "after": [
+        0.2540279349604966,
+        0.26017595920778236,
+        0.485796105831721
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7219662784368869,
+      "after_nll": 0.7219662784368869,
+      "before_brier": 0.39662736626780654,
+      "after_brier": 0.39662736626780654,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749680",
+      "match_id": "1328104",
+      "league": "serie_a",
+      "date": "2026-09-21",
+      "event": "AC米兰vs莱切",
+      "as_of": "2026-09-21T01:40:29",
+      "label": 0,
+      "before": [
+        0.7969063959805224,
+        0.13830937593439266,
+        0.06478422808508497
+      ],
+      "after": [
+        0.7969063959805224,
+        0.13830937593439266,
+        0.06478422808508497
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.2270180525339432,
+      "after_nll": 0.2270180525339432,
+      "before_brier": 0.06457349167356184,
+      "after_brier": 0.06457349167356184,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749685",
+      "match_id": "1328103",
+      "league": "serie_a",
+      "date": "2026-09-21",
+      "event": "尤文图斯vs亚特兰大",
+      "as_of": "2026-09-20T22:59:28",
+      "label": 0,
+      "before": [
+        0.5694789536246212,
+        0.24378816268817932,
+        0.18673288368719948
+      ],
+      "after": [
+        0.5694789536246212,
+        0.24378816268817932,
+        0.18673288368719948
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5630334526608037,
+      "after_nll": 0.5630334526608037,
+      "before_brier": 0.2796502094891664,
+      "after_brier": 0.2796502094891664,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 19
+    },
+    {
+      "id": "fotmob:5749693",
+      "match_id": "1328113",
+      "league": "serie_a",
+      "date": "2026-10-10",
+      "event": "热那亚vs佛罗伦萨",
+      "as_of": "2026-10-10T19:57:35",
+      "label": 0,
+      "before": [
+        0.296711868885243,
+        0.26882019176852706,
+        0.4344679393462299
+      ],
+      "after": [
+        0.296711868885243,
+        0.26882019176852706,
+        0.4344679393462299
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.214993749501829,
+      "after_nll": 1.214993749501829,
+      "before_brier": 0.7556408811891145,
+      "after_brier": 0.7556408811891145,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 20
+    },
+    {
+      "id": "fotmob:5749694",
+      "match_id": "1328114",
+      "league": "serie_a",
+      "date": "2026-10-11",
+      "event": "国米vs帕尔马",
+      "as_of": "2026-10-10T17:38:20",
+      "label": 0,
+      "before": [
+        0.8641084258896327,
+        0.09298823163127314,
+        0.04290334247909417
+      ],
+      "after": [
+        0.8641084258896327,
+        0.09298823163127314,
+        0.04290334247909417
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.1460570251238446,
+      "after_nll": 0.1460570251238446,
+      "before_brier": 0.028954027931983213,
+      "after_brier": 0.028954027931983213,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 20
+    },
+    {
+      "id": "fotmob:5749695",
+      "match_id": "1328115",
+      "league": "serie_a",
+      "date": "2026-10-11",
+      "event": "拉齐奥vs蒙扎",
+      "as_of": "2026-10-11T19:50:54",
+      "label": 0,
+      "before": [
+        0.5786818491158546,
+        0.24425681787602074,
+        0.17706133300812466
+      ],
+      "after": [
+        0.5786818491158546,
+        0.24425681787602074,
+        0.17706133300812466
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5470024358227724,
+      "after_nll": 0.5470024358227724,
+      "before_brier": 0.26852109298996907,
+      "after_brier": 0.26852109298996907,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 20
+    },
+    {
+      "id": "fotmob:5749696",
+      "match_id": "1328116",
+      "league": "serie_a",
+      "date": "2026-10-11",
+      "event": "莱切vs博洛尼",
+      "as_of": "2026-10-11T19:52:30",
+      "label": 2,
+      "before": [
+        0.24743073473500035,
+        0.27914206193168245,
+        0.47342720333331717
+      ],
+      "after": [
+        0.24743073473500035,
+        0.27914206193168245,
+        0.47342720333331717
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7477571198157632,
+      "after_nll": 0.7477571198157632,
+      "before_brier": 0.4164211694203451,
+      "after_brier": 0.4164211694203451,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 20
+    },
+    {
+      "id": "fotmob:5749697",
+      "match_id": "1328117",
+      "league": "serie_a",
+      "date": "2026-10-11",
+      "event": "那不勒斯vs弗洛西诺",
+      "as_of": "2026-10-11T01:36:55",
+      "label": 0,
+      "before": [
+        0.6704112794924223,
+        0.19479679657673588,
+        0.13479192393084188
+      ],
+      "after": [
+        0.6704112794924223,
+        0.19479679657673588,
+        0.13479192393084188
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.39986390493727314,
+      "after_nll": 0.39986390493727314,
+      "before_brier": 0.16474337939935826,
+      "after_brier": 0.16474337939935826,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 20
+    },
+    {
+      "id": "fotmob:5749691",
+      "match_id": "1328111",
+      "league": "serie_a",
+      "date": "2026-10-12",
+      "event": "卡利亚里vs尤文图斯",
+      "as_of": "2026-10-12T01:39:32",
+      "label": 1,
+      "before": [
+        0.17074555814487508,
+        0.23404953127821823,
+        0.5952049105769067
+      ],
+      "after": [
+        0.17074555814487508,
+        0.23404953127821823,
+        0.5952049105769067
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4522225138946823,
+      "after_nll": 1.4522225138946823,
+      "before_brier": 0.9701030517361856,
+      "after_brier": 0.9701030517361856,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5749698",
+      "match_id": "1328118",
+      "league": "serie_a",
+      "date": "2026-10-12",
+      "event": "萨索洛vsAC米兰",
+      "as_of": "2026-10-11T22:52:41",
+      "label": 1,
+      "before": [
+        0.2427452919824145,
+        0.24321420959329934,
+        0.5140404984242862
+      ],
+      "after": [
+        0.2427452919824145,
+        0.24321420959329934,
+        0.5140404984242862
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4138127029929242,
+      "after_nll": 1.4138127029929242,
+      "before_brier": 0.895887643361411,
+      "after_brier": 0.895887643361411,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 22
+    },
+    {
+      "id": "fotmob:5749690",
+      "match_id": "1328110",
+      "league": "serie_a",
+      "date": "2026-10-13",
+      "event": "亚特兰大vs威尼斯",
+      "as_of": "2026-10-12T23:24:27",
+      "label": 0,
+      "before": [
+        0.6675307943910811,
+        0.18155397323265027,
+        0.1509152323762686
+      ],
+      "after": [
+        0.6675307943910811,
+        0.18155397323265027,
+        0.1509152323762686
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.40416975585264636,
+      "after_nll": 0.40416975585264636,
+      "before_brier": 0.16627302523797063,
+      "after_brier": 0.16627302523797063,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5749699",
+      "match_id": "1328119",
+      "league": "serie_a",
+      "date": "2026-10-13",
+      "event": "都灵vs乌迪内斯",
+      "as_of": "2026-10-13T01:38:01",
+      "label": 0,
+      "before": [
+        0.39533664209375463,
+        0.33277988614854803,
+        0.27188347175769734
+      ],
+      "after": [
+        0.39533664209375463,
+        0.33277988614854803,
+        0.27188347175769734
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9280176185818467,
+      "after_nll": 0.9280176185818467,
+      "before_brier": 0.5502808512345154,
+      "after_brier": 0.5502808512345154,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 23
+    },
+    {
+      "id": "fotmob:5749704",
+      "match_id": "1328122",
+      "league": "serie_a",
+      "date": "2026-10-17",
+      "event": "弗洛西vs萨索洛",
+      "as_of": "2026-10-16T23:17:21",
+      "label": 0,
+      "before": [
+        0.4431611609468217,
+        0.2895284514344233,
+        0.26731038761875503
+      ],
+      "after": [
+        0.4431611609468217,
+        0.2895284514344233,
+        0.26731038761875503
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8138217806318109,
+      "after_nll": 0.8138217806318109,
+      "before_brier": 0.4653510601969957,
+      "after_brier": 0.4653510601969957,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5749709",
+      "match_id": "1328129",
+      "league": "serie_a",
+      "date": "2026-10-17",
+      "event": "威尼斯vs那不勒斯",
+      "as_of": "2026-10-17T20:06:10",
+      "label": 0,
+      "before": [
+        0.2340094283837302,
+        0.22956115179776967,
+        0.5364294198185001
+      ],
+      "after": [
+        0.2340094283837302,
+        0.22956115179776967,
+        0.5364294198185001
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.4523938721979828,
+      "after_nll": 1.4523938721979828,
+      "before_brier": 0.9271964006665511,
+      "after_brier": 0.9271964006665511,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5749701",
+      "match_id": "1328127",
+      "league": "serie_a",
+      "date": "2026-10-18",
+      "event": "罗马vs热那亚",
+      "as_of": "2026-10-18T01:42:46",
+      "label": 0,
+      "before": [
+        0.6409130298979224,
+        0.2479078415700783,
+        0.1111791285319993
+      ],
+      "after": [
+        0.6409130298979224,
+        0.2479078415700783,
+        0.1111791285319993
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.4448615100530587,
+      "after_nll": 0.4448615100530587,
+      "before_brier": 0.20276254863016022,
+      "after_brier": 0.20276254863016022,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5749702",
+      "match_id": "1328120",
+      "league": "serie_a",
+      "date": "2026-10-18",
+      "event": "博洛尼vs国米",
+      "as_of": "2026-10-17T17:57:46",
+      "label": 2,
+      "before": [
+        0.1748130603560163,
+        0.2105034346196161,
+        0.6146835050243676
+      ],
+      "after": [
+        0.1748130603560163,
+        0.2105034346196161,
+        0.6146835050243676
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.48664776961765377,
+      "after_nll": 0.48664776961765377,
+      "before_brier": 0.2233401033579977,
+      "after_brier": 0.2233401033579977,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5749703",
+      "match_id": "1328121",
+      "league": "serie_a",
+      "date": "2026-10-18",
+      "event": "佛罗伦萨vs科莫",
+      "as_of": "2026-10-18T18:37:40",
+      "label": 2,
+      "before": [
+        0.2668116837718866,
+        0.3123386463184947,
+        0.4208496699096187
+      ],
+      "after": [
+        0.2668116837718866,
+        0.3123386463184947,
+        0.4208496699096187
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8654795876669797,
+      "after_nll": 0.8654795876669797,
+      "before_brier": 0.5041590094250565,
+      "after_brier": 0.5041590094250565,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5749700",
+      "match_id": "1328124",
+      "league": "serie_a",
+      "date": "2026-10-19",
+      "event": "AC米兰vs亚特兰大",
+      "as_of": "2026-10-18T22:52:07",
+      "label": 0,
+      "before": [
+        0.5996697776631438,
+        0.20778752245970417,
+        0.19254269987715208
+      ],
+      "after": [
+        0.5996697776631438,
+        0.20778752245970417,
+        0.19254269987715208
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5113761458368886,
+      "after_nll": 0.5113761458368886,
+      "before_brier": 0.24051263268220185,
+      "after_brier": 0.24051263268220185,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5749705",
+      "match_id": "1328123",
+      "league": "serie_a",
+      "date": "2026-10-19",
+      "event": "尤文vs拉齐奥",
+      "as_of": "2026-10-18T20:06:49",
+      "label": 2,
+      "before": [
+        0.6347350772838093,
+        0.19366255082321343,
+        0.17160237189297725
+      ],
+      "after": [
+        0.6347350772838093,
+        0.19366255082321343,
+        0.17160237189297725
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.762575269803654,
+      "after_nll": 1.762575269803654,
+      "before_brier": 1.1266364321791782,
+      "after_brier": 1.1266364321791782,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5749706",
+      "match_id": "1328125",
+      "league": "serie_a",
+      "date": "2026-10-20",
+      "event": "蒙扎vs卡利亚里",
+      "as_of": "2026-10-19T23:24:50",
+      "label": 0,
+      "before": [
+        0.3732353750333491,
+        0.31848287825623817,
+        0.3082817467104128
+      ],
+      "after": [
+        0.3732353750333491,
+        0.31848287825623817,
+        0.3082817467104128
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9855460260944695,
+      "after_nll": 0.9855460260944695,
+      "before_brier": 0.5893028742067876,
+      "after_brier": 0.5893028742067876,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5749707",
+      "match_id": "1328126",
+      "league": "serie_a",
+      "date": "2026-10-20",
+      "event": "帕尔马vs都灵",
+      "as_of": "2026-10-20T01:39:02",
+      "label": 2,
+      "before": [
+        0.2637433242599972,
+        0.3345773316163168,
+        0.40167934412368606
+      ],
+      "after": [
+        0.2637433242599972,
+        0.3345773316163168,
+        0.40167934412368606
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.9121011600899068,
+      "after_nll": 0.9121011600899068,
+      "before_brier": 0.5394901391714713,
+      "after_brier": 0.5394901391714713,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 24
+    },
+    {
+      "id": "fotmob:5749711",
+      "match_id": "1328131",
+      "league": "serie_a",
+      "date": "2026-10-24",
+      "event": "卡利亚里vs博洛尼亚",
+      "as_of": "2026-10-24T19:53:05",
+      "label": 2,
+      "before": [
+        0.34213256977167256,
+        0.3026729339699409,
+        0.3551944962583866
+      ],
+      "after": [
+        0.34213256977167256,
+        0.3026729339699409,
+        0.3551944962583866
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 1.0350897627522229,
+      "after_nll": 1.0350897627522229,
+      "before_brier": 0.6244397379120163,
+      "after_brier": 0.6244397379120163,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5749712",
+      "match_id": "1328132",
+      "league": "serie_a",
+      "date": "2026-10-24",
+      "event": "科莫vs萨索洛",
+      "as_of": "2026-10-24T19:56:42",
+      "label": 0,
+      "before": [
+        0.6697627792695576,
+        0.16731741312312584,
+        0.16291980760731647
+      ],
+      "after": [
+        0.6697627792695576,
+        0.16731741312312584,
+        0.16291980760731647
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.4008316900831513,
+      "after_nll": 0.4008316900831513,
+      "before_brier": 0.1635946024007867,
+      "after_brier": 0.1635946024007867,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5749718",
+      "match_id": "1328138",
+      "league": "serie_a",
+      "date": "2026-10-24",
+      "event": "都灵vs蒙扎",
+      "as_of": "2026-10-24T01:40:35",
+      "label": 0,
+      "before": [
+        0.4795159846763611,
+        0.24713081192698808,
+        0.27335320339665087
+      ],
+      "after": [
+        0.4795159846763611,
+        0.24713081192698808,
+        0.27335320339665087
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7349780490800553,
+      "after_nll": 0.7349780490800553,
+      "before_brier": 0.40669922221832117,
+      "after_brier": 0.40669922221832117,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5749710",
+      "match_id": "1328130",
+      "league": "serie_a",
+      "date": "2026-10-25",
+      "event": "亚特兰大vs弗洛西诺",
+      "as_of": "2026-10-25T21:06:40",
+      "label": 1,
+      "before": [
+        0.5870474093196514,
+        0.19582663242583512,
+        0.21712595825451353
+      ],
+      "after": [
+        0.5870474093196514,
+        0.19582663242583512,
+        0.21712595825451353
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.6305255396173521,
+      "after_nll": 1.6305255396173521,
+      "before_brier": 1.038463147652428,
+      "after_brier": 1.038463147652428,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5749713",
+      "match_id": "1328133",
+      "league": "serie_a",
+      "date": "2026-10-25",
+      "event": "热那亚vs威尼斯",
+      "as_of": "2026-10-25T21:10:37",
+      "label": 0,
+      "before": [
+        0.43705378876065176,
+        0.26321149343589634,
+        0.2997347178034519
+      ],
+      "after": [
+        0.43705378876065176,
+        0.26321149343589634,
+        0.2997347178034519
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.8276990050522433,
+      "after_nll": 0.8276990050522433,
+      "before_brier": 0.47602962808220667,
+      "after_brier": 0.47602962808220667,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5749714",
+      "match_id": "1328134",
+      "league": "serie_a",
+      "date": "2026-10-25",
+      "event": "国际米兰vs佛罗伦萨",
+      "as_of": "2026-10-25T18:01:21",
+      "label": 0,
+      "before": [
+        0.7493563556524182,
+        0.13481339452731006,
+        0.11583024982027178
+      ],
+      "after": [
+        0.7493563556524182,
+        0.13481339452731006,
+        0.11583024982027178
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.2885406333731958,
+      "after_nll": 0.2885406333731958,
+      "before_brier": 0.09441353456923979,
+      "after_brier": 0.09441353456923979,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5749715",
+      "match_id": "1328135",
+      "league": "serie_a",
+      "date": "2026-10-25",
+      "event": "拉齐奥vs帕尔马",
+      "as_of": "2026-10-25T01:39:27",
+      "label": 0,
+      "before": [
+        0.719388790114865,
+        0.16140807606151597,
+        0.11920313382361902
+      ],
+      "after": [
+        0.719388790114865,
+        0.16140807606151597,
+        0.11920313382361902
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.3293533301121532,
+      "after_nll": 0.3293533301121532,
+      "before_brier": 0.11900460524445103,
+      "after_brier": 0.11900460524445103,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5749717",
+      "match_id": "1328137",
+      "league": "serie_a",
+      "date": "2026-10-25",
+      "event": "那不勒斯vs罗马",
+      "as_of": "2026-10-24T23:03:22",
+      "label": 1,
+      "before": [
+        0.39379976768857755,
+        0.2552473971374571,
+        0.3509528351739653
+      ],
+      "after": [
+        0.39379976768857755,
+        0.2552473971374571,
+        0.3509528351739653
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.3655220192960853,
+      "after_nll": 1.3655220192960853,
+      "before_brier": 0.8329025890187546,
+      "after_brier": 0.8329025890187546,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 25
+    },
+    {
+      "id": "fotmob:5749719",
+      "match_id": "1328139",
+      "league": "serie_a",
+      "date": "2026-10-26",
+      "event": "乌迪内斯vsAC米兰",
+      "as_of": "2026-10-26T02:44:08",
+      "label": 2,
+      "before": [
+        0.2245750236858431,
+        0.2176825727655884,
+        0.5577424035485685
+      ],
+      "after": [
+        0.2245750236858431,
+        0.2176825727655884,
+        0.5577424035485685
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.5838580655765558,
+      "after_nll": 0.5838580655765558,
+      "before_brier": 0.29341142536833986,
+      "after_brier": 0.29341142536833986,
+      "paired_triggered": false,
+      "comparison_count": 7,
+      "eligible_prior_matches": 26
+    },
+    {
+      "id": "fotmob:5749721",
+      "match_id": "1328146",
+      "league": "serie_a",
+      "date": "2026-10-28",
+      "event": "罗马vs卡利亚里",
+      "as_of": "2026-10-28T02:40:23",
+      "label": 0,
+      "before": [
+        0.7917934009762986,
+        0.12828756852505066,
+        0.07991903049865079
+      ],
+      "after": [
+        0.7917934009762986,
+        0.12828756852505066,
+        0.07991903049865079
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.23345477855006688,
+      "after_nll": 0.23345477855006688,
+      "before_brier": 0.06619473955093022,
+      "after_brier": 0.06619473955093022,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 27
+    },
+    {
+      "id": "fotmob:5749727",
+      "match_id": "1328147",
+      "league": "serie_a",
+      "date": "2026-10-28",
+      "event": "萨索洛vs拉齐奥",
+      "as_of": "2026-10-28T00:21:43",
+      "label": 2,
+      "before": [
+        0.2937944354969795,
+        0.2415675817946328,
+        0.46463798270838774
+      ],
+      "after": [
+        0.2937944354969795,
+        0.2415675817946328,
+        0.46463798270838774
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.7664967084179735,
+      "after_nll": 0.7664967084179735,
+      "before_brier": 0.43128255646163993,
+      "after_brier": 0.43128255646163993,
+      "paired_triggered": false,
+      "comparison_count": 0,
+      "eligible_prior_matches": 27
+    },
+    {
+      "id": "fotmob:5749728",
+      "match_id": "1328148",
+      "league": "serie_a",
+      "date": "2026-10-28",
+      "event": "都灵vs科莫",
+      "as_of": "2026-10-28T02:45:47",
+      "label": 2,
+      "before": [
+        0.1785283548048035,
+        0.2365277173391114,
+        0.5849439278560851
+      ],
+      "after": [
+        0.1785283548048035,
+        0.2365277173391114,
+        0.5849439278560851
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.536239286162826,
+      "after_nll": 0.536239286162826,
+      "before_brier": 0.2600892775624951,
+      "after_brier": 0.2600892775624951,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 27
+    },
+    {
+      "id": "fotmob:5749720",
+      "match_id": "1328143",
+      "league": "serie_a",
+      "date": "2026-10-29",
+      "event": "AC米兰vs博洛尼亚",
+      "as_of": "2026-10-29T00:26:19",
+      "label": 2,
+      "before": [
+        0.5988373138235288,
+        0.20611474774698763,
+        0.19504793842948362
+      ],
+      "after": [
+        0.5988373138235288,
+        0.20611474774698763,
+        0.19504793842948362
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.6345099125317084,
+      "after_nll": 1.6345099125317084,
+      "before_brier": 1.0490372390928082,
+      "after_brier": 1.0490372390928082,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 28
+    },
+    {
+      "id": "fotmob:5749724",
+      "match_id": "1328142",
+      "league": "serie_a",
+      "date": "2026-10-29",
+      "event": "热那亚vs尤文图斯",
+      "as_of": "2026-10-29T02:40:31",
+      "label": 0,
+      "before": [
+        0.19194020371468848,
+        0.21003828730681354,
+        0.598021508978498
+      ],
+      "after": [
+        0.19194020371468848,
+        0.21003828730681354,
+        0.598021508978498
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.6505713944475455,
+      "after_nll": 1.6505713944475455,
+      "before_brier": 1.0547064417083585,
+      "after_brier": 1.0547064417083585,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 28
+    },
+    {
+      "id": "fotmob:5749725",
+      "match_id": "1328144",
+      "league": "serie_a",
+      "date": "2026-10-29",
+      "event": "蒙扎vs那不勒斯",
+      "as_of": "2026-10-29T02:45:20",
+      "label": 2,
+      "before": [
+        0.19878214719082832,
+        0.18351118454590598,
+        0.6177066682632657
+      ],
+      "after": [
+        0.19878214719082832,
+        0.18351118454590598,
+        0.6177066682632657
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.48174158102810133,
+      "after_nll": 0.48174158102810133,
+      "before_brier": 0.21933888838561047,
+      "after_brier": 0.21933888838561047,
+      "paired_triggered": false,
+      "comparison_count": 4,
+      "eligible_prior_matches": 28
+    },
+    {
+      "id": "fotmob:5749726",
+      "match_id": "1328145",
+      "league": "serie_a",
+      "date": "2026-10-29",
+      "event": "帕尔马vs乌迪内斯",
+      "as_of": "2026-10-29T00:35:19",
+      "label": 1,
+      "before": [
+        0.3719874224360508,
+        0.26209899406365383,
+        0.3659135835002954
+      ],
+      "after": [
+        0.3719874224360508,
+        0.26209899406365383,
+        0.3659135835002954
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.339033006646964,
+      "after_nll": 1.339033006646964,
+      "before_brier": 0.8167652876025162,
+      "after_brier": 0.8167652876025162,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 28
+    },
+    {
+      "id": "fotmob:5749729",
+      "match_id": "1328149",
+      "league": "serie_a",
+      "date": "2026-10-29",
+      "event": "威尼斯vs国际米兰",
+      "as_of": "2026-10-29T00:30:27",
+      "label": 2,
+      "before": [
+        0.12647661675259872,
+        0.1378615934174605,
+        0.7356617898299408
+      ],
+      "after": [
+        0.12647661675259872,
+        0.1378615934174605,
+        0.7356617898299408
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.30698479055466654,
+      "after_nll": 0.30698479055466654,
+      "before_brier": 0.1048768428806953,
+      "after_brier": 0.1048768428806953,
+      "paired_triggered": false,
+      "comparison_count": 1,
+      "eligible_prior_matches": 28
+    },
+    {
+      "id": "fotmob:5749722",
+      "match_id": "1328140",
+      "league": "serie_a",
+      "date": "2026-10-30",
+      "event": "佛罗伦萨vs亚特兰大",
+      "as_of": "2026-10-30T02:42:47",
+      "label": 1,
+      "before": [
+        0.3893124810130113,
+        0.2636845386248824,
+        0.3470029803621063
+      ],
+      "after": [
+        0.3893124810130113,
+        0.2636845386248824,
+        0.3470029803621063
+      ],
+      "before_hit": false,
+      "after_hit": false,
+      "before_nll": 1.33300181978446,
+      "after_nll": 1.33300181978446,
+      "before_brier": 0.8141357349127429,
+      "after_brier": 0.8141357349127429,
+      "paired_triggered": false,
+      "comparison_count": 3,
+      "eligible_prior_matches": 28
+    },
+    {
+      "id": "fotmob:5749723",
+      "match_id": "1328141",
+      "league": "serie_a",
+      "date": "2026-10-30",
+      "event": "弗洛西诺vs莱切",
+      "as_of": "2026-10-30T00:28:22",
+      "label": 0,
+      "before": [
+        0.6287246173468802,
+        0.19514940218530263,
+        0.17612598046781708
+      ],
+      "after": [
+        0.6287246173468802,
+        0.19514940218530263,
+        0.17612598046781708
+      ],
+      "before_hit": true,
+      "after_hit": true,
+      "before_nll": 0.46406192840792204,
+      "after_nll": 0.46406192840792204,
+      "before_brier": 0.20694905993325138,
+      "after_brier": 0.20694905993325138,
+      "paired_triggered": false,
+      "comparison_count": 2,
+      "eligible_prior_matches": 28
+    }
+  ]
+}

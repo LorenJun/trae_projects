@@ -1,0 +1,25 @@
+{
+  "_comment": "Loop-Engineering 闭环策略配置。由 harness/loop.py 的 LoopController 加载，覆盖代码内默认值；缺失或字段非法时回退默认。护栏 enforce=true 已启用 Phase 3 自愈（漂移熔断 + 快照回滚）。",
+  "convergence": {
+    "_comment": "收敛判据。注：learning_multipliers 是静态配置量（不随样本变化），真正会随小样本抖动的是复盘桶内的 recommended_draw_shift/recommended_upset_shift。Phase 2 的 EMA/步长封顶/最小样本阻尼作用于这些 shift，抑制小样本抖动、避免过拟合。",
+    "shift_smoothing_enabled": true,
+    "min_samples_per_league": 8,
+    "ema_alpha": 0.3,
+    "shift_step_cap": 0.006,
+    "multiplier_step_cap": 0.05,
+    "converged_step_ratio": 0.5
+  },
+  "safety_gates": {
+    "_comment": "护栏阈值。enforce=false 时只计算并记录护栏结论（drift/coverage/direction），不冻结或熔断任何联赛（Phase 1/2 行为）。enforce=true 启用 Phase 3 自愈：对已收敛联赛保存 learning_multipliers 快照，对漂移超过 circuit_break_drift_above 的联赛回退到上一个收敛快照（回退覆盖落 runtime/learning_multiplier_overrides.json，下一轮预测经 ReviewBiasService.section 生效，闭环自愈）。",
+    "enforce": true,
+    "freeze_if_coverage_below": 0.6,
+    "circuit_break_drift_above": 0.15
+  },
+  "observability": {
+    "_comment": "可观测性开关。report_dir 相对 runtime 目录；keep_reports 控制滚动保留份数（0 表示不清理）。",
+    "report_dir": "loop_reports",
+    "keep_reports": 60,
+    "review_days": 30,
+    "review_sample_limit": 12
+  }
+}

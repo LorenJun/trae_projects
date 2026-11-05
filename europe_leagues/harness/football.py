@@ -89,6 +89,7 @@ def _stage_predict_match(context: HarnessContext) -> Dict[str, Any]:
         context.get("league"),
         ensure_analysis_context(context.get("analysis_context", None)),
         no_write=bool(context.get("no_write", False)),
+        league_hint=context.get("league_hint", None),
     )
     result = predictor.predict_match(
         home_team=context.get("home_team"),

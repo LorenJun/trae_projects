@@ -1,0 +1,38 @@
+{
+  "status": "ok",
+  "source_copy_python_files": 445,
+  "checks": [
+    {
+      "arguments": [
+        "scripts/check_source_layout.py"
+      ],
+      "exit_code": 0
+    },
+    {
+      "arguments": [
+        "app/cli.py",
+        "--help"
+      ],
+      "exit_code": 0
+    },
+    {
+      "arguments": [
+        "prediction_system.py",
+        "--help"
+      ],
+      "exit_code": 0
+    },
+    {
+      "arguments": [
+        "-m",
+        "app.api_server",
+        "--help"
+      ],
+      "exit_code": 0
+    }
+  ],
+  "uses_existing_shared_venv": true,
+  "fresh_dependency_install": false,
+  "data_files_copied": false,
+  "temporary_copy_removed_on_exit": true
+}

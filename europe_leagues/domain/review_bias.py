@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+from storage.frozen_inputs import read_text
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -253,6 +255,114 @@ class ReviewBiasService:
         self.base_dir = Path(base_dir).resolve() if base_dir else Path(__file__).resolve().parent.parent
         self.config = self._load_review_bias_config()
 
+    # ------------------------------------------------------------------ #
+    # Loop-Engineering 护栏层（Phase 3）：learning_multipliers 快照与回滚。
+    #
+    # learning_multipliers 是 review_bias_config.json 里的静态配置量。为了让漂移
+    # 熔断可以「回退到上一个已收敛状态」而又不改写受版本管理的配置文件，这里引入两份
+    # 运行期旁路文件（落 .okooo-scraper/runtime/）：
+    #   - learning_multiplier_snapshots.json：各联赛「已收敛」的 draw/upset_multiplier 快照；
+    #   - learning_multiplier_overrides.json：当前生效的回退覆盖（section() 会叠加在配置之上）。
+    # 快照与覆盖都是 draw_multiplier/upset_multiplier 两个标量，回滚时把覆盖写成快照值，
+    # 下一轮复盘读到的就是回退后的（好）值——闭环由此自愈。
+    # ------------------------------------------------------------------ #
+
+    _SNAPSHOT_FILENAME = "learning_multiplier_snapshots.json"
+    _OVERRIDE_FILENAME = "learning_multiplier_overrides.json"
+    _SNAPSHOT_KEYS: Tuple[str, ...] = ("draw_multiplier", "upset_multiplier")
+
+    def _runtime_path(self, filename: str) -> Path:
+        runtime_dir = self.base_dir / ".okooo-scraper" / "runtime"
+        runtime_dir.mkdir(parents=True, exist_ok=True)
+        return runtime_dir / filename
+
+    @staticmethod
+    def _read_json_map(path: Path) -> Dict[str, Any]:
+        if not path.exists():
+            return {}
+        try:
+            payload = json.loads(read_text(path, encoding="utf-8"))
+        except Exception:
+            return {}
+        return payload if isinstance(payload, dict) else {}
+
+    @staticmethod
+    def _write_json_map(path: Path, payload: Dict[str, Any]) -> None:
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+    def _resolved_multipliers(self, league_code: Optional[str]) -> Dict[str, float]:
+        """读配置里该联赛（缺失回退 overall）当前的 learning_multipliers 标量。"""
+        block = self.config.get("outcome") if isinstance(self.config.get("outcome"), dict) else {}
+        overall = block.get("learning_multipliers") if isinstance(block.get("learning_multipliers"), dict) else {}
+        league_block = block.get(str(league_code or "").strip()) if league_code else None
+        league_mult = league_block.get("learning_multipliers") if isinstance(league_block, dict) and isinstance(league_block.get("learning_multipliers"), dict) else {}
+        merged = {**overall, **league_mult}
+        return {
+            key: float(self._safe_float(merged.get(key)) if self._safe_float(merged.get(key)) is not None else 1.0)
+            for key in self._SNAPSHOT_KEYS
+        }
+
+    def snapshot(self, league_code: str) -> Dict[str, float]:
+        """把该联赛当前（含已生效覆盖后的）learning_multipliers 存为「已收敛」快照，返回快照值。"""
+        code = str(league_code or "").strip()
+        if not code:
+            return {}
+        overrides = self._read_json_map(self._runtime_path(self._OVERRIDE_FILENAME))
+        override = overrides.get(code) if isinstance(overrides.get(code), dict) else {}
+        base = self._resolved_multipliers(code)
+        current = {
+            key: float(self._safe_float(override.get(key)) if self._safe_float(override.get(key)) is not None else base[key])
+            for key in self._SNAPSHOT_KEYS
+        }
+        snap_path = self._runtime_path(self._SNAPSHOT_FILENAME)
+        snapshots = self._read_json_map(snap_path)
+        snapshots[code] = {**current, "updated_at": datetime.now().isoformat()}
+        self._write_json_map(snap_path, snapshots)
+        return current
+
+    def get_snapshot(self, league_code: str) -> Dict[str, float]:
+        """读取该联赛已保存的收敛快照（只含 multiplier 标量，无则空 dict）。"""
+        code = str(league_code or "").strip()
+        snapshots = self._read_json_map(self._runtime_path(self._SNAPSHOT_FILENAME))
+        snap = snapshots.get(code) if isinstance(snapshots.get(code), dict) else {}
+        return {key: float(snap[key]) for key in self._SNAPSHOT_KEYS if self._safe_float(snap.get(key)) is not None}
+
+    def rollback_league(self, league_code: str) -> Dict[str, float]:
+        """漂移熔断触发：把该联赛的 learning_multipliers 覆盖回退到上一个收敛快照。
+
+        返回回退后生效的 multiplier 标量。无可用快照时不写覆盖并返回空 dict（调用方据此判断是否回退成功）。
+        """
+        code = str(league_code or "").strip()
+        if not code:
+            return {}
+        snap = self.get_snapshot(code)
+        if not snap:
+            return {}
+        over_path = self._runtime_path(self._OVERRIDE_FILENAME)
+        overrides = self._read_json_map(over_path)
+        overrides[code] = {**snap, "rolled_back_at": datetime.now().isoformat()}
+        self._write_json_map(over_path, overrides)
+        return snap
+
+    def clear_override(self, league_code: str) -> bool:
+        """清除该联赛的回退覆盖（收敛恢复后可调用），返回是否有覆盖被清除。"""
+        code = str(league_code or "").strip()
+        over_path = self._runtime_path(self._OVERRIDE_FILENAME)
+        overrides = self._read_json_map(over_path)
+        if code not in overrides:
+            return False
+        overrides.pop(code, None)
+        self._write_json_map(over_path, overrides)
+        return True
+
+    def _active_override(self, league_code: Optional[str]) -> Dict[str, float]:
+        code = str(league_code or "").strip()
+        if not code:
+            return {}
+        overrides = self._read_json_map(self._runtime_path(self._OVERRIDE_FILENAME))
+        override = overrides.get(code) if isinstance(overrides.get(code), dict) else {}
+        return {key: float(override[key]) for key in self._SNAPSHOT_KEYS if self._safe_float(override.get(key)) is not None}
+
     @staticmethod
     def _safe_float(value: Any) -> Optional[float]:
         try:
@@ -278,7 +388,7 @@ class ReviewBiasService:
         if not config_path.exists():
             return config
         try:
-            payload = json.loads(config_path.read_text(encoding="utf-8"))
+            payload = json.loads(read_text(config_path, encoding="utf-8"))
         except Exception:
             return config
         if not isinstance(payload, dict):
@@ -293,6 +403,16 @@ class ReviewBiasService:
         league_block = block.get(str(league_code or "").strip())
         if isinstance(league_block, dict):
             merged = self._deep_merge_dict(merged, league_block)
+        # Phase 3 护栏自愈：outcome 段的 learning_multipliers 若存在生效的回退覆盖
+        # （漂移熔断把该联赛回退到收敛快照），在这里叠加覆盖，使回退真正进入下一轮预测。
+        if name == "outcome":
+            override = self._active_override(league_code)
+            if override:
+                lm = merged.get("learning_multipliers")
+                lm = dict(lm) if isinstance(lm, dict) else {}
+                lm.update(override)
+                lm["rolled_back"] = True
+                merged["learning_multipliers"] = lm
         return merged
 
     @staticmethod

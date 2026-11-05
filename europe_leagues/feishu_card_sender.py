@@ -43,7 +43,7 @@ class FeishuCardBuilder:
     def build_prediction_card(cls, 
                               match_date: str,
                               league_name: str,
-                              matches: List[Dict[str, Any]]) -> Dict:
+                              matches: List[Dict[str, Any]], *, base_dir=None) -> Dict:
         """
         构建预测结果卡片
         
@@ -69,7 +69,7 @@ class FeishuCardBuilder:
         
         # 3. 每场比赛的卡片
         for idx, match in enumerate(matches, 1):
-            match_card = cls._build_match_section(match, idx)
+            match_card = cls._build_match_section(match, idx, base_dir=base_dir)
             elements.extend(match_card)
             if idx < len(matches):
                 elements.append(cls._build_divider())
@@ -79,7 +79,7 @@ class FeishuCardBuilder:
             "tag": "div",
             "text": {
                 "tag": "lark_md",
-                "content": f"\n💡 **提示**: 以上预测基于10模型融合分析，仅供参考"
+                "content": "\n💡 **提示**: 以上预测基于按联赛启用的模型与盘口融合，仅供参考"
             },
             "padding": "12px 0 0 0"
         })
@@ -112,8 +112,14 @@ class FeishuCardBuilder:
         }
     
     @classmethod
-    def _build_match_section(cls, match: Dict, idx: int) -> List[Dict]:
+    def _build_match_section(cls, match: Dict, idx: int, *, base_dir=None) -> List[Dict]:
         """构建单场比赛的卡片内容"""
+        from domain.publication import delivery_prediction
+        match = delivery_prediction(match, base_dir=base_dir, channel="feishu_card")
+        if match["prediction_blocked"]:
+            return [{"tag": "div", "text": {"tag": "lark_md", "content":
+                f"**{idx}. {match.get('home_team', '')} vs {match.get('away_team', '')}**\n"
+                f"预测阻断：{match.get('blocked_reason', 'publication_rejected')}"}}]
         elements = []
         
         home_team = match.get('home_team', '')
@@ -136,6 +142,8 @@ class FeishuCardBuilder:
         
         # 推荐比分
         top_scores = match.get('top_scores', [])
+        from domain.actuarial_calibration import actuarial_display
+        top_scores = (match.get('score_probability_audit') or {}).get('top3_absolute') or top_scores
         score_display = " / ".join([f"{s[0]} ({s[1]*100:.1f}%)" for s in top_scores[:3]]) if top_scores else "暂无"
         
         # 大小球
@@ -153,6 +161,8 @@ class FeishuCardBuilder:
         
         # 盘口信息
         market = match.get('market_snapshot', {})
+        from domain.market_water import normalize_market_water
+        market = normalize_market_water(market)
         euro = market.get('欧赔', {})
         final_euro = euro.get('final', {})
         euro_str = f"{final_euro.get('home', 0):.2f} / {final_euro.get('draw', 0):.2f} / {final_euro.get('away', 0):.2f}" if final_euro else "暂无"
@@ -160,7 +170,7 @@ class FeishuCardBuilder:
         asian = market.get('亚值', {})
         final_asian = asian.get('final', {})
         asian_handicap = final_asian.get('handicap_text', '-')
-        asian_str = f"{asian_handicap} {final_asian.get('home_water', 0):.2f}/{final_asian.get('away_water', 0):.2f}" if final_asian else "暂无"
+        asian_str = f"{asian_handicap} 小数赔率 {final_asian.get('home_water', 0):.2f}/{final_asian.get('away_water', 0):.2f}" if final_asian else "暂无"
         
         # 预测结果颜色
         pred_color = cls.COLORS['success'] if prediction == '主胜' else (cls.COLORS['warning'] if prediction == '平局' else cls.COLORS['danger'])
@@ -241,7 +251,7 @@ class FeishuCardBuilder:
                     "is_short": True,
                     "text": {
                         "tag": "lark_md",
-                        "content": f"**大小球 {ou_line_display}**\n小 {under_prob:.1f}% / 大 {over_prob:.1f}%"
+                        "content": f"**大小球 {ou_line_display}**\n小 {under_prob:.1f}% / 大 {over_prob:.1f}%\n" + actuarial_display(match)
                     }
                 },
                 {
@@ -407,8 +417,12 @@ class FeishuCardSender:
             league_name: 联赛名称
             matches: 比赛预测列表
         """
-        card = FeishuCardBuilder.build_prediction_card(match_date, league_name, matches)
-        return self.send_card(card)
+        from domain.external_delivery import send_aggregate_card
+        from pathlib import Path
+        return send_aggregate_card(Path(__file__).resolve().parent, self.webhook_url,
+                                  [{"result": match} for match in matches],
+                                  metadata={"layout": "standard", "match_date": match_date,
+                                            "league_name": league_name})
     
     def send_text_message(self, title: str, content: str, 
                           subtitle: str = "",

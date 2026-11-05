@@ -1,6 +1,7 @@
 """模块说明：负责比赛画像、战意、风格与市场共振等情报分析。"""
 
 from __future__ import annotations
+from storage.frozen_inputs import open
 
 import os
 import re
@@ -51,7 +52,8 @@ class MatchIntelligenceEngine:
         if not os.path.exists(path):
             return table
         try:
-            lines = open(path, "r", encoding="utf-8").read().splitlines()
+            with open(path, "r", encoding="utf-8") as f:
+                lines = f.read().splitlines()
         except Exception:
             return table
         in_table = False
@@ -419,6 +421,7 @@ class MatchIntelligenceEngine:
             "draw_delta": 0.0,
             "signals": [],
             "scenario_tags": [],
+            "flags": {},
         }
         total_teams = max(18, int(total_teams or 20))
         home_row = home_motivation.get("table_row") if isinstance(home_motivation.get("table_row"), dict) else {}
@@ -457,6 +460,7 @@ class MatchIntelligenceEngine:
             out["home_delta"] += 0.024
             out["draw_delta"] -= 0.006
             out["scenario_tags"].append("premier_league_relegation_home_motivation_bonus")
+            out["flags"]["relegation_home_motivation_bonus"] = True
             out["signals"].append("英超保级队主场战意优势加权")
 
         if league_code in {"la_liga", "ligue_1"} and motivation_edge <= 4.0 and away_rank < home_rank:
@@ -514,7 +518,8 @@ class MatchIntelligenceEngine:
         if not os.path.exists(path) or not cutoff:
             return out
         try:
-            lines = open(path, "r", encoding="utf-8").read().splitlines()
+            with open(path, "r", encoding="utf-8") as f:
+                lines = f.read().splitlines()
         except Exception:
             return out
         rows: List[Dict[str, Any]] = []
@@ -613,7 +618,8 @@ class MatchIntelligenceEngine:
         if not isinstance(current_odds, dict):
             return out
         euro = current_odds.get("欧赔") or {}
-        asian = current_odds.get("亚值") or {}
+        from domain.market_water import comparable_water_block
+        asian = comparable_water_block(current_odds.get("亚值"))
         kelly = current_odds.get("凯利") or {}
         totals = current_odds.get("大小球") or {}
 
@@ -953,6 +959,16 @@ class MatchIntelligenceEngine:
         lineup = current_odds.get("阵容")
         if not isinstance(lineup, dict) or not (lineup.get("available") or lineup.get("found")):
             return out
+        from domain.lineup_quality import assess_lineup
+
+        quality = assess_lineup(
+            lineup, as_of_time=current_odds.get("as_of_time"),
+            match_id=str(current_odds.get("match_id") or ""),
+        )
+        out["lineup_quality"] = quality
+        if not quality["allowed"]:
+            out["signals"] = [f"阵容调权暂停：{quality['reason']}"]
+            return out
         hv = MatchIntelligenceEngine._to_float(lineup.get("home_starting_value_wan"))
         av = MatchIntelligenceEngine._to_float(lineup.get("away_starting_value_wan"))
         if not hv or not av or hv <= 0 or av <= 0:
@@ -995,6 +1011,290 @@ class MatchIntelligenceEngine:
         })
         return out
 
+    @staticmethod
+    def _side_competition_context(analysis_context: Dict[str, Any], side: str) -> Dict[str, Any]:
+        candidates: List[Dict[str, Any]] = []
+        for key in ("europe_context", "continental_load", "fixture_congestion", "recent_other_competitions"):
+            block = analysis_context.get(key) if isinstance(analysis_context, dict) else None
+            if isinstance(block, dict):
+                side_block = block.get(side)
+                if isinstance(side_block, dict):
+                    candidates.append(side_block)
+                elif side in {"home", "away"} and any(k in block for k in ("days_since_europe", "days_to_next_europe", "played_midweek", "rest_days")):
+                    candidates.append(block)
+        merged: Dict[str, Any] = {}
+        for item in candidates:
+            merged.update(item)
+        return merged
+
+    def _derive_competition_load(self, analysis_context: Dict[str, Any], side: str) -> Dict[str, Any]:
+        ctx = self._side_competition_context(analysis_context, side)
+        if not ctx:
+            return {"available": False, "score": 0.0, "label": "unobserved", "reason": "no_explicit_competition_context"}
+        score = 0.0
+        signals: List[str] = []
+        rest_days = self._to_float(ctx.get("rest_days") or ctx.get("days_rest"))
+        days_since = self._to_float(ctx.get("days_since_europe") or ctx.get("days_since_continental"))
+        days_to_next = self._to_float(ctx.get("days_to_next_europe") or ctx.get("days_to_next_continental"))
+        if rest_days is not None and rest_days <= 3:
+            score += 0.30
+            signals.append("short_rest")
+        if days_since is not None and days_since <= 4:
+            score += 0.24
+            signals.append("recent_europe_match")
+        if days_to_next is not None and days_to_next <= 4:
+            score += 0.18
+            signals.append("upcoming_europe_match")
+        if bool(ctx.get("played_midweek")):
+            score += 0.20
+            signals.append("played_midweek")
+        if bool(ctx.get("travel")) or bool(ctx.get("long_travel")):
+            score += 0.10
+            signals.append("travel_load")
+        rotation_risk = self._to_float(ctx.get("rotation_risk"))
+        if rotation_risk is not None:
+            score += max(0.0, min(0.24, rotation_risk * 0.24))
+            if rotation_risk >= 0.5:
+                signals.append("rotation_risk")
+        competition = str(ctx.get("competition") or ctx.get("competition_code") or "").lower()
+        if competition in {"champions_league", "europa_league", "conference_league"}:
+            score += 0.08
+            signals.append(competition)
+        score = round(max(0.0, min(1.0, score)), 4)
+        label = "high" if score >= 0.55 else "medium" if score >= 0.28 else "low"
+        return {
+            "available": True,
+            "score": score,
+            "label": label,
+            "signals": signals,
+            "raw": ctx,
+        }
+
+    def _build_new_season_dynamic_profile(
+        self,
+        home_team: str,
+        away_team: str,
+        match_date: str,
+        analysis_context: Dict[str, Any],
+        home_strength: Dict[str, Any],
+        away_strength: Dict[str, Any],
+        home_ctx: Dict[str, Any],
+        away_ctx: Dict[str, Any],
+        home_ewma: Dict[str, Any],
+        away_ewma: Dict[str, Any],
+        home_shape: Dict[str, Any],
+        away_shape: Dict[str, Any],
+    ) -> Dict[str, Any]:
+        """将新赛季阵容、战术、近期主客走势和欧战负荷汇总成保守调权画像。"""
+        match_dt = self._safe_match_date(match_date)
+        season_start = None
+        season_day = None
+        if match_dt:
+            season_year = match_dt.year if match_dt.month >= 7 else match_dt.year - 1
+            season_start_dt = datetime(season_year, 7, 1)
+            season_start = season_start_dt.strftime("%Y-%m-%d")
+            season_day = max(0, (match_dt - season_start_dt).days)
+
+        def ewma_val(side_ewma: Dict[str, Any], section: str, key: str) -> Optional[float]:
+            block = side_ewma.get(section) if isinstance(side_ewma, dict) else None
+            return self._to_float(block.get(key)) if isinstance(block, dict) else None
+
+        def side_ppg(side_ctx: Dict[str, Any]) -> Optional[float]:
+            recent = side_ctx.get("recent") if isinstance(side_ctx, dict) else {}
+            if not isinstance(recent, dict):
+                return None
+            matches = self._to_float(recent.get("matches"))
+            points = self._to_float(recent.get("points"))
+            if not matches or points is None:
+                return None
+            return points / max(1.0, matches)
+
+        def venue_ppg(side_ewma: Dict[str, Any], want_home: bool) -> Optional[float]:
+            rows = side_ewma.get("recent_matches") if isinstance(side_ewma, dict) else None
+            if not isinstance(rows, list):
+                return None
+            vals = []
+            for row in rows:
+                if not isinstance(row, dict) or bool(row.get("is_home")) != want_home:
+                    continue
+                val = self._to_float(row.get("points"))
+                if val is not None:
+                    vals.append(val)
+            if len(vals) < 2:
+                return None
+            return sum(vals) / len(vals)
+
+        h_sample = int(self._to_float(home_ewma.get("sample_size") if isinstance(home_ewma, dict) else None) or 0)
+        a_sample = int(self._to_float(away_ewma.get("sample_size") if isinstance(away_ewma, dict) else None) or 0)
+        sample_min = min(h_sample, a_sample)
+        early_season = bool(season_day is not None and season_day <= 120)
+        h_ppg = side_ppg(home_ctx)
+        a_ppg = side_ppg(away_ctx)
+        h_ewma_pts = ewma_val(home_ewma, "ewma", "points_5")
+        a_ewma_pts = ewma_val(away_ewma, "ewma", "points_5")
+        h_gf = ewma_val(home_ewma, "ewma", "gf_5")
+        a_gf = ewma_val(away_ewma, "ewma", "gf_5")
+        h_ga = ewma_val(home_ewma, "ewma", "ga_5")
+        a_ga = ewma_val(away_ewma, "ewma", "ga_5")
+        h_home_ppg = venue_ppg(home_ewma, True)
+        a_away_ppg = venue_ppg(away_ewma, False)
+
+        signals: List[str] = []
+        scenario_tags: List[str] = []
+        home_delta = 0.0
+        away_delta = 0.0
+        draw_delta = 0.0
+        ou_delta = 0.0
+        evidence_count = 0
+
+        if early_season:
+            scenario_tags.append("new_season_window")
+            if 0 < sample_min < 5:
+                draw_delta += 0.004
+                signals.append("新赛季样本偏小，降低单边结论确定性")
+
+        h_style = str(home_shape.get("style") or "unknown")
+        a_style = str(away_shape.get("style") or "unknown")
+        if h_style != "unknown" or a_style != "unknown":
+            evidence_count += 1
+            if h_style == "attacking" and a_style == "defensive":
+                home_delta += 0.006
+                ou_delta += 0.012
+                scenario_tags.append("home_attacking_vs_away_low_block")
+                signals.append(f"{home_team}新赛季阵型更主动，{away_team}偏低位")
+            elif a_style == "attacking" and h_style == "defensive":
+                away_delta += 0.006
+                ou_delta += 0.012
+                scenario_tags.append("away_attacking_vs_home_low_block")
+                signals.append(f"{away_team}新赛季阵型更主动，{home_team}偏低位")
+            elif h_style == "defensive" and a_style == "defensive":
+                draw_delta += 0.008
+                ou_delta -= 0.014
+                scenario_tags.append("both_sides_defensive_shape")
+                signals.append("双方近期阵型都偏收缩，提升平局/小球容错")
+
+        form_inputs = [v for v in (h_ppg, a_ppg, h_ewma_pts, a_ewma_pts) if v is not None]
+        if len(form_inputs) >= 2:
+            evidence_count += 1
+            h_form = ((h_ppg if h_ppg is not None else h_ewma_pts or 1.0) + (h_ewma_pts if h_ewma_pts is not None else h_ppg or 1.0)) / 2.0
+            a_form = ((a_ppg if a_ppg is not None else a_ewma_pts or 1.0) + (a_ewma_pts if a_ewma_pts is not None else a_ppg or 1.0)) / 2.0
+            form_edge = max(-1.2, min(1.2, h_form - a_form))
+            home_delta += form_edge * 0.009
+            away_delta -= form_edge * 0.009
+            if abs(form_edge) >= 0.35:
+                side_label = "主队" if form_edge > 0 else "客队"
+                signals.append(f"新赛季近期走势{side_label}占优，form_edge={form_edge:.2f}")
+
+        if h_home_ppg is not None and a_away_ppg is not None:
+            evidence_count += 1
+            venue_edge = max(-1.0, min(1.0, h_home_ppg - a_away_ppg))
+            home_delta += venue_edge * 0.007
+            away_delta -= venue_edge * 0.007
+            if abs(venue_edge) >= 0.45:
+                signals.append(f"主客场近况差异明确，venue_edge={venue_edge:.2f}")
+
+        if all(v is not None for v in (h_gf, a_gf, h_ga, a_ga)):
+            evidence_count += 1
+            tempo = ((h_gf or 0.0) + (a_gf or 0.0) + (h_ga or 0.0) + (a_ga or 0.0)) / 4.0
+            if tempo >= 1.65:
+                ou_delta += 0.014
+                scenario_tags.append("new_season_open_goal_profile")
+                signals.append("新赛季近期进失球均值偏开放")
+            elif tempo <= 0.95:
+                ou_delta -= 0.014
+                draw_delta += 0.004
+                scenario_tags.append("new_season_low_tempo_profile")
+                signals.append("新赛季近期进失球均值偏谨慎")
+
+        for side, strength in (("home", home_strength), ("away", away_strength)):
+            injury = strength.get("injury_impact") if isinstance(strength, dict) else None
+            if not isinstance(injury, dict):
+                continue
+            evidence_count += 1
+            if injury.get("applied"):
+                attack_penalty = self._to_float(injury.get("attack_penalty")) or 0.0
+                defense_penalty = self._to_float(injury.get("defense_penalty")) or 0.0
+                side_penalty = min(0.012, attack_penalty * 0.16 + defense_penalty * 0.10)
+                if side == "home":
+                    home_delta -= side_penalty
+                    away_delta += min(0.008, defense_penalty * 0.08)
+                else:
+                    away_delta -= side_penalty
+                    home_delta += min(0.008, defense_penalty * 0.08)
+                ou_delta += max(-0.01, min(0.01, defense_penalty * 0.08 - attack_penalty * 0.08))
+                signals.append(f"{'主队' if side == 'home' else '客队'}当前伤停已采信，攻防折减进入动态画像")
+            elif injury.get("reason") == "stale_records":
+                scenario_tags.append(f"{side}_injury_records_stale")
+                signals.append(f"{'主队' if side == 'home' else '客队'}旧伤停记录未采信")
+
+        for side, strength in (("home", home_strength), ("away", away_strength)):
+            source = str(strength.get("strength_source") or "unknown") if isinstance(strength, dict) else "unknown"
+            if source in {"flat_default", "national_fallback"}:
+                scenario_tags.append(f"{side}_roster_strength_fallback")
+                draw_delta += 0.003
+                signals.append(f"{'主队' if side == 'home' else '客队'}球员/阵容强度源不足，降低单边确定性")
+
+        h_load = self._derive_competition_load(analysis_context, "home")
+        a_load = self._derive_competition_load(analysis_context, "away")
+        if h_load.get("available") or a_load.get("available"):
+            evidence_count += 1
+            h_score = float(h_load.get("score") or 0.0)
+            a_score = float(a_load.get("score") or 0.0)
+            load_edge = max(-1.0, min(1.0, h_score - a_score))
+            home_delta -= max(0.0, load_edge) * 0.014
+            away_delta += max(0.0, load_edge) * 0.008
+            away_delta -= max(0.0, -load_edge) * 0.014
+            home_delta += max(0.0, -load_edge) * 0.008
+            if h_score >= 0.28 or a_score >= 0.28:
+                draw_delta += min(0.012, max(h_score, a_score) * 0.012)
+                ou_delta -= min(0.012, max(h_score, a_score) * 0.010)
+                signals.append("显式欧战/杯赛负荷进入调权，优先防轮换与节奏下降")
+        else:
+            scenario_tags.append("europe_load_unobserved")
+
+        available = evidence_count > 0 or bool(signals)
+        confidence = round(min(1.0, evidence_count / 5.0), 4)
+        return {
+            "available": available,
+            "season_start": season_start,
+            "season_day": season_day,
+            "early_season": early_season,
+            "sample_size": {"home": h_sample, "away": a_sample, "min": sample_min},
+            "confidence": confidence,
+            "signals": signals,
+            "scenario_tags": scenario_tags,
+            "tactical_style": {
+                "home": home_shape,
+                "away": away_shape,
+                "edge": "home" if home_delta > away_delta + 0.006 else "away" if away_delta > home_delta + 0.006 else "balanced",
+            },
+            "recent_trend": {
+                "home_ppg": round(h_ppg, 4) if h_ppg is not None else None,
+                "away_ppg": round(a_ppg, 4) if a_ppg is not None else None,
+                "home_ewma_points_5": h_ewma_pts,
+                "away_ewma_points_5": a_ewma_pts,
+                "home_home_ppg": round(h_home_ppg, 4) if h_home_ppg is not None else None,
+                "away_away_ppg": round(a_away_ppg, 4) if a_away_ppg is not None else None,
+                "home_gf_5": h_gf,
+                "away_gf_5": a_gf,
+                "home_ga_5": h_ga,
+                "away_ga_5": a_ga,
+            },
+            "roster_freshness": {
+                "home_strength_source": home_strength.get("strength_source") if isinstance(home_strength, dict) else None,
+                "away_strength_source": away_strength.get("strength_source") if isinstance(away_strength, dict) else None,
+                "home_injury_impact": home_strength.get("injury_impact") if isinstance(home_strength, dict) else None,
+                "away_injury_impact": away_strength.get("injury_impact") if isinstance(away_strength, dict) else None,
+            },
+            "competition_load": {"home": h_load, "away": a_load},
+            "quant_delta": {
+                "home_delta": round(max(-0.025, min(0.025, home_delta)), 4),
+                "away_delta": round(max(-0.025, min(0.025, away_delta)), 4),
+                "draw_delta": round(max(-0.012, min(0.018, draw_delta)), 4),
+                "over_under_delta": round(max(-0.03, min(0.03, ou_delta)), 4),
+            },
+        }
+
     def _build_match_intelligence(
         self,
         league_code: str,
@@ -1035,6 +1335,20 @@ class MatchIntelligenceEngine:
         away_adv = 0.0
         draw_bias = 0.0
         signals: List[str] = []
+        dynamic_profile = self._build_new_season_dynamic_profile(
+            home_team=home_team,
+            away_team=away_team,
+            match_date=match_date,
+            analysis_context=analysis_context,
+            home_strength=home_strength,
+            away_strength=away_strength,
+            home_ctx=home_ctx,
+            away_ctx=away_ctx,
+            home_ewma=home_ewma,
+            away_ewma=away_ewma,
+            home_shape=home_shape,
+            away_shape=away_shape,
+        )
         home_volatility = self._derive_recent_form_volatility(home_ewma)
         away_volatility = self._derive_recent_form_volatility(away_ewma)
         contextual_rules = self._derive_contextual_rule_adjustments(
@@ -1062,6 +1376,15 @@ class MatchIntelligenceEngine:
                 motivation_context_flags.append(str(flag))
         if contextual_rules.get("signals"):
             signals.extend(contextual_rules["signals"])
+        dynamic_delta = dynamic_profile.get("quant_delta") if isinstance(dynamic_profile.get("quant_delta"), dict) else {}
+        home_adv += float(dynamic_delta.get("home_delta") or 0.0)
+        away_adv += float(dynamic_delta.get("away_delta") or 0.0)
+        draw_bias += float(dynamic_delta.get("draw_delta") or 0.0)
+        for tag in dynamic_profile.get("scenario_tags") or []:
+            if tag not in scenario_tags:
+                scenario_tags.append(str(tag))
+        for signal in dynamic_profile.get("signals") or []:
+            signals.append(str(signal))
         if home_poss is not None and away_poss is not None:
             poss_edge = (home_poss - away_poss) / 100.0
             home_adv += poss_edge * 0.30
@@ -1081,7 +1404,12 @@ class MatchIntelligenceEngine:
         away_adv -= injury_edge * 0.12
         # okooo 阵容(form.php) 首发身价 + 临场缺阵：仅在抓到真实首发时叠加，
         # 与上面的 key_players/possession/strength 缺阵分量量纲一致，统一在末尾截断。
-        lineup_edge = self._derive_lineup_edge(current_odds)
+        from domain.lineup_quality import lineup_reference_time
+        lineup_odds = dict(current_odds) if isinstance(current_odds, dict) else {}
+        lineup_odds["as_of_time"] = lineup_reference_time(
+            match_date, lineup_odds.get("as_of_time"),
+        )
+        lineup_edge = self._derive_lineup_edge(lineup_odds)
         if lineup_edge.get("available"):
             home_adv += float(lineup_edge.get("home_edge") or 0.0)
             away_adv += float(lineup_edge.get("away_edge") or 0.0)
@@ -1178,7 +1506,6 @@ class MatchIntelligenceEngine:
         if resonance_label == "home_over_resonance":
             home_adv += 0.018
             away_adv -= 0.006
-            draw_bias -= 0.006
             resonance_prob_delta_home += 0.012
             resonance_prob_delta_draw -= 0.006
             resonance_ou_delta += 0.032
@@ -1186,15 +1513,13 @@ class MatchIntelligenceEngine:
         elif resonance_label == "home_under_resonance":
             home_adv += 0.014
             away_adv -= 0.004
-            draw_bias += 0.008
             resonance_prob_delta_home += 0.008
-            resonance_prob_delta_draw += 0.006
+            resonance_prob_delta_draw += 0.008
             resonance_ou_delta -= 0.03
             resonance_signals.append("三盘口共振支持主队谨慎兑现")
         elif resonance_label == "away_over_resonance":
             away_adv += 0.018
             home_adv -= 0.006
-            draw_bias -= 0.006
             resonance_prob_delta_away += 0.012
             resonance_prob_delta_draw -= 0.006
             resonance_ou_delta += 0.032
@@ -1202,34 +1527,29 @@ class MatchIntelligenceEngine:
         elif resonance_label == "away_under_resonance":
             away_adv += 0.014
             home_adv -= 0.004
-            draw_bias += 0.008
             resonance_prob_delta_away += 0.008
-            resonance_prob_delta_draw += 0.006
+            resonance_prob_delta_draw += 0.008
             resonance_ou_delta -= 0.03
             resonance_signals.append("三盘口共振支持客队谨慎兑现")
         elif resonance_label == "draw_guard":
             home_adv *= 0.95
             away_adv *= 0.95
-            draw_bias += 0.012
             resonance_prob_delta_draw += 0.012
             resonance_ou_delta -= 0.012
             resonance_signals.append("三盘口共振偏防平")
         elif resonance_label == "divergence":
             home_adv *= 0.92
             away_adv *= 0.92
-            draw_bias += 0.01
             resonance_prob_delta_draw += 0.01
             resonance_signals.append("三盘口背离，提升平局与冷门容错")
         elif resonance_label == "tempt_home_resonance":
             home_adv -= 0.012
-            draw_bias += 0.01
             resonance_prob_delta_home -= 0.008
             resonance_prob_delta_draw += 0.01
             resonance_ou_delta -= 0.008
             resonance_signals.append("主队方向共振但存在诱盘风险")
         elif resonance_label == "tempt_away_resonance":
             away_adv -= 0.012
-            draw_bias += 0.01
             resonance_prob_delta_away -= 0.008
             resonance_prob_delta_draw += 0.01
             resonance_ou_delta -= 0.008
@@ -1296,12 +1616,14 @@ class MatchIntelligenceEngine:
                     "injuries": {"injured_count": away_strength.get("injured_count", 0), "suspended_count": away_strength.get("suspended_count", 0)},
                 },
             },
+            "new_season_dynamic_profile": dynamic_profile,
             "head_to_head": h2h,
             "signals": signals,
             "scenario_tags": scenario_tags,
             "contextual_rules": {
                 "signals": contextual_rules.get("signals", []),
                 "scenario_tags": scenario_tags,
+                "flags": contextual_rules.get("flags", {}),
                 "volatility": {"home": home_volatility, "away": away_volatility},
             },
             "quant_adjustment": {
@@ -1318,7 +1640,14 @@ class MatchIntelligenceEngine:
                 "resonance_prob_delta_home": round(resonance_prob_delta_home, 4),
                 "resonance_prob_delta_away": round(resonance_prob_delta_away, 4),
                 "resonance_prob_delta_draw": round(resonance_prob_delta_draw, 4),
-                "resonance_ou_delta": round(max(-0.05, min(0.05, resonance_ou_delta)), 4),
+                "resonance_ou_delta": round(
+                    max(-0.05, min(0.05, resonance_ou_delta + float(dynamic_delta.get("over_under_delta") or 0.0))),
+                    4,
+                ),
+                "new_season_home_delta": dynamic_delta.get("home_delta", 0.0),
+                "new_season_away_delta": dynamic_delta.get("away_delta", 0.0),
+                "new_season_draw_delta": dynamic_delta.get("draw_delta", 0.0),
+                "new_season_ou_delta": dynamic_delta.get("over_under_delta", 0.0),
                 "lineup_edge": {
                     "available": bool(lineup_edge.get("available")),
                     "home_edge": round(float(lineup_edge.get("home_edge") or 0.0), 4),

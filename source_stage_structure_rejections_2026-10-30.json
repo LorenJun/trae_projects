@@ -1,0 +1,24 @@
+{
+  "checks": [
+    {
+      "case": "missing migrated implementation",
+      "rejected": true,
+      "reason": "compatibility_target_missing:backtest_overall.py:scripts/research/missing.py"
+    },
+    {
+      "case": "wrong direct import",
+      "rejected": true,
+      "reason": "compatibility_contract_mismatch:backtest_overall.py:scripts/research/backtest_score_ab.py"
+    },
+    {
+      "case": "data fixture drift",
+      "rejected": true,
+      "reason": "test_fixture_missing_or_changed:.okooo-scraper/snapshots/runtime_only/美职/圣路易vs温哥华.json"
+    },
+    {
+      "case": "missing persona support",
+      "rejected": true,
+      "reason": "repository_support_missing:../agents/missing_persona.md"
+    }
+  ]
+}

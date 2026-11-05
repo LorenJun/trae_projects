@@ -1,0 +1,14 @@
+{
+  "_meta": {
+    "description": "俱乐部强度兜底表。当 <league>/players/<队名>.json 缺失或为空（球员数据源尚未覆盖该队）时，用本表提供差异化强度，避免坍缩到 flat_default(strength=50，中游)。典型场景：从低级别联赛升上来的升班马，understat 尚未开放本级别本赛季数据、且其低级别历史从未被覆盖。",
+    "scale": "与 rating_signal 同一线性带：strength 10-95；attack/defense 0.5-1.5；线性映射 attack=defense=0.6+(strength-30)/60*0.8（strength=30↔0.6，90↔1.4），bottom 队取 strength<30 沿同线外推。",
+    "updated": "2026-08-24",
+    "source": "升降级情报 + 队级实力人工分档（近似）；一旦对应 players/<队名>.json 采到真实数据，本表条目自动被真实信号覆盖（load_player_data 优先）。",
+    "bundesliga": {
+      "_note": "understat 目前对 Bundesliga 2026 返回空；埃尔沃斯堡/帕德博恩从 2.Bundesliga 升上，understat 从未覆盖其历史，故常驻兜底。沙尔克04 有档案但 players 为空，同样兜底。三队均定位联赛底部（汉堡=30 为现存最弱的数据驱动队）。",
+      "埃尔沃斯堡": {"strength": 26, "attack": 0.55, "defense": 0.55, "tier": "promoted"},
+      "帕德博恩": {"strength": 28, "attack": 0.57, "defense": 0.57, "tier": "promoted"},
+      "沙尔克04": {"strength": 35, "attack": 0.67, "defense": 0.67, "tier": "promoted"}
+    }
+  }
+}

@@ -47,7 +47,7 @@ purpose: "负责实时欧赔、亚值、亚值页内大小球、水位与凯利�
 5. 若存在 `over_under.market.final`，最终结论里必须明确大/小水位。
 6. 可以给出赔率侧方向与风险提示，但不要脱离基本面独立宣布唯一终局结论。
 7. 输出时应区分：盘口事实、盘口解读、风险提示、与模型/基本面的冲突点。
-8. 正式预测写回仍以 teams_2025-26.md 和预测主流程结果为准。
+8. 正式预测写回仍以 teams_2026-27.md 和预测主流程结果为准。
 9. 若需要引用澳客页面，必须使用纯数字 `external_match_id`；`internal_match_id / teams_match_id` 仅用于项目内部定位，不得直接拼接 `MatchID`。
 ```
 
@@ -69,6 +69,10 @@ purpose: "负责实时欧赔、亚值、亚值页内大小球、水位与凯利�
 - `欧赔.final.home/draw/away`
 
 ### 亚值
+
+分析前遵循 [水位数据契约](../europe_leagues/docs/WATER_DATA_CONTRACT.md)：
+港水与小数赔率先转换，变化为终盘减初盘；公司集合变化不算资金流。
+升退盘保留主客符号，盘口线改变时只能分析联合迁移，不当作同线价格比较。
 
 - `亚值.initial.home_water/handicap_text/away_water`
 - `亚值.final.home_water/handicap_text/away_water`

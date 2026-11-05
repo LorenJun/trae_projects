@@ -1,0 +1,758 @@
+{
+  "schema": "fourteen_interrupted_execution_audit_v1",
+  "issue": "26157",
+  "audited_at": "2026-11-04T11:35:53.682178+08:00",
+  "status": "INTERRUPTED_NOT_COMPLETED",
+  "source": "https://m.okooo.com/sfc/?LotteryNo=26157",
+  "source_fetched_at": "2026-11-03 20:07:35",
+  "match_count": 14,
+  "confirmed_completed_and_blocked_count": 8,
+  "final_result_unavailable_count": 6,
+  "confirmed_successful_prediction_count": 0,
+  "frozen_complete_three_market_count": 4,
+  "frozen_incomplete_three_market_count": 4,
+  "original_processes_found": false,
+  "original_regression_log_has_summary": false,
+  "interruption_cause": "unknown_no_completion_notification_or_error_summary",
+  "production_or_trial_routes_for_cup_leagues": "missing_at_recheck",
+  "postmatch_reprediction_performed": false,
+  "predictions": [
+    {
+      "slot": 1,
+      "league_code": "champions_league",
+      "match_id": "1347482",
+      "sfc_home_team": "加拉塔",
+      "sfc_away_team": "斯图加",
+      "canonical_home_team": "加拉塔萨雷",
+      "canonical_away_team": "斯图加特",
+      "match_date": "2026-11-04",
+      "match_time": "01:45",
+      "execution_status": "confirmed_blocked",
+      "original_blocked_reason": "inference_consumption_unqualified",
+      "frozen_run": {
+        "run_id": "a062f182-e008-4e06-b8df-3e9f433ef2f6",
+        "snapshot_record_id": "da614f902c759e5229addf131f23116860e1bcbbf37a178681b36b3007b1cd2b",
+        "snapshot_payload_hash": "3948a8616a97c7a404ed72cd7789e0c0c2094a397745d66d103030fa224c2afe",
+        "run_as_of": "2026-11-03T20:08:03.252830+08:00",
+        "market_input_hash": "cba40a5fb0ec818facfc3f9cf625f7f6e9d91acaaee08ae23408bfc2c928daef",
+        "frozen_market_gate": {
+          "passed": false,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [
+            "亚值",
+            "大小球"
+          ],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": false,
+            "asian_source_consistent": true,
+            "totals_final": false
+          }
+        },
+        "market_captured_at": null,
+        "market_identity_verified": null,
+        "consumption_errors": [
+          "input_not_frozen:/Users/bytedance/trae_projects/europe_leagues/champions_league/team_xg_understat.json"
+        ],
+        "consumption_upstream_gaps": [
+          "fusion_parameters_not_registered"
+        ]
+      },
+      "available_snapshot": {
+        "path": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/champions_league/加拉塔萨雷vs斯图加特.json",
+        "captured_at": "2026-11-03T20:13:59",
+        "identity_verified": true,
+        "quality_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "home_team": "加拉塔萨雷",
+        "away_team": "斯图加特",
+        "snapshot_hash": "b6f90ff779cefb33c7a535114c0a197ff9739746b1abdedf042c5ca8d3eb92d4"
+      },
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 2,
+      "league_code": "champions_league",
+      "match_id": "1347483",
+      "sfc_home_team": "马竞技",
+      "sfc_away_team": "拜仁",
+      "canonical_home_team": "马德里竞技",
+      "canonical_away_team": "拜仁慕尼黑",
+      "match_date": "2026-11-04",
+      "match_time": "04:00",
+      "execution_status": "confirmed_blocked",
+      "original_blocked_reason": "fixture_mapping_identity_or_status_conflict",
+      "frozen_run": {
+        "run_id": "7514037b-2131-4113-8da9-3f6df35eb8bf",
+        "snapshot_record_id": "f1908dd5377927c38ffc13a526d693bf063c6fd619299badda485f70acc070b6",
+        "snapshot_payload_hash": "1697a10fdf37ea81e307b40b0930dd44aa1a7110fab080682b144f6c5141ed34",
+        "run_as_of": "2026-11-03T20:11:49.464319+08:00",
+        "market_input_hash": "767bf8c74798ce455e32dfcc50f7d0010395547f42b7f0be89b9687fe4fd8102",
+        "frozen_market_gate": {
+          "passed": false,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [
+            "亚值",
+            "大小球"
+          ],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": false,
+            "asian_source_consistent": true,
+            "totals_final": false
+          }
+        },
+        "market_captured_at": null,
+        "market_identity_verified": null,
+        "consumption_errors": [
+          "input_not_frozen:/Users/bytedance/trae_projects/europe_leagues/champions_league/team_xg_understat.json"
+        ],
+        "consumption_upstream_gaps": [
+          "fusion_parameters_not_registered"
+        ]
+      },
+      "available_snapshot": null,
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 3,
+      "league_code": "champions_league",
+      "match_id": "1347484",
+      "sfc_home_team": "巴萨",
+      "sfc_away_team": "维拉",
+      "canonical_home_team": "巴塞罗那",
+      "canonical_away_team": "阿斯顿维拉",
+      "match_date": "2026-11-04",
+      "match_time": "04:00",
+      "execution_status": "confirmed_blocked",
+      "original_blocked_reason": "inference_consumption_unqualified",
+      "frozen_run": {
+        "run_id": "b9609d3d-d729-476a-8d2b-c8638c63787d",
+        "snapshot_record_id": "07b65c71acc033ee70694007a288405ec3402d74c688e2083d96bb571404c51b",
+        "snapshot_payload_hash": "c4593cb9c533d50bf5f8c8988e0998bf6e02c8f437fb2340072398cc8d42375e",
+        "run_as_of": "2026-11-03T20:15:30.011052+08:00",
+        "market_input_hash": "67cdc76d3e4e43ead825261e74512d386e616b8796e2f30c79854ca13c9f359d",
+        "frozen_market_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "market_captured_at": "2026-11-03T20:13:57",
+        "market_identity_verified": true,
+        "consumption_errors": [
+          "input_not_frozen:/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/champions_league/加拉塔萨雷vs斯图加特.json",
+          "input_not_frozen:/Users/bytedance/trae_projects/europe_leagues/champions_league/team_xg_understat.json"
+        ],
+        "consumption_upstream_gaps": [
+          "fusion_parameters_not_registered"
+        ]
+      },
+      "available_snapshot": {
+        "path": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/champions_league/巴塞罗那vs阿斯顿维拉.json",
+        "captured_at": "2026-11-03T20:13:57",
+        "identity_verified": true,
+        "quality_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "home_team": "巴塞罗那",
+        "away_team": "阿斯顿维拉",
+        "snapshot_hash": "6b4e6581154f8224f03a6ccfdd9bec769295faa9f23d2dd918871e2b7882ec53"
+      },
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 4,
+      "league_code": "champions_league",
+      "match_id": "1347487",
+      "sfc_home_team": "博德",
+      "sfc_away_team": "里尔",
+      "canonical_home_team": "博德闪耀",
+      "canonical_away_team": "里尔",
+      "match_date": "2026-11-04",
+      "match_time": "04:00",
+      "execution_status": "confirmed_blocked",
+      "original_blocked_reason": "inference_consumption_unqualified",
+      "frozen_run": {
+        "run_id": "9a7e36a5-125c-4f0c-999a-945a7c426405",
+        "snapshot_record_id": "2f25a04ca426095d76836cf7b93f1820a89e99b29f34f2687baece29fec17835",
+        "snapshot_payload_hash": "62c8a826c2317169fd3c9b9ce8d621021dbcb5de6ac94e0b654aea50dec15461",
+        "run_as_of": "2026-11-03T20:19:30.928030+08:00",
+        "market_input_hash": "8fce1804b2bea6da07f1e1e54250c57f945c1ba2b32c381a294fee7a815c2126",
+        "frozen_market_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "market_captured_at": "2026-11-03T20:17:57",
+        "market_identity_verified": true,
+        "consumption_errors": [
+          "input_not_frozen:/Users/bytedance/trae_projects/europe_leagues/champions_league/team_xg_understat.json"
+        ],
+        "consumption_upstream_gaps": [
+          "fusion_parameters_not_registered"
+        ]
+      },
+      "available_snapshot": {
+        "path": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/champions_league/博德闪耀vs里尔.json",
+        "captured_at": "2026-11-03T20:17:57",
+        "identity_verified": true,
+        "quality_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "home_team": "博德闪耀",
+        "away_team": "里尔",
+        "snapshot_hash": "a79956df69e2746b009c7c87afc1ee3e3b37c0cbfe42b87b8b144c5a270a0177"
+      },
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 5,
+      "league_code": "champions_league",
+      "match_id": "1347485",
+      "sfc_home_team": "费耶诺",
+      "sfc_away_team": "国米",
+      "canonical_home_team": "费耶诺德",
+      "canonical_away_team": "国际米兰",
+      "match_date": "2026-11-04",
+      "match_time": "04:00",
+      "execution_status": "confirmed_blocked",
+      "original_blocked_reason": "fixture_mapping_identity_or_status_conflict",
+      "frozen_run": {
+        "run_id": "d8b186ce-8737-4901-aa43-670d4b782a97",
+        "snapshot_record_id": "a969f36c07453670c03fc2682fb8093c767f70d3077513e1e54eaaf3b1834141",
+        "snapshot_payload_hash": "22645611daad3f4d42ee29f7afb01e6d297f814e0f6c99785d51e4f7db184685",
+        "run_as_of": "2026-11-03T20:22:07.990666+08:00",
+        "market_input_hash": "a70c9a9b87747425c47af3598cf747d1e21115280af69fe0faa55759969de387",
+        "frozen_market_gate": {
+          "passed": false,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [
+            "亚值",
+            "大小球"
+          ],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": false,
+            "asian_source_consistent": true,
+            "totals_final": false
+          }
+        },
+        "market_captured_at": null,
+        "market_identity_verified": null,
+        "consumption_errors": [
+          "input_not_frozen:/Users/bytedance/trae_projects/europe_leagues/champions_league/team_xg_understat.json"
+        ],
+        "consumption_upstream_gaps": [
+          "fusion_parameters_not_registered"
+        ]
+      },
+      "available_snapshot": null,
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 6,
+      "league_code": "champions_league",
+      "match_id": "1347486",
+      "sfc_home_team": "林",
+      "sfc_away_team": "布拉迪",
+      "canonical_home_team": "林茨",
+      "canonical_away_team": "布拉迪斯拉",
+      "match_date": "2026-11-04",
+      "match_time": "04:00",
+      "execution_status": "confirmed_blocked",
+      "original_blocked_reason": "fixture_mapping_identity_or_status_conflict",
+      "frozen_run": {
+        "run_id": "21791e0a-c834-409c-99a7-aa0ea9c81d21",
+        "snapshot_record_id": "66506899a0062b15eb0a5086c75489e0fae0381f5f54cf3fb1ccda40198a09cb",
+        "snapshot_payload_hash": "b4190977df171b63fd12cb75ec47a14a9effdfdeb16a58e0c6b489fad0975f34",
+        "run_as_of": "2026-11-03T20:25:28.034752+08:00",
+        "market_input_hash": "9999ced999487df3b5afd57385714feb7712a40c0727fc2e5743282d84f88174",
+        "frozen_market_gate": {
+          "passed": false,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [
+            "亚值",
+            "大小球"
+          ],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": false,
+            "asian_source_consistent": true,
+            "totals_final": false
+          }
+        },
+        "market_captured_at": null,
+        "market_identity_verified": null,
+        "consumption_errors": [
+          "input_not_frozen:/Users/bytedance/trae_projects/europe_leagues/champions_league/team_xg_understat.json"
+        ],
+        "consumption_upstream_gaps": [
+          "fusion_parameters_not_registered"
+        ]
+      },
+      "available_snapshot": null,
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 7,
+      "league_code": "champions_league",
+      "match_id": "1347488",
+      "sfc_home_team": "曼联",
+      "sfc_away_team": "罗马",
+      "canonical_home_team": "曼联",
+      "canonical_away_team": "罗马",
+      "match_date": "2026-11-04",
+      "match_time": "04:00",
+      "execution_status": "confirmed_blocked",
+      "original_blocked_reason": "inference_consumption_unqualified",
+      "frozen_run": {
+        "run_id": "e82cfd6b-9629-4a18-8fef-6173cc279172",
+        "snapshot_record_id": "3fa14861508a22adabdee5b4b6991f6263a779262ee5d02a4c95c5af38b033ba",
+        "snapshot_payload_hash": "6e6b87180a6dae40e646ec77ddeac93bce2ad6e9a1e91c30095b72defe5e7e1b",
+        "run_as_of": "2026-11-03T20:29:24.054220+08:00",
+        "market_input_hash": "df8a008a7d82ccd86bc1a0f3c82d7afc0c3e0fa8ec86c61eb2e80b6086b06b70",
+        "frozen_market_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "market_captured_at": "2026-11-03T20:27:52",
+        "market_identity_verified": true,
+        "consumption_errors": [
+          "input_not_frozen:/Users/bytedance/trae_projects/europe_leagues/champions_league/team_xg_understat.json"
+        ],
+        "consumption_upstream_gaps": [
+          "fusion_parameters_not_registered"
+        ]
+      },
+      "available_snapshot": {
+        "path": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/champions_league/曼联vs罗马.json",
+        "captured_at": "2026-11-03T20:27:52",
+        "identity_verified": true,
+        "quality_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "home_team": "曼联",
+        "away_team": "罗马",
+        "snapshot_hash": "e951efcf7a9ee6a76e983bd00cf31704207b1aeec73dfa79cbda4ca63bf5f279"
+      },
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 8,
+      "league_code": "champions_league",
+      "match_id": "1347489",
+      "sfc_home_team": "比利亚",
+      "sfc_away_team": "日尔曼",
+      "canonical_home_team": "比利亚雷亚尔",
+      "canonical_away_team": "巴黎圣日耳曼",
+      "match_date": "2026-11-04",
+      "match_time": "04:00",
+      "execution_status": "confirmed_blocked",
+      "original_blocked_reason": "inference_consumption_unqualified",
+      "frozen_run": {
+        "run_id": "3e437a1c-3df3-49f3-996c-87bfb33904f9",
+        "snapshot_record_id": "12f7764dfdea72d70b66f23661c0958b2c4c0afe9386168816275775861fec52",
+        "snapshot_payload_hash": "27254216af676ea4cbf551e589816c9e684e6355e26ee4c8d2eba66360885b6e",
+        "run_as_of": "2026-11-03T20:33:11.091829+08:00",
+        "market_input_hash": "e0b725da8ef89d567e4de3cea8ff9702f572490c2d4d6ddc6bf4739403943397",
+        "frozen_market_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "market_captured_at": "2026-11-03T20:31:39",
+        "market_identity_verified": true,
+        "consumption_errors": [
+          "input_not_frozen:/Users/bytedance/trae_projects/europe_leagues/champions_league/team_xg_understat.json"
+        ],
+        "consumption_upstream_gaps": [
+          "fusion_parameters_not_registered"
+        ]
+      },
+      "available_snapshot": {
+        "path": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/champions_league/比利亚雷亚尔vs巴黎圣日耳曼.json",
+        "captured_at": "2026-11-03T20:31:39",
+        "identity_verified": true,
+        "quality_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "home_team": "比利亚雷亚尔",
+        "away_team": "巴黎圣日耳曼",
+        "snapshot_hash": "70329c1ae269dd651b5142ce2c142b540a96e0ce4a6b87e6b2247b2cc7559e39"
+      },
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 9,
+      "league_code": "championship",
+      "match_id": "1332893",
+      "sfc_home_team": "布莱克",
+      "sfc_away_team": "斯托克",
+      "canonical_home_team": "布莱克",
+      "canonical_away_team": "斯托克",
+      "match_date": "2026-11-04",
+      "match_time": "03:45",
+      "execution_status": "final_result_unavailable",
+      "original_blocked_reason": null,
+      "frozen_run": null,
+      "available_snapshot": null,
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 10,
+      "league_code": "championship",
+      "match_id": "1332902",
+      "sfc_home_team": "查尔顿",
+      "sfc_away_team": "博尔顿",
+      "canonical_home_team": "查尔顿",
+      "canonical_away_team": "博尔顿",
+      "match_date": "2026-11-04",
+      "match_time": "03:45",
+      "execution_status": "final_result_unavailable",
+      "original_blocked_reason": null,
+      "frozen_run": null,
+      "available_snapshot": {
+        "path": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/runtime_only/championship/查尔顿vs博尔顿.json",
+        "captured_at": "2026-11-03T20:35:47",
+        "identity_verified": true,
+        "quality_gate": {
+          "passed": true,
+          "required": [
+            "欧赔.final",
+            "亚值.final",
+            "大小球.final"
+          ],
+          "missing_markets": [],
+          "asian_source_conflicts": [],
+          "checks": {
+            "euro_final": true,
+            "asian_final": true,
+            "asian_source_consistent": true,
+            "totals_final": true
+          }
+        },
+        "home_team": "查尔顿",
+        "away_team": "博尔顿",
+        "snapshot_hash": "e7f26b47a86e89e9e779691051ed167c2e98c0622dea186ff20f566019c90fc2"
+      },
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 11,
+      "league_code": "championship",
+      "match_id": "1332898",
+      "sfc_home_team": "沃特福",
+      "sfc_away_team": "林肯城",
+      "canonical_home_team": "沃特福",
+      "canonical_away_team": "林肯城",
+      "match_date": "2026-11-04",
+      "match_time": "03:45",
+      "execution_status": "final_result_unavailable",
+      "original_blocked_reason": null,
+      "frozen_run": null,
+      "available_snapshot": null,
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 12,
+      "league_code": "championship",
+      "match_id": "1332895",
+      "sfc_home_team": "朴茨茅",
+      "sfc_away_team": "斯旺西",
+      "canonical_home_team": "朴茨茅",
+      "canonical_away_team": "斯旺西",
+      "match_date": "2026-11-04",
+      "match_time": "03:45",
+      "execution_status": "final_result_unavailable",
+      "original_blocked_reason": null,
+      "frozen_run": null,
+      "available_snapshot": null,
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 13,
+      "league_code": "championship",
+      "match_id": "1332892",
+      "sfc_home_team": "伯明翰",
+      "sfc_away_team": "米尔沃",
+      "canonical_home_team": "伯明翰",
+      "canonical_away_team": "米尔沃",
+      "match_date": "2026-11-04",
+      "match_time": "04:00",
+      "execution_status": "final_result_unavailable",
+      "original_blocked_reason": null,
+      "frozen_run": null,
+      "available_snapshot": null,
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    },
+    {
+      "slot": 14,
+      "league_code": "championship",
+      "match_id": "1332899",
+      "sfc_home_team": "西布罗",
+      "sfc_away_team": "南安普",
+      "canonical_home_team": "西布罗",
+      "canonical_away_team": "南安普",
+      "match_date": "2026-11-04",
+      "match_time": "04:00",
+      "execution_status": "final_result_unavailable",
+      "original_blocked_reason": null,
+      "frozen_run": null,
+      "available_snapshot": null,
+      "current_prediction_action": "closed_after_kickoff",
+      "review_checks": {
+        "match_id": "fixed_sfc_id",
+        "match_status": "past_kickoff_at_audit",
+        "schedule_time": "original_sfc_time_preserved",
+        "page_layout": "no_postmatch_market_refetch_performed"
+      },
+      "retry_after_fix": false
+    }
+  ],
+  "note": "仅审计原有赛前证据；不生成或回填概率、比分、大小球或投注方案。",
+  "regression": {
+    "status": "PASSED",
+    "finished_at": "2026-11-04T11:44:25.941796+08:00",
+    "executed": 1884,
+    "passed": 1883,
+    "skipped": 1,
+    "failures": 0,
+    "errors": 0,
+    "duration_seconds": 527.958,
+    "command": "../.venv/bin/python3 -B -m unittest discover -s . -p test_*.py -q",
+    "exit_code": 0,
+    "recovered_after_original_process_exit": true,
+    "background_command_id": "c363e2305cbf34acd71e169af027bdaa",
+    "log_sha256": "ac721aa364716a78fdcc277514e6ab7a16434abf5dd097301d7e9b8eaa6a39f2",
+    "final_summary": "Ran 1884 tests in 527.958s; OK (skipped=1)"
+  },
+  "cleanup": {
+    "cache_directories_removed": 16,
+    "bytecode_files_removed": 158,
+    "temporary_task_logs_removed": 3,
+    "empty_original_prediction_json_removed": true,
+    "original_frozen_evidence_preserved": true
+  }
+}

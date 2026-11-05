@@ -2,6 +2,7 @@
 
 from .core import HarnessPipeline, HarnessContext, PipelineStage
 from .football import build_pipeline, list_pipelines
+from .loop import LoopController, LoopCycle, build_loop_pipeline
 
 __all__ = [
     "HarnessContext",
@@ -9,4 +10,7 @@ __all__ = [
     "PipelineStage",
     "build_pipeline",
     "list_pipelines",
+    "LoopController",
+    "LoopCycle",
+    "build_loop_pipeline",
 ]

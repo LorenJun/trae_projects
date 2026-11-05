@@ -1,4 +1,11 @@
 {
+  "champions_league": {
+    "加拉塔萨雷": ["加拉塔"],
+    "马德里竞技": ["马竞技", "马竞"],
+    "费耶诺德": ["费耶诺"],
+    "林茨": ["林"],
+    "布拉迪斯拉": ["布拉迪"]
+  },
   "la_liga": {
     "巴塞罗那": ["巴萨", "巴塞", "Barca", "Barcelona"],
     "皇家马德里": ["皇马", "Real", "RealMadrid", "Real Madrid"],
@@ -6,15 +13,16 @@
     "毕尔巴鄂竞技": ["毕包", "毕尔巴鄂", "Athletic", "Athletic Bilbao"],
     "皇家贝蒂斯": ["贝蒂斯", "Betis"],
     "皇家社会": ["皇社", "Sociedad", "Real Sociedad"],
-    "比利亚雷亚尔": ["黄潜", "比利亚雷亚", "Villarreal"],
+    "比利亚雷亚尔": ["黄潜", "比利亚雷亚", "比利亚雷", "比利亚", "Villarreal"],
     "瓦伦西亚": ["巴伦西亚", "蝙蝠军团", "Valencia"],
     "赫塔费": ["赫塔菲", "赫塔费", "Getafe"],
     "皇家奥维耶多": ["奥维耶多", "Real Oviedo"],
     "塞维利亚": ["Sevilla"],
-    "西班牙人": ["西人", "Espanyol"],
+    "西班牙人": ["西人", "西班人", "Espanyol"],
     "阿拉维斯": ["Alaves", "Alavés"],
     "奥萨苏纳": ["Osasuna"],
-    "马略卡": ["马洛卡", "Mallorca", "RCD Mallorca"]
+    "马略卡": ["马洛卡", "Mallorca", "RCD Mallorca"],
+    "拉科鲁尼亚": ["拉科", "拉科鲁", "拉科鲁尼亚竞技", "拉科竞技", "Deportivo", "Deportivo La Coruna", "La Coruna", "Depor"]
   },
   "premier_league": {
     "曼联": ["曼彻斯特联", "Manchester United", "Man United", "MU"],
@@ -30,7 +38,8 @@
     "西汉姆联": ["西汉姆", "West Ham", "West Ham United"],
     "埃弗顿": ["Everton"],
     "狼队": ["伍尔弗汉普顿", "Wolves", "Wolverhampton"],
-    "伯恩茅斯": ["伯恩茅", "Bournemouth"]
+    "伯恩茅斯": ["伯恩茅", "Bournemouth"],
+    "伊普斯维奇": ["伊普斯", "Ipswich", "Ipswich Town"]
   },
   "serie_a": {
     "尤文图斯": ["尤文", "Juventus", "Juve"],
@@ -42,21 +51,29 @@
     "科莫": ["Como"],
     "那不勒斯": ["Napoli"],
     "罗马": ["Roma"],
-    "佛罗伦萨": ["Fiorentina"]
+    "佛罗伦萨": ["Fiorentina"],
+    "弗洛西诺": ["弗洛西", "弗洛西诺内", "Frosinone"],
+    "博洛尼亚": ["博洛尼", "Bologna"]
   },
   "bundesliga": {
     "拜仁慕尼黑": ["拜仁", "Bayern", "Bayern Munich"],
-    "法兰克福": ["Frankfurt", "Eintracht Frankfurt"],
+    "法兰克福": ["法兰克", "Frankfurt", "Eintracht Frankfurt"],
     "云达不莱梅": ["不来梅", "Werder Bremen", "Bremen"],
     "门兴格拉德巴赫": ["门兴", "Borussia Monchengladbach", "Mönchengladbach", "Monchengladbach"],
     "莱比锡红牛": ["莱比锡", "RB Leipzig"],
+    "埃尔沃斯堡": ["埃沃斯", "埃沃斯堡", "艾禾斯堡", "Elversberg", "SV Elversberg"],
+    "奥格斯堡": ["奥格斯", "Augsburg"],
+    "斯图加特": ["斯图加", "Stuttgart"],
+    "沙尔克04": ["沙尔克", "Schalke", "Schalke 04"],
+    "柏林联合": ["柏林联", "Union Berlin"],
+    "多特蒙德": ["多特", "Dortmund"],
     "弗赖堡": ["Freiburg", "SC Freiburg"],
     "圣保利": ["St. Pauli", "Sankt Pauli"],
     "沃尔夫斯堡": ["Wolfsburg"],
     "海登海姆": ["Heidenheim"]
   },
   "ligue_1": {
-    "巴黎圣日耳曼": ["巴黎圣日尔曼", "巴黎圣曼", "巴黎", "PSG", "Paris SG", "Paris Saint-Germain"],
+    "巴黎圣日耳曼": ["巴黎圣日尔曼", "巴黎圣曼", "巴黎", "日尔曼", "PSG", "Paris SG", "Paris Saint-Germain"],
     "马赛": ["马赛奥林匹克", "Olympique Marseille", "Marseille"],
     "里昂": ["里昂奥林匹克", "里昂OL", "OL", "Lyon", "Olympique Lyonnais"],
     "里尔": ["Lille", "LOSC Lille", "LOSC"],
@@ -70,10 +87,36 @@
     "巴黎FC": ["Paris FC", "巴黎F C"],
     "洛里昂": ["Lorient", "FC Lorient"],
     "梅斯": ["Metz", "FC Metz"],
-    "勒阿弗尔": ["Le Havre", "Le Havre AC"],
+    "勒阿弗尔": ["阿弗尔", "Le Havre", "Le Havre AC"],
     "昂热": ["Angers", "Angers SCO"],
     "南特": ["Nantes", "FC Nantes"],
     "欧塞尔": ["Auxerre", "AJ Auxerre"]
+  },
+  "championship": {
+    "谢菲联": [],
+    "雷克斯汉姆": ["雷克斯"]
+  },
+  "bundesliga_2": {
+    "比勒菲尔德": ["比勒费"],
+    "不伦瑞克": ["不伦瑞"],
+    "科特布斯": ["科特布"],
+    "波鸿": []
+  },
+  "ligue_2": {
+    "格勒诺布尔": ["格勒诺"],
+    "第戎": [],
+    "拉瓦勒": [],
+    "布洛涅": [],
+    "梅斯": [],
+    "波城": ["波城F"],
+    "南特": [],
+    "克莱蒙": [],
+    "罗德兹": [],
+    "敦刻尔克": ["敦刻克"]
+  },
+  "primeira_liga": {
+    "卡萨皮亚": ["卡萨"],
+    "里斯本": []
   },
   "allsvenskan": {
     "AIK索尔纳": ["AIK", "索尔纳"],
@@ -107,7 +150,10 @@
   },
   "欧冠": {
     "巴黎圣日耳曼": ["巴黎圣日尔曼", "巴黎圣", "巴黎圣曼", "PSG", "Paris SG", "Paris Saint-Germain"],
-    "拜仁慕尼黑": ["拜仁", "Bayern", "Bayern Munich", "FC Bayern", "FC Bayern Munchen", "FC Bayern München"]
+    "拜仁慕尼黑": ["拜仁", "Bayern", "Bayern Munich", "FC Bayern", "FC Bayern Munchen", "FC Bayern München"],
+    "库奥皮奥": ["库普斯", "古比斯", "KuPS"],
+    "萨巴赫": ["沙巴巴库", "沙巴", "Sabah", "Sabah FK"],
+    "波兹南莱赫": ["波兹南", "莱赫波兹南", "Lech Poznan"]
   },
   "world_cup": {
     "墨西哥": ["Mexico", "MEX", "墨西哥队"],
@@ -124,5 +170,14 @@
     "捷克": ["Czech Republic", "Czechia", "CZE", "捷克队"],
     "刚果民主共和国": ["民主刚果", "刚果(金)", "刚果金", "DR刚果", "刚果民主", "Congo DR", "DR Congo", "COD"],
     "乌兹别克斯坦": ["乌兹别克斯", "乌兹别克", "Uzbekistan", "UZB"]
+  },
+  "欧联": {
+    "帕福斯": ["AEP帕福", "帕福", "Pafos"],
+    "斯普利特海杜克": ["斯普利特海", "海杜克", "Hajduk Split"],
+    "费伦茨瓦罗斯": ["费伦茨", "费伦斯", "Ferencvaros"]
+  },
+  "巴甲": {
+    "米拉索尔": ["迈拉索尔", "Mirassol"],
+    "里莫": ["瑞模", "雷莫", "Remo"]
   }
 }

@@ -14,7 +14,7 @@ import os
 import re
 import shutil
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
@@ -27,7 +27,15 @@ sys.path.insert(0, EUROPE_LEAGUES_ROOT)
 from agent_runtime_registry import get_runtime_profile
 from collectors.okooo import DEFAULT_CHROME_PATH
 from collectors.okooo import get_okooo_driver_status
+from domain.constants import (
+    COMPETITION_ALIASES,
+    SOT_BACKED_LEAGUE_CODES,
+    competition_display_name,
+    competition_okooo_name,
+    normalize_competition_code,
+)
 from domain.features import load_analysis_context_file
+from runtime.paths import current_season
 
 
 def print_header():
@@ -64,7 +72,12 @@ def run_quietly(func):
     return result, stdout_buffer.getvalue(), stderr_buffer.getvalue()
 
 
-FORMAL_LEAGUE_ALIASES = {}
+FORMAL_LEAGUE_ALIASES = {
+    alias: code
+    for code, aliases in COMPETITION_ALIASES.items()
+    if code != "friendly"
+    for alias in aliases
+}
 
 
 REFERENCE_ONLY_LEAGUE_ALIASES = {
@@ -81,22 +94,19 @@ REFERENCE_ONLY_LEAGUE_DISPLAY_NAMES = {
 
 
 # 仅这些 SoT 正式联赛（五大联赛 + 世界杯）允许写回 teams md / MEMORY / RAG。
-# 其余赛事（杯赛、欧战、友谊赛等）一律只输出预测，不做任何持久化。
-SOT_BACKED_LEAGUE_CODES = (
-    "premier_league",
-    "la_liga",
-    "serie_a",
-    "bundesliga",
-    "ligue_1",
-    "world_cup",
-)
+# 其余赛事（杯赛、欧战、友谊赛等）走 archive_only：保留归档与赛果同步，
+# 但不写 teams md / MEMORY / RAG。
+# 白名单单一事实来源在 domain/constants.py，此处仅从那里导入（见文件顶部 import）。
 
 
 def normalize_formal_league_code(league_code: Optional[str]) -> str:
     text = str(league_code or "").strip()
     if not text:
         return ""
-    return FORMAL_LEAGUE_ALIASES.get(text.lower(), FORMAL_LEAGUE_ALIASES.get(text, text))
+    return FORMAL_LEAGUE_ALIASES.get(
+        text.lower(),
+        FORMAL_LEAGUE_ALIASES.get(text, normalize_competition_code(text)),
+    )
 
 
 def is_sot_backed_league(league_code: Optional[str]) -> bool:
@@ -127,6 +137,7 @@ def _prepare_predict_match_runtime(
     analysis_context: Optional[dict],
     *,
     no_write: bool = False,
+    league_hint: Optional[str] = None,
 ) -> dict:
     ctx = analysis_context if isinstance(analysis_context, dict) else {}
     requested = str(requested_league or "").strip()
@@ -140,6 +151,11 @@ def _prepare_predict_match_runtime(
         runtime_league_code = reference_only_code
     else:
         runtime_league_code = resolved_league
+        if runtime_league_code:
+            ctx.setdefault("competition_type", runtime_league_code)
+            display_name = str(league_hint or "").strip() or competition_okooo_name(runtime_league_code)
+            if display_name and display_name != runtime_league_code:
+                ctx.setdefault("okooo_league_name_override", display_name)
     write_enabled = not bool(no_write)
     persist = write_enabled
     archive_only = write_enabled and not is_sot_backed_league(runtime_league_code)
@@ -164,7 +180,7 @@ def _finalize_predict_match_result(
 ) -> dict:
     if not isinstance(result, dict):
         return result
-    persist = bool(prepared.get("persist"))
+    persist = bool(prepared.get("persist")) and not bool(result.get("prediction_blocked"))
     archive_only = bool(prepared.get("archive_only"))
     reference_only = bool(prepared.get("reference_only"))
     runtime_league_code = str(prepared.get("runtime_league_code") or "").strip()
@@ -187,6 +203,10 @@ def _finalize_predict_match_result(
                 "reason": "friendly_match_requires_explicit_match_id_for_live_market",
                 "message": "当前友谊赛缺少稳定的自动 match_id 来源；如需实时盘口，请显式提供 match_id。",
             }
+    elif runtime_league_code:
+        result["league_code"] = runtime_league_code
+        result["league_name"] = competition_display_name(runtime_league_code) or result.get("league_name")
+        result["runtime_league_code"] = runtime_league_code
     if runtime_profile_command:
         result.setdefault("runtime_profile", get_command_runtime_profile(runtime_profile_command))
     return result
@@ -202,6 +222,24 @@ FORMAL_COMMANDS = (
     "auto-sync-results",
     "result-sync-daemon",
     "accuracy",
+    "replay-latest-accuracy",
+    "research-native-walkforward",
+    "train-direction-models",
+    "connect-direction-models",
+    "direction-model-status",
+    "enable-league-market-model",
+    "league-market-model-status",
+    "enable-league-score-model",
+    "league-score-model-status",
+    "enable-league-totals-model",
+    "league-totals-model-status",
+    "enable-league-clean-shot-model",
+    "league-clean-shot-model-status",
+    "enable-automatic-candidate-delivery",
+    "automatic-candidate-delivery-status",
+    "refresh-paired-odds-history",
+    "paired-odds-status",
+    "repair-direction-markets",
     "apply-reanalysis",
     "rag-replay-eval",
     "sync-pending-results-review",
@@ -216,15 +254,7 @@ FORMAL_COMMANDS = (
     "setup-openclaw",
     "harness-list",
     "harness-run",
-)
-
-LEGACY_COMMANDS = (
-    "enhanced",
-    "original",
-    "ml-test",
-    "results",
-    "show-accuracy",
-    "update-accuracy",
+    "candidate-evaluate",
 )
 
 COMMAND_AGENT_ROLES = {
@@ -237,6 +267,24 @@ COMMAND_AGENT_ROLES = {
     "auto-sync-results": ["result_tracker"],
     "result-sync-daemon": ["result_tracker"],
     "accuracy": ["result_tracker"],
+    "replay-latest-accuracy": ["result_tracker"],
+    "research-native-walkforward": ["result_tracker"],
+    "train-direction-models": ["match_analyzer"],
+    "connect-direction-models": ["match_analyzer"],
+    "direction-model-status": ["match_analyzer"],
+    "enable-league-market-model": ["match_analyzer"],
+    "league-market-model-status": ["match_analyzer"],
+    "enable-league-score-model": ["match_analyzer"],
+    "league-score-model-status": ["match_analyzer"],
+    "enable-league-totals-model": ["match_analyzer"],
+    "league-totals-model-status": ["match_analyzer"],
+    "enable-league-clean-shot-model": ["match_analyzer"],
+    "league-clean-shot-model-status": ["match_analyzer"],
+    "enable-automatic-candidate-delivery": ["match_analyzer"],
+    "automatic-candidate-delivery-status": ["match_analyzer"],
+    "refresh-paired-odds-history": ["result_tracker"],
+    "paired-odds-status": ["match_analyzer"],
+    "repair-direction-markets": ["result_tracker"],
     "apply-reanalysis": ["result_tracker"],
     "rag-replay-eval": ["result_tracker"],
     "sync-pending-results-review": ["result_tracker"],
@@ -251,6 +299,7 @@ COMMAND_AGENT_ROLES = {
     "setup-openclaw": [],
     "harness-list": [],
     "harness-run": [],
+    "candidate-evaluate": [],
 }
 
 
@@ -266,6 +315,15 @@ def build_json_result(
     success=True,
     runtime_profile=None,
 ):
+    if command == "candidate-evaluate":
+        from domain.candidate_commands import candidate_command_response
+        data = candidate_command_response(data)
+        captured_stdout = captured_stderr = ""
+    elif command in ("predict-match", "predict-fourteen-issue"):
+        from domain.publication import public_response
+        data = public_response(data)
+        # 捕获的日志属于内部审计，可能含发布前模型概率。
+        captured_stdout = captured_stderr = ""
     payload = {
         "success": success,
         "command": command,
@@ -592,9 +650,15 @@ def run_openclaw_sync_pending_results_review(args):
 
         manager = ResultManager()
         pending_before = manager.get_pending_matches(days_back=args.days_back)
-        sync_report = sync_due_prediction_results(limit=args.limit)
+        sync_report = sync_due_prediction_results(
+            limit=args.limit,
+            max_batches=getattr(args, "max_batches", 1),
+        )
         pending_after = manager.get_pending_matches(days_back=args.days_back)
-        accuracy_stats = manager.update_accuracy_stats()
+        if sync_report.get("derivative_refresh", {}).get("accuracy_refreshed"):
+            accuracy_stats = manager.accuracy_store.load()
+        else:
+            accuracy_stats = manager.update_accuracy_stats()
         memory_reconcile = manager.reconcile_memory_pending_entries(days_back=args.days_back)
 
         memory_file = args.memory_file or os.path.join(PROJECT_ROOT, "MEMORY.md")
@@ -616,6 +680,13 @@ def run_openclaw_sync_pending_results_review(args):
 
         world_cup_teams_file = get_default_paths(EUROPE_LEAGUES_ROOT).teams_file("world_cup")
         world_cup_standings = update_world_cup_standings(world_cup_teams_file)
+
+        # 赛果回填后重算热门数据置信度系数（逐日扩展窗口，取用时排除比赛当日）。
+        from domain.favorite_confidence_learner import refresh_favorite_confidence_rows
+        try:
+            favorite_confidence = refresh_favorite_confidence_rows(get_default_paths(EUROPE_LEAGUES_ROOT))
+        except Exception as exc:
+            favorite_confidence = {"refreshed": False, "error": f"{type(exc).__name__}: {exc}"}
 
         return {
             "pending_before_count": len(pending_before),
@@ -643,6 +714,7 @@ def run_openclaw_sync_pending_results_review(args):
                 "days": int(review_learning_payload.get("days") or args.days_back),
             },
             "memory_reconcile": memory_reconcile,
+            "favorite_confidence": favorite_confidence,
             "runtime_profile": get_command_runtime_profile("sync-pending-results-review"),
         }
 
@@ -657,6 +729,13 @@ def run_openclaw_sync_pending_results_review(args):
     result = _execute()
     print(f"待回填: {result['pending_before_count']} -> {result['pending_after_count']}")
     print(f"自动/统一处理后减少: {result['updated_count']} 场")
+    sync_report = result["auto_sync"]
+    print(
+        f"到期队列: {sync_report.get('total_due_count', sync_report['due_count'])} 条，"
+        f"本轮检查 {sync_report['due_count']} 条，"
+        f"仍到期 {sync_report.get('remaining_due_count', 0)} 条"
+        f"（未检查 {sync_report.get('unprocessed_due_count', 0)} 条）"
+    )
     print(f"复盘样本: {result['review']['sample_count']} 场")
     standings = result.get("world_cup_standings") or {}
     if standings.get("available"):
@@ -782,126 +861,6 @@ def list_leagues(json_output=False):
     print()
 
 
-def run_enhanced_system(league_code=None, days=3):
-    """运行增强版预测系统"""
-    print("🚀 启动增强版预测系统...")
-    print()
-
-    try:
-        from domain.predictor import DomainPredictor, LEAGUE_CONFIG
-
-        predictor = DomainPredictor()
-        if league_code:
-            leagues = [league_code] if league_code in LEAGUE_CONFIG else []
-        else:
-            leagues = list(LEAGUE_CONFIG.keys())
-
-        if not leagues:
-            print(f"❌ 无效的联赛代码: {league_code}")
-            return
-
-        base_date = datetime.now()
-        updated_files = []
-
-        for l_code in leagues:
-            print(f"📊 处理 {LEAGUE_CONFIG[l_code]['name']}...")
-            for day_offset in range(days):
-                match_date = (base_date + timedelta(days=day_offset)).strftime("%Y-%m-%d")
-                print(f"  📅 生成 {match_date} 的预测...")
-                report = predictor.generate_prediction_report(l_code, match_date)
-                teams_file = report.get("teams_file") if isinstance(report, dict) else report
-                if teams_file:
-                    print(f"  ✅ 已更新 {os.path.basename(teams_file)}")
-                    updated_files.append(teams_file)
-
-        print()
-        print("=" * 80)
-        print(f"🎉 完成！共更新 {len(updated_files)} 个 teams_2025-26.md 文件")
-        print("=" * 80)
-
-    except Exception as e:
-        print(f"❌ 执行失败: {e}")
-        import traceback
-        traceback.print_exc()
-
-
-def run_original_system():
-    """运行原始版预测系统"""
-    print("📦 启动原始版预测系统...")
-    print()
-
-    try:
-        from optimized_prediction_workflow import main as original_main
-        original_main()
-    except Exception as e:
-        print(f"❌ 执行失败: {e}")
-        import traceback
-        traceback.print_exc()
-
-
-def run_ml_test():
-    """测试机器学习模型"""
-    print("🤖 测试多模型融合系统...")
-    print()
-
-    try:
-        from models.fusion import MultiModelFusion
-
-        fusion = MultiModelFusion()
-        result = fusion.predict(
-            home_team="切尔西",
-            away_team="曼联",
-            home_strength=65,
-            away_strength=70,
-            home_form=3,
-            away_form=4,
-            home_injuries=2,
-            away_injuries=3,
-            h2h_home_wins=2,
-            h2h_away_wins=3,
-            h2h_draws=1,
-            home_motivation=80,
-            away_motivation=85,
-            home_xg=1.5,
-            away_xg=1.8,
-            home_attack=1.2,
-            home_defense=0.9,
-            away_attack=1.4,
-            away_defense=0.8,
-        )
-
-        print("=" * 60)
-        print("多模型融合预测结果")
-        print("=" * 60)
-
-        final = result["final"]
-        print("\n最终预测:")
-        print(f"  主胜概率: {final['home_win']:.1%}")
-        print(f"  平局概率: {final['draw']:.1%}")
-        print(f"  客胜概率: {final['away_win']:.1%}")
-
-        print("\n预期进球:")
-        print(f"  主队: {result['home_lambda']:.2f}")
-        print(f"  客队: {result['away_lambda']:.2f}")
-
-        print("\n各模型预测详情:")
-        for model_name, prediction in result["all_models"].items():
-            print(
-                f"  {model_name}: 主胜{prediction['home_win']:.1%}, "
-                f"平局{prediction['draw']:.1%}, 客胜{prediction['away_win']:.1%}"
-            )
-
-        print()
-        print("=" * 60)
-        print("✅ 测试完成！")
-        print("=" * 60)
-
-    except Exception as e:
-        print(f"❌ 测试失败: {e}")
-        import traceback
-        traceback.print_exc()
-
-
 def run_openclaw_list_leagues(json_output):
     if json_output:
         result, captured_stdout, captured_stderr = run_quietly(list_leagues_data)
@@ -923,6 +882,7 @@ def run_openclaw_predict_match(args):
             getattr(args, "league", ""),
             ctx,
             no_write=bool(getattr(args, "no_write", False)),
+            league_hint=getattr(args, "league_hint", None),
         )
         result = predictor.predict_match(
             home_team=args.home_team,
@@ -941,21 +901,31 @@ def run_openclaw_predict_match(args):
         )
         return _finalize_predict_match_result(result, prepared, runtime_profile_command="predict-match")
 
+    def _execute_with_browser_batch():
+        from okooo_save_snapshot import local_chrome_batch
+        with local_chrome_batch():
+            return _execute()
+
     if args.json:
-        result, captured_stdout, captured_stderr = run_quietly(_execute)
+        result, captured_stdout, captured_stderr = run_quietly(_execute_with_browser_batch)
         emit_response(
             build_json_result("predict-match", result, captured_stdout, captured_stderr),
             as_json=True,
         )
         return
 
-    result = _execute()
+    result = _execute_with_browser_batch()
     print(f"比赛: {result['home_team']} vs {result['away_team']}")
     print(f"联赛: {result['league_name']}  日期: {result['match_date']}")
     if result.get("prediction_blocked"):
         reason = str(result.get("blocked_reason") or "missing_real_market_line").strip()
-        print(f"预测: 数据不完整  原因: {reason}")
-        print(f"主胜/平局/客胜(预估): {result['final_probabilities']}")
+        if result.get("trained_model_name"):
+            print(f"训练模型: {result['trained_model_name']} "
+                  f"状态: {result.get('trained_model_status')} "
+                  f"训练场数: {result.get('trained_model_training_rows', '待核验')}")
+        print(f"预测: 已阻断  原因: {reason}")
+        for gap in result.get("qualification_gaps") or []:
+            print(f"准入缺口: {gap}")
         return
     print(f"预测: {result['prediction']}  信心: {result['confidence']:.2%}")
     print(f"主胜/平局/客胜: {result['final_probabilities']}")
@@ -979,6 +949,8 @@ def run_openclaw_predict_match(args):
             f"大小球: 大球 {float(over_under.get('over') or 0.0):.2%} / "
             f"小球 {float(over_under.get('under') or 0.0):.2%} @ {line_label} "
             f"[{over_under.get('line_source', 'unknown')}]"
+            + ("（盘口权重，非赢盘概率）"
+               if over_under.get("probability_semantics") == "price_implied_weight" else "")
         )
     else:
         reason = str(over_under.get("reason") or "missing_real_market_line").strip()
@@ -1001,15 +973,74 @@ def run_openclaw_predict_match(args):
 
 
 _KELLY_METHOD_LABEL = {"half_cap5": "半凯利", "quarter_cap3": "1/4凯利"}
+_MARKET_LABEL = {
+    "1x2": "胜平负",
+    "ah": "亚盘",
+    "over_under": "大小球",
+    "top2": "Top2比分",
+    "top3": "Top3比分",
+}
 
 
 def _print_betting_advice(result) -> None:
-    """基于凯利仓位与临场跟单建议，打印可执行的投注建议。"""
+    """基于凯利仓位、市场专用标签与临场跟单建议，打印可执行的投注建议。"""
+    important_alert = result.get("important_upset_alert") if isinstance(result.get("important_upset_alert"), dict) else {}
+    if important_alert.get("available"):
+        display = important_alert.get("display") if isinstance(important_alert.get("display"), dict) else {}
+        for line in display.get("block_lines") or []:
+            text = str(line).strip()
+            if text:
+                print(text)
+
+    market_grade = str(result.get("market_grade") or "").strip()
+    recommended_market = str(result.get("recommended_market") or "").strip()
+    secondary_markets = [
+        str(item).strip()
+        for item in (result.get("recommended_secondary_markets") or [])
+        if str(item).strip()
+    ]
+    market_caution = bool(result.get("market_caution"))
+    market_avoid = bool(result.get("market_avoid"))
+    market_note = str(result.get("market_note") or "").strip()
+
+    if market_grade or recommended_market or secondary_markets or market_caution or market_avoid or market_note:
+        parts = []
+        if market_grade:
+            parts.append(f"{market_grade}级")
+        if recommended_market:
+            parts.append(f"主推【{_MARKET_LABEL.get(recommended_market, recommended_market)}】")
+        if secondary_markets:
+            parts.append(
+                "次选【" + "/".join(_MARKET_LABEL.get(item, item) for item in secondary_markets) + "】"
+            )
+        if market_avoid:
+            parts.append("建议回避")
+        elif market_caution:
+            parts.append("谨慎")
+        if parts:
+            print("市场建议: " + " · ".join(parts))
+        if market_note:
+            print(f"市场备注: {market_note}")
+        if market_avoid:
+            print("投注建议: 回避（命中市场过滤规则，建议不下注）")
+            advice = str(result.get("live_betting_advice") or "").strip()
+            if advice:
+                print(f"临场跟单: {advice}")
+            return
+        if recommended_market and recommended_market != "1x2":
+            print(
+                f"投注提示: 当前主推市场为【{_MARKET_LABEL.get(recommended_market, recommended_market)}】；"
+                "下方凯利仓位仅基于胜平负赔率测算，供参考。"
+            )
+
     staking = result.get("staking") if isinstance(result.get("staking"), dict) else {}
     kelly = staking.get("kelly") if isinstance(staking.get("kelly"), dict) else {}
     if not kelly.get("available"):
         reason = str(kelly.get("reason") or kelly.get("error") or "缺有效盘口赔率").strip()
         print(f"投注建议: 暂无（{reason}）")
+        advice = str(result.get("live_betting_advice") or "").strip()
+        if advice:
+            print(f"临场跟单: {advice}")
         return
 
     recommended = kelly.get("recommended") if isinstance(kelly.get("recommended"), dict) else {}
@@ -1021,7 +1052,8 @@ def _print_betting_advice(result) -> None:
         odds_val = odds.get(odds_key) if odds_key else None
         odds_text = f" @{float(odds_val):.2f}" if isinstance(odds_val, (int, float)) else ""
         method = _KELLY_METHOD_LABEL.get(str(recommended.get("method") or ""), "凯利")
-        print(f"投注建议: 推荐【{outcome}】{odds_text} · {method}仓位 {float(fraction):.1%}（按本金占比）")
+        prefix = "投注建议: 谨慎推荐" if market_caution and not market_avoid else "投注建议: 推荐"
+        print(f"{prefix}【{outcome}】{odds_text} · {method}仓位 {float(fraction):.1%}（按本金占比）")
     else:
         print("投注建议: 观望（无正期望投注机会，建议不下注）")
 
@@ -1123,9 +1155,24 @@ def run_openclaw_predict_fourteen_issue(args):
         issue = str(getattr(args, "issue", "") or "").strip()
         if not issue:
             raise ValueError("14场赛事预测必须传 --issue，例如 26082")
+        if getattr(args, "issue_trial_resume", False) and not getattr(args, "issue_market_trial", False):
+            raise ValueError("--issue-trial-resume 必须与 --issue-market-trial 配合使用")
+        if bool(getattr(args, "issue_market_trial", False)):
+            if getattr(args, "issue_source", "sfc") != "sfc" or getattr(args, "no_refresh_odds", False):
+                raise ValueError("14场授权盘口试运行必须使用sfc专页并刷新最新三盘")
+            from domain.fourteen_market_trial import analyze_authorized_issue
+            return analyze_authorized_issue(
+                base_dir=EUROPE_LEAGUES_ROOT, issue=issue,
+                output_path=getattr(args, "issue_output", "") or "",
+                write_output=not bool(getattr(args, "no_write", False)),
+                resume=bool(getattr(args, "issue_trial_resume", False)),
+            )
+        if bool(getattr(args, "no_refresh_odds", False)):
+            print("⚠️ --no-refresh-odds 仅限调试/离线回归：复用本地缓存，不能作为最新预测依据。")
         return analyze_issue(
             base_dir=EUROPE_LEAGUES_ROOT,
             issue=issue,
+            source=getattr(args, "issue_source", "sfc") or "sfc",
             notice_url=getattr(args, "issue_notice_url", "") or "",
             output_path=getattr(args, "issue_output", "") or "",
             force_refresh_odds=not bool(getattr(args, "no_refresh_odds", False)),
@@ -1143,7 +1190,7 @@ def run_openclaw_predict_fourteen_issue(args):
         return
 
     result = _execute()
-    print(f"第{result['issue']}期 14场预测完成")
+    print(f"第{result['issue']}期 14场预测状态: {result.get('state', 'complete')}")
     print(f"总场次: {result['match_count']}")
     print(f"成功: {result['success_count']}  阻断: {result['blocked_count']}  失败: {result['error_count']}")
     if result.get("output_path"):
@@ -1302,9 +1349,48 @@ def _load_or_refresh_accuracy_stats(*, refresh: bool = False):
     return result
 
 
+def run_openclaw_replay_accuracy(args):
+    """A new output directory is required; immutable prediction archives are never rewritten."""
+    import subprocess
+    from pathlib import Path
+
+    def execute():
+        output = Path(args.output).resolve()
+        subprocess.run([
+            sys.executable, "-B", str(Path(EUROPE_LEAGUES_ROOT)/"scripts/replay_latest_accuracy.py"),
+            "--inputs", str(Path(args.inputs).resolve()), "--output", str(output),
+            "--disable-model", getattr(args, "disable_model", ""),
+            "--disable-source", getattr(args, "disable_source", ""),
+            *(["--candidate-arbitration"] if getattr(args, "candidate_arbitration", False) else []),
+        ], check=True, stdout=subprocess.PIPE if args.json else None,
+            stderr=subprocess.PIPE if args.json else None, text=True)
+        return json.loads((output/"metrics.json").read_text())
+
+    if args.json:
+        result, stdout, stderr = run_quietly(execute)
+        emit_response(build_json_result("replay-latest-accuracy", result, stdout, stderr), as_json=True)
+    else:
+        execute()
+
+
 def run_openclaw_accuracy(args):
     def _execute():
-        result = _load_or_refresh_accuracy_stats(refresh=bool(args.refresh))
+        if getattr(args, "diagnostics", False):
+            from result_manager import ResultManager
+            from domain.prediction_evidence import build_diagnostics
+            manager = ResultManager()
+            return build_diagnostics(
+                manager._build_unified_prediction_samples(
+                    days=0 if getattr(args, "as_of_date", None) else 30
+                ),
+                as_of_date=getattr(args, "as_of_date", None),
+            )
+        if getattr(args, "historical", False):
+            result = _load_or_refresh_accuracy_stats(refresh=bool(args.refresh))
+            result["evaluation_mode"] = "historical_mixed_versions"
+        else:
+            from runtime.latest_accuracy import LatestAccuracyView
+            result = LatestAccuracyView().report()
         if isinstance(result, dict):
             result.setdefault("runtime_profile", get_command_runtime_profile("accuracy"))
         return result
@@ -1318,9 +1404,18 @@ def run_openclaw_accuracy(args):
         return
 
     stats = _execute()
+    if getattr(args, "diagnostics", False):
+        emit_response(stats)
+        return
     overall = stats["overall"]
+    print(f"统计口径: {stats.get('evaluation_mode', 'historical_mixed_versions')}")
+    if stats.get("date_range"):
+        print(f"比赛范围: {' 至 '.join(stats['date_range'])}；三盘阻断 {stats['blocked_count']} 场")
     print(f"总体准确率: {overall['win_accuracy']}% ({overall['correct_predictions']}/{overall['total_predictions']})")
-    print(f"统一大小球准确率: {overall.get('ou_accuracy', 0)}% ({overall.get('correct_ou_predictions', 0)}/{overall.get('total_ou_predictions', 0)})")
+    if overall.get('total_ou_predictions', 0):
+        print(f"统一大小球准确率: {overall.get('ou_accuracy', 0)}% ({overall.get('correct_ou_predictions', 0)}/{overall['total_ou_predictions']})")
+    else:
+        print("统一大小球准确率: 暂无可行动结算样本")
     reanalysis_report = stats.get("reanalysis_report") or {}
     replay_overall = reanalysis_report.get("overall") if isinstance(reanalysis_report, dict) else {}
     replay_by_league = reanalysis_report.get("by_league") if isinstance(reanalysis_report, dict) else {}
@@ -1709,7 +1804,7 @@ def run_openclaw_refresh_repo_docs(args):
 
         payload = refresh_repo_docs(
             repo_root=Path(EUROPE_LEAGUES_ROOT).resolve(),
-            season=getattr(args, "season", "2025-26"),
+            season=getattr(args, "season", current_season()),
             recent_days=int(getattr(args, "recent_days", 7)),
             full=bool(getattr(args, "full", False)),
             update_skill_docs=not bool(getattr(args, "skip_skill_docs", False)),
@@ -1826,69 +1921,19 @@ def run_harness_pipeline(args):
         print(f"- {stage['stage']}: {stage['status']}")
 
 
-def show_interactive_menu():
-    """显示交互式菜单"""
-    while True:
-        print()
-        print("╔" + "═" * 50 + "╗")
-        print("║" + " " * 10 + "🏆 足球预测系统主菜单" + " " * 17 + "║")
-        print("╚" + "═" * 50 + "╝")
-        print()
-        print("【预测功能】")
-        print("  1. 运行增强版预测系统（推荐）")
-        print("  2. 运行原始版预测系统")
-        print("  3. 测试机器学习模型")
-        print()
-        print("【结果管理】")
-        print("  4. 结果管理（录入比赛结果）")
-        print("  5. 查看准确率统计")
-        print("  6. 更新准确率统计")
-        print()
-        print("【其他功能】")
-        print("  7. 列出可用联赛")
-        print()
-        print("  0. 退出")
-        print()
-
-        choice = input("请输入选项 (0-7): ").strip()
-        if choice == "1":
-            list_leagues()
-            league_input = input("请输入联赛代码（留空则处理所有联赛）: ").strip()
-            league_code = league_input if league_input else None
-            days_input = input("请输入预测天数（默认3天）: ").strip()
-            days = int(days_input) if days_input.isdigit() else 3
-            run_enhanced_system(league_code, days)
-        elif choice == "2":
-            run_original_system()
-        elif choice == "3":
-            run_ml_test()
-        elif choice == "4":
-            from result_manager import interactive_update
-            interactive_update()
-        elif choice == "5":
-            from result_manager import ResultManager, print_accuracy_report
-
-            manager = ResultManager()
-            try:
-                with open(manager.accuracy_file, "r", encoding="utf-8") as f:
-                    stats = json.load(f)
-                    print_accuracy_report(stats)
-            except Exception:
-                stats = manager.update_accuracy_stats()
-                print_accuracy_report(stats)
-        elif choice == "6":
-            from result_manager import ResultManager, print_accuracy_report
-
-            manager = ResultManager()
-            stats = manager.update_accuracy_stats()
-            print_accuracy_report(stats)
-        elif choice == "7":
-            list_leagues()
-        elif choice == "0":
-            print("👋 再见！")
-            break
-        else:
-            print("❌ 无效选项，请重试")
+def run_candidate_evaluate(args):
+    from domain.candidate_commands import execute_candidate_action, load_candidate_request
+    try:
+        request = load_candidate_request(EUROPE_LEAGUES_ROOT, args.request) if args.request else None
+        result, _, _ = run_quietly(
+            lambda: execute_candidate_action(EUROPE_LEAGUES_ROOT, args.action, request))
+        success = result.get("status") != "BLOCKED"
+    except (ValueError, TypeError, KeyError, OSError, OverflowError) as exc:
+        success = False
+        result = {"status": "BLOCKED", "mode": "CANDIDATE_FROZEN", "scope": "internal",
+                  "reasons": [str(exc)], "stake_fraction": 0, "production_delivery": False,
+                  "model_activation_created": False}
+    emit_response(build_json_result("candidate-evaluate", result, success=success), as_json=args.json)
 
 
 def build_parser():
@@ -1914,6 +1959,11 @@ def build_parser():
     parser_list = subparsers.add_parser("list-leagues", help="列出联赛，适合自动化调用")
     add_json_flag(parser_list)
 
+    parser_candidate = subparsers.add_parser("candidate-evaluate", help="内部候选预注册、冻结、验收及只读覆盖查询")
+    parser_candidate.add_argument("--action", choices=("register", "freeze", "run", "certify", "status"), required=True)
+    parser_candidate.add_argument("--request", default="", help="项目内JSON请求文件；status不接受请求")
+    add_json_flag(parser_candidate)
+
     parser_predict_match = subparsers.add_parser("predict-match", help="预测单场比赛")
     parser_predict_match.add_argument("--league", required=True, help="联赛代码")
     parser_predict_match.add_argument("--home-team", required=True, help="主队名称")
@@ -1930,11 +1980,19 @@ def build_parser():
 
     parser_predict_fourteen = subparsers.add_parser("predict-fourteen-issue", help="按传统足彩期号预测 14 场赛事")
     parser_predict_fourteen.add_argument("--issue", required=True, help="传统足彩 14 场期号，例如 26082")
+    parser_predict_fourteen.add_argument(
+        "--issue-source",
+        choices=["sfc", "notice"],
+        default="sfc",
+        help="14 场固定场次来源：sfc=澳客14场专页(默认,带MatchID直取)；notice=体彩公告回退(按联赛名导航)",
+    )
     parser_predict_fourteen.add_argument("--issue-notice-url", default="", help="可选：传统足彩公告 URL；不传则自动抓最新期次公告")
     parser_predict_fourteen.add_argument("--issue-output", default="", help="可选：14 场预测 markdown 输出路径")
+    parser_predict_fourteen.add_argument("--issue-market-trial", action="store_true", help="用户授权的本期三盘盘口模型试运行；不授予生产模型资格，强制刷新，保留数据与开球核验")
+    parser_predict_fourteen.add_argument("--issue-trial-resume", action="store_true", help="仅用于盘口试运行断点恢复；复核冻结证据后复用已完成场次，不代表最新刷新")
     parser_predict_fourteen.add_argument("--okooo-driver", default="local-chrome", help="抓取澳客快照的 driver（默认 local-chrome）")
     parser_predict_fourteen.add_argument("--okooo-headed", action="store_true", help="是否有头运行（仅 browser-use 生效）")
-    parser_predict_fourteen.add_argument("--no-refresh-odds", action="store_true", help="不主动刷新澳客实时赔率")
+    parser_predict_fourteen.add_argument("--no-refresh-odds", action="store_true", help="仅调试/离线回归：不主动刷新澳客实时赔率，不能作为最新预测依据")
     parser_predict_fourteen.add_argument("--no-write", action="store_true", help="只输出预测结果，不写出 markdown")
     add_json_flag(parser_predict_fourteen)
 
@@ -1965,8 +2023,101 @@ def build_parser():
     add_json_flag(parser_sync_daemon)
 
     parser_accuracy = subparsers.add_parser("accuracy", help="获取准确率统计")
-    parser_accuracy.add_argument("--refresh", action="store_true", help="重新计算准确率")
+    parser_accuracy.add_argument("--historical", action="store_true", help="显式查看混合版本历史归档统计")
+    parser_accuracy.add_argument("--refresh", action="store_true", help="重新读取并校验最新复算；配合 --historical 刷新历史统计")
+    parser_accuracy.add_argument("--diagnostics", action="store_true", help="只读检查赛前证据、模型配对与联赛误差")
+    parser_accuracy.add_argument("--as-of-date", help="诊断严格排除该日及之后的比赛（YYYY-MM-DD）")
     add_json_flag(parser_accuracy)
+
+    parser_replay = subparsers.add_parser("replay-latest-accuracy", help="当前代码逐日隔离复算；不写回冻结预测")
+    parser_replay.add_argument("--inputs", required=True, help="保留的 audited_inputs.json.gz")
+    parser_replay.add_argument("--output", required=True, help="新的复算输出目录（不得已存在）")
+    parser_replay.add_argument("--disable-model", default="", help="仅研究：完整链停用一个模型组件")
+    parser_replay.add_argument("--disable-source", default="", help="仅研究：完整链停用一个后验来源")
+    parser_replay.add_argument("--candidate-arbitration", action="store_true",
+                               help="仅研究：收集候选后统一提交一次方向")
+    add_json_flag(parser_replay)
+
+    parser_direction_connect = subparsers.add_parser(
+        "connect-direction-models", help="选择五联赛真实训练制品并接入预测入口；不授予发布资格")
+    parser_direction_connect.add_argument(
+        "--training-dir", required=True,
+        type=lambda value: str(Path(value).expanduser().resolve()),
+        help="训练目录；相对路径按命令启动目录解析，支持~")
+    add_json_flag(parser_direction_connect)
+
+    parser_direction_status = subparsers.add_parser(
+        "direction-model-status", help="重读五联赛训练路由、实际组件及生产验收缺口")
+    add_json_flag(parser_direction_status)
+
+    parser_market_enable = subparsers.add_parser(
+        "enable-league-market-model", help="冻结并启用当前143/257联赛组合的候选执行路由")
+    parser_market_enable.add_argument("--cutoff", required=True, help="训练标签截止北京日期（排除当天）")
+    add_json_flag(parser_market_enable)
+
+    parser_market_status = subparsers.add_parser(
+        "league-market-model-status", help="复读固定联赛组合执行路由及冻结依赖")
+    add_json_flag(parser_market_status)
+
+    parser_score_enable = subparsers.add_parser(
+        "enable-league-score-model", help="冻结并切换五联赛独立比分候选路由")
+    parser_score_enable.add_argument("--cutoff", required=True, help="训练标签截止北京日期（排除当天）")
+    add_json_flag(parser_score_enable)
+    parser_score_status = subparsers.add_parser(
+        "league-score-model-status", help="复读比分配方、训练截止与资格状态")
+    add_json_flag(parser_score_status)
+    parser_totals_enable = subparsers.add_parser(
+        "enable-league-totals-model", help="启用西甲水位、德甲校准及五联赛候选自动交付")
+    parser_totals_enable.add_argument("--cutoff", required=True, help="启用北京日期")
+    add_json_flag(parser_totals_enable)
+    parser_totals_status = subparsers.add_parser(
+        "league-totals-model-status", help="复读大小球路由及冻结依赖")
+    add_json_flag(parser_totals_status)
+    parser_clean_enable = subparsers.add_parser(
+        "enable-league-clean-shot-model", help="冻结并切换英超清洗射门三轴联合候选自动路由")
+    parser_clean_enable.add_argument("--cutoff", required=True, help="训练标签截止北京日期（排除当天）")
+    add_json_flag(parser_clean_enable)
+    parser_clean_status = subparsers.add_parser(
+        "league-clean-shot-model-status", help="复读英超清洗射门联合路由与冻结依赖")
+    add_json_flag(parser_clean_status)
+    parser_trial_enable = subparsers.add_parser(
+        "enable-automatic-candidate-delivery", help="独立登记当前五联赛自动候选交付授权，不重训模型")
+    add_json_flag(parser_trial_enable)
+    parser_trial_status = subparsers.add_parser(
+        "automatic-candidate-delivery-status", help="复读自动候选交付授权、全部路由及依赖失效原因")
+    add_json_flag(parser_trial_status)
+    paired_refresh_parser = subparsers.add_parser(
+        "refresh-paired-odds-history", help="刷新对子赔率赛前历史")
+    add_json_flag(paired_refresh_parser)
+    paired_status_parser = subparsers.add_parser(
+        "paired-odds-status", help="读取对子赔率调权状态")
+    add_json_flag(paired_status_parser)
+
+    parser_direction_train = subparsers.add_parser(
+        "train-direction-models", help="真实历史12特征五联赛训练、不可变登记与固定执行器导出")
+    parser_direction_train.add_argument("--source", required=True)
+    parser_direction_train.add_argument("--output", required=True)
+    parser_direction_train.add_argument("--as-of-date", required=True)
+    parser_direction_train.add_argument("--market-cohort", help="独立验证通过的修复三盘队列")
+    add_json_flag(parser_direction_train)
+
+    parser_direction_repair = subparsers.add_parser(
+        "repair-direction-markets", help="修复方向模型独立三盘统计与原始快照解析")
+    parser_direction_repair.add_argument("--source", required=True)
+    parser_direction_repair.add_argument("--output", required=True)
+    parser_direction_repair.add_argument("--fresh-dir")
+    add_json_flag(parser_direction_repair)
+
+    parser_native_replay = subparsers.add_parser(
+        "research-native-walkforward", help="27赛季原生模型逐日重训回溯；不写预测账本")
+    parser_native_replay.add_argument("--source-dir", required=True)
+    parser_native_replay.add_argument("--market-inputs", required=True)
+    parser_native_replay.add_argument("--output", required=True)
+    parser_native_replay.add_argument("--as-of-date", required=True)
+    parser_native_replay.add_argument("--snapshot-dir", help="可选：补读已保留真实盘口，原字节一并冻结")
+    parser_native_replay.add_argument("--profile", choices=("baseline", "draw-enhanced", "dynamic-strength"), default="baseline")
+    parser_native_replay.add_argument("--baseline-dir", help="平局消融必须使用已冻结原生回溯目录")
+    parser_native_replay.add_argument("--reference-dir", help="动态攻防研究使用已冻结动态门控目录")
 
     parser_apply_reanalysis = subparsers.add_parser("apply-reanalysis", help="将 replay 预测显式写回正式统计数据源")
     parser_apply_reanalysis.add_argument("--league", default="", help="联赛代码")
@@ -1991,13 +2142,14 @@ def build_parser():
     parser_sync_review = subparsers.add_parser("sync-pending-results-review", help="一键执行待回填检查、结果刷新与复盘总结更新")
     parser_sync_review.add_argument("--days-back", type=int, default=30, help="向前查询的天数")
     parser_sync_review.add_argument("--limit", type=int, default=20, help="单次最多处理的到期比赛数")
+    parser_sync_review.add_argument("--max-batches", type=int, default=1, help="最多处理的批次数，每条记录本轮只检查一次")
     parser_sync_review.add_argument("--memory-file", default=os.path.join(PROJECT_ROOT, "MEMORY.md"), help="目标 MEMORY.md 路径")
     parser_sync_review.add_argument("--review-sample-limit", type=int, default=8, help="复盘总结纳入的最近已完赛样本数")
     parser_sync_review.add_argument("--no-write-review", action="store_true", help="只生成复盘数据，不写回 MEMORY.md")
     add_json_flag(parser_sync_review)
 
     parser_season_review = subparsers.add_parser("build-season-master-review", help="同步赛果、重建 RAG 并更新五大联赛赛季主复盘文档")
-    parser_season_review.add_argument("--season", default="2025-26", help="赛季标识")
+    parser_season_review.add_argument("--season", default=current_season(), help="赛季标识")
     parser_season_review.add_argument("--recent-days", type=int, default=7, help="赛季主文档批次使用的统计窗口天数")
     parser_season_review.add_argument("--days-back", type=int, default=30, help="同步赛果时向前查询的天数")
     parser_season_review.add_argument("--limit", type=int, default=50, help="单次最多处理的到期比赛数")
@@ -2013,7 +2165,7 @@ def build_parser():
     add_json_flag(parser_season_review)
 
     parser_refresh_docs = subparsers.add_parser("refresh-repo-docs", help="一键刷新仓库关键生成文档与相关 skill 文档（默认 quick 模式）")
-    parser_refresh_docs.add_argument("--season", default="2025-26", help="赛季标识")
+    parser_refresh_docs.add_argument("--season", default=current_season(), help="赛季标识")
     parser_refresh_docs.add_argument("--recent-days", type=int, default=7, help="统计窗口天数")
     parser_refresh_docs.add_argument("--full", action="store_true", help="全量刷新：包含赛果同步与 RAG 重建（较慢）")
     parser_refresh_docs.add_argument("--skip-skill-docs", action="store_true", help="跳过 skill 文档同步")
@@ -2074,80 +2226,23 @@ def build_parser():
     parser_harness_run.add_argument("--refresh", action="store_true", help="result_recording 后刷新准确率")
     add_json_flag(parser_harness_run)
 
-    legacy_help = {
-        "enhanced": "[legacy] 运行增强版交互流程",
-        "original": "[legacy] 运行原始交互流程",
-        "ml-test": "[legacy] 运行机器学习测试流程",
-        "results": "[legacy] 进入赛果交互更新流程",
-        "show-accuracy": "[legacy] 显示准确率报告",
-        "update-accuracy": "[legacy] 刷新并显示准确率报告",
-    }
-    for command in LEGACY_COMMANDS:
-        subparsers.add_parser(command, help=legacy_help[command], description=legacy_help[command])
-
     return parser
 
 
 def main():
-    legacy_command = sys.argv[1] if len(sys.argv) > 1 else ""
-    if legacy_command in {"enhanced", "original", "ml-test", "results", "show-accuracy", "update-accuracy"}:
-        os.chdir(EUROPE_LEAGUES_ROOT)
-        if legacy_command == "enhanced":
-            legacy_parser = argparse.ArgumentParser(add_help=False)
-            legacy_parser.add_argument("-l", "--league", help="指定联赛代码")
-            legacy_parser.add_argument("-d", "--days", type=int, default=3, help="预测天数（默认3）")
-            legacy_args = legacy_parser.parse_args(sys.argv[2:])
-            print_header()
-            run_enhanced_system(legacy_args.league, legacy_args.days)
-            return
-        if legacy_command == "original":
-            print_header()
-            run_original_system()
-            return
-        if legacy_command == "ml-test":
-            print_header()
-            run_ml_test()
-            return
-        if legacy_command == "results":
-            print_header()
-            from result_manager import interactive_update
-
-            interactive_update()
-            return
-        if legacy_command == "show-accuracy":
-            print_header()
-            from result_manager import ResultManager, print_accuracy_report
-
-            manager = ResultManager()
-            try:
-                with open(manager.accuracy_file, "r", encoding="utf-8") as f:
-                    stats = json.load(f)
-                    print_accuracy_report(stats)
-            except Exception:
-                stats = manager.update_accuracy_stats()
-                print_accuracy_report(stats)
-            return
-        if legacy_command == "update-accuracy":
-            print_header()
-            from result_manager import ResultManager, print_accuracy_report
-
-            manager = ResultManager()
-            stats = manager.update_accuracy_stats()
-            print_accuracy_report(stats)
-            return
-
     parser = build_parser()
     args = parser.parse_args()
 
     os.chdir(EUROPE_LEAGUES_ROOT)
 
     if args.command is None:
-        print_header()
-        show_interactive_menu()
+        parser.print_help()
         return
 
     if args.command == "list-leagues":
         run_openclaw_list_leagues(args.json)
+    elif args.command == "candidate-evaluate":
+        run_candidate_evaluate(args)
     elif args.command == "predict-match":
         run_openclaw_predict_match(args)
     elif args.command == "predict-fourteen-issue":
@@ -2164,6 +2259,105 @@ def main():
         run_openclaw_result_sync_daemon(args)
     elif args.command == "accuracy":
         run_openclaw_accuracy(args)
+    elif args.command == "replay-latest-accuracy":
+        run_openclaw_replay_accuracy(args)
+    elif args.command == "repair-direction-markets":
+        from scripts.repair_direction_markets import run
+        emit_response(run(args.source, args.output, fresh_dir=args.fresh_dir), args.json)
+    elif args.command == "connect-direction-models":
+        from domain.direction_runtime import install_routes
+        emit_response(install_routes(EUROPE_LEAGUES_ROOT, args.training_dir), args.json)
+    elif args.command == "enable-league-market-model":
+        from domain.league_market_runtime import enable
+        emit_response(enable(EUROPE_LEAGUES_ROOT, cutoff=args.cutoff), args.json)
+    elif args.command == "enable-league-score-model":
+        from domain.league_score_runtime import enable
+        emit_response(enable(EUROPE_LEAGUES_ROOT, cutoff=args.cutoff), args.json)
+    elif args.command == "league-score-model-status":
+        from domain.league_score_runtime import status
+        emit_response(status(EUROPE_LEAGUES_ROOT), args.json)
+    elif args.command == "enable-league-totals-model":
+        from domain.league_totals_runtime import enable
+        emit_response(enable(EUROPE_LEAGUES_ROOT, cutoff=args.cutoff), args.json)
+    elif args.command == "league-totals-model-status":
+        from domain.league_totals_runtime import status
+        emit_response(status(EUROPE_LEAGUES_ROOT), args.json)
+    elif args.command == "enable-league-clean-shot-model":
+        from domain.league_clean_shot_runtime import enable
+        emit_response(enable(EUROPE_LEAGUES_ROOT, cutoff=args.cutoff), args.json)
+    elif args.command == "league-clean-shot-model-status":
+        from domain.league_clean_shot_runtime import status
+        emit_response(status(EUROPE_LEAGUES_ROOT), args.json)
+    elif args.command == "enable-automatic-candidate-delivery":
+        from domain.league_trial_activation import enable
+        emit_response(enable(EUROPE_LEAGUES_ROOT), args.json)
+    elif args.command == "automatic-candidate-delivery-status":
+        from domain.league_trial_activation import status
+        emit_response(status(EUROPE_LEAGUES_ROOT), args.json)
+    elif args.command == "refresh-paired-odds-history":
+        from scripts.refresh_paired_odds import refresh
+        emit_response(refresh(EUROPE_LEAGUES_ROOT), args.json)
+    elif args.command == "paired-odds-status":
+        from domain.paired_odds import load
+        value = load(EUROPE_LEAGUES_ROOT)
+        emit_response({key: item for key, item in value.items() if key != "rows"}
+                      | {"matches": len(value["rows"])}, args.json)
+    elif args.command == "league-market-model-status":
+        from datetime import datetime
+        from domain.league_market_runtime import selected_route, resolve_route, stack
+        from domain.prediction_evidence import BEIJING
+        clock = datetime.now(BEIJING).isoformat()
+        leagues = {}
+        for league in stack.WEAK:
+            linked = selected_route(EUROPE_LEAGUES_ROOT, league)
+            try:
+                package = resolve_route(EUROPE_LEAGUES_ROOT, linked or {}, league, clock)
+                leagues[league] = {"execution_selected": True, "route": linked,
+                    "cutoff": package["cutoff"], "research_reference": package["research_reference"],
+                    "training_counts": {k: len(v) for k, v in package["models"]["training_ids"].items()},
+                    "production_qualified": False}
+            except (ValueError, TypeError, KeyError, OSError) as exc:
+                leagues[league] = {"execution_selected": False, "error": str(exc)}
+        emit_response({"checked_at": clock, "leagues": leagues, "production_qualified": False}, args.json)
+    elif args.command == "direction-model-status":
+        from datetime import datetime
+        from domain.direction_runtime import LEAGUES, admission_status
+        from domain.prediction_evidence import BEIJING
+        clock = datetime.now(BEIJING).isoformat()
+        leagues = {league: admission_status(EUROPE_LEAGUES_ROOT, league, as_of=clock)
+                   for league in LEAGUES}
+        from domain.league_market_runtime import selected_route as selected_market
+        for league in leagues:
+            market = selected_market(EUROPE_LEAGUES_ROOT, league)
+            if market:
+                leagues[league]["selected_execution_route"] = {"model": "fixed_league_market_143", "route": market}
+        emit_response({"status": "NO_GO", "checked_at": clock, "leagues": leagues,
+                       "production_activation": False}, args.json)
+    elif args.command == "train-direction-models":
+        from scripts.train_direction_models import run
+        if args.json:
+            result, _, _ = run_quietly(lambda: run(args.source, args.output, args.as_of_date,
+                                                 market_cohort=args.market_cohort))
+        else:
+            result = run(args.source, args.output, args.as_of_date, market_cohort=args.market_cohort)
+        emit_response(result, args.json)
+    elif args.command == "research-native-walkforward":
+        if args.profile == "dynamic-strength":
+            if not args.baseline_dir or not args.reference_dir:
+                parser.error("dynamic-strength requires --baseline-dir and --reference-dir")
+            from scripts.research_dynamic_strength import run
+            result = run(args.source_dir, args.baseline_dir, args.output, args.as_of_date,
+                         args.reference_dir)
+        elif args.profile == "draw-enhanced":
+            if not args.baseline_dir:
+                parser.error("draw-enhanced requires --baseline-dir")
+            from scripts.research_draw_walkforward import run
+            result = run(args.source_dir, args.baseline_dir, args.output, args.as_of_date)
+        else:
+            from scripts.research_native_walkforward import run
+            result = run(args.source_dir, args.market_inputs, args.output, args.as_of_date,
+                         args.snapshot_dir)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     elif args.command == "apply-reanalysis":
         run_openclaw_apply_reanalysis(args)
     elif args.command == "rag-replay-eval":

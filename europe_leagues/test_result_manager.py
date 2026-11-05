@@ -18,7 +18,7 @@ from unittest.mock import patch
 from runtime.result_sync import _load_registry, register_prediction_result_sync
 
 from app.cli import _parse_memory_completed_entry
-from data_collector import DataCollector
+from data_collector import CacheManager, DataCollector
 from result_manager import ResultManager
 from upset_case_library import 创建爆冷案例, 爆冷案例库
 from domain.persistence import PredictionPersistenceService
@@ -50,13 +50,28 @@ class _FrozenDatetime(_real_datetime):
         return _FROZEN_NOW.astimezone(tz)
 
 
+# ResultManager 拆分后 datetime.now() 分散在核心 + 各 sibling mixin 模块，需逐个冻结。
+_FROZEN_DATETIME_TARGETS = (
+    "result_manager.datetime",
+    "result_manager_accuracy.datetime",
+    "result_manager_archive.datetime",
+    "result_manager_memory.datetime",
+    "result_manager_reanalysis.datetime",
+    "result_manager_teams_io.datetime",
+    "result_manager_upset.datetime",
+)
+
+
 class ResultManagerTest(unittest.TestCase):
     def setUp(self):
-        self._frozen_time = patch("result_manager.datetime", _FrozenDatetime)
-        self._frozen_time.start()
-        self.addCleanup(self._frozen_time.stop)
+        # ResultManager 已按职责拆分为多个 sibling mixin 模块，各自 `from datetime import datetime`。
+        # 冻结时钟需覆盖所有承载 datetime.now() 的模块，否则日期窗口过滤会随真实时钟前移而失效。
+        for target in _FROZEN_DATETIME_TARGETS:
+            frozen = patch(target, _FrozenDatetime)
+            frozen.start()
+            self.addCleanup(frozen.stop)
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.base_dir = Path(self.temp_dir.name)
+        self.base_dir = Path(self.temp_dir.name) / "europe_leagues"
         league_dir = self.base_dir / "la_liga"
         league_dir.mkdir(parents=True)
         (league_dir / "teams_2025-26.md").write_text(
@@ -115,6 +130,12 @@ class ResultManagerTest(unittest.TestCase):
                         "top_scores": [["2-1", 0.2], ["1-0", 0.1]],
                         "over_under": {"available": False, "reason": "missing_real_market_line"},
                         "market_snapshot": {},
+                        "market_grade": "S",
+                        "recommended_market": "ah",
+                        "recommended_secondary_markets": ["1x2", "top3"],
+                        "market_caution": False,
+                        "market_avoid": False,
+                        "market_note": "强队客场深盘，优先 AH，可兼做 1x2 / Top3。",
                         "confidence": 0.61,
                         "upset_potential": {"level": "低", "index": 10, "factors": ["测试样本"]},
                     }
@@ -206,6 +227,54 @@ class ResultManagerTest(unittest.TestCase):
         self.assertEqual(similar_matches[1]["actual_result"], "平局")
         self.assertEqual(similar_matches[1]["actual_score"], "1-1")
 
+    def test_deferred_save_persists_result_and_updates_ratings_without_global_refresh(self):
+        register_prediction_result_sync(str(self.base_dir), {
+            "match_id": "la_liga_20260511_巴塞罗那_皇家马德里",
+            "teams_match_id": "la_liga_20260511_巴塞罗那_皇家马德里",
+            "league_code": "la_liga", "match_date": "2026-05-11",
+            "home_team": "巴塞罗那", "away_team": "皇家马德里",
+        })
+        with quiet_test_output(), patch.object(
+            self.manager, "update_accuracy_stats", wraps=self.manager.update_accuracy_stats,
+        ) as accuracy, patch.object(
+            self.manager.rating_service, "update_from_result",
+            return_value={"skipped": False},
+        ) as ratings:
+            result = self.manager.save_result(
+                "la_liga_20260511_巴塞罗那_皇家马德里", 2, 1,
+                refresh_derivatives=False,
+            )
+        accuracy.assert_not_called()
+        ratings.assert_called_once()
+        self.assertTrue(result["refresh"]["deferred"])
+        self.assertTrue(result["refresh"]["elo_ratings"]["updated"])
+        self.assertEqual(result["archive_sync"]["status"], "success")
+        self.assertIn("| 巴塞罗那 | 2-1 | 皇家马德里 |", (
+            self.base_dir / "la_liga/teams_2025-26.md"
+        ).read_text(encoding="utf-8"))
+        self.assertEqual(_load_registry(str(self.base_dir))[
+            "la_liga_20260511_巴塞罗那_皇家马德里"
+        ]["status"], "completed")
+
+    def test_refresh_failure_keeps_saved_score_and_reports_error(self):
+        register_prediction_result_sync(str(self.base_dir), {
+            "match_id": "la_liga_20260511_巴塞罗那_皇家马德里",
+            "teams_match_id": "la_liga_20260511_巴塞罗那_皇家马德里",
+            "league_code": "la_liga", "match_date": "2026-05-11",
+            "home_team": "巴塞罗那", "away_team": "皇家马德里",
+        })
+        with quiet_test_output(), patch.object(
+            self.manager, "update_accuracy_stats", side_effect=OSError("统计写入失败"),
+        ):
+            result = self.manager.save_result("la_liga_20260511_巴塞罗那_皇家马德里", 2, 1)
+        self.assertFalse(result["refresh"]["accuracy_refreshed"])
+        self.assertEqual(result["refresh"]["accuracy_error"], "统计写入失败")
+        self.assertTrue(result["refresh"]["review_learning_refreshed"])
+        self.assertEqual(result["actual_score"], "2-1")
+        self.assertEqual(_load_registry(str(self.base_dir))[
+            "la_liga_20260511_巴塞罗那_皇家马德里"
+        ]["status"], "completed")
+
     def test_save_result_refreshes_closeout_derivatives_and_registry(self):
         register_prediction_result_sync(
             str(self.base_dir),
@@ -253,6 +322,52 @@ class ResultManagerTest(unittest.TestCase):
         registry = _load_registry(str(self.base_dir))
         self.assertEqual(registry["la_liga_20260511_巴塞罗那_皇家马德里"]["status"], "completed")
         self.assertEqual(registry["la_liga_20260511_巴塞罗那_皇家马德里"]["actual_score"], "2-1")
+
+    def test_save_result_refreshes_closeout_derivatives_and_registry_for_ligue1(self):
+        ligue_dir = self.base_dir / "ligue_1"
+        ligue_dir.mkdir(parents=True, exist_ok=True)
+        (ligue_dir / "teams_2025-26.md").write_text(
+            "\n".join(
+                [
+                    "# 法甲测试联赛",
+                    "",
+                    "| 日期 | 时间 | 主队 | 比分 | 客队 | 备注 |",
+                    "|-----|------|-----|------|-----|------|",
+                    "| 2026-05-18 | 03:00 | 里昂 | - | 朗斯 | 预测:客胜 信心:0.34 爆冷:低 |",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        register_prediction_result_sync(
+            str(self.base_dir),
+            {
+                "match_id": "ligue_1_20260518_里昂_朗斯",
+                "internal_match_id": "ligue_1_20260518_里昂_朗斯",
+                "teams_match_id": "ligue_1_20260518_里昂_朗斯",
+                "league_code": "ligue_1",
+                "league_name": "法甲",
+                "match_date": "2026-05-18",
+                "match_time": "03:00",
+                "home_team": "里昂",
+                "away_team": "朗斯",
+                "prediction": "客胜",
+                "confidence": 0.34,
+            },
+        )
+
+        with quiet_test_output():
+            result = self.manager.save_result("ligue_1_20260518_里昂_朗斯", 0, 4)
+
+        content = (self.base_dir / "ligue_1" / "teams_2025-26.md").read_text(encoding="utf-8")
+        self.assertIn("| 2026-05-18 | 03:00 | 里昂 | 0-4 | 朗斯 |", content)
+        self.assertIn("预测:客胜 信心:0.34 爆冷:低 ✅", content)
+        self.assertTrue(result["refresh"]["accuracy_refreshed"])
+        self.assertTrue(result["refresh"]["review_learning_refreshed"])
+
+        registry = _load_registry(str(self.base_dir))
+        self.assertEqual(registry["ligue_1_20260518_里昂_朗斯"]["status"], "completed")
+        self.assertEqual(registry["ligue_1_20260518_里昂_朗斯"]["actual_score"], "0-4")
 
     def test_calculate_accuracy_uses_archive_backfill_when_teams_note_lacks_prediction(self):
         (self.base_dir / "la_liga" / "teams_2025-26.md").write_text(
@@ -307,8 +422,46 @@ class ResultManagerTest(unittest.TestCase):
         self.assertEqual(sample["predicted_winner"], "home")
         self.assertEqual(sample["predicted_scores"], ["2-1", "1-0"])
         self.assertEqual(sample["predicted_ou"], {"side": "小", "line": 2.5})
+        self.assertEqual(sample["market_grade"], "S")
+        self.assertEqual(sample["recommended_market"], "ah")
+        self.assertEqual(sample["recommended_secondary_markets"], ["1x2", "top3"])
+        self.assertFalse(sample["market_caution"])
+        self.assertFalse(sample["market_avoid"])
+        self.assertEqual(sample["market_note"], "强队客场深盘，优先 AH，可兼做 1x2 / Top3。")
         self.assertEqual(stats["correct_predictions"], 1)
         self.assertEqual(stats["correct_score_predictions"], 1)
+
+    def test_archive_compact_full_prediction_keeps_market_fields(self):
+        compact = self.manager._compact_archive_full_prediction(
+            {
+                "match_id": "m1",
+                "league_code": "serie_a",
+                "league_name": "意甲",
+                "home_team": "国际米兰",
+                "away_team": "维罗纳",
+                "prediction": "主胜",
+                "strength_diff": 11.5,
+                "market_snapshot": {
+                    "欧赔": {"final": {"home": 1.72, "draw": 3.6, "away": 4.8}},
+                    "亚值": {"final": {"handicap_value": -1.0}},
+                },
+                "market_grade": "S",
+                "recommended_market": "ah",
+                "recommended_secondary_markets": ["1x2", "top3"],
+                "market_caution": False,
+                "market_avoid": False,
+                "market_note": "强队客场深盘，优先 AH。",
+            }
+        )
+        self.assertEqual(compact["market_grade"], "S")
+        self.assertEqual(compact["recommended_market"], "ah")
+        self.assertEqual(compact["recommended_secondary_markets"], ["1x2", "top3"])
+        self.assertFalse(compact["market_caution"])
+        self.assertFalse(compact["market_avoid"])
+        self.assertEqual(compact["market_note"], "强队客场深盘，优先 AH。")
+        self.assertEqual(compact["strength_diff"], 11.5)
+        self.assertEqual(compact["asian_line"], -1.0)
+        self.assertEqual(compact["euro_closing_odds"], {"home": 1.72, "draw": 3.6, "away": 4.8})
 
     def test_update_accuracy_stats_outputs_league_weight_profile(self):
         stats = self.manager.update_accuracy_stats()
@@ -319,9 +472,10 @@ class ResultManagerTest(unittest.TestCase):
         self.assertIn("confidence_adjustment", overall)
         self.assertIn("weight_reason", overall)
         self.assertIn("top_weight_drivers", overall)
-        self.assertIn("poisson", overall["model_accuracy"])
-        self.assertIn("elo", overall["model_accuracy"])
-        self.assertGreaterEqual(float(league_stats["league_weight_factor"]), 0.92)
+        self.assertEqual(overall["model_accuracy"], {})
+        self.assertEqual(overall["model_accuracy_source"], "unavailable_from_aggregate")
+        self.assertEqual(float(league_stats["league_weight_factor"]), 1.0)
+        self.assertEqual(float(league_stats["confidence_adjustment"]), 0.0)
 
     def test_update_accuracy_stats_keeps_friendly_bucket_separate_from_world_cup(self):
         archive = self.manager.prediction_archive_store.load()
@@ -376,6 +530,57 @@ class ResultManagerTest(unittest.TestCase):
 
         self.assertEqual(sample["predicted_winner"], "home")
         self.assertEqual(sample["predicted_scores"], ["2-1", "1-0"])
+
+    def test_over_under_report_excludes_push_from_hits(self):
+        """整数盘走盘保留审计，不计入命中或错失分母。"""
+        archive = self.manager.prediction_archive_store.load()
+        # 对照场（不在 teams SoT 内，走 runtime_only）：预测小、盘口 2.5，赛果 2-1（total=3 > 2.5 -> 大）-> 未命中。
+        archive["la_liga_20260511_赫塔费_塞维利亚"] = {
+            "match_id": "la_liga_20260511_赫塔费_塞维利亚",
+            "league": "la_liga",
+            "league_name": "西甲联赛",
+            "match_date": "2026-05-11",
+            "home_team": "赫塔费",
+            "away_team": "塞维利亚",
+            "prediction": "主胜",
+            "predicted_winner": "home",
+            "predicted_scores": ["1-0"],
+            "predicted_ou": {"side": "小", "line": 2.5},
+            "over_under": {"available": True, "line": 2.5, "over": 0.55, "under": 0.45},
+            "actual_score": "2-1",
+            "actual_winner": "home",
+            "storage_mode": "runtime_only",
+            "source_presence": ["archive"],
+            "confidence": 0.5,
+            "upset_potential": {"level": "低", "index": 8, "factors": ["测试样本"]},
+        }
+        # 整数盘口2.0，赛果1-1：两侧都走盘。
+        archive["la_liga_20260511_塞维利亚_瓦伦西亚"] = {
+            "match_id": "la_liga_20260511_塞维利亚_瓦伦西亚",
+            "league": "la_liga",
+            "league_name": "西甲联赛",
+            "match_date": "2026-05-11",
+            "home_team": "塞维利亚",
+            "away_team": "瓦伦西亚",
+            "prediction": "主胜",
+            "predicted_winner": "home",
+            "predicted_scores": ["1-0"],
+            "predicted_ou": {"side": "小", "line": 2.0},
+            "over_under": {"available": True, "line": 2.0, "over": 0.4, "under": 0.6},
+            "actual_score": "1-1",
+            "actual_winner": "draw",
+            "storage_mode": "runtime_only",
+            "source_presence": ["archive"],
+            "confidence": 0.5,
+            "upset_potential": {"level": "低", "index": 8, "factors": ["测试样本"]},
+        }
+        self.manager.prediction_archive_store.save(archive)
+
+        report = self.manager.calculate_over_under_report(days=30, league="la_liga")
+        overall = report["overall"]
+        self.assertEqual(overall["sample_count"], 1)
+        self.assertEqual(overall["push_count"], 1)
+        self.assertEqual(overall["hit_count"], 0)
 
     def test_reconcile_memory_pending_entries_updates_memory_from_archive_result(self):
         archive = self.manager.prediction_archive_store.load()
@@ -731,9 +936,101 @@ class ResultManagerTest(unittest.TestCase):
         self.assertEqual(archived["predicted_winner"], "away")
         self.assertTrue(archived["applied_from_reanalysis"])
         self.assertEqual(archived["reanalysis_source_file"], "reanalysis_results_la_liga.json")
+        self.assertEqual(archived["original_prediction"]["predicted_winner"], "home")
+        self.assertEqual(archived["replay_prediction"]["predicted_winner"], "away")
+        self.assertEqual(archived["applied_prediction"]["predicted_winner"], "away")
+        self.assertEqual(len(archived["policy_hash"]), 64)
         refreshed = report["accuracy_refresh"]
         self.assertEqual(refreshed["overall"]["correct_predictions"], 1)
         self.assertEqual(refreshed["by_league"]["la_liga"]["correct_predictions"], 1)
+
+    def test_apply_reanalysis_predictions_updates_ligue1_sot_note_and_archive(self):
+        ligue_dir = self.base_dir / "ligue_1"
+        ligue_dir.mkdir(parents=True, exist_ok=True)
+        (ligue_dir / "teams_2025-26.md").write_text(
+            "\n".join(
+                [
+                    "# 法甲测试联赛",
+                    "",
+                    "| 日期 | 时间 | 主队 | 比分 | 客队 | 备注 |",
+                    "|-----|------|-----|------|-----|------|",
+                    "| 2026-05-09 | 02:45 | 朗斯 | 1-0 | 南特 | 已完赛；预测:平局 信心:0.35 比分:1-1/0-0；复盘:平局高估 |",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        archive = self.manager.prediction_archive_store.load()
+        archive["ligue_1_20260509_朗斯_南特"] = {
+            "match_id": "ligue_1_20260509_朗斯_南特",
+            "league": "ligue_1",
+            "league_name": "法甲联赛",
+            "match_date": "2026-05-09",
+            "match_time": "02:45",
+            "home_team": "朗斯",
+            "away_team": "南特",
+            "prediction": "平局",
+            "predicted_winner": "draw",
+            "predicted_scores": ["1-1", "0-0"],
+            "top_scores": [["1-1", 0.2], ["0-0", 0.1]],
+            "over_under": {"available": False, "reason": "missing_real_market_line"},
+            "confidence": 0.35,
+            "upset_potential": {"level": "低", "index": 8, "factors": ["法甲回放样本"]},
+        }
+        self.manager.prediction_archive_store.save(archive)
+        reanalysis_payload = {
+            "generated_at": "2026-05-24T18:28:30.180407",
+            "matches": [
+                {
+                    "match_id": "ligue_1_20260509_朗斯_南特",
+                    "league": "ligue_1",
+                    "league_name": "法甲联赛",
+                    "match_date": "2026-05-09",
+                    "match_time": "02:45",
+                    "home_team": "朗斯",
+                    "away_team": "南特",
+                    "storage_mode": "league_sot",
+                    "snapshot": {"match_id": "ligue-ext-1"},
+                    "baseline": {
+                        "predicted_winner": "平局",
+                        "predicted_winner_key": "draw",
+                        "win_hit": False,
+                    },
+                    "replay": {
+                        "predicted_winner": "主胜",
+                        "predicted_winner_key": "home",
+                        "predicted_scores": ["1-0", "2-0"],
+                        "final_probabilities": {"home_win": 0.38, "draw": 0.33, "away_win": 0.29},
+                        "all_probabilities": {"主胜": 0.38, "平局": 0.33, "客胜": 0.29},
+                        "confidence": 0.38,
+                        "win_hit": True,
+                    },
+                }
+            ],
+        }
+        reanalysis_path = self.base_dir / "reanalysis_results_ligue_1.json"
+        reanalysis_path.write_text(json.dumps(reanalysis_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+        report = self.manager.apply_reanalysis_predictions(
+            league="ligue_1",
+            input_path=str(reanalysis_path),
+            only_improved=True,
+            refresh_accuracy=True,
+        )
+
+        self.assertEqual(report["applied_count"], 1)
+        content = (self.base_dir / "ligue_1" / "teams_2025-26.md").read_text(encoding="utf-8")
+        self.assertIn("预测:主胜", content)
+        self.assertIn("复盘:平局高估", content)
+        archive = self.manager.prediction_archive_store.load()
+        archived = archive["ligue_1_20260509_朗斯_南特"]
+        self.assertEqual(archived["predicted_winner"], "home")
+        self.assertEqual(archived["predicted_scores"], ["1-0", "2-0"])
+        self.assertTrue(archived["applied_from_reanalysis"])
+        self.assertEqual(archived["reanalysis_source_file"], "reanalysis_results_ligue_1.json")
+        refreshed = report["accuracy_refresh"]
+        self.assertEqual(refreshed["overall"]["correct_predictions"], 1)
+        self.assertEqual(refreshed["by_league"]["ligue_1"]["correct_predictions"], 1)
 
     def test_apply_reanalysis_predictions_dry_run_leaves_completed_note_unchanged(self):
         original_content = (self.base_dir / "la_liga" / "teams_2025-26.md").read_text(encoding="utf-8")
@@ -784,8 +1081,14 @@ class ResultManagerTest(unittest.TestCase):
 
 class PredictionPersistenceServiceTest(unittest.TestCase):
     def setUp(self):
+        # 此组验证存储投影，历史最小夹具不模拟正式发布资格。
+        # 未通过终审不得写入的真实调用见 test_publication_boundary。
+        gate = patch("domain.publication.validate_for_publication", side_effect=lambda result, **kwargs: result)
+        gate.start()
+        self.addCleanup(gate.stop)
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.base_dir = Path(self.temp_dir.name)
+        self.base_dir = Path(self.temp_dir.name) / "europe_leagues"
+        self.base_dir.mkdir()
         memory_path = self.base_dir.parent / "MEMORY.md"
         memory_path.write_text(
             "\n".join(
@@ -1002,7 +1305,60 @@ class PredictionPersistenceServiceTest(unittest.TestCase):
         self.assertEqual(manager.saved, [("europa_league", "cache_ref_321", "runtime_only")])
         mock_register.assert_called_once_with(str(self.base_dir), persisted)
 
-    def test_prepare_cached_prediction_runtime_only_archive_failure_keeps_memory_and_sync(self):
+    def test_prepare_cached_prediction_preserves_archive_only_boundary(self):
+        class DummyResultManager:
+            def __init__(self):
+                self.saved = []
+
+            def _find_existing_teams_match_id(self, league_code, match_date, home_team, away_team):
+                return ""
+
+            def _runtime_only_match_id(self, external_match_id, league_code, match_date, home_team, away_team):
+                return external_match_id or f"{league_code}_{match_date.replace('-', '')}_{home_team}_{away_team}"
+
+            def save_prediction_from_enhanced(self, result, league_code):
+                self.saved.append((league_code, result.get("storage_mode")))
+                return {}
+
+        manager = DummyResultManager()
+        service = PredictionPersistenceService(
+            base_dir=str(self.base_dir),
+            cache=None,
+            result_manager=manager,
+        )
+        cached = {
+            "match_id": "321002",
+            "external_match_id": "321002",
+            "league_code": "uefa_nations_league",
+            "league_name": "欧国联",
+            "match_date": "2026-10-08",
+            "home_team": "瑞典",
+            "away_team": "罗马尼亚",
+            "prediction": "主胜",
+            "confidence": 0.54,
+            "top_scores": [("1-0", 0.2)],
+            "over_under": {"available": True, "line": 2.5, "over": 0.51, "under": 0.49},
+        }
+
+        with patch("domain.persistence.sync_prediction_memory_samples") as mock_memory, patch(
+            "domain.persistence.sync_rag_index"
+        ) as mock_rag, patch("domain.persistence.register_prediction_result_sync") as mock_register:
+            persisted = service.prepare_cached_prediction(
+                cached,
+                {"mode": "cache"},
+                "uefa_nations_league",
+                archive_only=True,
+                cache_params={"league": "uefa_nations_league"},
+            )
+
+        self.assertTrue(persisted["persisted"]["archive_only"])
+        self.assertFalse(persisted["persisted"]["memory_updated"])
+        self.assertEqual(manager.saved, [("uefa_nations_league", "runtime_only")])
+        mock_memory.assert_not_called()
+        mock_rag.assert_not_called()
+        mock_register.assert_called_once_with(str(self.base_dir), persisted)
+
+    def test_prepare_cached_prediction_runtime_only_archive_failure_stops_memory_and_sync(self):
         class DummyResultManager:
             def _find_existing_teams_match_id(self, league_code, match_date, home_team, away_team):
                 return ""
@@ -1035,16 +1391,17 @@ class PredictionPersistenceServiceTest(unittest.TestCase):
             "over_under": {"available": False, "reason": "missing_real_market_line"},
         }
 
-        with patch("domain.persistence.sync_prediction_memory_samples"), patch("domain.persistence.sync_rag_index"), patch("domain.persistence.register_prediction_result_sync") as mock_register:
+        with patch.object(service, "update_prediction_memory") as mock_memory, patch("domain.persistence.sync_prediction_memory_samples"), patch("domain.persistence.sync_rag_index"), patch("domain.persistence.register_prediction_result_sync") as mock_register:
             persisted = service.prepare_cached_prediction(cached, {"mode": "cache"}, "europa_league")
 
         self.assertEqual(persisted["internal_match_id"], "cache_ref_654")
         self.assertEqual(persisted["storage_mode"], "runtime_only")
         self.assertFalse(persisted["persisted"]["archived"])
-        self.assertTrue(persisted["persisted"]["memory_updated"])
-        self.assertTrue(persisted["persisted"]["result_sync_registered"])
+        self.assertFalse(persisted["persisted"]["memory_updated"])
+        self.assertFalse(persisted["persisted"].get("result_sync_registered", False))
         self.assertEqual(persisted["persisted"]["error"], "archive failed")
-        mock_register.assert_called_once_with(str(self.base_dir), persisted)
+        mock_memory.assert_not_called()
+        mock_register.assert_not_called()
 
     def test_prepare_cached_prediction_does_not_promote_internal_match_id_to_external(self):
         class DummyResultManager:
@@ -1232,6 +1589,17 @@ class ResultManagerArchiveTest(ResultManagerTest):
                         "final": {"home_win": 0.52, "draw": 0.27, "away_win": 0.21},
                         "stages_applied": ["review_outcome_adjustment"],
                     },
+                    "adjustment_ledger": {
+                        "baseline": {"home_win": 0.55, "draw": 0.24, "away_win": 0.21},
+                        "entries": [
+                            {
+                                "stage": "review_outcome_adjustment",
+                                "before": {"home_win": 0.55, "draw": 0.24, "away_win": 0.21},
+                                "after": {"home_win": 0.52, "draw": 0.27, "away_win": 0.21},
+                                "net_contribution": {"home_win": -0.03, "draw": 0.03, "away_win": 0.0},
+                            }
+                        ],
+                    },
                     "posterior_outcome_guard": {"applied": False, "reason": "within_limit"},
                     "review_outcome_adjustment": {
                         "applied": True,
@@ -1253,7 +1621,12 @@ class ResultManagerArchiveTest(ResultManagerTest):
         self.assertEqual(archived["market_snapshot"]["亚值"]["initial"]["handicap_value"], -0.5)
         self.assertEqual(archived["market_snapshot"]["大小球"]["final"]["line"], 2.75)
         self.assertEqual(archived["market_snapshot"]["欧赔"]["final"]["home"], 2.25)
+        self.assertEqual(archived["strength_diff"], 14.5)
+        self.assertEqual(archived["asian_line"], -0.25)
+        self.assertEqual(archived["euro_closing_odds"], {"home": 2.25, "draw": 3.12, "away": 3.18})
         self.assertEqual(archived["full_prediction"]["strength_diff"], 14.5)
+        self.assertEqual(archived["full_prediction"]["asian_line"], -0.25)
+        self.assertEqual(archived["full_prediction"]["euro_closing_odds"], {"home": 2.25, "draw": 3.12, "away": 3.18})
         self.assertEqual(
             archived["full_prediction"]["realtime"]["context_applied"]["review_outcome_adjustment"]["stratified_review"]["bucket_key"],
             "home:level_shallow",
@@ -1272,6 +1645,16 @@ class ResultManagerArchiveTest(ResultManagerTest):
             archived["full_prediction"]["realtime"]["context_applied"]["posterior_outcome_pipeline"]["stages_applied"],
             ["review_outcome_adjustment"],
         )
+        self.assertEqual(
+            archived["full_prediction"]["realtime"]["context_applied"]["adjustment_ledger"]["entries"][0]["stage"],
+            "review_outcome_adjustment",
+        )
+        self.assertEqual(archived["original_prediction"]["predicted_winner"], "home")
+        self.assertEqual(archived["applied_prediction"]["predicted_winner"], "home")
+        self.assertTrue(archived["model_version"])
+        self.assertEqual(len(archived["policy_hash"]), 64)
+        self.assertEqual(archived["as_of_time"], _FROZEN_NOW.isoformat())
+        self.assertEqual(archived["prediction_evidence_status"], "missing_time")
         self.assertNotIn("analysis_context", archived["full_prediction"])
         self.assertNotIn("retrieved_memory", archived["full_prediction"])
         self.assertNotIn("model_predictions", archived["full_prediction"])
@@ -1320,6 +1703,8 @@ class ResultManagerArchiveTest(ResultManagerTest):
         self.assertEqual(archived["market_snapshot"]["大小球"]["initial"]["line"], 2.5)
         self.assertEqual(archived["market_snapshot"]["欧赔"]["final"]["home"], 0.0)
         self.assertEqual(archived["market_snapshot"]["欧赔"]["initial"]["home"], 2.35)
+        self.assertEqual(archived["asian_line"], 0.0)
+        self.assertEqual(archived["euro_closing_odds"], {"home": 0.0, "draw": 3.0, "away": 2.9})
 
     def test_save_prediction_from_enhanced_prefers_precomputed_identity_fields(self):
         enhanced_pred = {
@@ -1391,22 +1776,49 @@ class ResultManagerArchiveTest(ResultManagerTest):
         self.assertEqual(parsed_entry["memory_id"], "bundesliga|2026-05-09|多特蒙德|法兰克福")
         self.assertEqual(parsed_entry["match_id"], "bundesliga|2026-05-09|多特蒙德|法兰克福")
 
+    def test_sync_prediction_archive_result_writes_actual_winner_key(self):
+        """归档赛果同步须同时写 actual_winner（归一化键），否则准确率/复盘样本读空、样本流失。"""
+        archive = self.manager.prediction_archive_store.load()
+        archive["la_liga_20260511_巴塞罗那_皇家马德里"]["full_prediction"] = {
+            "match_id": "la_liga_20260511_巴塞罗那_皇家马德里",
+        }
+        self.manager.prediction_archive_store.save(archive)
+
+        report = self.manager._sync_prediction_archive_result({
+            "match_id": "la_liga_20260511_巴塞罗那_皇家马德里",
+            "home_team": "巴塞罗那",
+            "away_team": "皇家马德里",
+            "match_date": "2026-05-11",
+            "actual_score": "2-1",
+            "actual_winner": "home",
+        })
+        self.assertEqual(report["status"], "success")
+
+        entry = self.manager.prediction_archive_store.load()["la_liga_20260511_巴塞罗那_皇家马德里"]
+        # actual_winner 存归一化键；actual_result 存中文文案（与 save_runtime_only_result 对齐）。
+        self.assertEqual(entry["actual_winner"], "home")
+        self.assertEqual(entry["actual_result"], "主胜")
+        self.assertEqual(entry["actual_score"], "2-1")
+        self.assertEqual(entry["full_prediction"]["actual_winner"], "home")
+
 
 class DataCollectorTest(unittest.TestCase):
     def test_degrades_to_mock_when_browser_use_missing(self):
-        with patch.dict(
+        with tempfile.TemporaryDirectory() as scratch, patch.dict(
             os.environ,
             {"ENABLE_MOCK_SCRAPER": "1", "OKOOO_COLLECT_SCHEDULE": "0"},
             clear=False,
-        ), patch("importlib.util.find_spec", return_value=None):
+        ), patch("importlib.util.find_spec", return_value=None), patch(
+            "data_collector.CacheManager", return_value=CacheManager(scratch)
+        ):
             with quiet_test_output():
                 collector = DataCollector()
 
-        self.assertEqual([scraper.name for scraper in collector.scrapers], ["mock"])
-        with quiet_test_output():
-            matches = asyncio.run(collector.collect_league_data("la_liga", "2026-05-11", use_cache=False))
-        self.assertEqual(len(matches), 1)
-        self.assertEqual(matches[0].sources, ["mock"])
+            self.assertEqual([scraper.name for scraper in collector.scrapers], ["mock"])
+            with quiet_test_output():
+                matches = asyncio.run(collector.collect_league_data("la_liga", "2026-05-11", use_cache=False))
+            self.assertEqual(len(matches), 1)
+            self.assertEqual(matches[0].sources, ["mock"])
 
 
 class UpsetCaseLibraryTest(unittest.TestCase):

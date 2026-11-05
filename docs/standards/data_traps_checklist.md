@@ -1,7 +1,7 @@
 ---
 document_title: "竞彩数据陷阱检查清单"
-version: "1.1.0"
-last_updated: "2026-05-08"
+version: "1.2.0"
+last_updated: "2026-09-26"
 ---
 
 # 竞彩数据陷阱检查清单
@@ -10,12 +10,13 @@ last_updated: "2026-05-08"
 > 1. `prediction_system.py` 是发现入口，真实命令实现位于 `europe_leagues/app/cli.py`  
 > 2. `prediction_system.py collect-data` 或赛程抓取定位 `match_id`  
 > 3. `prediction_system.py predict-match` 执行增强预测，并自动接入 RAG 记忆层（足彩 14 场用 `predict-fourteen-issue`）  
-> 4. 只有 SoT 联赛（五大联赛 + 世界杯）才走完整写回 `europe_leagues/<league>/teams_*.md` + `MEMORY.md` + RAG + 归档；其余一切赛事走 `archive_only`，仅归档 + 赛果同步，不写 MEMORY/RAG/teams md  
-> 5. 赛后优先用 `prediction_system.py save-result`、`auto-sync-results`、`result-sync-daemon` 或 `sync-pending-results-review` 回填  
-> 6. `prediction_system.py accuracy --refresh --json` 是显式重建入口，不是唯一常规路径  
+> 4. 欧赔终盘、亚值终盘、大小球终盘任一缺失都必须阻断正式预测，只保留 `blocked_shadow_prediction` 审计
+> 5. 只有 SoT 联赛（五大联赛 + 世界杯）才走完整写回 `europe_leagues/<league>/teams_*.md` + `MEMORY.md` + RAG + 归档；其余一切赛事走 `archive_only`，仅归档 + 赛果同步，不写 MEMORY/RAG/teams md
+> 6. 赛后优先用 `prediction_system.py save-result`、`auto-sync-results`、`result-sync-daemon` 或 `sync-pending-results-review` 回填
+> 7. `prediction_system.py accuracy --refresh --json` 是显式重建入口，不是唯一常规路径
 > 可审计编排入口：`prediction_system.py harness-run --pipeline ... --json`  
 > 关键检查项：`over_under.line`、`line_source`、`over_under.market.final`、`retrieved_memory_explanation`
-> 欧战正式 competition config：`europa_league`、`champions_league`、`conference_league` 已进入主链，但写回仍保持 `runtime_only`
+> 欧战正式 competition config：`europa_league`、`champions_league`、`conference_league` 已进入主链，但写回保持 `archive_only`
 
 本文列出当前 `europe_leagues` 项目里最容易踩的 `10` 条竞彩数据陷阱，并按严重程度排序。每条都包含：
 
@@ -23,25 +24,25 @@ last_updated: "2026-05-08"
 - 当前链路中的高风险位置
 - 检查动作
 
-## 1. 真实盘口线缺失被 fallback 掩盖
+## 1. 三盘终盘缺失被 fallback 掩盖
 
 - 严重程度：`极高`
-- 典型症状：大小球预测里出现 `default_2.5`、`unknown`，但分析时仍被当成真实盘口使用
-- 高风险位置：`domain/inference.py` 的 `resolve_over_under_line(...)` 后续链路、`prediction_archive.json` 的 `over_under.line_source`
-- 风险说明：旧链路里抓不到真实大小球盘口时，模型仍会继续输出结论；如果统计时不单独分层，会直接污染大小球命中率
+- 典型症状：欧赔、亚值或大小球任一终盘缺失，但流程仍产生正式结论
+- 高风险位置：`domain/market_quality.py`、`domain/inference.py`、`prediction_archive.json`
+- 风险说明：缺少任一真实终盘都会污染方向、比分或大小球统计，当前正式链必须 fail closed
 - 检查动作：
   - 检查 `over_under.line_source`
   - 强制分层 `snapshot_final / snapshot_initial / missing_real_line / unknown`
   - 当前正式链路已经禁止输出 `default_2.5` 正式预测；若仍出现，视为历史脏数据或回归
   - 在复盘和统计里禁止把历史 `default_2.5` 与真实盘口样本混算
-  - 对缺盘口样本，检查是否明确落为 `over_under.available=false` 且 `reason=missing_real_line`
+  - 对缺盘口样本，检查 `prediction_blocked=true`、`blocked_reason=missing_full_real_market:<缺失市场>`，且只保留 `blocked_shadow_prediction`
 
 ## 2. 多写回出口导致分母错觉
 
 - 严重程度：`极高`
-- 典型症状：`teams_2025-26.md` 里的准确率和 `MEMORY.md` 顶部统计、`accuracy_stats.json` 看起来不一致
+- 典型症状：`teams_2026-27.md` 里的准确率和 `MEMORY.md` 顶部统计、`accuracy_stats.json` 看起来不一致
 - 高风险位置：`result_manager.py`、`domain/persistence.py`、`accuracy_stats.json`
-- 风险说明：SoT 联赛写 `teams_2025-26.md` + `MEMORY.md` + `prediction_archive.json`，非 SoT 赛事走 `archive_only` 只写 `prediction_archive.json`；如果统计只扫一个出口，就会误判模型好坏
+- 风险说明：SoT 联赛写 `teams_2026-27.md` + `MEMORY.md` + `prediction_archive.json`，非 SoT 赛事走 `archive_only` 只写 `prediction_archive.json`；如果统计只扫一个出口，就会误判模型好坏
 - 检查动作：
   - 统一使用 `accuracy --refresh --json`
   - 检查 `over_under_report.scope = unified_prediction_sources`
@@ -73,14 +74,14 @@ last_updated: "2026-05-08"
 ## 5. 欧战/杯赛误挂联赛 SoT
 
 - 严重程度：`极高`
-- 典型症状：欧联、欧冠、杯赛比赛被错误写进英超、西甲等 `teams_2025-26.md`
+- 典型症状：欧联、欧冠、杯赛比赛被错误写进英超、西甲等 `teams_2026-27.md`
 - 高风险位置：`domain/persistence.py` 的 canonical identity、`result_manager.py` 的写回路径
 - 风险说明：一旦赛事归属错误，不只写回会失败，准确率统计、RAG 召回和历史学习也都会串味
 - 检查动作：
   - 检查 `storage_mode`
   - 检查 `competition_stage_name`、`league_name`
   - 检查 `league_code` 是否收口到 `europa_league / champions_league / conference_league`
-  - 确认欧战/杯赛是否只写入 `MEMORY.md` 与 runtime archive
+  - 确认欧战/杯赛是否只写入 runtime archive 与赛果同步登记，不写 `MEMORY.md`/RAG/teams md
   - 确认欧战中文快照目录是否通过 `snapshot_dir` / `snapshot_dir_aliases` 映射回 canonical `league_code`
 
 ## 6. RAG 盘口样本不完整
@@ -169,4 +170,4 @@ python3 prediction_system.py sync-memory-rag --dry-run --json
 - 先确认口径是否统一，再比较命中率
 - 先确认是采集问题、写回问题还是统计问题，再调整模型参数
 - 对大小球问题，必须把历史 `default_2.5`、真实盘口、`missing_real_line` 和 `unknown` 分开看
-- 对欧战问题，必须先确认它属于正式 `competition config`，再确认是否保持了 `runtime_only + canonical league_code + snapshot_dir_aliases` 口径
+- 对欧战问题，必须先确认它属于正式 `competition config`，再确认是否保持了 `archive_only + canonical league_code + snapshot_dir_aliases` 口径

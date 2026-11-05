@@ -1,0 +1,24 @@
+{
+  "enabled": true,
+  "mode": "formal_monitored",
+  "adjustment_leagues": [
+    "premier_league",
+    "la_liga",
+    "serie_a",
+    "bundesliga",
+    "ligue_1"
+  ],
+  "application_note": "五大联赛均接入独立真实攻防/xG平局模型；仅此前日期OOF联合验收及当前数据完整性通过后可申请账本调权，西甲保留原模型作为保护。",
+  "available_from": "2026-10-28",
+  "leagues": [
+    "premier_league",
+    "la_liga",
+    "serie_a",
+    "bundesliga",
+    "ligue_1"
+  ],
+  "training_sha256": "af030f572f5a0a8c4c905facd5db85d128fe6967c0bb1023e61846f67e9139ff",
+  "authorization": "explicit_user_early_season_pace_2026-10-28",
+  "joint_model_enabled": true,
+  "adaptive_pace_version": "league_early_season_pace_v1"
+}

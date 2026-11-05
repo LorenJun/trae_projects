@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "date_league_folds": 99,
+  "targets": 294,
+  "hits": 137,
+  "top1": 0.46598639455782315,
+  "nll": 1.0404479548920995,
+  "brier": 0.6260319578602288,
+  "confusion_actual_rows_predicted_columns_home_draw_away": [
+    [
+      105,
+      9,
+      25
+    ],
+    [
+      45,
+      0,
+      24
+    ],
+    [
+      48,
+      6,
+      32
+    ]
+  ],
+  "true_three_market_denominator": null,
+  "evidence": "historical_features_only_not_live_acceptance"
+}

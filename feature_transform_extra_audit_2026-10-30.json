@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "case": "cross_league",
+      "rejected": true,
+      "reason": "feature_transform_team_window_or_duplicate_invalid"
+    },
+    {
+      "case": "future_record",
+      "rejected": true,
+      "reason": "native_mapping_reference_invalid"
+    },
+    {
+      "case": "wrong_input_kind",
+      "rejected": true,
+      "reason": "native_mapping_reference_invalid"
+    },
+    {
+      "case": "wrong_season",
+      "rejected": true,
+      "reason": "feature_transform_team_window_or_duplicate_invalid"
+    },
+    {
+      "case": "mixed_venue_mean",
+      "value": 2.0,
+      "sample_count": 2,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "production_writes": 0
+}

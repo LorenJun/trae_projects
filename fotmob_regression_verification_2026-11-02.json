@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv/bin/python3 -m unittest discover -s . -p test_*.py -q",
+  "cwd": "/Users/bytedance/trae_projects/europe_leagues",
+  "python_version": "3.13.6",
+  "tests_run": 1853,
+  "skipped": 1,
+  "failures": 0,
+  "errors": 0,
+  "seconds": 585.56,
+  "exit_code": 0,
+  "log_sha256": "9b2aa9cf50e7105ddc407c66d8767f83073424159ed77a936d218d170376117f",
+  "final_output": "Ran 1853 tests in 585.560s\n\nOK (skipped=1)",
+  "temporary_log_removed": true,
+  "full_suite_scope": "before single verified event time correction and isolated audit directory fix",
+  "final_source_regression": {
+    "tests": 38,
+    "seconds": 2.784,
+    "status": "PASS",
+    "modules": [
+      "test_fotmob_history",
+      "test_historical_native",
+      "test_snapshot_league_code_binding",
+      "test_v2_source_capture"
+    ],
+    "includes_exact_event_correction_test": true
+  },
+  "full_runtime_audit_is_separate": true
+}

@@ -1,0 +1,20 @@
+{
+  "as_of": "2026-10-30T00:30:23.670402+08:00",
+  "features": 320,
+  "qualified": 0,
+  "rejected": 320,
+  "errors": {
+    "dependency_closure_missing": 320,
+    "dependency_feature_transform_unqualified:feature_transform_receipt_missing": 320,
+    "dependency_league_missing": 84,
+    "dependency_unavailable": 320
+  },
+  "ledger_writes": 0,
+  "production": {
+    "candidate_plan": 0,
+    "model_activation": 0,
+    "publication": 0
+  },
+  "execution_fingerprint_hash": "184709b4cdbd3edd483382e354b4ae5aa101b4cef563b5f47fffb6d3a59d5255",
+  "deployment_authorized": false
+}

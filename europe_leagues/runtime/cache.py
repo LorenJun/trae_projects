@@ -8,6 +8,7 @@ import logging
 import os
 from datetime import datetime, timedelta
 from typing import Any, Dict, Optional
+from storage.frozen_inputs import observed_reads, snapshot_state
 
 logger = logging.getLogger(__name__)
 
@@ -29,7 +30,7 @@ class PredictionCache:
         return hashlib.md5(key_str.encode()).hexdigest()
 
     def get(self, func_name: str, params: Dict[str, Any], ttl_hours: int = 24) -> Optional[Any]:
-        if not self.enabled:
+        if not self.enabled or snapshot_state() is not None or observed_reads() is not None:
             return None
         cache_key = self._get_cache_key(func_name, params)
         cache_file = os.path.join(self.cache_dir, f"{cache_key}.json")
@@ -48,7 +49,7 @@ class PredictionCache:
             return None
 
     def set(self, func_name: str, params: Dict[str, Any], data: Any):
-        if not self.enabled:
+        if not self.enabled or snapshot_state() is not None or observed_reads() is not None:
             return
         cache_key = self._get_cache_key(func_name, params)
         cache_file = os.path.join(self.cache_dir, f"{cache_key}.json")

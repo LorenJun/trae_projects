@@ -1,0 +1,103 @@
+{
+  "scope": "actual_selected_production_history_route_network_dispatch",
+  "leagues": {
+    "premier_league": {
+      "route_reference": {
+        "record_id": "12ab9bb9f419334cc25e502319aff68ba691643afe9bab51650578632ca23af0",
+        "payload_hash": "daeeb40ed80e7e1a41e7eca31e0f2f0c6c577908c2fc71ab4dc9a40d385c3e82"
+      },
+      "provider": "fotmob",
+      "training_rows": 408,
+      "mapped_teams": 20,
+      "historical_finished": 89,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/47/overview/premier-league?season=2026-2027"
+      ],
+      "refreshed_source_reference": {
+        "record_id": "5a6f06a4ac08c9d34f095109960931ed3b3152e2aac184f6bd49e63dc1994195",
+        "payload_hash": "6c0435ed08ae1b64a1b2ebb9970f9da68fcd86b06e1e286cd8350162750c91bd"
+      },
+      "production_qualified": false,
+      "old_route_preserved": true
+    },
+    "la_liga": {
+      "route_reference": {
+        "record_id": "a6096c7e0889d6edeb6b5faaeaf4efcae72fd7df4412d9d577eac91e3d0db905",
+        "payload_hash": "ecb15b55967232a0049958ebd87785c28f9cb08a7ae306fe9c3bbf0661ab70de"
+      },
+      "provider": "fotmob",
+      "training_rows": 425,
+      "mapped_teams": 20,
+      "historical_finished": 108,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/87/overview/laliga?season=2026-2027"
+      ],
+      "refreshed_source_reference": {
+        "record_id": "a180158a1922736edc724c0c8bd00523cd73b64892823a91dd8f7cbb29f3e591",
+        "payload_hash": "76e3292b8a0d2621809252f97074de6f06d4d62d4ce9bc7b2bc663bfe938a533"
+      },
+      "production_qualified": false,
+      "old_route_preserved": true
+    },
+    "serie_a": {
+      "route_reference": {
+        "record_id": "6c50a68b0c2528dd60f08f4a478bd8314d8bd0e5af1700c8abcfdb733476706e",
+        "payload_hash": "eae9fd6e1f02f21e9e1ab3498ae3960602d9d4c3be3ae3897537f72296a6c6f5"
+      },
+      "provider": "fotmob",
+      "training_rows": 416,
+      "mapped_teams": 20,
+      "historical_finished": 98,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/55/overview/serie-a?season=2026-2027"
+      ],
+      "refreshed_source_reference": {
+        "record_id": "c8dda5e74632644f6f7898d80e268642f7ca7fbd0e62d7d457483f424983b68c",
+        "payload_hash": "a848385d6e4abd53c8056c99114a44f74747b24b8784a621fd4e0cc9cb37d2de"
+      },
+      "production_qualified": false,
+      "old_route_preserved": true
+    },
+    "bundesliga": {
+      "route_reference": {
+        "record_id": "393bcf5ccc244ca9977dbbedbab0de1b904c9c4120045d8278ea747ea50f0031",
+        "payload_hash": "561e8bd09f6ae6500e426b9405a1bb41f5e3de3c0d48cc089def94a1c40caaa2"
+      },
+      "provider": "fotmob",
+      "training_rows": 323,
+      "mapped_teams": 18,
+      "historical_finished": 72,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/54/overview/bundesliga?season=2026-2027"
+      ],
+      "refreshed_source_reference": {
+        "record_id": "350433a3f2583a24c1a183f6b154cbbddaef4e5d4baa98c5d9899acf6d51db08",
+        "payload_hash": "cd52ad0d50be8d8872c7e8ee702ede9802f835bf77944ed2e2f011c3ede014c5"
+      },
+      "production_qualified": false,
+      "old_route_preserved": true
+    },
+    "ligue_1": {
+      "route_reference": {
+        "record_id": "ee77f5fe70fc060c483f55332f754a9b71a76066fe86b362cf65c8b566192648",
+        "payload_hash": "8c882972e087de5b4aeeaf521c03c96d36a9843ba74a866703f00b9f8af9d4ee"
+      },
+      "provider": "fotmob",
+      "training_rows": 329,
+      "mapped_teams": 18,
+      "historical_finished": 80,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/53/overview/ligue-1?season=2026-2027"
+      ],
+      "refreshed_source_reference": {
+        "record_id": "71afa5d383b4e910db9c49e1e7d01225bfc35e4b261f3c3a54bbf1caeb75f56e",
+        "payload_hash": "c3d8b728e69fc3fb9486341d8bf0581b3d0df49ffd4e6fff814996181a6096ac"
+      },
+      "production_qualified": false,
+      "old_route_preserved": true
+    }
+  },
+  "model_activation_count_before": 0,
+  "model_activation_count_after": 0,
+  "status": "PASS"
+}

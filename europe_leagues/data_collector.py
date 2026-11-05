@@ -520,6 +520,21 @@ class DataValidator:
         return merged
 
 
+OKOOO_SCHEDULE_LEAGUE_NAMES = {
+    'premier_league': '英超',
+    'la_liga': '西甲',
+    'serie_a': '意甲',
+    'bundesliga': '德甲',
+    'ligue_1': '法甲',
+    'allsvenskan': '瑞典超',
+    'eliteserien': '挪超',
+    'veikkausliiga': '芬超',
+    'world_cup': '世界杯',
+    'champions_league': '欧冠',
+    'uefa_nations_league': '欧国联',
+}
+
+
 class DataCollector:
     """综合数据收集器"""
 
@@ -558,17 +573,7 @@ class DataCollector:
         try:
             from enhanced_prediction_workflow import validate_schedule_cache_payload
 
-            league_cn = {
-                'premier_league': '英超',
-                'la_liga': '西甲',
-                'serie_a': '意甲',
-                'bundesliga': '德甲',
-                'ligue_1': '法甲',
-                'allsvenskan': '瑞典超',
-                'eliteserien': '挪超',
-                'veikkausliiga': '芬超',
-                'world_cup': '友谊赛',
-            }.get(league, '')
+            league_cn = OKOOO_SCHEDULE_LEAGUE_NAMES.get(league, '')
             if not league_cn:
                 return []
 

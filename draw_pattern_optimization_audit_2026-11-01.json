@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "scalar_metric_groups": 10,
+  "prior_identities": 25690,
+  "target_appearances": 516,
+  "source_hashes": {
+    "/Users/bytedance/trae_projects/draw_pattern_changes_2026-11-01/summary.json": "0f53ae334f31361f17d5ec5b214f3ab368f94e8813a3cddf94e8cc5e2d933d87",
+    "/Users/bytedance/trae_projects/draw_pattern_changes_2026-11-01/policy.json": "37101d0ff7315a1e981882ac63184e7aeb2ca967f0830aad077309d5c2b4ba03",
+    "/Users/bytedance/trae_projects/draw_pattern_changes_2026-11-01/folds.json": "c7f1e8eea675e392deb5959231ddf3e40eb28279221dfa750ba5ea345092aec4",
+    "/Users/bytedance/trae_projects/draw_pattern_changes_2026-11-01/discovery.json": "72b1bdc3ee756a717cc22dc00e5198822a7211589461d3d8661067afeaeeb1bf",
+    "/Users/bytedance/trae_projects/draw_pattern_changes_2026-11-01/source_hashes.json": "d9cc667a4b25969b1ac5b6d69a71943cb256243610271a1d0827ae11d2e03d16",
+    "/Users/bytedance/trae_projects/draw_pattern_changes_2026-11-01/verification.json": "aebf5ed604c3e3b04609c9ac380b78c0a507aa766fe1341d49e3bf0611533bae",
+    "/Users/bytedance/trae_projects/draw_pattern_changes_2026-11-01/predictions.json": "0a39c6419092364fe69afc68cdf0f8863cef9c443c810ae3d369658563502598",
+    "/Users/bytedance/trae_projects/draw_pattern_head_final_2026-11-01/summary.json": "1e970af1d5fb224cceab5013a4f6d0fb2d9851e3b03ce98e00de321fe37322d5",
+    "/Users/bytedance/trae_projects/draw_pattern_head_final_2026-11-01/policy.json": "edea73d5f20c825d920c7c5a49e300028e1ca6ee94f80a19a750502f072330df",
+    "/Users/bytedance/trae_projects/draw_pattern_head_final_2026-11-01/folds.json": "91f973d7a7813620d534e35b81ee70598d981209d964e287b2fafa6b910f765e",
+    "/Users/bytedance/trae_projects/draw_pattern_head_final_2026-11-01/source_hashes.json": "2e792dbf1c9f66505cf007eea983fd2e8321bea8bd8f137e332ed50ce2dd5f4a",
+    "/Users/bytedance/trae_projects/draw_pattern_head_final_2026-11-01/verification.json": "6c1923d7c13dbfeb98f3ebbbfe1b38d83e43439424c5cecc5db95ae0bff756c2",
+    "/Users/bytedance/trae_projects/draw_pattern_head_final_2026-11-01/predictions.json": "c7454ab078f0f70649fbf66e2002b0095080058802c9eb2056bb348b01b60d59"
+  },
+  "best_research_arm": "draw_head_ridge3.0_blend0.5",
+  "production_activation": false
+}

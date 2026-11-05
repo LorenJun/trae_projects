@@ -1,0 +1,61 @@
+{
+  "_comment": "Betting decision policy. League evidence is a frozen, versioned snapshot; it controls output routing only and never changes model probabilities.",
+  "policy_id": "league-market-routing-2026-10-15",
+  "policy_version": 1,
+  "default": {
+    "mode": "shadow",
+    "minimum_sample": 30,
+    "evidence_sample": 0,
+    "allowed_markets": ["1x2"],
+    "preferred_markets": ["1x2"],
+    "prohibited_markets": [],
+    "downgraded_markets": ["over_under"],
+    "stake_cap": 0.01
+  },
+  "leagues": {
+    "premier_league": {
+      "mode": "conservative",
+      "minimum_sample": 20,
+      "evidence_sample": 20,
+      "allowed_markets": ["1x2", "ah"],
+      "preferred_markets": ["1x2", "ah"],
+      "downgraded_markets": ["over_under"],
+      "stake_cap": 0.02
+    },
+    "la_liga": {
+      "mode": "conservative",
+      "minimum_sample": 25,
+      "evidence_sample": 28,
+      "allowed_markets": ["1x2", "ah"],
+      "preferred_markets": ["1x2", "ah"],
+      "downgraded_markets": ["over_under"],
+      "stake_cap": 0.02
+    },
+    "serie_a": {
+      "mode": "conservative",
+      "minimum_sample": 25,
+      "evidence_sample": 20,
+      "allowed_markets": ["ah"],
+      "preferred_markets": ["ah"],
+      "prohibited_markets": ["1x2", "over_under"],
+      "stake_cap": 0.01
+    },
+    "bundesliga": {
+      "mode": "shadow",
+      "minimum_sample": 20,
+      "evidence_sample": 18,
+      "allowed_markets": ["ah", "over_under", "1x2"],
+      "preferred_markets": ["ah", "over_under", "1x2"],
+      "stake_cap": 0.01
+    },
+    "ligue_1": {
+      "mode": "shadow",
+      "minimum_sample": 20,
+      "evidence_sample": 18,
+      "allowed_markets": ["1x2", "ah"],
+      "preferred_markets": ["1x2", "ah"],
+      "downgraded_markets": ["over_under"],
+      "stake_cap": 0.01
+    }
+  }
+}

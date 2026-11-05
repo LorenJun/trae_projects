@@ -1,6 +1,9 @@
 import json
+import shutil
 import tempfile
 import unittest
+from copy import deepcopy
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -8,13 +11,57 @@ from unittest.mock import patch
 from domain.live import LiveRefreshService
 from domain.odds import HistoricalOddsReference
 from domain.persistence import PredictionPersistenceService
+from domain.postprocess import PredictionPostprocessService
+from domain.prediction_evidence import certified_prediction, prematch_status
 from enhanced_prediction_workflow import EnhancedPredictor, validate_schedule_cache_payload
 from import_players_from_csv import import_csv
+from result_manager import ResultManager
 from runtime.memory_samples import build_prediction_memory_samples, sync_prediction_memory_samples
 from runtime.paths import EuropeLeaguesPaths
 
 
 class PredictionPersistenceSideEffectTest(unittest.TestCase):
+    def setUp(self):
+        # 此组隔离验证写入顺序/身份装配，历史夹具不是可发布输入。
+        # 真实质量/时序/终审边界由 test_publication_boundary 独立验证。
+        gate = patch("domain.publication.validate_for_publication", side_effect=lambda result, **kwargs: result)
+        gate.start()
+        self.addCleanup(gate.stop)
+        # 编排器直接导入的终审别名也在测试侧隔离；不把旧夹具当生产资格。
+        workflow_gate = patch("enhanced_prediction_workflow.validate_for_publication",
+                              side_effect=lambda result, **kwargs: result)
+        workflow_gate.start()
+        self.addCleanup(workflow_gate.stop)
+        snapshot_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(snapshot_dir.cleanup)
+        self.fixture_root = snapshot_dir.name
+        shutil.copytree(Path(__file__).parent / "config", Path(self.fixture_root) / "config")
+        from domain.evidence_records import freeze_run_inputs
+        frozen = patch("domain.evidence_records.freeze_run_inputs",
+                       side_effect=lambda base_dir, **kwargs: freeze_run_inputs(snapshot_dir.name, **kwargs))
+        frozen.start()
+        self.addCleanup(frozen.stop)
+        publisher = patch("domain.publisher.Publisher.freeze", return_value={
+            "published": True, "record_id": "isolated-publication",
+            "semantic_hash": "isolated-hash"})
+        publisher.start()
+        self.addCleanup(publisher.stop)
+
+    def test_teams_rows_expose_external_match_id_from_note(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            base_dir = Path(temp_dir)
+            league_dir = base_dir / "premier_league"
+            league_dir.mkdir(parents=True)
+            (league_dir / "teams_2026-27.md").write_text(
+                "| 2026-08-29 | 19:30 | 利物浦 | 2-2 | 诺丁汉森林 | 已结束 MatchID:1331784 |\n",
+                encoding="utf-8",
+            )
+
+            rows = list(ResultManager(str(base_dir))._iter_teams_rows())
+
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["external_match_id"], "1331784")
+
     def test_persist_prediction_batch_archives_updates_memory_registers_result_sync_and_refreshes_accuracy(self):
         class DummyResultManager:
             def __init__(self):
@@ -83,6 +130,79 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
         self.assertEqual(summary["persisted"]["archive_count"], 2)
         self.assertEqual(summary["persisted"]["memory_update_count"], 2)
         self.assertEqual(summary["persisted"]["result_sync_registration_count"], 2)
+
+    def test_persist_prediction_batch_uses_ligue1_canonical_ids(self):
+        archived_payloads = []
+        registered_payloads = []
+
+        class DummyResultManager:
+            def __init__(self):
+                self.refresh_count = 0
+
+            def _find_existing_teams_match_id(self, league_code, match_date, home_team, away_team):
+                return f"{league_code}_{match_date.replace('-', '')}_{home_team}_{away_team}"
+
+            def _runtime_only_match_id(self, external_match_id, league_code, match_date, home_team, away_team):
+                return external_match_id or f"{league_code}_{match_date.replace('-', '')}_{home_team}_{away_team}"
+
+            def save_prediction_from_enhanced(self, result, league_code):
+                archived_payloads.append(
+                    {
+                        "league_code": league_code,
+                        "internal_match_id": result["internal_match_id"],
+                        "teams_match_id": result["teams_match_id"],
+                        "storage_mode": result["storage_mode"],
+                    }
+                )
+                return {}
+
+            def update_accuracy_stats(self):
+                self.refresh_count += 1
+                return {"overall": {}}
+
+        manager = DummyResultManager()
+        service = PredictionPersistenceService(base_dir="/tmp", cache=None, result_manager=manager)
+
+        with patch.object(service, "update_prediction_memory"), patch(
+            "domain.persistence.register_prediction_result_sync",
+            side_effect=lambda base_dir, result: (registered_payloads.append(dict(result)) or dict(result)),
+        ), patch("domain.persistence.sync_prediction_memory_samples"), patch("domain.persistence.sync_rag_index"):
+            summary = service.persist_prediction_batch(
+                [
+                    {
+                        "match_id": "okooo-1327001",
+                        "match_date": "2026-05-18",
+                        "home_team": "里昂",
+                        "away_team": "朗斯",
+                        "prediction": "客胜",
+                        "confidence": 0.34,
+                        "strength_diff": -6.5,
+                        "market_snapshot": {
+                            "欧赔": {"final": {"home": 2.95, "draw": 3.28, "away": 2.31}},
+                            "亚值": {"final": {"handicap_value": 0.25}},
+                        },
+                    }
+                ],
+                "ligue_1",
+            )
+
+        self.assertEqual(manager.refresh_count, 1)
+        self.assertEqual(len(archived_payloads), 1)
+        self.assertEqual(archived_payloads[0]["league_code"], "ligue_1")
+        self.assertEqual(archived_payloads[0]["internal_match_id"], "ligue_1_20260518_里昂_朗斯")
+        self.assertEqual(archived_payloads[0]["teams_match_id"], "ligue_1_20260518_里昂_朗斯")
+        self.assertEqual(archived_payloads[0]["storage_mode"], "league_sot")
+        self.assertEqual(len(registered_payloads), 1)
+        self.assertEqual(registered_payloads[0]["league_code"], "ligue_1")
+        self.assertEqual(registered_payloads[0]["league_name"], "法甲")
+        self.assertEqual(registered_payloads[0]["teams_match_id"], "ligue_1_20260518_里昂_朗斯")
+        self.assertIn("strength_diff", registered_payloads[0])
+        self.assertIn("asian_line", registered_payloads[0])
+        self.assertIn("euro_closing_odds", registered_payloads[0])
+        self.assertTrue(summary["accuracy_refreshed"])
+        self.assertTrue(summary["persisted"]["archived"])
+        self.assertTrue(summary["persisted"]["memory_updated"])
+        self.assertTrue(summary["persisted"]["result_sync_registered"])
 
     def test_persist_prediction_batch_skips_invalid_items_and_counts_runtime_only_archives(self):
         class DummyResultManager:
@@ -171,7 +291,7 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
             )
 
         mock_memory.assert_called_once_with(
-            {"match_id": "a", "match_date": "2026-05-18", "home_team": "阿森纳", "away_team": "切尔西", "prediction": "主胜", "external_match_id": "", "internal_match_id": "premier_league_20260518_阿森纳_切尔西", "teams_match_id": "premier_league_20260518_阿森纳_切尔西", "storage_mode": "league_sot", "league_code": "premier_league", "league": "premier_league", "league_name": "英超", "predicted_winner": "home", "persisted": {"enabled": True, "archived": True, "memory_updated": True, "result_sync_registered": True}},
+            {"match_id": "a", "match_date": "2026-05-18", "home_team": "阿森纳", "away_team": "切尔西", "prediction": "主胜", "external_match_id": "", "internal_match_id": "premier_league_20260518_阿森纳_切尔西", "teams_match_id": "premier_league_20260518_阿森纳_切尔西", "storage_mode": "league_sot", "league_code": "premier_league", "league": "premier_league", "league_name": "英超", "predicted_winner": "home", "persisted": {"enabled": True, "archived": True, "memory_updated": True, "memory_status": {"status": "updated"}, "result_sync_registered": True}},
             sync_derivatives=False,
         )
         mock_rag.assert_not_called()
@@ -768,6 +888,7 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
 
     def test_predict_match_writes_single_league_sot_prediction_to_teams_file(self):
         predictor = EnhancedPredictor.__new__(EnhancedPredictor)
+        predictor.base_dir = self.fixture_root
         predictor.runtime_profile = {"profile": "test"}
 
         class DummyCache:
@@ -777,9 +898,19 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
         class DummyLiveRefreshService:
             def prepare_prediction_inputs(self, **_kwargs):
                 return {
-                    "match_date": "2026-05-16",
+                    "match_date": "2099-05-16",
                     "analysis_context": {},
-                    "current_odds": {},
+                    "current_odds": {
+                        "欧赔": {"final": {"home": 2.1, "draw": 3.2, "away": 3.5}},
+                        "亚值": {
+                            "final": {
+                                "handicap_value": -0.25,
+                                "home_water": 1.91,
+                                "away_water": 1.95,
+                            }
+                        },
+                        "大小球": {"final": {"line": 2.5, "over": 1.92, "under": 1.94}},
+                    },
                     "realtime": {"context_applied": {}},
                     "cache_params": {"k": "v"},
                 }
@@ -823,7 +954,11 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
                 return {}
 
             def build_prediction_result(self, **kwargs):
+                generated_at = datetime.now().isoformat()
                 return {
+                    "timestamp": generated_at,
+                    "market_snapshot": {**kwargs["current_odds"],
+                                        "captured_at": generated_at},
                     "match_id": "1296096",
                     "league_code": kwargs["league_code"],
                     "league_name": "英超",
@@ -840,6 +975,17 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
                     "realtime": kwargs["realtime"],
                     "analysis_context": kwargs["analysis_context"],
                     "runtime_profile": kwargs["runtime_profile"],
+                    "league_strategy": kwargs.get("league_strategy") or kwargs["realtime"].get("context_applied", {}).get("league_strategy", {}),
+                    "market_specialization": kwargs.get(
+                        "market_specialization",
+                        kwargs["analysis_context"].get("market_specialization", {}),
+                    ),
+                    "market_grade": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("grade", "standard"),
+                    "recommended_market": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("primary_market", "1x2"),
+                    "recommended_secondary_markets": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("secondary_markets", []),
+                    "market_caution": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("caution", False),
+                    "market_avoid": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("avoid", False),
+                    "market_note": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("summary", ""),
                 }
 
         class DummyPersistenceService:
@@ -874,17 +1020,36 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
         predictor.persistence_service = DummyPersistenceService()
         predictor.writeback = DummyWriteback()
 
-        with patch("enhanced_prediction_workflow.os.path.exists", return_value=True):
+        with patch("enhanced_prediction_workflow.os.path.exists", return_value=True), patch(
+            "scripts.build_accuracy_dashboard.build_dashboard", autospec=True
+        ) as build_dashboard:
             result = predictor.predict_match(
                 home_team="阿斯顿维拉",
                 away_team="利物浦",
                 league_code="premier_league",
-                match_date="2026-05-16",
+                match_date="2099-05-16",
+                match_time="20:00",
                 force_refresh_odds=False,
                 persist=True,
             )
 
+        build_dashboard.assert_called_once_with(base_dir=self.fixture_root)
         self.assertEqual(result["storage_mode"], "league_sot")
+        self.assertEqual(result["market_specialization"]["league_code"], "premier_league")
+        self.assertEqual(result["market_specialization"]["policy_id"], "premier-league-market-v1_fullseason")
+        self.assertEqual(result["market_specialization"]["policy_version"], 1)
+        self.assertEqual(result["league_strategy"]["league_code"], "premier_league")
+        self.assertEqual(result["league_strategy"]["status"], "stabilizing")
+        self.assertIn("利物浦", result["market_specialization"]["strong_teams"])
+        self.assertEqual(result["market_specialization"]["market_specialization"]["tier"], "strong_away")
+        self.assertEqual(result["market_specialization"]["market_specialization"]["handicap_bucket"], "缺失")
+        self.assertEqual(result["market_specialization"]["market_specialization"]["matched_rule_id"], "")
+        self.assertEqual(result["market_grade"], "specialized")
+        self.assertEqual(result["recommended_market"], "1x2")
+        self.assertEqual(result["recommended_secondary_markets"], ["top3", "over_under", "ah"])
+        self.assertFalse(result["market_caution"])
+        self.assertFalse(result["market_avoid"])
+        self.assertEqual(result["market_note"], "英超全赛季口径下，最稳定的结构是强主深盘方向盘，尤其 1.25+；超深盘可附带 Top3 / 大小球，高位客深盘只作为选择性 AH 补充，浅盘与大多数均势盘默认降级。")
         self.assertEqual(
             predictor.writeback.calls,
             [
@@ -895,6 +1060,7 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
 
     def test_predict_match_only_calls_prepare_prediction_inputs_once_for_totals_handling(self):
         predictor = EnhancedPredictor.__new__(EnhancedPredictor)
+        predictor.base_dir = self.fixture_root
         predictor.runtime_profile = {"profile": "test"}
 
         class DummyCache:
@@ -910,8 +1076,21 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
                 return {
                     "match_date": "2026-05-16",
                     "analysis_context": {},
-                    "current_odds": {"大小球": {"final": {"line": 2.5}}},
-                    "realtime": {"context_applied": {"okooo_totals_fetch": {"attempted": True, "ok": True}}},
+                    "current_odds": {
+                        "欧赔": {"final": {"home": 2.1, "draw": 3.2, "away": 3.5}},
+                        "亚值": {
+                            "final": {
+                                "handicap_value": -0.25,
+                                "home_water": 1.91,
+                                "away_water": 1.95,
+                            }
+                        },
+                        "大小球": {"final": {"line": 2.5, "over": 1.92, "under": 1.94}},
+                    },
+                    "realtime": {
+                        "okooo": {"refreshed": True},
+                        "context_applied": {"okooo_totals_fetch": {"attempted": True, "ok": True}},
+                    },
                     "cache_params": {"k": "v"},
                 }
 
@@ -971,6 +1150,17 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
                     "realtime": kwargs["realtime"],
                     "analysis_context": kwargs["analysis_context"],
                     "runtime_profile": kwargs["runtime_profile"],
+                    "league_strategy": kwargs.get("league_strategy") or kwargs["realtime"].get("context_applied", {}).get("league_strategy", {}),
+                    "market_specialization": kwargs.get(
+                        "market_specialization",
+                        kwargs["analysis_context"].get("market_specialization", {}),
+                    ),
+                    "market_grade": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("grade", "standard"),
+                    "recommended_market": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("primary_market", "1x2"),
+                    "recommended_secondary_markets": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("secondary_markets", []),
+                    "market_caution": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("caution", False),
+                    "market_avoid": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("avoid", False),
+                    "market_note": kwargs.get("market_specialization", {}).get("market_specialization", {}).get("summary", ""),
                 }
 
         class DummyPersistenceService:
@@ -1001,8 +1191,66 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
 
         self.assertEqual(predictor.live_refresh_service.prepare_calls, 1)
         self.assertIn("okooo_totals_fetch", result["realtime"]["context_applied"])
+        self.assertEqual(result["market_specialization"]["league_code"], "premier_league")
+        self.assertEqual(result["market_specialization"]["policy_id"], "premier-league-market-v1_fullseason")
+        self.assertEqual(result["market_specialization"]["policy_version"], 1)
+        self.assertEqual(result["league_strategy"]["league_code"], "premier_league")
+        self.assertEqual(result["league_strategy"]["status"], "stabilizing")
+        self.assertIn("利物浦", result["market_specialization"]["strong_teams"])
+        self.assertEqual(result["market_specialization"]["market_specialization"]["tier"], "strong_away")
+        self.assertEqual(result["market_specialization"]["market_specialization"]["handicap_bucket"], "缺失")
+        self.assertEqual(result["market_specialization"]["market_specialization"]["matched_rule_id"], "")
+        self.assertEqual(result["market_grade"], "specialized")
+        self.assertEqual(result["recommended_market"], "1x2")
+        self.assertEqual(result["recommended_secondary_markets"], ["top3", "over_under", "ah"])
+        self.assertFalse(result["market_caution"])
+        self.assertFalse(result["market_avoid"])
+        self.assertEqual(result["market_note"], "英超全赛季口径下，最稳定的结构是强主深盘方向盘，尤其 1.25+；超深盘可附带 Top3 / 大小球，高位客深盘只作为选择性 AH 补充，浅盘与大多数均势盘默认降级。")
+
+    def test_apply_market_staking_overlay_zeroes_stake_for_market_avoid(self):
+        service = PredictionPostprocessService({}, None)
+        staking = {
+            "kelly": {
+                "available": True,
+                "recommended": {"outcome": "主胜", "method": "half_cap5", "fraction": 0.03},
+                "by_outcome": {"主胜": {"full": 0.06, "half_cap5": 0.03, "quarter_cap3": 0.015}},
+            },
+            "recommended": {"outcome": "主胜", "method": "half_cap5", "fraction": 0.03},
+        }
+        result = service.apply_market_staking_overlay(
+            staking,
+            recommended_market="ah",
+            market_caution=True,
+            market_avoid=True,
+        )
+        self.assertFalse(result["kelly"]["available"])
+        self.assertEqual(result["kelly"]["reason"], "market_avoid")
+        self.assertEqual(result["recommended"], {})
+        self.assertEqual(result["kelly"]["by_outcome"]["主胜"]["half_cap5"], 0.0)
+        self.assertEqual(result["market_staking_overlay"]["mode"], "avoid")
+
+    def test_apply_market_staking_overlay_scales_fraction_for_caution(self):
+        service = PredictionPostprocessService({}, None)
+        staking = {
+            "kelly": {
+                "available": True,
+                "recommended": {"outcome": "客胜", "method": "half_cap5", "fraction": 0.04},
+            },
+            "recommended": {"outcome": "客胜", "method": "half_cap5", "fraction": 0.04},
+        }
+        result = service.apply_market_staking_overlay(
+            staking,
+            recommended_market="1x2",
+            market_caution=True,
+            market_avoid=False,
+        )
+        self.assertEqual(result["recommended"]["fraction"], 0.02)
+        self.assertEqual(result["recommended"]["market_caution_scaled"], 0.5)
+        self.assertEqual(result["market_staking_overlay"]["mode"], "caution")
 
     def test_paths_use_world_cup_specific_teams_filename(self):
+        from runtime.paths import current_season
+
         with tempfile.TemporaryDirectory() as temp_dir:
             base_dir = Path(temp_dir).resolve()
             paths = EuropeLeaguesPaths.from_base_dir(base_dir)
@@ -1011,9 +1259,10 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
                 paths.teams_file("world_cup"),
                 base_dir / "world_cup" / "teams_2026.md",
             )
+            # 普通联赛按当前赛季拼接文件名（不硬编码某一赛季），避免赛季切换后测试过期。
             self.assertEqual(
                 paths.teams_file("premier_league"),
-                base_dir / "premier_league" / "teams_2025-26.md",
+                base_dir / "premier_league" / f"teams_{current_season()}.md",
             )
 
     def test_import_csv_supports_world_cup_roster_fields(self):
@@ -1029,9 +1278,9 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
                 + "\n",
                 encoding="utf-8",
             )
-            team_file = Path("/Users/bytedance/trae_projects/europe_leagues/world_cup/players/日本.json")
-            original = team_file.read_text(encoding="utf-8") if team_file.exists() else None
-            try:
+            base_dir = Path(temp_dir) / "europe_leagues"
+            team_file = base_dir / "world_cup" / "players" / "日本.json"
+            with patch("import_players_from_csv.BASE_DIR", base_dir):
                 written = import_csv(csv_path, None)
                 self.assertEqual(written["world_cup/日本"], 1)
                 payload = json.loads(team_file.read_text(encoding="utf-8"))
@@ -1044,15 +1293,9 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
                 self.assertEqual(payload["players"][0]["caps"], "68")
                 self.assertEqual(payload["players"][0]["announcement_date"], "2026-05-15")
                 self.assertEqual(payload["players"][0]["source"], "https://example.com/japan-squad")
-            finally:
-                if original is None:
-                    if team_file.exists():
-                        team_file.unlink()
-                else:
-                    team_file.write_text(original, encoding="utf-8")
 
     def test_world_cup_schedule_rows_keep_six_columns(self):
-        teams_file = Path("/Users/bytedance/trae_projects/europe_leagues/world_cup/teams_2026.md")
+        teams_file = Path(__file__).resolve().parent / "world_cup" / "teams_2026.md"
         lines = teams_file.read_text(encoding="utf-8").splitlines()
         schedule_rows = [
             line for line in lines
@@ -1064,10 +1307,248 @@ class PredictionPersistenceSideEffectTest(unittest.TestCase):
             self.assertEqual(len(cells), 6)
 
 
+class PredictionArchiveEvidenceTest(unittest.TestCase):
+    def _prediction(self):
+        probabilities = {"home_win": 0.6, "draw": 0.25, "away_win": 0.15}
+        return {
+            "match_id": "1331784",
+            "external_match_id": "1331784",
+            "internal_match_id": "1331784",
+            "league_code": "premier_league",
+            "match_date": "2026-10-24",
+            "match_time": "20:00",
+            "home_team": "阿森纳",
+            "away_team": "切尔西",
+            "timestamp": "2026-10-23T10:00:00",
+            "prediction": "主胜",
+            "confidence": 0.6,
+            "final_probabilities": deepcopy(probabilities),
+            "top_scores": [["2-1", 0.2], ["1-0", 0.15]],
+            "over_under": {"available": True, "line": 2.5, "over": 0.6, "under": 0.4},
+            "market_quality_gate": {"passed": True, "checks": {"totals": True}},
+            "market_snapshot": {"欧赔": {"终盘": {"主胜": 1.8}}},
+            "selection_policy": {"recommended_outcomes": ["home"], "audit": {"accepted": True}},
+            "betting_decision": {"recommended": {"market": "home", "stake": 0.02}},
+            "important_upset_alert": {"active": False, "warning_labels": ["draw_risk"]},
+            "value_divergence": {"home": {"edge": 0.04}},
+            "lightweight_adjustment_audit": {"entries": [{"stage": "market", "accepted": True}]},
+            "model_predictions": {"poisson": deepcopy(probabilities)},
+            "model_fusion_analysis": {
+                "stage1_model_only": deepcopy(probabilities),
+                "stage2_market_fusion": {"market_probs": deepcopy(probabilities)},
+                "final": deepcopy(probabilities),
+            },
+            "realtime": {
+                "context_applied": {
+                    "adjustment_ledger": {"entries": [{"before": deepcopy(probabilities)}]},
+                    "score_candidate_audit": {"candidates": [{"score": "2-1"}]},
+                    "outcome_probability_calibration": {
+                        "applied": True, "reason": "calibrated", "pipeline_stage": "outcome",
+                        "source": "walk_forward", "temperature": 1.1,
+                        "sample_count": 10, "global_sample_count": 20,
+                        "trained_until": "2026-10-22",
+                        "before": deepcopy(probabilities), "after": deepcopy(probabilities),
+                    },
+                    "top1_confidence_calibration": {
+                        "applied": False, "reason": "guarded", "pipeline_stage": "top1",
+                        "source": "walk_forward", "guard_reason": "small_sample",
+                        "handicap_depth_bucket": "shallow",
+                        "before": deepcopy(probabilities), "after": deepcopy(probabilities),
+                    },
+                    "league_final_direction_guard": {
+                        "applied": False, "reason": "no_change", "handicap_depth_bucket": "shallow",
+                    },
+                },
+            },
+        }
+
+    def test_prediction_version_snapshot_nested_fields_are_independent_in_both_directions(self):
+        paths = [
+            ("market_snapshot", "欧赔", "终盘", "主胜"),
+            ("selection_policy", "recommended_outcomes", 0),
+            ("betting_decision", "recommended", "stake"),
+            ("important_upset_alert", "warning_labels", 0),
+            ("value_divergence", "home", "edge"),
+            ("lightweight_adjustment_audit", "entries", 0, "accepted"),
+            ("model_predictions", "poisson", "home_win"),
+            ("model_fusion_analysis", "stage2_market_fusion", "market_probs", "home_win"),
+            ("outcome_probability_calibration", "before", "home_win"),
+            ("top1_confidence_calibration", "after", "draw"),
+            ("league_final_direction_guard", "applied"),
+            ("adjustment_ledger", "entries", 0, "before", "home_win"),
+            ("score_candidate_audit", "candidates", 0, "score"),
+            ("market_quality_gate", "checks", "totals"),
+        ]
+        for path in paths:
+            with self.subTest(field=path[0]):
+                source = self._prediction()
+                context = source["realtime"]["context_applied"]
+                expected = deepcopy(source.get(path[0], context.get(path[0])))
+                snapshot = ResultManager._prediction_version_snapshot(source)
+                self.assertEqual(snapshot[path[0]], expected)
+                original = source[path[0]] if path[0] in source else context[path[0]]
+                self.assertIsNot(snapshot[path[0]], original)
+                nested = original
+                for key in path[1:-1]:
+                    nested = nested[key]
+                nested[path[-1]] = "source_mutated"
+                self.assertEqual(snapshot[path[0]], expected)
+
+                source_after_mutation = deepcopy(source)
+                nested = snapshot[path[0]]
+                for key in path[1:-1]:
+                    nested = nested[key]
+                nested[path[-1]] = "snapshot_mutated"
+                self.assertEqual(source, source_after_mutation)
+
+    def test_prediction_version_snapshot_uses_full_prediction_without_mutating_it(self):
+        full_prediction = self._prediction()
+        original = deepcopy(full_prediction)
+        snapshot = ResultManager._prediction_version_snapshot({
+            "full_prediction": full_prediction,
+            "confidence": 0.7,
+            "selection_policy": {"recommended_outcomes": ["draw"]},
+        })
+        expected = ResultManager._prediction_version_snapshot(full_prediction)
+        expected.update({"confidence": 0.7, "selection_policy": {"recommended_outcomes": ["draw"]}})
+        self.assertEqual(snapshot, expected)
+        snapshot["model_fusion_analysis"]["stage1_model_only"]["home_win"] = 0
+        snapshot["outcome_probability_calibration"]["before"]["home_win"] = 0
+        snapshot["lightweight_adjustment_audit"]["entries"].append({"accepted": False})
+        self.assertEqual(full_prediction, original)
+
+    def test_prediction_version_snapshot_omits_empty_values_but_preserves_false_and_zero(self):
+        self.assertEqual(ResultManager._prediction_version_snapshot(None), {})
+        self.assertEqual(ResultManager._prediction_version_snapshot([]), {})
+        snapshot = ResultManager._prediction_version_snapshot({
+            "market_snapshot": {}, "selection_policy": None, "betting_decision": "",
+            "important_upset_alert": [], "confidence": 0, "market_avoid": False,
+        })
+        self.assertEqual(snapshot, {"confidence": 0, "market_avoid": False})
+
+    def test_compact_full_prediction_keeps_frozen_audits_and_calibration_diagnostics(self):
+        source = self._prediction()
+        context = source["realtime"]["context_applied"]
+        diagnostic_names = (
+            "outcome_probability_calibration",
+            "top1_confidence_calibration",
+            "league_final_direction_guard",
+        )
+        expected_diagnostics = {name: deepcopy(context[name]) for name in diagnostic_names}
+        for name in diagnostic_names:
+            context[name]["raw_samples"] = [{"unneeded": True}]
+        original = deepcopy(source)
+        compact = ResultManager._compact_archive_full_prediction(source)
+        self.assertEqual(source, original)
+        for name in (
+            "market_snapshot", "selection_policy", "betting_decision",
+            "important_upset_alert", "value_divergence", "lightweight_adjustment_audit",
+            "model_predictions", "model_fusion_analysis",
+        ):
+            with self.subTest(field=name):
+                self.assertEqual(compact[name], source[name])
+                self.assertIsNot(compact[name], source[name])
+        compact_context = compact["realtime"]["context_applied"]
+        for name, expected in expected_diagnostics.items():
+            with self.subTest(diagnostic=name):
+                self.assertEqual(compact_context[name], expected)
+                self.assertNotIn("raw_samples", compact_context[name])
+                self.assertEqual(ResultManager._prediction_version_snapshot(compact)[name], expected)
+        compact["lightweight_adjustment_audit"]["entries"][0]["accepted"] = False
+        compact["model_predictions"]["poisson"]["home_win"] = 0
+        compact_context["outcome_probability_calibration"]["before"]["home_win"] = 0
+        self.assertEqual(source, original)
+        compact_before_mutation = deepcopy(compact)
+        source["betting_decision"]["recommended"]["stake"] = 1
+        context["top1_confidence_calibration"]["after"]["draw"] = 0
+        self.assertEqual(compact, compact_before_mutation)
+
+    def test_settled_prediction_cannot_be_overwritten_by_disguised_future_prematch(self):
+        with tempfile.TemporaryDirectory() as temp_dir, patch("result_manager.datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime(2026, 10, 23, 11)
+            manager = ResultManager(temp_dir)
+            prediction = self._prediction()
+            manager.save_prediction_from_enhanced(prediction, "premier_league")
+            archive = manager._load_prediction_archive()
+            previous = archive["1331784"]
+            self.assertEqual(previous["prediction_evidence_status"], "verified_prematch")
+            self.assertEqual(certified_prediction(previous), (previous["prematch_prediction"], "verified_prematch"))
+            previous.update({"actual_winner": "home", "actual_score": "2-1"})
+            manager._save_prediction_archive(archive)
+            frozen = deepcopy(previous)
+
+            replay = self._prediction()
+            replay.update({
+                "match_date": "2026-10-25", "match_time": "22:00",
+                "home_team": "利物浦", "away_team": "曼联",
+                "prediction": "客胜", "confidence": 0.8,
+                "final_probabilities": {"home_win": 0.1, "draw": 0.1, "away_win": 0.8},
+                "top_scores": [["0-3", 0.4]],
+                "selection_policy": {"recommended_outcomes": ["away"]},
+                "betting_decision": {"recommended": {"market": "away", "stake": 0.1}},
+            })
+            manager.save_prediction_from_enhanced(replay, "premier_league")
+            archive = manager._load_prediction_archive()
+            self.assertEqual(set(archive), {"1331784"})
+            saved = archive["1331784"]
+            self.assertTrue(replay["prediction_write_protected"])
+            self.assertTrue(saved["prediction_write_protected"])
+            self.assertEqual(saved["prediction_evidence_status"], "settled_prediction_write_protected")
+            for field in (
+                "prematch_prediction", "original_prediction", "applied_prediction",
+                "match_id", "external_match_id", "internal_match_id", "teams_match_id",
+                "match_date", "match_time", "home_team", "away_team", "league",
+                "prediction", "predicted_winner", "predicted_scores", "top_scores",
+                "confidence", "final_probabilities", "over_under", "predicted_ou",
+                "selection_policy", "betting_decision", "note", "full_prediction", "realtime",
+                "as_of_time", "model_version", "policy_hash", "actual_winner", "actual_score",
+            ):
+                with self.subTest(field=field):
+                    self.assertEqual(saved[field], frozen[field])
+            postmatch = saved["postmatch_prediction"]
+            self.assertEqual(prematch_status(postmatch["applied_prediction"]), "verified_prematch")
+            self.assertEqual(postmatch["match_date"], replay["match_date"])
+            self.assertEqual(postmatch["home_team"], replay["home_team"])
+            self.assertEqual(postmatch["away_team"], replay["away_team"])
+            self.assertEqual(postmatch["predicted_winner"], "away")
+            self.assertEqual(postmatch["applied_prediction"]["final_probabilities"], replay["final_probabilities"])
+            self.assertNotIn("prematch_prediction", postmatch)
+            self.assertEqual(certified_prediction(saved), (frozen["prematch_prediction"], "verified_prematch"))
+
+    def test_settled_legacy_without_prematch_cannot_manufacture_certification(self):
+        with tempfile.TemporaryDirectory() as temp_dir, patch("result_manager.datetime", wraps=datetime) as clock:
+            clock.now.return_value = datetime(2026, 10, 23, 11)
+            manager = ResultManager(temp_dir)
+            legacy = {
+                "match_id": "1331784", "external_match_id": "1331784",
+                "league": "premier_league", "match_date": "2026-10-22", "match_time": "20:00",
+                "home_team": "阿森纳", "away_team": "切尔西",
+                "prediction": "主胜", "predicted_winner": "home",
+                "actual_winner": "home", "actual_score": "2-1",
+            }
+            manager._save_prediction_archive({"1331784": legacy})
+            replay = self._prediction()
+            manager.save_prediction_from_enhanced(replay, "premier_league")
+            saved = manager._load_prediction_archive()["1331784"]
+            for field, expected in legacy.items():
+                with self.subTest(field=field):
+                    self.assertEqual(saved[field], expected)
+            self.assertTrue(replay["prediction_write_protected"])
+            self.assertTrue(saved["prediction_write_protected"])
+            self.assertEqual(saved["prediction_evidence_status"], "settled_prediction_write_protected")
+            self.assertNotIn("prematch_prediction", saved)
+            self.assertEqual(certified_prediction(saved), (None, "unverified_legacy"))
+            postmatch = saved["postmatch_prediction"]
+            self.assertEqual(postmatch["match_date"], replay["match_date"])
+            self.assertEqual(prematch_status(postmatch["applied_prediction"]), "verified_prematch")
+            self.assertEqual(postmatch["applied_prediction"]["market_quality_gate"]["passed"], True)
+            self.assertNotIn("evidence_schema", saved["original_prediction"])
+
+
 class PredictionMemoryCleanupTest(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        self.base_dir = Path(self.temp_dir.name)
+        self.base_dir = Path(self.temp_dir.name) / "europe_leagues"
         runtime_dir = self.base_dir / ".okooo-scraper" / "runtime"
         runtime_dir.mkdir(parents=True, exist_ok=True)
         self.memory_path = self.base_dir.parent / "MEMORY.md"
@@ -1284,8 +1765,9 @@ class PredictionMemoryCleanupTest(unittest.TestCase):
         content = self.memory_path.read_text(encoding="utf-8")
         self.assertIn("◆ 联赛学习:", content)
         self.assertIn("样本18", content)
-        self.assertIn("联赛权重1.031", content)
-        self.assertIn("放大联赛学习调权", content)
+        self.assertIn("联赛权重1.000", content)
+        self.assertIn("旧统计仅供诊断", content)
+        self.assertNotIn("放大联赛学习调权", content)
 
     def test_update_prediction_memory_keeps_same_teams_on_different_dates(self):
         self.memory_path.write_text(
@@ -1794,7 +2276,15 @@ class PredictionMemoryCleanupTest(unittest.TestCase):
                         "match_date": "2026-05-18",
                         "home_team": "巴塞罗那",
                         "away_team": "皇家贝蒂斯",
-                        "market_snapshot": {"欧赔": {}, "亚值": {}, "大小球": {}, "凯利": {}},
+                        "market_snapshot": {
+                            "欧赔": {"final": {"home": 1.82, "draw": 3.55, "away": 4.4}},
+                            "亚值": {"final": {"handicap_value": -0.75}},
+                            "大小球": {},
+                            "凯利": {}
+                        },
+                        "strength_diff": 13.0,
+                        "asian_line": -0.75,
+                        "euro_closing_odds": {"home": 1.82, "draw": 3.55, "away": 4.4},
                         "archived_at": "2026-05-18T10:00:00",
                         "actual_score": "2-1",
                         "actual_winner": "home",
@@ -1814,6 +2304,9 @@ class PredictionMemoryCleanupTest(unittest.TestCase):
         self.assertEqual(ref.get_league_record_count("la_liga"), 1)
         self.assertEqual(ref.records_by_league["la_liga"][0]["match_id"], "1302913")
         self.assertEqual(ref.records_by_league["la_liga"][0]["actual_result"], "主胜")
+        self.assertIn("strength_diff", ref.records_by_league["la_liga"][0])
+        self.assertIn("asian_line", ref.records_by_league["la_liga"][0])
+        self.assertIn("euro_closing_odds", ref.records_by_league["la_liga"][0])
 
     def test_normalize_memory_entry_layout_promotes_embedded_prediction_lines(self):
         entry = "\n".join(

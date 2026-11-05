@@ -16,6 +16,20 @@ class DomainPredictor:
     def predict_match(self, **kwargs) -> Dict[str, Any]:
         return self._predictor.predict_match(**kwargs)
 
+    def persist_archive_only_prediction(
+        self,
+        result: Dict[str, Any],
+        league_code: str,
+        *,
+        cache_params: Optional[Dict[str, Any]] = None,
+    ) -> Dict[str, Any]:
+        return self._predictor.persistence_service.persist_archive_only_prediction(
+            "predict_fourteen_issue",
+            cache_params or {},
+            result,
+            league_code,
+        )
+
     def generate_prediction_report(
         self,
         league_code: str,

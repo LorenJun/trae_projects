@@ -1,0 +1,81 @@
+{
+  "status": "PASS",
+  "independent_feature_rows": 1901,
+  "maximum_feature_error": 0.0,
+  "audited_walkforward_folds": 99,
+  "audited_targets": 294,
+  "production_activation": false,
+  "scope": "isolated_execution_not_live_acceptance",
+  "leagues": {
+    "premier_league": {
+      "future_fixture": "5795503",
+      "mapped_teams": 20,
+      "training_rows": 408,
+      "source_provider": "fotmob",
+      "candidate_executed": true,
+      "maximum_feature_error": 0.0,
+      "probabilities": [
+        0.42984493325630146,
+        0.28274570483924216,
+        0.28740936190445643
+      ],
+      "production_qualified": false
+    },
+    "la_liga": {
+      "future_fixture": "5868113",
+      "mapped_teams": 20,
+      "training_rows": 425,
+      "source_provider": "fotmob",
+      "candidate_executed": true,
+      "maximum_feature_error": 0.0,
+      "probabilities": [
+        0.3742878624217547,
+        0.39252034724350005,
+        0.23319179033474516
+      ],
+      "production_qualified": false
+    },
+    "serie_a": {
+      "future_fixture": "5749738",
+      "mapped_teams": 20,
+      "training_rows": 416,
+      "source_provider": "fotmob",
+      "candidate_executed": true,
+      "maximum_feature_error": 0.0,
+      "probabilities": [
+        0.40586391967882934,
+        0.2409153965642887,
+        0.3532206837568819
+      ],
+      "production_qualified": false
+    },
+    "bundesliga": {
+      "future_fixture": "5881218",
+      "mapped_teams": 18,
+      "training_rows": 323,
+      "source_provider": "fotmob",
+      "candidate_executed": true,
+      "maximum_feature_error": 0.0,
+      "probabilities": [
+        0.49742796757228,
+        0.18985151025087005,
+        0.31272052217685004
+      ],
+      "production_qualified": false
+    },
+    "ligue_1": {
+      "future_fixture": "5802975",
+      "mapped_teams": 18,
+      "training_rows": 329,
+      "source_provider": "fotmob",
+      "candidate_executed": true,
+      "maximum_feature_error": 0.0,
+      "probabilities": [
+        0.37792191997031327,
+        0.3213682426443519,
+        0.3007098373853348
+      ],
+      "production_qualified": false
+    }
+  }
+}

@@ -1,0 +1,1199 @@
+{
+  "name": "威尼斯",
+  "league": "serie_a",
+  "players": [
+    {
+      "name": "Toma Basic",
+      "english_name": "Toma Basic",
+      "position": "中场",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 87,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 0,
+        "goals": 0,
+        "xg": 0.0,
+        "npxg": 0.0,
+        "xg_chain": 0.27632343769073486,
+        "xg_buildup": 0.27632343769073486
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 3,
+        "xa": 0.5602833032608032
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 87,
+        "position_code": "M",
+        "xg": 0.0,
+        "xa": 0.5602833032608032,
+        "npxg": 0.0,
+        "shots": 0,
+        "key_passes": 3,
+        "xg_chain": 0.27632343769073486,
+        "xg_buildup": 0.27632343769073486
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "6902"
+    },
+    {
+      "name": "John Yeboah",
+      "english_name": "John Yeboah",
+      "position": "前锋",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 90,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 2,
+        "goals": 0,
+        "xg": 0.5370345115661621,
+        "npxg": 0.5370345115661621,
+        "xg_chain": 1.3548405170440674,
+        "xg_buildup": 0.5032146573066711
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 2,
+        "xa": 0.36523181200027466
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 90,
+        "position_code": "F",
+        "xg": 0.5370345115661621,
+        "xa": 0.36523181200027466,
+        "npxg": 0.5370345115661621,
+        "shots": 2,
+        "key_passes": 2,
+        "xg_chain": 1.3548405170440674,
+        "xg_buildup": 0.5032146573066711
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "7234",
+      "heatmap": {
+        "source": "understat_shots",
+        "grid_rows": 5,
+        "grid_cols": 6,
+        "shot_count": 33,
+        "shot_density": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            5,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            5,
+            11
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      },
+      "shot_map_available": true
+    },
+    {
+      "name": "Thierry Correia",
+      "english_name": "Thierry Correia",
+      "position": "后卫",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 66,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 3,
+        "goals": 0,
+        "xg": 0.4740511476993561,
+        "npxg": 0.4740511476993561,
+        "xg_chain": 0.5364706516265869,
+        "xg_buildup": 0.062419503927230835
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 1,
+        "xa": 0.03890662640333176
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 66,
+        "position_code": "D",
+        "xg": 0.4740511476993561,
+        "xa": 0.03890662640333176,
+        "npxg": 0.4740511476993561,
+        "shots": 3,
+        "key_passes": 1,
+        "xg_chain": 0.5364706516265869,
+        "xg_buildup": 0.062419503927230835
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "8058",
+      "heatmap": {
+        "source": "understat_shots",
+        "grid_rows": 5,
+        "grid_cols": 6,
+        "shot_count": 38,
+        "shot_density": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            10,
+            16
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            7
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shot_map_available": true
+    },
+    {
+      "name": "Filip Stankovic",
+      "english_name": "Filip Stankovic",
+      "position": "门将",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 90,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 0,
+        "goals": 0,
+        "xg": 0.0,
+        "npxg": 0.0,
+        "xg_chain": 0.03582172840833664,
+        "xg_buildup": 0.03582172840833664
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 0,
+        "xa": 0.0
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 90,
+        "position_code": "GK",
+        "xg": 0.0,
+        "xa": 0.0,
+        "npxg": 0.0,
+        "shots": 0,
+        "key_passes": 0,
+        "xg_chain": 0.03582172840833664,
+        "xg_buildup": 0.03582172840833664
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "8308"
+    },
+    {
+      "name": "Kike Pérez",
+      "english_name": "Kike Pérez",
+      "position": "中场",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 72,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 0,
+        "goals": 0,
+        "xg": 0.0,
+        "npxg": 0.0,
+        "xg_chain": 0.17476899921894073,
+        "xg_buildup": 0.17476899921894073
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 1,
+        "xa": 0.03201298788189888
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 72,
+        "position_code": "M",
+        "xg": 0.0,
+        "xa": 0.03201298788189888,
+        "npxg": 0.0,
+        "shots": 0,
+        "key_passes": 1,
+        "xg_chain": 0.17476899921894073,
+        "xg_buildup": 0.17476899921894073
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "8470"
+    },
+    {
+      "name": "Armel Bella Kotchap",
+      "english_name": "Armel Bella Kotchap",
+      "position": "后卫",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 90,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 1,
+        "goals": 0,
+        "xg": 0.4938496947288513,
+        "npxg": 0.4938496947288513,
+        "xg_chain": 0.2659454345703125,
+        "xg_buildup": 0.2659454345703125
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 0,
+        "xa": 0.0
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 90,
+        "position_code": "D",
+        "xg": 0.4938496947288513,
+        "xa": 0.0,
+        "npxg": 0.4938496947288513,
+        "shots": 1,
+        "key_passes": 0,
+        "xg_chain": 0.2659454345703125,
+        "xg_buildup": 0.2659454345703125
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "9710",
+      "heatmap": {
+        "source": "understat_shots",
+        "grid_rows": 5,
+        "grid_cols": 6,
+        "shot_count": 31,
+        "shot_density": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            3,
+            2
+          ],
+          [
+            2,
+            0,
+            0,
+            1,
+            3,
+            18
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shot_map_available": true
+    },
+    {
+      "name": "Gianluca Busio",
+      "english_name": "Gianluca Busio",
+      "position": "中场",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 90,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 3,
+        "goals": 0,
+        "xg": 0.26342952251434326,
+        "npxg": 0.26342952251434326,
+        "xg_chain": 0.6275694370269775,
+        "xg_buildup": 0.5651499032974243
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 1,
+        "xa": 0.02351287752389908
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 90,
+        "position_code": "M",
+        "xg": 0.26342952251434326,
+        "xa": 0.02351287752389908,
+        "npxg": 0.26342952251434326,
+        "shots": 3,
+        "key_passes": 1,
+        "xg_chain": 0.6275694370269775,
+        "xg_buildup": 0.5651499032974243
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "9904",
+      "heatmap": {
+        "source": "understat_shots",
+        "grid_rows": 5,
+        "grid_cols": 6,
+        "shot_count": 53,
+        "shot_density": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            2,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            12,
+            20
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            9,
+            6
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shot_map_available": true
+    },
+    {
+      "name": "Ridgeciano Haps",
+      "english_name": "Ridgeciano Haps",
+      "position": "",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 24,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 1,
+        "goals": 0,
+        "xg": 0.5742291808128357,
+        "npxg": 0.5742291808128357,
+        "xg_chain": 0.8315269351005554,
+        "xg_buildup": 0.0
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 1,
+        "xa": 0.2572977542877197
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 24,
+        "position_code": "S",
+        "xg": 0.5742291808128357,
+        "xa": 0.2572977542877197,
+        "npxg": 0.5742291808128357,
+        "shots": 1,
+        "key_passes": 1,
+        "xg_chain": 0.8315269351005554,
+        "xg_buildup": 0.0
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "9952",
+      "heatmap": {
+        "source": "understat_shots",
+        "grid_rows": 5,
+        "grid_cols": 6,
+        "shot_count": 31,
+        "shot_density": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            7,
+            8
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            6,
+            10
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shot_map_available": true
+    },
+    {
+      "name": "Bartol Franjic",
+      "english_name": "Bartol Franjic",
+      "position": "后卫",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 90,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 2,
+        "goals": 0,
+        "xg": 0.43690529465675354,
+        "npxg": 0.43690529465675354,
+        "xg_chain": 0.47520866990089417,
+        "xg_buildup": 0.47520866990089417
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 0,
+        "xa": 0.0
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 90,
+        "position_code": "D",
+        "xg": 0.43690529465675354,
+        "xa": 0.0,
+        "npxg": 0.43690529465675354,
+        "shots": 2,
+        "key_passes": 0,
+        "xg_chain": 0.47520866990089417,
+        "xg_buildup": 0.47520866990089417
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "10733",
+      "heatmap": {
+        "source": "understat_shots",
+        "grid_rows": 5,
+        "grid_cols": 6,
+        "shot_count": 8,
+        "shot_density": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shot_map_available": true
+    },
+    {
+      "name": "Akor Adams",
+      "english_name": "Akor Adams",
+      "position": "前锋",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 90,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 3,
+        "goals": 0,
+        "xg": 0.11499304324388504,
+        "npxg": 0.11499304324388504,
+        "xg_chain": 0.5518137216567993,
+        "xg_buildup": 0.48639410734176636
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 0,
+        "xa": 0.0
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 90,
+        "position_code": "F",
+        "xg": 0.11499304324388504,
+        "xa": 0.0,
+        "npxg": 0.11499304324388504,
+        "shots": 3,
+        "key_passes": 0,
+        "xg_chain": 0.5518137216567993,
+        "xg_buildup": 0.48639410734176636
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "11783",
+      "heatmap": {
+        "source": "understat_shots",
+        "grid_rows": 5,
+        "grid_cols": 6,
+        "shot_count": 171,
+        "shot_density": [
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            5,
+            22
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            20,
+            76
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            15,
+            32
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shot_map_available": true
+    },
+    {
+      "name": "Antoine Hainaut",
+      "english_name": "Antoine Hainaut",
+      "position": "后卫",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 87,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 2,
+        "goals": 0,
+        "xg": 0.2893107235431671,
+        "npxg": 0.2893107235431671,
+        "xg_chain": 0.5686342716217041,
+        "xg_buildup": 0.2374168038368225
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 1,
+        "xa": 0.04190674051642418
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 87,
+        "position_code": "D",
+        "xg": 0.2893107235431671,
+        "xa": 0.04190674051642418,
+        "npxg": 0.2893107235431671,
+        "shots": 2,
+        "key_passes": 1,
+        "xg_chain": 0.5686342716217041,
+        "xg_buildup": 0.2374168038368225
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "12785",
+      "heatmap": {
+        "source": "understat_shots",
+        "grid_rows": 5,
+        "grid_cols": 6,
+        "shot_count": 8,
+        "shot_density": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shot_map_available": true
+    },
+    {
+      "name": "Richie Sagrado",
+      "english_name": "Richie Sagrado",
+      "position": "",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 3,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 0,
+        "goals": 0,
+        "xg": 0.0,
+        "npxg": 0.0,
+        "xg_chain": 0.0,
+        "xg_buildup": 0.0
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 0,
+        "xa": 0.0
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 3,
+        "position_code": "S",
+        "xg": 0.0,
+        "xa": 0.0,
+        "npxg": 0.0,
+        "shots": 0,
+        "key_passes": 0,
+        "xg_chain": 0.0,
+        "xg_buildup": 0.0
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "12874"
+    },
+    {
+      "name": "Joël Schingtienne",
+      "english_name": "Joël Schingtienne",
+      "position": "后卫",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 90,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 0,
+        "goals": 0,
+        "xg": 0.0,
+        "npxg": 0.0,
+        "xg_chain": 0.21390393376350403,
+        "xg_buildup": 0.21390393376350403
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 1,
+        "xa": 0.08505605906248093
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 90,
+        "position_code": "D",
+        "xg": 0.0,
+        "xa": 0.08505605906248093,
+        "npxg": 0.0,
+        "shots": 0,
+        "key_passes": 1,
+        "xg_chain": 0.21390393376350403,
+        "xg_buildup": 0.21390393376350403
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "13006"
+    },
+    {
+      "name": "Matteo Dagasso",
+      "english_name": "Matteo Dagasso",
+      "position": "",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 18,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 1,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 0,
+        "goals": 0,
+        "xg": 0.0,
+        "npxg": 0.0,
+        "xg_chain": 0.02002852037549019,
+        "xg_buildup": 0.02002852037549019
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 0,
+        "xa": 0.0
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 18,
+        "position_code": "S",
+        "xg": 0.0,
+        "xa": 0.0,
+        "npxg": 0.0,
+        "shots": 0,
+        "key_passes": 0,
+        "xg_chain": 0.02002852037549019,
+        "xg_buildup": 0.02002852037549019
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "14877"
+    },
+    {
+      "name": "Albion Rrahmani",
+      "english_name": "Albion Rrahmani",
+      "position": "",
+      "age": 0,
+      "nationality": "",
+      "transfer_status": "current",
+      "join_date": "",
+      "contract_until": "",
+      "market_value": 0,
+      "stats": {
+        "appearances": 1,
+        "minutes": 3,
+        "goals": 0,
+        "assists": 0,
+        "yellow_cards": 0,
+        "red_cards": 0
+      },
+      "shooting_stats": {
+        "source": "understat",
+        "shots": 2,
+        "goals": 0,
+        "xg": 0.09128598123788834,
+        "npxg": 0.09128598123788834,
+        "xg_chain": 0.09128598123788834,
+        "xg_buildup": 0.0
+      },
+      "passing_stats": {
+        "source": "understat",
+        "key_passes": 0,
+        "xa": 0.0
+      },
+      "advanced_stats": {
+        "source": "understat",
+        "games": 1,
+        "minutes": 3,
+        "position_code": "S",
+        "xg": 0.09128598123788834,
+        "xa": 0.0,
+        "npxg": 0.09128598123788834,
+        "shots": 2,
+        "key_passes": 0,
+        "xg_chain": 0.09128598123788834,
+        "xg_buildup": 0.0
+      },
+      "data_sources": [
+        "understat.com"
+      ],
+      "understat_player_id": "14878",
+      "heatmap": {
+        "source": "understat_shots",
+        "grid_rows": 5,
+        "grid_cols": 6,
+        "shot_count": 2,
+        "shot_density": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "shot_map_available": true
+    }
+  ],
+  "last_updated": "Mon, 24 Aug 2026 11:24:52 GMT",
+  "season": "2026"
+}

@@ -387,7 +387,8 @@ def assess_stakes_scenario(
         if md_text is None:
             if not teams_md_path or not Path(teams_md_path).exists():
                 return StakesScenario(summary='无 teams md，按常规处理').to_dict()
-            md_text = Path(teams_md_path).read_text(encoding='utf-8')
+            from storage.frozen_inputs import read_text
+            md_text = read_text(Path(teams_md_path), encoding='utf-8')
         groups = compute_group_standings(md_text, exclude_pair=(home, away))
         status = compute_qualification(groups)
         return classify_stakes_scenario(home, away, groups, status).to_dict()

@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 from glob import glob
 from typing import Any, Dict, Optional, Tuple
 
@@ -36,7 +37,9 @@ def snapshots_root(base_dir: str) -> str:
 
 def list_snapshot_dirs(base_dir: str, league_code: str) -> list[str]:
     aliases = LEAGUE_SNAPSHOT_DIR_ALIASES.get(league_code, [league_code] if league_code else [""])
-    dirs = [os.path.join(snapshots_root(base_dir), alias) for alias in aliases if alias]
+    root = snapshots_root(base_dir)
+    dirs = [os.path.join(root, alias) for alias in aliases if alias]
+    dirs.extend(os.path.join(root, "runtime_only", alias) for alias in aliases if alias)
     # de-dup
     out = []
     seen = set()
@@ -62,48 +65,8 @@ def _parse_compact_triplet(text: Any) -> Optional[Dict[str, float]]:
 
 
 def _parse_handicap_text(text: Any) -> Optional[float]:
-    raw = _normalize_text(text).replace(" ", "")
-    if not raw:
-        return None
-    try:
-        if "/" in raw and not any(ch in raw for ch in "球平受让"):
-            parts = [float(item) for item in raw.split("/") if item]
-            if parts:
-                return sum(parts) / len(parts)
-        return float(raw)
-    except Exception:
-        pass
-    mapping = {
-        "平手": 0.0,
-        "平手/半球": -0.25,
-        "平/半": -0.25,
-        "半球": -0.5,
-        "半球/一球": -0.75,
-        "半/一": -0.75,
-        "一球": -1.0,
-        "一球/球半": -1.25,
-        "一/球半": -1.25,
-        "球半": -1.5,
-        "球半/两球": -1.75,
-        "两球": -2.0,
-        "两球/两球半": -2.25,
-        "两球半": -2.5,
-        "受让平手": 0.0,
-        "受让平手/半球": 0.25,
-        "受让平/半": 0.25,
-        "受让半球": 0.5,
-        "受让半球/一球": 0.75,
-        "受让半/一": 0.75,
-        "受让一球": 1.0,
-        "受让一球/球半": 1.25,
-        "受让一/球半": 1.25,
-        "受让球半": 1.5,
-        "受让球半/两球": 1.75,
-        "受让两球": 2.0,
-        "受让两球/两球半": 2.25,
-        "受让两球半": 2.5,
-    }
-    return mapping.get(raw)
+    from domain.odds import parse_handicap_value
+    return parse_handicap_value(_normalize_text(text).replace("／", "/"))
 
 
 def _recover_europe_from_state_excerpt(block: Dict[str, Any]) -> Optional[Dict[str, Any]]:
@@ -233,6 +196,20 @@ def _market_fetch_status(block: Any, *, market_key: str, normalized_block: Optio
     normalized = normalized_block if isinstance(normalized_block, dict) else {}
     if not payload and not normalized:
         return {"market": market_key, "status": "missing", "source": "missing_block"}
+    if payload.get("blocked") or payload.get("verification_required") or payload.get("breaker_open"):
+        return {"market": market_key, "status": "verification_required",
+                "source": "ttl_circuit_open" if payload.get("breaker_open") else "live_blocked"}
+    candidate = normalized if normalized else payload
+    if market_key == "凯利" and (payload.get("final") or candidate.get("final")):
+        from domain.market_indices import normalize_kelly_market
+        if not normalize_kelly_market(candidate).get("available"):
+            return {"market": market_key, "status": "unavailable", "source": "invalid_final_kelly"}
+    if candidate.get("final"):
+        if market_key in ("欧赔", "亚值", "大小球"):
+            from domain.market_quality import assess_full_real_market
+            check = {"欧赔": "euro_final", "亚值": "asian_final", "大小球": "totals_final"}[market_key]
+            if not assess_full_real_market({market_key: candidate})["checks"][check]:
+                return {"market": market_key, "status": "unavailable", "source": "invalid_final_market"}
     if normalized.get("initial") or normalized.get("final"):
         if payload.get("_state_excerpt") or payload.get("blocked") or payload.get("verification_required"):
             return {
@@ -304,10 +281,15 @@ def _build_market_fetch_status(snapshot: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def extract_current_odds(snapshot: Dict[str, Any]) -> Dict[str, Any]:
+    from domain.market_water import normalize_water_block
     europe = snapshot.get("欧赔", {}) or {}
     asian = snapshot.get("亚值", {}) or {}
     kelly = snapshot.get("凯利", {}) or {}
     totals = snapshot.get("大小球", {}) or {}
+    europe = europe if isinstance(europe, dict) else {}
+    asian = asian if isinstance(asian, dict) else {}
+    kelly = kelly if isinstance(kelly, dict) else {}
+    totals = totals if isinstance(totals, dict) else {}
     if isinstance(europe, dict) and not any(isinstance(europe.get(key), dict) and europe.get(key) for key in ("initial", "final")):
         recovered = _recover_europe_from_state_excerpt(europe)
         if recovered:
@@ -354,6 +336,22 @@ def extract_current_odds(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         company_mode = totals.get("company_mode")
         if company_mode:
             totals_out["company_mode"] = company_mode
+    from domain.market_indices import normalize_kelly_market
+    kelly_out = normalize_kelly_market(kelly)
+    kelly_out.setdefault("initial", {})
+    kelly_out.setdefault("final", {})
+    for original, output in ((europe, europe_out), (asian, asian_out), (totals, totals_out)):
+        for key in ("format", "water_format", "water_schema_version", "snapshots",
+                    "company", "_source", "url", "_matched_line", "blocked", "verification_required",
+                    "latest_as_of", "first_seen", "current", "capture_chain_errors"):
+            if isinstance(original, dict) and key in original:
+                output[key] = original[key]
+        for key in ("native_quote_document", "native_quote_history", "current_quote_document",
+                    "execution_company", "consensus_prices", "source_initial", "source_companies"):
+            if key in original:
+                output[key] = original[key]
+    asian_out = normalize_water_block(asian_out)
+    totals_out = normalize_water_block(totals_out, ("over", "under"))
     lineup_raw = snapshot.get("阵容", {}) or {}
     lineup_out: Dict[str, Any] = {}
     if isinstance(lineup_raw, dict) and lineup_raw.get("found"):
@@ -363,17 +361,22 @@ def extract_current_odds(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             "home_injury_count", "away_injury_count",
             "home_injury_value_wan", "away_injury_value_wan",
             "home_starting_xi", "away_starting_xi",
+            "home_injuries", "away_injuries",
+            "lineup_type", "confirmed", "captured_at", "match_id", "source",
+            "confirmation_basis", "source_teams", "kickoff_at", "minutes_to_kickoff",
+            "model_qualified",
         ):
             if lineup_raw.get(k) is not None:
                 lineup_out[k] = lineup_raw.get(k)
         if lineup_out:
             lineup_out["available"] = True
+            lineup_out.setdefault("match_id", str(snapshot.get("match_id") or ""))
     market_status = {
         "by_market": {
             "欧赔": _market_fetch_status(snapshot.get("欧赔"), market_key="欧赔", normalized_block=europe_out),
             "亚值": _market_fetch_status(snapshot.get("亚值"), market_key="亚值", normalized_block=asian_out),
             "大小球": _market_fetch_status(snapshot.get("大小球"), market_key="大小球", normalized_block=totals_out),
-            "凯利": _market_fetch_status(snapshot.get("凯利"), market_key="凯利", normalized_block={"initial": kelly.get("initial", {}), "final": kelly.get("final", {})}),
+            "凯利": _market_fetch_status(snapshot.get("凯利"), market_key="凯利", normalized_block=kelly_out),
         }
     }
     available = [item for item in market_status["by_market"].values() if item.get("status") == "available"]
@@ -389,11 +392,23 @@ def extract_current_odds(snapshot: Dict[str, Any]) -> Dict[str, Any]:
     }
     return {
         "match_id": snapshot.get("match_id"),
+        "captured_at": snapshot.get("captured_at"),
+        "identity_verified": snapshot.get("identity_verified", False),
+        "identity_source": snapshot.get("identity_source"),
+        "identity_proof": snapshot.get("identity_proof"),
+        "home_team": snapshot.get("home_team"),
+        "away_team": snapshot.get("away_team"),
+        "match_date": snapshot.get("match_date"),
+        "evidence_record": snapshot.get("evidence_record"),
+        "market_chain_capture": snapshot.get("market_chain_capture"),
+        "market_capture_mode": snapshot.get("market_capture_mode"),
+        "league_code": snapshot.get("league_code"),
+        "schedule": snapshot.get("schedule"),
         "胜平负赔率": dict(europe_out),
         "欧赔": europe_out,
         "亚值": asian_out,
         "大小球": totals_out,
-        "凯利": {"initial": kelly.get("initial", {}), "final": kelly.get("final", {})},
+        "凯利": kelly_out,
         "阵容": lineup_out,
         "离散率": snapshot.get("离散率", {}) or {},
         "market_fetch_status": market_status["by_market"],
@@ -496,7 +511,7 @@ def refresh_snapshot(
     league_cn = str(league_name_override or "").strip() or LEAGUE_CODE_TO_CN.get(league_code, league_code)
     script_path = os.path.join(base_dir, "okooo_save_snapshot.py")
     cmd = [
-        "python3",
+        sys.executable,
         script_path,
         "--driver",
         driver,

@@ -1,21 +1,30 @@
 ---
 project_name: "Football Prediction Agent"
-version: "1.3.2"
+version: "1.4.0"
 author: "LorenJun"
 email: "jl.07221@qq.com"
 created_date: "2026-04-18"
-last_updated_date: "2026-05-15"
+last_updated_date: "2026-10-18"
 ---
 
 # 足球比赛预测分析Agent
+
+盘口水位统一使用 [水位数据契约](europe_leagues/docs/WATER_DATA_CONTRACT.md)；
+原始格式、公司面板、变水方向、风险阈值与历史兼容边界均以该页及对应代码为准。
+
+当前定时预测、独立浏览器、正式/影子模型边界和更新验收统一见
+[调度现状](europe_leagues/docs/SCHEDULER_CURRENT.md)。
+nightly/prematch 复用最新正式 `predict-match`；nightly 全局按开球时间执行，
+每次执行与重试前复查未开赛，单次超时360秒；候选回放策略不自动转正。
 
 > 当前正式流程  
 > 1. `prediction_system.py` 是发现入口，真实命令实现位于 `europe_leagues/app/cli.py`  
 > 2. `prediction_system.py collect-data` 或赛程抓取定位 `match_id`  
 > 3. `prediction_system.py predict-match` 执行增强预测（足彩 14 场用 `predict-fourteen-issue`）。世界杯淘汰赛会在 `InferencePipelineService.run` 前自动注入 `world_cup_reference`（90 分钟/加时/点球晋级规则、小组赛状态、首发/常规阵容、单场淘汰战意）  
-> 4. 只有 SoT 联赛（五大联赛 + 世界杯）才走完整写回 `europe_leagues/<league>/teams_*.md` + `MEMORY.md` + RAG + 归档；其余一切赛事（欧战/杯赛/友谊赛等）走 `archive_only`——仅归档 + 赛果同步 + 准确率，不写 MEMORY/RAG/teams md  
-> 5. 赛后优先用 `prediction_system.py save-result`、`auto-sync-results`、`result-sync-daemon` 或 `sync-pending-results-review` 回填  
-> 6. 结果闭环会统一刷新 accuracy / MEMORY / RAG / review-learning；`prediction_system.py accuracy --refresh --json` 仍可作为显式重建入口  
+> 4. 正式结论必须通过欧赔终盘、亚值终盘、大小球终盘三盘质量门；缺失即阻断且禁止持久化
+> 5. 单场 SoT 联赛走完整写回，非 SoT 赛事走 `archive_only`；足彩 14 场逐场固定 `persist=False`，默认仅写整期 Markdown
+> 6. 赛后优先用 `prediction_system.py save-result`、`auto-sync-results`、`result-sync-daemon` 或 `sync-pending-results-review` 回填
+> 7. 结果闭环统一刷新历史派生统计 / MEMORY / RAG / review-learning；`accuracy --json` 默认展示通过指纹核验的最新代码复算。`accuracy --historical --refresh --json` 显式重建混合版本历史统计。
 > 可审计编排入口：`prediction_system.py harness-run --pipeline ... --json`  
 > 关键检查项：`over_under.line`、`line_source`、`over_under.market.final`、`analysis_context.world_cup_reference`、`realtime.context_applied.world_cup_reference`
 
@@ -32,7 +41,7 @@ last_updated_date: "2026-05-15"
 - 多模型融合、Dixon-Coles、动态调权、临场修正
 - 世界杯淘汰赛参考上下文：自动把 90 分钟常规时间胜负、加时/点球、无客场进球规则、小组赛状态、首发/预计首发/常规阵容、阵容身价与伤停、战术节奏和战意压力送入 `analysis_context`，再进入正式预测推理
 - EWMA 近况自动回填、缺失大小球自动补抓
-- 预测结果写回 `teams_2025-26.md`
+- 正式预测通过欧赔、亚值、大小球三盘终盘质量门后，按比赛类型写回
 - 赛果回填与准确率统计（胜负 / 比分 / 大小球）
 - Harness pipeline：`match_prediction` / `result_recording`
 
@@ -79,7 +88,7 @@ trae_projects/
     ├── prediction_system.py
     ├── enhanced_prediction_workflow.py
     ├── result_manager.py
-    ├── <league>/teams_2025-26.md
+    ├── <league>/teams_2026-27.md
     └── .okooo-scraper/
 ```
 
@@ -95,7 +104,7 @@ trae_projects/
 
 正式写回遵守二元边界：
 
-- SoT 联赛（五大联赛 + 世界杯）完整写回：`europe_leagues/<league>/teams_2025-26.md`（世界杯 `teams_2026.md`）+ 项目根 `MEMORY.md` 滚动记忆 + RAG + 归档
+- SoT 联赛（五大联赛 + 世界杯）完整写回：`europe_leagues/<league>/teams_2026-27.md`（世界杯 `teams_2026.md`）+ 项目根 `MEMORY.md` 滚动记忆 + RAG + 归档
 - 非 SoT 赛事（欧战/杯赛/友谊赛等）走 `archive_only`：仅归档预测 + 登记赛果同步，不写 `MEMORY.md`/RAG/teams md
 - 运行时归档与索引：`europe_leagues/.okooo-scraper/runtime/*.json`
 
@@ -193,7 +202,7 @@ trae_projects/
 
 当前要求：
 
-- 五大联赛以 `teams_2025-26.md` 为 SoT，欧战/杯赛结合 `MEMORY.md` 与 runtime archive 回填
+- 五大联赛以 `teams_2026-27.md` 为 SoT；欧战/杯赛走 `archive_only`，仅归档与登记赛果同步
 - 批量结果闭环优先使用 `auto-sync-results` 与 `sync-pending-results-review`
 - 统计胜负、比分、大小球准确率
 - 在精算师职业画像中，主要承担“第 4 维统计验证与模型评估 + 第 6 维策略迭代支持”职责
@@ -225,7 +234,7 @@ trae_projects/
 - 通过 `collect-data -> 可选快照刷新 -> predict-match` 生成临场更新结论
 - 对比原预测与新预测，避免重复堆叠旧结论
 - 必须包含“调整说明”，解释是方向改变、置信度改变还是比分排序改变
-- SoT 联赛（五大联赛 + 世界杯）完整写回 `teams_2025-26.md` + MEMORY + RAG + 归档；非 SoT 赛事走 `archive_only`，仅归档 + 赛果同步
+- SoT 联赛（五大联赛 + 世界杯）完整写回 `teams_2026-27.md` + MEMORY + RAG + 归档；非 SoT 赛事走 `archive_only`，仅归档 + 赛果同步
 
 标准格式：
 ```markdown
@@ -280,7 +289,7 @@ python3 europe_leagues/okooo_save_snapshot.py \
 
 - 查找待回填状态的预测样本
 - 自动或手工补录真实赛果
-- 同步更新 `MEMORY.md` 与五大联赛 `teams_2025-26.md`
+- 同步更新 `MEMORY.md` 与五大联赛 `teams_2026-27.md`
 - 刷新准确率统计与 `prediction_review_learning.json`
 - 生成批次复盘总结
 
@@ -306,7 +315,7 @@ python3 prediction_system.py sync-pending-results-review \
 ```bash
 cd /Users/bytedance/trae_projects/europe_leagues
 python3 prediction_system.py build-season-master-review \
-  --season 2025-26 --recent-days 7 --days-back 30 --limit 50 --rag-limit 300 --json
+  --season 2026-27 --recent-days 7 --days-back 30 --limit 50 --rag-limit 300 --json
 ```
 
 触发关键词：赛季复盘、rag-review、五大联赛复盘、build-season-master-review
@@ -315,7 +324,7 @@ python3 prediction_system.py build-season-master-review \
 
 五大联赛赛程更新技能：
 
-- 用 500 轮次接口更新 `teams_2025-26.md` 赛程段落
+- 用 500 轮次接口更新 `teams_2026-27.md` 赛程段落
 - 防误导规则：只有已结束比赛才写真实比分
 - 支持数据净化（清理非真实赛程数据）
 
@@ -493,10 +502,11 @@ Step 2: 抓赛程并获取 MatchID / kickoff_time
 Step 3: 通过 `collect-data` 复用赛程与已有快照
 Step 4: 刷新实时快照（欧赔/亚值/大小球/凯利）
 Step 4.5: 自动补 EWMA form、缺失大小球，按需注入 `team_context`
-Step 5: 通过 `prediction_system.py predict-match` 进入正式预测编排流程（足彩 14 场用 `predict-fourteen-issue`）
-Step 6: 输出最终结论
-Step 7: 仅 SoT 联赛（五大联赛 + 世界杯）写回 teams_*.md + MEMORY + RAG；其余赛事只输出不写回
-Step 8: 赛后回填真实比分，并由结果闭环自动刷新胜负/比分/大小球准确率、记忆样本、RAG 与 review-learning
+Step 5: 校验欧赔、亚值、大小球终盘；缺失则阻断
+Step 6: 通过 `prediction_system.py predict-match` 进入正式预测编排流程（足彩 14 场用 `predict-fourteen-issue`）
+Step 7: 输出最终结论
+Step 8: 单场按 SoT / archive_only 边界写回；14 场逐场不持久化
+Step 9: 赛后回填真实比分，并由结果闭环自动刷新胜负/比分/大小球准确率、记忆样本、RAG 与 review-learning
 ```
 
 ## 推荐命令
@@ -528,6 +538,8 @@ python3 prediction_system.py predict-match --league premier_league --home-team �
 cd /Users/bytedance/trae_projects/europe_leagues
 python3 prediction_system.py predict-fourteen-issue --issue 26082 --json
 ```
+
+该命令逐场固定 `persist=False`，默认只写整期 Markdown；`--no-write` 同时关闭整期文件写入。
 
 ### Harness 入口
 

@@ -4,21 +4,18 @@ import json
 import sys
 from pathlib import Path
 from typing import Any, Dict, Optional
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from storage._jsonio import read_snapshot, commit_snapshot
 
 
 def load_json_file(path: Path) -> Dict[str, Any]:
     """加载 JSON 文件。"""
-    if not path.exists():
-        return {}
-    try:
-        return json.loads(path.read_text(encoding='utf-8'))
-    except Exception:
-        return {}
+    return read_snapshot(path)
 
 
 def save_json_file(path: Path, data: Dict[str, Any]) -> None:
     """保存 JSON 文件。"""
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+    commit_snapshot(path, data)
 
 
 def sync_archive_actual_results(base_dir: Optional[str] = None) -> Dict[str, Any]:
@@ -107,6 +104,7 @@ def sync_archive_actual_results(base_dir: Optional[str] = None) -> Dict[str, Any
                 # 更新 actual_result 和 actual_score
                 archive_entry["actual_result"] = actual_winner
                 archive_entry["actual_score"] = actual_score
+                archive_entry["actual_winner"] = actual_winner
                 
                 updated_count += 1
                 break

@@ -82,6 +82,9 @@ class PipelineStage:
     handler: StageHandler
     required_inputs: List[str] = field(default_factory=list)
     artifact_key: Optional[str] = None
+    # True 时该阶段失败不阻断后续阶段（阶段间无硬依赖，如 Loop 的 sync/review/gate 各自独立）。
+    # 默认 False 保留「后置阶段依赖前置产物」的 pipeline 的 fail-fast 语义（如 predict 依赖 collect）。
+    continue_on_failure: bool = False
 
     def execute(self, context: HarnessContext) -> Dict[str, Any]:
         started_at = _utcnow()
@@ -143,12 +146,17 @@ class HarnessPipeline:
         )
         status = "success"
         error = ""
-        try:
-            for stage in self.stages:
+        # 阶段隔离：continue_on_failure=True 的阶段失败只记审计（已由 stage.execute 落 StageRecord），
+        # 不阻断后续阶段——避免 SYNC 抖动连累 REVIEW/GATE 整轮不跑；pipeline 整体标记为 failed。
+        # 依赖前置产物的阶段（continue_on_failure=False）失败仍立即中止，语义不变。
+        for stage in self.stages:
+            try:
                 stage.execute(context)
-        except Exception as exc:
-            status = "failed"
-            error = "".join(traceback.format_exception_only(type(exc), exc)).strip()
+            except Exception as exc:
+                status = "failed"
+                error = "".join(traceback.format_exception_only(type(exc), exc)).strip()
+                if not stage.continue_on_failure:
+                    break
 
         return {
             "success": status == "success",

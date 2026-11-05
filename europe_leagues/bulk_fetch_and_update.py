@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
-"""模块说明：批量抓取近期已完赛比赛结果，并回写到各联赛 teams_2025-26.md。
+"""模块说明：批量抓取近期已完赛比赛结果，并回写到当前赛季 teams 文件。
 
-Bulk fetch recent results from okooo and update teams_2025-26.md files.
+Bulk fetch recent results from okooo and update active-season team files.
 
 Usage:
   python3 bulk_fetch_and_update.py --start 2026-05-01 --end 2026-05-04"""
 
 import argparse
-import json
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from collectors.okooo_schedule import fetch_day
+from runtime.paths import current_season
 
 
 def _date_range(start_str, end_str):
@@ -65,52 +66,6 @@ def _prefer_item(current, candidate):
         )
 
     return candidate if rank(candidate) >= rank(current) else current
-
-
-def fetch_day(league_name, league_code, date):
-    original_argv = sys.argv.copy()
-    original_stdout = sys.stdout
-    try:
-        import io
-
-        # Redirect stdout to capture the output path
-        captured_output = io.StringIO()
-        sys.stdout = captured_output
-
-        # Temporarily change sys.argv
-        sys.argv = [
-            "okooo_fetch_daily_schedule.py",
-            "--league", league_name,
-            "--date", date,
-            "--chrome-port", "9222",
-        ]
-
-        # Import and run the script's main function
-        import runpy
-        import okooo_fetch_daily_schedule
-
-        # Monkey patch the print statements temporarily to see what's happening
-        # Run the script
-        runpy.run_path(str(Path(__file__).resolve().parent / "okooo_fetch_daily_schedule.py"), run_name="__main__")
-
-        out_path_str = captured_output.getvalue().strip()
-        out_path = Path(out_path_str) if out_path_str else None
-
-        if out_path and out_path.exists() and out_path.is_file():
-            print(f"✅ 抓取成功: {league_name} {date} -> {out_path.name}")
-            return json.loads(out_path.read_text(encoding="utf-8"))
-        print(f"⚠️ 未找到输出文件: {league_name} {date}")
-        return None
-    except BaseException as e:
-        if isinstance(e, KeyboardInterrupt):
-            raise
-        import traceback
-        print(f"⚠️ 异常: {league_name} {date} -> {e}")
-        print(traceback.format_exc())
-        return None
-    finally:
-        sys.argv = original_argv
-        sys.stdout = original_stdout
 
 
 def main():
@@ -213,7 +168,7 @@ def main():
     print()
     print("📋 跳过备份（按要求不创建备份）")
 
-    # Now we need to update teams_2025-26.md
+    # ResultManager resolves the active-season source of truth.
     from result_manager import ResultManager
     manager = ResultManager()
     
@@ -227,7 +182,7 @@ def main():
     for item in all_finished:
         try:
             # Quick check: first try to get match_id
-            # We need to match to teams_2025-26.md rows
+            # Match the active-season schedule row.
             row = manager.save_result(
                 f"{item['home_team']} vs {item['away_team']}",
                 item["home_score"],
@@ -252,7 +207,7 @@ def main():
 
     print()
     print("=" * 80)
-    print(f"成功更新 {len(updated)} 场比赛到 teams_2025-26.md")
+    print(f"成功更新 {len(updated)} 场比赛到 teams_{current_season()}.md")
     if skipped:
         print(f"已有比分跳过 {len(skipped)} 场")
     print("=" * 80)

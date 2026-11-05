@@ -64,10 +64,115 @@ python3 prediction_system.py harness-run \
 
 - `prediction`
 - `confidence`
+- `important_upset_alert`
 - `upset_potential`
 - `retrieved_memory_explanation`
 - `live_betting_advice`
 - `runtime_profile`
+
+## 统一冷门预警输出规范
+
+所有赛前冷门预警必须统一收敛到 `important_upset_alert` 字段。下游页面、CLI、报告、滚动记忆、归档禁止各自重新拼接不同口径的“爆冷提示”，只能消费该字段的结构化内容或其 `display` 渲染结果。
+
+### 字段契约
+
+`important_upset_alert` 必须包含以下键：
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `schema_version` | string | 当前规范版本，现行为 `2026-09-19.v1` |
+| `available` | bool | 是否需要对用户显式展示重要冷门提示 |
+| `severity` | string | 展示级别，只允许 `低` / `中` / `高` |
+| `title` | string | 统一标题，例如 `重要爆冷提示：高风险(89)` |
+| `reasons` | array[string] | 触发原因，最多保留 4 条，按证据优先级排序 |
+| `strategy` | string | 可执行应对策略 |
+| `recommended_cover` | string | 复式/防冷建议，通常等同第一条策略 |
+| `display.note` | string | 14 场备注 / 表格短文案 |
+| `display.advice` | string | 14 场建议列文案，统一以 `冷门应对:` 开头 |
+| `display.block_lines` | array[string] | CLI / Markdown 报告块状输出 |
+
+### 触发等级
+
+- `高`：爆冷指数 `>=70`，或出现明确反打盘，例如“主赔深压 + 升盘高水 + 大小球升盘”。
+- `中`：爆冷指数 `>=45`，或欧赔相似盘/盘口操作提示反向但样本强度未到高档。
+- `低`：无强展示价值，不应在页面上作为“重要爆冷提示”打扰用户。
+
+`available=true` 的最低要求是：存在明确触发原因，并满足指数、反向/反打/诱导盘口、概率校准、或低置信边界之一。不得只因为普通低风险因素就展示重要提示。
+
+### 证据排序
+
+`reasons` 按以下优先级排序：
+
+1. `selection_policy.tail_audit.mandatory_reasons` 的遗漏风险与强制保护；
+2. 结构化欧赔相似盘反向结果；
+3. 联赛专项反打盘，例如西甲主热客胜大球陷阱；
+4. 盘口操作矩阵判定为诱导；
+5. 胜平负概率已执行冷门校准；
+6. 爆冷指数等级与剩余风险因素。
+
+### 遗漏风险保护（2026-10-24.v2）
+
+选择策略只增加覆盖约束，不修改胜平负概率。以下阈值是风险容忍配置，尚未通过新增赛前实战样本认证为收益最优阈值：
+
+- 首选概率低于60%时禁止单选；单个未选结果概率超过25%时必须补入该结果。60%和25%边界允许通过，但已有风险或盘口保护仍可禁止单选。
+- 既有高波动联赛名单内，首选为主胜或客胜、首选不足60%、反向胜负概率至少20%时优先保护胜负两端。平局超过25%或浅盘防平信号触发时，平局保护同时保留。
+- 仅可信完整双阶段证据（`two_stage=true`、市场融合`applied=true`，模型和市场概率均有效）可触发独立模型补防：模型第二方向降为最终第三方向，且原概率不低于最终第二方向概率时，不允许删掉该结果。
+- 欧亚背离或部分背离且亚盘绝对值不超过0.25时必须防平。原西甲陷阱、相似盘反向、诱导盘口与盘口首选背离保护继续生效。
+
+`tail_audit`保留阈值、独立模型概率、强制保护原因、遗漏方向概率及总遗漏概率。风险指数不是冷门发生概率；概率遗漏风险单独显示。
+
+单场策略、重要提示与任九/14场组票共享保护。三选可标记`triple_required`，投注执行层按`no_bet`处理并清空可执行单场仓位；任九仍剔除`avoid`，预算分配不能删除必要保护。旧策略带有完整概率时也会重新计算保护。无法组票时，`minimum_legal_cost`表示满足所有现有约束的最低成本；为`null`表示无法满足场次数量或暴露约束，增加预算也无法直接解决。`additional_budget_required`显示预算缺口。
+
+任何历史验证只能读取时间合格的冻结输入。缺失赛前盘口快照或旧策略的历史版本不能用可变归档字段补齐为完整赛前策略验证；事后冻结概率覆盖对照只用于影子诊断，不代表真实改票命中率。
+
+### 展示格式
+
+所有渠道统一使用 `display`：
+
+- 14 场备注列：使用 `display.note`
+- 14 场建议列：使用 `display.advice`
+- CLI 单场输出：逐行打印 `display.block_lines`
+- Markdown 报告：在 `**重要爆冷提示**` 下输出 `display.block_lines[1:]`
+- 滚动记忆：`▲ 风险` 优先收纳 `reasons`，`◆ 冷门应对` 使用 `display.advice` 去掉前缀后的策略
+- 归档：必须保留完整 `important_upset_alert`，不得只保留纯文本
+
+### 归档保留要求
+
+预测归档的 `full_prediction` 必须保留可复盘的赛前证据，不得只保存最终结论。至少包括：
+
+- 胜平负概率：`final_probabilities`、`all_probabilities`
+- 比分/大小球：`top_scores`、`over_under`、`total_goals`
+- 冷门链路：`upset_potential`、`important_upset_alert`、`euro_upset_similarity`、`euro_upset_similarity_adjustment`、`laliga_home_pump_trap_adjustment`
+- 盘口链路：`market_snapshot`、`historical_odds_reference`、`dealer_operation_pattern`、`dealer_warning_labels`、`market_change_narrative`
+- 复盘上下文：`match_intelligence`、`analysis_context`、`draw_risk_assessment`、`league_over_under_learning`、`score_rerank_guard`
+
+`reanalysis` 写回不得覆盖丢失这些字段；当 replay 文件缺失时，应优先从已有 archive 的顶层或 `full_prediction` 兜底恢复。
+
+示例：
+
+```json
+{
+  "schema_version": "2026-09-19.v1",
+  "available": true,
+  "severity": "高",
+  "title": "重要爆冷提示：高风险(89)",
+  "reasons": [
+    "西甲主热反打盘：主赔深压、升盘高水、大小球升盘",
+    "胜平负概率已因冷门信号执行赛前校准"
+  ],
+  "strategy": "主胜降胆，必须防平/客，比分补客胜大球尾部",
+  "recommended_cover": "主胜降胆，必须防平/客，比分补客胜大球尾部",
+  "display": {
+    "note": "重要爆冷提示：高风险(89): 西甲主热反打盘：主赔深压、升盘高水、大小球升盘 / 胜平负概率已因冷门信号执行赛前校准",
+    "advice": "冷门应对: 主胜降胆，必须防平/客，比分补客胜大球尾部",
+    "block_lines": [
+      "重要爆冷提示：高风险(89)",
+      "冷门信号: 西甲主热反打盘：主赔深压、升盘高水、大小球升盘；胜平负概率已因冷门信号执行赛前校准",
+      "应对策略: 主胜降胆，必须防平/客，比分补客胜大球尾部"
+    ]
+  }
+}
+```
 
 如果存在爆冷预警，重点查看：
 

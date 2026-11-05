@@ -1,0 +1,50 @@
+{
+  "status": "PASS",
+  "checks": {
+    "unknown_plan_rejected": true,
+    "self_reported_empty_acceptance_rejected": true,
+    "direct_activation_rejected_on_resolve": true,
+    "original_record_identity_hash_time_preserved": true,
+    "restored_acceptance_still_rejected": true,
+    "restored_activation_still_rejected": true,
+    "scratch_cleaned": true,
+    "protected_inputs_unchanged": true,
+    "real_activation_records_unchanged": true
+  },
+  "real_model_activation_count": 0,
+  "real_evaluation_plan_count": 0,
+  "real_model_acceptance_count": 0,
+  "recovery": {
+    "backup_records": 3,
+    "restored_records": 3,
+    "backup_sha256": "44582aa7c752cedacca00f93b22787c0d44ff6cdbc22fb101b19832d8de94f3b",
+    "restored_sha256": "6f323e89f12f1179728a54176cde80444e72cea32e0c030adda6dc70fae1fbed",
+    "qualification_promoted": false
+  },
+  "protected_hashes": {
+    "/Users/bytedance/trae_projects/europe_leagues/ligue_1/teams_2025-26.md": "18800f48af623e4060726c62973e1b664a8810e23957ed8b6467bfaa962cf2a5",
+    "/Users/bytedance/trae_projects/europe_leagues/ligue_1/teams_2026-27.md": "80b34df992949a644894c7bdf01b5e6c215b7f337faf463deb9752ec1e149cea",
+    "/Users/bytedance/trae_projects/europe_leagues/serie_a/teams_2025-26.md": "5eb91a45995a595a28a3cdfe4443b20fa001f9ac3491a36ed2df37d851cabbb9",
+    "/Users/bytedance/trae_projects/europe_leagues/serie_a/teams_2026-27.md": "556f97977d39e672fa8ea7c32c7744c13cac3201a57040f4c2cff296723dadae",
+    "/Users/bytedance/trae_projects/europe_leagues/bundesliga/teams_2025-26.md": "2d645ebba2f0c680f56017eb265dc4ef9ee712210cb3182f67340c22019e1bdd",
+    "/Users/bytedance/trae_projects/europe_leagues/bundesliga/teams_2026-27.md": "9bfaf5ebac98ad66c7360c89ae89f3fefcf227d7d6b684aadb03e767b87c7d0e",
+    "/Users/bytedance/trae_projects/europe_leagues/world_cup/teams_2026.md": "58b847fa3ebad0930e5d609dd3b8763e59938594f2c3a87d13c33fbf6ad1d717",
+    "/Users/bytedance/trae_projects/europe_leagues/premier_league/teams_2025-26.md": "8ac27b9394105b6ab0640b2473db693708e5919ae5e0089ee6ef7f6b60df46ed",
+    "/Users/bytedance/trae_projects/europe_leagues/premier_league/teams_2026-27.md": "a883efce509d2e887aefb17c0d4604c17613b1d2e762dd18c96e504604bce0a7",
+    "/Users/bytedance/trae_projects/europe_leagues/la_liga/teams_2025-26.md": "a733b9c9082a22206eb6c1e63f0bdc3c0bf8465ae4799b2e3dbb667fe76caa82",
+    "/Users/bytedance/trae_projects/europe_leagues/la_liga/teams_2026-27.md": "b089c91abdc307a9e009fd37d905ad476de7f10efd535e63bcbe2ca704ef8dec",
+    "/Users/bytedance/trae_projects/europe_leagues/config/source_layout.json": "08781f165e05d29ef113b2237ab43f3b61f7b2b733b6aedd57c4cd02c29655e9",
+    "/Users/bytedance/trae_projects/europe_leagues/config/betting_policy.json": "ab09be1e39c23295194bf870435f666bd525ea3aa379f1c61f7d75b9a01d85fb",
+    "/Users/bytedance/trae_projects/europe_leagues/config/draw_market_model.json": "c4647e1bdc0bf0a3c18b795290d613f097f769b1afbbe5b66aafe6c06ca1d4e4",
+    "/Users/bytedance/trae_projects/europe_leagues/config/league_model_profiles.json": "2b363e1b37c865f8ba0180c17f3f53ef4ca1388b6a167e356224819a58770434",
+    "/Users/bytedance/trae_projects/europe_leagues/config/prediction_policy.json": "f573e8a77b665316a2ab7eb2beaf08327e98cb35b26e968a89dd2425c20479c2",
+    "/Users/bytedance/trae_projects/europe_leagues/config/draw_market_training_2026-27.json": "6a3ab141c21735ccc0488450f7ed31c5e9b27cf7c385cfc05c5d5f3259cdc937",
+    "/Users/bytedance/trae_projects/europe_leagues/config/loop_policy.json": "7c05926c65e2820971876b1bb7f2267034895e2bcaaad4673d4004e92bb6b521",
+    "/Users/bytedance/trae_projects/europe_leagues/config/market_policy.json": "f0ef40c9c73b5765a533aa6ffdcb4ef9cb70b5557b3304bdbd6c0d12ef4002bb",
+    "/Users/bytedance/trae_projects/europe_leagues/config/scheduler_policy.json": "208cd181066a0700e95bf3cf17fc08dc9e26c42b496f131896d2662543f577a0",
+    "/Users/bytedance/trae_projects/europe_leagues/config/review_bias_config.json": "452c41ee25767e2e6b59f2dac5f74800f680ceffa7ce44ba90988c8270110f7a",
+    "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/runtime/prediction_archive.json": "0b71aef2c52652bf51bdfc6b579f4815b4d39d77814aeba4162078e6b62df850"
+  },
+  "production_qualification_granted": false,
+  "remaining_boundary": "independent_first_package_evaluator_and_native_dependencies_required"
+}

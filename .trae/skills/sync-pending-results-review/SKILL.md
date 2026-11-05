@@ -1,6 +1,6 @@
 ---
-name: "sync-pending-results-review"
-description: "赛果回填与复盘总结技能，按 `prediction_system.py` 发现入口并下钻到 `europe_leagues/app/cli.py` 执行，统一 pending-results、auto-sync-results、save-result、MEMORY、SoT、archive 与 review-learning 的结果闭环。Invoke when user asks to update pending results, backfill scores, or produce post-match review summaries."
+name: sync-pending-results-review
+description: 通过正式 CLI 完成赛果回填、归档、准确率与复盘闭环。用于更新待处理赛果、补比分或生成赛后复盘。
 ---
 
 # Sync Pending Results And Review
@@ -36,7 +36,7 @@ description: "赛果回填与复盘总结技能，按 `prediction_system.py` 发
 - 自动同步未命中时，先核赛果，再手工补录
 - SoT-backed 比赛优先使用 canonical `teams_match_id`
 - 五大联赛 / 世界杯以 markdown SoT 为准
-- 欧战 / 杯赛以 `MEMORY.md` 与 runtime archive 为准
+- 欧战 / 杯赛等非 SoT 赛事以 runtime archive 为准，不写 `MEMORY.md`
 - 不允许把当前比赛赛果扩散写入历史相似样本
 - 正常结果闭环命中后，系统会继续同步多项衍生产物；`accuracy --refresh` 不是唯一常规路径
 
@@ -85,9 +85,9 @@ python3 prediction_system.py save-result --match-id '<主队> vs <客队>' --hom
 
 ## 结果闭环后应看到什么
 
-- SoT-backed 比赛更新 `teams_2025-26.md` / `teams_2026.md`
+- SoT-backed 比赛更新当前 `teams_2026-27.md`（可由 `SEASON` 覆盖）/ 世界杯 `teams_2026.md`
 - 世界杯复盘时自动重算并写回 `teams_2026.md` 的「小组积分榜」章节（按已回填比分，胜3平1负0，积分→净胜球→进球数排序）
-- 世界杯淘汰赛回填后，必须按 `teams_2026.md` 末尾「淘汰赛晋级映射（复盘自动推进 SoT）」章节，把胜者 `W##` / 败者 `L##` 替换到下一轮赛程行的主队 / 客队字段；占位仍为 `W##` / `L##` 的下一轮场次禁止生成正式预测或每日预测网页
+- 世界杯淘汰赛不再使用 `W## / L##` 级联映射；真实主客队需由澳客赛程抓取并经 `domain.world_cup_schedule_writeback` 安全写回
 - 非 SoT 比赛（`archive_only`）更新 `prediction_archive.json` 与 `.okooo-scraper/runtime/*.json`，不写 `MEMORY.md`
 - `prediction_archive.json` 实际赛果字段补齐
 - 准确率与 review-learning 相关输出刷新

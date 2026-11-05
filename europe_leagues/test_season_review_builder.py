@@ -233,6 +233,34 @@ class SeasonMasterReviewBuilderTest(unittest.TestCase):
         self.assertNotIn("### 第 1 批次（2026-05-04 至 2026-05-11）", content)
         self.assertIn("### 英超第35轮 / 西甲第34轮（2026-05-04 至 2026-05-11）", content)
 
+    def test_requested_season_controls_sot_path_and_round_lookup(self):
+        source = self.base_dir / "premier_league" / "teams_2026-27.md"
+        source.write_text(
+            "\n".join(
+                [
+                    "## 赛程信息",
+                    "",
+                    "### 第1轮",
+                    "| 日期 | 时间 | 主队 | 比分 | 客队 | 备注 |",
+                    "|-----|------|-----|------|-----|------|",
+                    "| 2026-05-10 | 20:00 | 利物浦 | 1-1 | 切尔西 | 已完赛 |",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        result = build_season_master_review(
+            base_dir=str(self.base_dir),
+            season="2026-27",
+            recent_days=7,
+            as_of_date="2026-05-11",
+        )
+        content = Path(result["output_path"]).read_text(encoding="utf-8")
+
+        self.assertIn("teams_2026-27.md", content)
+        self.assertIn("英超第1轮", result["batch_heading"])
+
     def test_build_recent_review_tolerates_list_payload_and_datetime_as_of_date(self):
         runtime_dir = self.base_dir / ".okooo-scraper" / "runtime"
         (runtime_dir / "rag_cases.json").write_text(
@@ -273,6 +301,133 @@ class SeasonMasterReviewBuilderTest(unittest.TestCase):
         self.assertIn("### 英超", content)
         self.assertIn("- 核心表现：已完赛 `1`，可复盘 `1`，无预测 `0`", content)
         self.assertIn("Top 问题：`覆盖：无明显缺口；方向：无显著偏差；比分：无显著偏差；盘口：盘口不属于浅盘或均势盘 x1 / 缺亚盘数据 x1`", content)
+
+    def test_win_hits_normalizes_chinese_prediction_vs_english_actual_result(self):
+        # RAG 真实数据里 prediction 存中文（主胜/客胜/平局），actual_result 存英文
+        # （home/away/draw）。win_hits 必须归一化后再比较，否则永远判 0。
+        runtime_dir = self.base_dir / ".okooo-scraper" / "runtime"
+        (runtime_dir / "rag_cases.json").write_text(
+            json.dumps(
+                {
+                    "cases": [
+                        {
+                            "case_type": "prediction_case",
+                            "league_code": "premier_league",
+                            "match_id": "pl_zh_en_hit",
+                            "match_date": "2026-05-10",
+                            "home_team": "利物浦",
+                            "away_team": "切尔西",
+                            "prediction": "主胜",
+                            "actual_result": "home",
+                            "actual_score": "2-1",
+                            "predicted_scores": ["2-1"],
+                            "completed": True,
+                        },
+                        {
+                            "case_type": "prediction_case",
+                            "league_code": "premier_league",
+                            "match_id": "pl_zh_en_miss",
+                            "match_date": "2026-05-10",
+                            "home_team": "阿森纳",
+                            "away_team": "曼城",
+                            "prediction": "主胜",
+                            "actual_result": "away",
+                            "actual_score": "0-1",
+                            "predicted_scores": ["1-0"],
+                            "completed": True,
+                        },
+                    ]
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        (runtime_dir / "prediction_archive.json").write_text("{}", encoding="utf-8")
+
+        payload = build_recent_five_leagues_review(
+            str(self.base_dir),
+            recent_days=7,
+            as_of_date="2026-05-11",
+        )
+
+        self.assertEqual(payload["prediction_count"], 2)
+        self.assertEqual(payload["win_hits"], 1)
+        section = payload["league_sections"]["premier_league"]
+        self.assertEqual(section["win_hits"], 1)
+
+    def test_ou_stats_exclude_neutral_and_push(self):
+        # 中性不补方向，整数盘走盘不算命中。
+        runtime_dir = self.base_dir / ".okooo-scraper" / "runtime"
+        (runtime_dir / "rag_cases.json").write_text(
+            json.dumps(
+                {
+                    "cases": [
+                        {
+                            # 中性场：没有提交方向。
+                            "case_type": "prediction_case",
+                            "league_code": "premier_league",
+                            "match_id": "pl_neutral_hit",
+                            "match_date": "2026-05-10",
+                            "home_team": "热刺",
+                            "away_team": "维拉",
+                            "prediction": "主胜",
+                            "actual_result": "draw",
+                            "actual_score": "0-0",
+                            "predicted_scores": ["1-0"],
+                            "predicted_ou_direction": "",
+                            "ou_line": 2.5,
+                            "completed": True,
+                        },
+                        {
+                            # 整数盘口走盘。
+                            "case_type": "prediction_case",
+                            "league_code": "premier_league",
+                            "match_id": "pl_push_small",
+                            "match_date": "2026-05-10",
+                            "home_team": "阿森纳",
+                            "away_team": "曼城",
+                            "prediction": "主胜",
+                            "actual_result": "home",
+                            "actual_score": "2-0",
+                            "predicted_scores": ["2-0"],
+                            "predicted_ou_direction": "小球",
+                            "ou_line": 2.0,
+                            "completed": True,
+                        },
+                    ]
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        (runtime_dir / "prediction_archive.json").write_text(
+            json.dumps(
+                {
+                    "pl_neutral_hit": {
+                        "match_id": "pl_neutral_hit",
+                        "league": "premier_league",
+                        "match_date": "2026-05-10",
+                        "home_team": "热刺",
+                        "away_team": "维拉",
+                        "over_under": {"over": 0.42, "under": 0.58, "line": 2.5},
+                    }
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+
+        payload = build_recent_five_leagues_review(
+            str(self.base_dir),
+            recent_days=7,
+            as_of_date="2026-05-11",
+        )
+
+        self.assertEqual(payload["ou_samples"], 0)
+        self.assertEqual(payload["ou_hits"], 0)
+        section = payload["league_sections"]["premier_league"]
+        self.assertEqual(section["ou_samples"], 0)
+        self.assertEqual(section["ou_hits"], 0)
 
     def test_build_season_master_review_recovers_from_invalid_existing_document(self):
         master_path = self.base_dir / "runtime" / "season_reviews" / "2025-26_five_leagues_master_review.md"

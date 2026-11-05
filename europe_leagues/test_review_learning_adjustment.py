@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -607,6 +608,34 @@ class ReviewLearningAdjustmentTest(unittest.TestCase):
         self.assertIn("review-fragile-away-favorite-correction", diag["signals"])
         self.assertLess(adjusted["away_win"], 0.46)
         self.assertGreater(adjusted["home_win"], 0.26)
+
+    def test_apply_review_outcome_adjustment_skips_premier_fragile_away_favorite(self):
+        adjusted, diag = self.service.apply_review_outcome_adjustment(
+            final_probabilities={"home_win": 0.26, "draw": 0.28, "away_win": 0.46},
+            league_code="premier_league",
+            strength_diff=-12,
+            asian_handicap={"final": {"handicap_value": 0.25}},
+            current_odds={"欧赔": {"final": {"home": 2.86, "draw": 3.08, "away": 2.42}}},
+            review_learning={},
+            upset_potential={
+                "motivation_risk": {
+                    "available": True,
+                    "supports_upset": True,
+                    "score": 10.0,
+                    "favored_side": "away",
+                    "pressure_side": "home",
+                },
+                "handicap_strength_mismatch": {
+                    "mismatch_detected": True,
+                    "mismatch_level": "中",
+                    "weak_side": "home",
+                    "strong_side": "away",
+                },
+            },
+        )
+        self.assertNotIn("review-fragile-away-favorite-correction", diag["signals"])
+        self.assertGreater(adjusted["away_win"], adjusted["draw"])
+        self.assertGreater(adjusted["away_win"], adjusted["home_win"])
 
     def test_apply_review_outcome_adjustment_keeps_strong_supported_home_favorite_stable(self):
         adjusted, diag = self.service.apply_review_outcome_adjustment(
@@ -2740,12 +2769,60 @@ class ReviewLearningGenerationTest(unittest.TestCase):
         )
 
 
+class ReviewLearningOverUnderCoverageTest(unittest.TestCase):
+    """观望和走盘不进入大小球错失学习。"""
+
+    def _service(self):
+        return PredictionReviewLearningService(str(Path(__file__).resolve().parent))
+
+    def test_neutral_side_not_filled_from_archive_probs(self):
+        service = self._service()
+        reviewed = [
+            {  # 中性场没有已提交方向。
+                "predicted_ou": {"side": "", "line": 2.5},
+                "ou_probs": {"over": 0.6, "under": 0.4, "line": 2.5},
+                "actual_score": "2-1",
+            },
+            {  # 整数盘走盘不计命中或错失。
+                "predicted_ou": {"side": "小", "line": 2.0},
+                "actual_score": "1-1",
+            },
+        ]
+        bundle = service._build_learning_context_bundle(reviewed)
+        review = bundle["over_under_review"]
+        self.assertEqual(review["with_actual_count"], 2)
+        self.assertEqual(review["abstained_count"], 1)
+        self.assertEqual(review["push_count"], 1)
+        self.assertEqual(review["sample_count"], 0)
+        self.assertEqual(review["coverage_rate"], 0.0)
+        self.assertEqual(review["hit_count"], 0)
+
+    def test_missing_line_and_probs_is_the_only_reasonable_abstention(self):
+        service = self._service()
+        reviewed = [
+            {  # 既无 predicted_ou.side/line，也无归档概率 -> 合理弃权，单独计量。
+                "predicted_ou": {"side": "", "line": None},
+                "actual_score": "1-0",
+            },
+            {  # 有方向和盘口 -> 正常计入。
+                "predicted_ou": {"side": "大", "line": 2.5},
+                "actual_score": "3-1",
+            },
+        ]
+        review = service._build_learning_context_bundle(reviewed)["over_under_review"]
+        self.assertEqual(review["with_actual_count"], 2)
+        self.assertEqual(review["abstained_count"], 1)
+        self.assertEqual(review["sample_count"], 1)
+        self.assertEqual(review["coverage_rate"], 0.5)
+
+
 class ReviewLearningContextSelectionTest(unittest.TestCase):
     def test_build_prediction_context_prefers_league_specific_bias(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             service = PredictionReviewLearningService(temp_dir)
             payload = {
-                "updated_at": "2026-05-13T00:00:00",
+                "updated_at": datetime.now().isoformat(),
+                "ou_settlement_schema": service.OU_SETTLEMENT_SCHEMA,
                 "days": 30,
                 "reviewed_sample_count": 8,
                 "learning_context": {
@@ -2792,7 +2869,8 @@ class ReviewLearningContextSelectionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             service = PredictionReviewLearningService(temp_dir)
             payload = {
-                "updated_at": "2026-05-13T00:00:00",
+                "updated_at": datetime.now().isoformat(),
+                "ou_settlement_schema": service.OU_SETTLEMENT_SCHEMA,
                 "days": 30,
                 "reviewed_sample_count": 8,
                 "learning_context": {
@@ -3216,17 +3294,21 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
             "realtime": {"context_applied": {}},
         }
         refreshed = EnhancedPredictor._refresh_cached_confidence(cached)
-        self.assertAlmostEqual(refreshed["confidence"], 0.452, places=6)
+        self.assertAlmostEqual(refreshed["confidence"], 0.44, places=6)
         self.assertEqual(
             refreshed["realtime"]["context_applied"]["league_confidence_adjustment"]["base_confidence"],
             0.44,
         )
-        self.assertTrue(refreshed["realtime"]["context_applied"]["league_confidence_adjustment"]["applied"])
+        self.assertFalse(refreshed["realtime"]["context_applied"]["league_confidence_adjustment"]["applied"])
+        self.assertEqual(
+            refreshed["realtime"]["context_applied"]["league_confidence_adjustment"]["confidence_adjustment"],
+            0.0,
+        )
 
     def test_resolve_league_strategy_policy_includes_shared_shallow_draw_protection_knobs(self):
         inference = self._build_inference_for_policy()
         policy = inference._resolve_league_strategy_policy(
-            league_code="bundesliga",
+            league_code="world_cup",
             analysis_context={},
             current_odds={"亚值": {"final": {"handicap_value": 0.0}}},
         )
@@ -3240,7 +3322,7 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
     def test_resolve_league_strategy_policy_includes_shared_deep_favorite_support_knobs(self):
         inference = self._build_inference_for_policy()
         policy = inference._resolve_league_strategy_policy(
-            league_code="bundesliga",
+            league_code="world_cup",
             analysis_context={},
             current_odds={"亚值": {"final": {"handicap_value": -1.25}}},
         )
@@ -3299,6 +3381,44 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
         self.assertEqual(deep_policy["shared_deep_favorite_confidence_bonus"], 0.033)
         self.assertEqual(deep_policy["shared_deep_favorite_top_prob_min"], 0.52)
 
+    def test_resolve_league_strategy_policy_uses_bundesliga_high_variance_overlay(self):
+        inference = self._build_inference_for_policy()
+        shallow_policy = inference._resolve_league_strategy_policy(
+            league_code="bundesliga",
+            analysis_context={},
+            current_odds={"亚值": {"final": {"handicap_value": -0.25}}},
+        )
+        deep_policy = inference._resolve_league_strategy_policy(
+            league_code="bundesliga",
+            analysis_context={},
+            current_odds={"亚值": {"final": {"handicap_value": -1.25}}},
+        )
+        self.assertTrue(shallow_policy["enabled"])
+        self.assertEqual(shallow_policy["strategy_family"], "bundesliga")
+        self.assertEqual(shallow_policy["ablation_mode"], "bundesliga_high_variance_v2")
+        self.assertEqual(shallow_policy["recent_form_weight"], 0.20)
+        self.assertEqual(shallow_policy["xg_blend_weight"], 0.05)
+        self.assertEqual(shallow_policy["experience_gate_blend"], 0.18)
+        self.assertEqual(shallow_policy["draw_promote_prob_min"], 0.99)
+        self.assertEqual(deep_policy["recent_form_weight"], 0.26)
+        self.assertEqual(deep_policy["xg_blend_weight"], 0.10)
+        self.assertEqual(deep_policy["experience_gate_blend"], 0.30)
+
+    def test_resolve_league_strategy_policy_uses_serie_a_overlay(self):
+        inference = self._build_inference_for_policy()
+        policy = inference._resolve_league_strategy_policy(
+            league_code="serie_a",
+            analysis_context={},
+            current_odds={"亚值": {"final": {"handicap_value": -0.5}}},
+        )
+        self.assertTrue(policy["enabled"])
+        self.assertEqual(policy["strategy_family"], "serie_a")
+        self.assertEqual(policy["ablation_mode"], "serie_a_tactical_away_shape_v2")
+        self.assertEqual(policy["recent_form_weight"], 0.22)
+        self.assertEqual(policy["xg_blend_weight"], 0.22)
+        self.assertEqual(policy["experience_gate_min_samples"], 18)
+        self.assertEqual(policy["draw_promote_prob_min"], 0.99)
+
     def test_resolve_league_strategy_policy_uses_premier_strategy_overlay_for_level_ball(self):
         inference = self._build_inference_for_policy()
         policy = inference._resolve_league_strategy_policy(
@@ -3318,6 +3438,284 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
         self.assertEqual(policy["xg_overheat_margin_threshold"], 0.24)
         self.assertEqual(policy["xg_overheat_confidence_scale"], 0.80)
         self.assertEqual(policy["ablation_mode"], "full")
+        self.assertTrue(policy["premier_final_draw_retention_enabled"])
+
+    def test_premier_final_draw_retention_only_accepts_targeted_market_shapes(self):
+        inference = self._build_inference_for_policy()
+        policy = {
+            "premier_final_draw_retention_enabled": True,
+            "premier_final_draw_retention_margin": 0.0005,
+            "premier_final_draw_retention_max_shift": 0.09,
+        }
+        review = {
+            "three_layer_context": {"handicap_depth_bucket": "level_shallow"},
+            "tie_bias_detector": {"forced": True},
+            "market_movement_review": {
+                "current_market_review": {"asian": {"line_delta": 0.25}},
+            },
+            "stratified_review": {"matched": {}},
+        }
+        promoted, diag = inference._apply_league_final_direction_guard(
+            league_code="premier_league",
+            final_prob={"home_win": 0.4403, "draw": 0.2998, "away_win": 0.2599},
+            policy=policy,
+            review_outcome_diag=review,
+            match_intel_diag={"resonance_label": "draw_guard"},
+        )
+        self.assertTrue(diag["applied"])
+        self.assertEqual(max(promoted, key=promoted.get), "draw")
+
+        retained, diag = inference._apply_league_final_direction_guard(
+            league_code="premier_league",
+            final_prob={"home_win": 0.4270, "draw": 0.3396, "away_win": 0.2334},
+            policy=policy,
+            review_outcome_diag={
+                **review,
+                "market_movement_review": {
+                    "current_market_review": {"asian": {"line_delta": 0.0}},
+                },
+            },
+            match_intel_diag={"resonance_label": "home_under_resonance"},
+        )
+        self.assertFalse(diag["applied"])
+        self.assertEqual(max(retained, key=retained.get), "home_win")
+
+    def test_ligue1_final_near_tie_away_retains_draw(self):
+        inference = self._build_inference_for_policy()
+        promoted, diag = inference._apply_league_final_direction_guard(
+            league_code="ligue_1",
+            final_prob={"home_win": 0.3120, "draw": 0.3435, "away_win": 0.3445},
+            policy={
+                "ligue1_final_away_draw_retention_enabled": True,
+                "ligue1_final_away_draw_retention_gap_max": 0.002,
+                "ligue1_final_away_draw_retention_margin": 0.0005,
+            },
+            review_outcome_diag={"three_layer_context": {"handicap_depth_bucket": "level_ball"}},
+            match_intel_diag={},
+        )
+        self.assertTrue(diag["applied"])
+        self.assertEqual(max(promoted, key=promoted.get), "draw")
+
+    def test_ligue1_home_reversal_stays_shadow_without_mature_bucket(self):
+        inference = self._build_inference_for_policy()
+        guarded, diag = inference._apply_league_final_direction_guard(
+            league_code="ligue_1",
+            final_prob={"home_win": 0.46, "draw": 0.25, "away_win": 0.29},
+            policy={
+                "ligue1_home_reversal_guard_enabled": True,
+                "ligue1_home_reversal_flip_min_samples": 3,
+                "ligue1_home_reversal_flip_min_miss_rate": 0.45,
+                "ligue1_home_reversal_shadow_shift": 0.08,
+            },
+            review_outcome_diag={
+                "three_layer_context": {"handicap_depth_bucket": "level_medium"},
+                "market_movement_review": {
+                    "matched_key": "home:away:home:stable:euro_asian_divergence",
+                    "matched": {"sample_count": 2, "miss_rate": 1.0},
+                    "current_market_review": {
+                        "euro": {
+                            "final": {"draw": 3.40},
+                            "odds_delta": {"home": 0.16, "away": -0.36},
+                        },
+                        "asian": {
+                            "final": {"handicap_value": -0.5},
+                            "home_water_delta": 0.15,
+                            "handicap_move": "stable",
+                        },
+                        "totals": {"direction": "over"},
+                        "alignment": "euro_asian_divergence",
+                    },
+                },
+            },
+            match_intel_diag={"resonance_label": "divergence"},
+        )
+        self.assertTrue(diag["applied"])
+        self.assertEqual(diag["reason"], "ligue1_home_reversal_shadow_x2")
+        self.assertEqual(max(guarded, key=guarded.get), "home_win")
+        self.assertFalse(diag["risk_protection"]["direction_flip_gate"]["qualified"])
+
+    def test_ligue1_home_reversal_can_flip_only_with_mature_bucket(self):
+        inference = self._build_inference_for_policy()
+        guarded, diag = inference._apply_league_final_direction_guard(
+            league_code="ligue_1",
+            final_prob={"home_win": 0.42, "draw": 0.30, "away_win": 0.28},
+            policy={
+                "ligue1_home_reversal_guard_enabled": True,
+                "ligue1_home_reversal_flip_min_samples": 3,
+                "ligue1_home_reversal_flip_min_miss_rate": 0.45,
+            },
+            review_outcome_diag={
+                "three_layer_context": {"handicap_depth_bucket": "level_medium"},
+                "market_movement_review": {
+                    "matched_key": "home:away:away:away_deepen:euro_asian_same_direction",
+                    "matched": {"sample_count": 3, "miss_rate": 0.67},
+                    "current_market_review": {
+                        "euro": {
+                            "final": {"draw": 3.90},
+                            "odds_delta": {"home": 0.18, "away": -0.42},
+                        },
+                        "asian": {
+                            "final": {"handicap_value": -0.5},
+                            "home_water_delta": -0.05,
+                            "handicap_move": "away_deepen",
+                        },
+                        "totals": {"direction": "over"},
+                        "alignment": "euro_asian_same_direction",
+                    },
+                },
+            },
+            match_intel_diag={"resonance_label": "tempt_away_resonance"},
+        )
+        self.assertTrue(diag["applied"])
+        self.assertEqual(diag["reason"], "ligue1_mature_home_reversal")
+        self.assertEqual(max(guarded, key=guarded.get), "away_win")
+        self.assertTrue(diag["risk_protection"]["direction_flip_gate"]["qualified"])
+
+    def test_ligue1_trap_home_promotes_strong_draw(self):
+        inference = self._build_inference_for_policy()
+        guarded, diag = inference._apply_league_final_direction_guard(
+            league_code="ligue_1",
+            final_prob={"home_win": 0.367, "draw": 0.317, "away_win": 0.316},
+            policy={
+                "ligue1_trap_home_guard_enabled": True,
+                "ligue1_strong_draw_guard_enabled": True,
+                "ligue1_strong_draw_prob_min": 0.30,
+                "ligue1_strong_draw_top_gap_max": 0.10,
+                "ligue1_strong_draw_max_abs_line": 0.75,
+                "ligue1_strong_draw_top_prob_max": 0.60,
+                "ligue1_strong_draw_odds_max": 3.75,
+                "ligue1_strong_draw_min_evidence": 2,
+                "ligue1_draw_guard_margin": 0.001,
+            },
+            review_outcome_diag={
+                "three_layer_context": {"handicap_depth_bucket": "level_shallow"},
+                "market_movement_review": {
+                    "current_market_review": {
+                        "euro": {
+                            "final": {"draw": 3.33},
+                            "odds_delta": {"home": -0.20, "away": 0.28},
+                        },
+                        "asian": {
+                            "final": {"handicap_value": -0.25},
+                            "home_water_delta": 0.16,
+                            "handicap_move": "home_deepen",
+                        },
+                        "totals": {"direction": "balanced"},
+                        "alignment": "euro_asian_same_direction",
+                    },
+                },
+            },
+            match_intel_diag={"resonance_label": "tempt_home_resonance"},
+            market_sentiment_diag={
+                "signals": ["euro_favorite_pump", "handicap_up_water_up"],
+            },
+        )
+        self.assertTrue(diag["applied"])
+        self.assertEqual(diag["reason"], "ligue1_strong_draw_guard")
+        self.assertEqual(max(guarded, key=guarded.get), "draw")
+        self.assertTrue(diag["risk_protection"]["trap_home_detected"])
+
+    def test_ligue1_strong_draw_guard_rejects_deep_line(self):
+        inference = self._build_inference_for_policy()
+        guarded, diag = inference._apply_league_final_direction_guard(
+            league_code="ligue_1",
+            final_prob={"home_win": 0.405, "draw": 0.352, "away_win": 0.243},
+            policy={
+                "ligue1_strong_draw_guard_enabled": True,
+                "ligue1_strong_draw_high_prob_min": 0.35,
+                "ligue1_strong_draw_top_gap_max": 0.10,
+                "ligue1_strong_draw_max_abs_line": 0.75,
+                "ligue1_strong_draw_top_prob_max": 0.60,
+                "ligue1_strong_draw_min_evidence": 2,
+            },
+            review_outcome_diag={
+                "three_layer_context": {"handicap_depth_bucket": "level_deep"},
+                "market_movement_review": {
+                    "current_market_review": {
+                        "euro": {
+                            "final": {"draw": 3.60},
+                            "odds_delta": {"home": -0.12, "away": 0.40},
+                        },
+                        "asian": {
+                            "final": {"handicap_value": -1.0},
+                            "home_water_delta": 0.12,
+                            "handicap_move": "home_deepen",
+                        },
+                        "totals": {"direction": "balanced"},
+                        "alignment": "euro_asian_divergence",
+                    },
+                },
+            },
+            match_intel_diag={"resonance_label": "divergence"},
+        )
+        self.assertFalse(diag["applied"])
+        self.assertEqual(max(guarded, key=guarded.get), "home_win")
+
+    def test_ligue1_trap_home_large_gap_is_x2_only(self):
+        inference = self._build_inference_for_policy()
+        guarded, diag = inference._apply_league_final_direction_guard(
+            league_code="ligue_1",
+            final_prob={"home_win": 0.62, "draw": 0.23, "away_win": 0.15},
+            policy={
+                "ligue1_trap_home_guard_enabled": True,
+                "ligue1_strong_draw_guard_enabled": True,
+            },
+            review_outcome_diag={
+                "three_layer_context": {"handicap_depth_bucket": "level_very_deep"},
+                "market_movement_review": {
+                    "current_market_review": {
+                        "euro": {"final": {"draw": 5.70}, "odds_delta": {}},
+                        "asian": {
+                            "final": {"handicap_value": -1.5},
+                            "handicap_move": "home_deepen",
+                        },
+                        "totals": {"direction": "over"},
+                        "alignment": "euro_asian_same_direction",
+                    },
+                },
+            },
+            match_intel_diag={"resonance_label": "tempt_home_resonance"},
+            market_sentiment_diag={
+                "signals": ["euro_favorite_pump", "handicap_up_water_up"],
+            },
+        )
+        self.assertFalse(diag["applied"])
+        self.assertEqual(diag["reason"], "ligue1_trap_home_x2_only")
+        self.assertEqual(max(guarded, key=guarded.get), "home_win")
+        self.assertEqual(diag["risk_protection"]["double_chance"], ["draw", "away_win"])
+
+    def test_ligue1_review_cross_side_guard_is_narrow(self):
+        inference = self._build_inference_for_policy()
+        allowed, diag = inference._allow_league_review_cross_side_flip(
+            league_code="ligue_1",
+            before_prob={"home_win": 0.36, "draw": 0.26, "away_win": 0.38},
+            candidate_prob={"home_win": 0.40, "draw": 0.27, "away_win": 0.33},
+            diagnostic={
+                "signals": ["review-fragile-away-favorite-correction"],
+                "three_layer_context": {
+                    "handicap_depth_bucket": "level_shallow",
+                    "euro_support_bucket": "market_opposes",
+                },
+            },
+            policy={"ligue1_review_cross_side_guard_enabled": True},
+        )
+        self.assertFalse(allowed)
+        self.assertEqual(diag["reason"], "ligue1_market_opposed_away_retention")
+
+        allowed, _ = inference._allow_league_review_cross_side_flip(
+            league_code="ligue_1",
+            before_prob={"home_win": 0.36, "draw": 0.26, "away_win": 0.38},
+            candidate_prob={"home_win": 0.40, "draw": 0.27, "away_win": 0.33},
+            diagnostic={
+                "signals": ["review-fragile-away-favorite-correction"],
+                "three_layer_context": {
+                    "handicap_depth_bucket": "level_shallow",
+                    "euro_support_bucket": "strong_support",
+                },
+            },
+            policy={"ligue1_review_cross_side_guard_enabled": True},
+        )
+        self.assertTrue(allowed)
 
     def test_resolve_league_strategy_policy_uses_premier_strategy_overlay_for_level_deep(self):
         inference = self._build_inference_for_policy()
@@ -3338,6 +3736,102 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
         self.assertEqual(policy["xg_overheat_margin_threshold"], 0.34)
         self.assertEqual(policy["xg_overheat_confidence_scale"], 0.89)
         self.assertEqual(policy["ablation_mode"], "full")
+
+    def test_double_chance_is_disabled_for_production_single_pick(self):
+        self.assertFalse(InferencePipelineService.DOUBLE_CHANCE_ENABLED)
+        self.assertEqual(InferencePipelineService.DOUBLE_CHANCE_LEAGUES, set())
+
+    def test_market_team_attribute_route_blocks_away_when_recent_form_is_not_positive(self):
+        inference = self._build_inference_for_policy()
+        ranked, main, confidence, diag = inference._apply_market_team_attribute_route(
+            league_code="serie_a",
+            match_date="2026-09-05",
+            current_odds={
+                "欧赔": {
+                    "initial": {"home": 4.40, "draw": 3.70, "away": 1.80},
+                    "final": {"home": 4.80, "draw": 3.94, "away": 1.66},
+                },
+                "亚值": {"final": {"handicap_value": -0.75}},
+            },
+            realtime={
+                "context_applied": {
+                    "ewma_form": {
+                        "home": {
+                            "available": True,
+                            "recent_matches": [
+                                {"date": "2026-08-23", "team_goals": 0, "opp_goals": 4},
+                            ],
+                        },
+                        "away": {
+                            "available": True,
+                            "recent_matches": [
+                                {"date": "2026-08-23", "team_goals": 1, "opp_goals": 2},
+                            ],
+                        },
+                    }
+                }
+            },
+            ranked_probabilities=[("主胜", 0.42), ("平局", 0.31), ("客胜", 0.27)],
+            main_prediction="主胜",
+            confidence=0.42,
+            experience_gate_locked=False,
+        )
+        self.assertFalse(diag["applied"])
+        self.assertEqual(diag["reason"], "away_current_form_not_positive")
+        self.assertEqual(main, "主胜")
+        self.assertEqual(ranked[0][0], "主胜")
+        self.assertEqual(confidence, 0.42)
+
+    def test_market_team_attribute_route_promotes_single_away_pick_when_data_aligns(self):
+        inference = self._build_inference_for_policy()
+        ranked, main, confidence, diag = inference._apply_market_team_attribute_route(
+            league_code="serie_a",
+            match_date="2026-09-05",
+            current_odds={
+                "欧赔": {
+                    "initial": {"home": 4.35, "draw": 3.70, "away": 1.86},
+                    "final": {"home": 4.80, "draw": 3.94, "away": 1.65},
+                },
+                "亚值": {
+                    "initial": {"handicap_value": 0.0, "home_water": 0.86, "away_water": 1.02},
+                    "final": {"handicap_value": 0.25, "home_water": 0.93, "away_water": 0.94},
+                },
+                "凯利": {"final": {"home": 0.94, "draw": 0.96, "away": 0.90}},
+            },
+            realtime={
+                "context_applied": {
+                    "ewma_form": {
+                        "home": {
+                            "available": True,
+                            "recent_matches": [
+                                {"date": "2026-08-17", "team_goals": 1, "opp_goals": 1},
+                                {"date": "2026-08-24", "team_goals": 0, "opp_goals": 2},
+                                {"date": "2026-08-31", "team_goals": 1, "opp_goals": 2},
+                            ],
+                        },
+                        "away": {
+                            "available": True,
+                            "recent_matches": [
+                                {"date": "2026-08-17", "team_goals": 1, "opp_goals": 1},
+                                {"date": "2026-08-24", "team_goals": 3, "opp_goals": 1},
+                                {"date": "2026-08-31", "team_goals": 2, "opp_goals": 0},
+                            ],
+                        },
+                    }
+                }
+            },
+            ranked_probabilities=[("主胜", 0.42), ("平局", 0.31), ("客胜", 0.27)],
+            main_prediction="主胜",
+            confidence=0.42,
+            experience_gate_locked=False,
+        )
+        self.assertTrue(diag["applied"])
+        self.assertEqual(main, "客胜")
+        self.assertEqual(ranked[0][0], "客胜")
+        self.assertEqual(confidence, 0.27)
+        self.assertEqual(diag["overridden_side"], "主胜")
+        self.assertIn("recent_form_edge", diag["evidence"])
+        self.assertIn("away_kelly_low", diag["evidence"])
 
     def test_build_draw_mass_attribution_summary_tracks_laliga_stage_deltas(self):
         summary = InferencePipelineService._build_draw_mass_attribution_summary(
@@ -3413,6 +3907,8 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
                 "凯利": {"final": {"draw": 0.97}},
             },
             historical_odds_reference={
+                # 本例只测调权数学；生产支持资格另有真实门回归。
+                "support": {"probability_adjustment_authorized": True},
                 "summary": {"result_rates": {"平局": 0.22}},
                 "market_alignment": {
                     "aligned_count": 3,
@@ -3427,7 +3923,7 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
         )
         self.assertTrue(diag["applied"])
         self.assertIn("历史盘口轨迹同向加权", diag["signals"])
-        self.assertIn("历史盘口资金走向一致", diag["signals"])
+        self.assertIn("历史报价共振代理一致；真实交易热度未知", diag["signals"])
         self.assertGreater(adjusted["home_win"], 0.42)
         self.assertIn("historical_market_alignment", diag)
 
@@ -3601,10 +4097,10 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
         )
         self.assertEqual(tri["direction_handicap"]["verdict_dir"], "block_up_home_genuine")
         self.assertIn("让球口诀", tri["verdict_summary"])
-        self.assertIn("阻上(主真赢)", tri["verdict_summary"])
+        self.assertIn("升盘配高水+欧赔热降(形态提示)", tri["verdict_summary"])
 
-    def test_dir_matrix_bias_shifts_probability_in_cold_start(self):
-        # 冷启动(无历史样本，weights={})下，让球口诀仍须改概率：诱上(大热必死)→压低强侧
+    def test_dir_matrix_fade_is_label_only_in_cold_start(self):
+        # 冷启动的造热嫌疑不能证明反向调整有效。
         service = object.__new__(InferencePipelineService)
         pattern, dm = self._dir_matrix(
             {"initial": {"home": 1.70, "draw": 3.4, "away": 4.5}, "final": {"home": 1.78, "draw": 3.4, "away": 4.3}},
@@ -3618,17 +4114,16 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
             delta_vector=None,
             weights={},
         )
-        self.assertTrue(diag["applied"])
+        self.assertFalse(diag["applied"])
         self.assertEqual(diag["matrix_verdict_dir"], "lure_up_hot_death")
-        self.assertEqual(diag["direction"], "deceptive")
+        self.assertEqual(diag["market_decision"], "insufficient_evidence")
         self.assertEqual(diag["delta_learned"], 0.0)
-        self.assertLess(diag["delta_matrix"], 0.0)
-        self.assertLess(adjusted["home_win"], 0.52)
-        self.assertGreater(adjusted["draw"], 0.26)
+        self.assertEqual(diag["delta_matrix"], 0.0)
+        self.assertEqual(adjusted, {"home_win": 0.52, "draw": 0.26, "away_win": 0.22})
         self.assertAlmostEqual(adjusted["home_win"] + adjusted["draw"] + adjusted["away_win"], 1.0, places=6)
 
-    def test_dir_matrix_bias_endorses_strong_side_in_cold_start(self):
-        # 冷启动下，印证类口诀(阻上·主真赢)→从平局让给强侧，强侧概率上升
+    def test_dir_matrix_endorsement_is_label_only_in_cold_start(self):
+        # 同向经验标签不能在缺少验证时扣平。
         service = object.__new__(InferencePipelineService)
         pattern, dm = self._dir_matrix(
             {"initial": {"home": 1.80, "draw": 3.5, "away": 4.5}, "final": {"home": 1.70, "draw": 3.55, "away": 4.6}},
@@ -3642,11 +4137,10 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
             delta_vector=None,
             weights={},
         )
-        self.assertTrue(diag["applied"])
-        self.assertEqual(diag["direction"], "endorse")
-        self.assertGreater(diag["delta_matrix"], 0.0)
-        self.assertGreater(adjusted["home_win"], 0.50)
-        self.assertLess(adjusted["draw"], 0.30)
+        self.assertFalse(diag["applied"])
+        self.assertEqual(diag["market_decision"], "insufficient_evidence")
+        self.assertEqual(diag["delta_matrix"], 0.0)
+        self.assertEqual(adjusted, {"home_win": 0.50, "draw": 0.30, "away_win": 0.20})
         self.assertAlmostEqual(adjusted["home_win"] + adjusted["draw"] + adjusted["away_win"], 1.0, places=6)
 
     def test_market_operation_pattern_light_euro_pump_not_flagged_deceptive(self):
@@ -3741,7 +4235,7 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
         self.assertEqual(weights["euro_fav_imp_move"]["reliability"], 0.0)
 
     def test_operation_weight_learner_learns_sign_and_reliability_for_strong_signal(self):
-        """构造强信号(特征值与强侧赢完全同向)+足量样本 → 学出正sign与正reliability。"""
+        """全样本完美相关只能产生候选可靠度，不能证明留出增益。"""
         from domain.operation_weight_learner import OperationWeightLearner
         learner = OperationWeightLearner(min_samples=80, min_auc_gap=0.07)
         samples = []
@@ -3751,7 +4245,9 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
         weights = learner.learn(samples)
         self.assertIn("hcp_deepen", weights)
         self.assertEqual(weights["hcp_deepen"]["sign"], 1)
-        self.assertGreater(weights["hcp_deepen"]["reliability"], 0.0)
+        self.assertEqual(weights["hcp_deepen"]["reliability"], 0.0)
+        self.assertGreater(weights["hcp_deepen"]["candidate_reliability"], 0.0)
+        self.assertEqual(weights["hcp_deepen"]["validation_status"], "in_sample_diagnostic_only")
         self.assertGreaterEqual(weights["hcp_deepen"]["auc"], 0.9)
 
     def test_score_delta_zero_when_weights_empty(self):
@@ -3761,8 +4257,8 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
         self.assertEqual(score, 0.0)
         self.assertEqual(active, [])
 
-    def test_two_layer_adjustment_applies_when_reliable_weight_present(self):
-        """有可靠系数 + 逐场Δ → 按方向连续调权（印证强侧时强侧概率上升）。"""
+    def test_two_layer_adjustment_does_not_accept_legacy_endorsement_weights(self):
+        """外部注入非零旧系数不能绕过留出验证。"""
         service = object.__new__(InferencePipelineService)
         pattern = {"verdict": "neutral", "pattern": "static_static", "favored_side": "home", "warning_labels": []}
         weights = {
@@ -3775,14 +4271,14 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
             delta_vector=delta_vector,
             weights=weights,
         )
-        self.assertTrue(diag["applied"])
-        self.assertEqual(diag["direction"], "endorse")
-        self.assertGreater(adjusted["home_win"], 0.50)
-        self.assertLess(adjusted["draw"], 0.28)
+        self.assertFalse(diag["applied"])
+        self.assertGreater(diag["candidate_score"], 0.0)
+        self.assertEqual(diag["active_signals"], [])
+        self.assertEqual(adjusted, {"home_win": 0.50, "draw": 0.28, "away_win": 0.22})
         self.assertAlmostEqual(sum(adjusted.values()), 1.0, places=6)
 
-    def test_two_layer_adjustment_deceptive_direction_retreats_favorite(self):
-        """跨轴背离(欧赔热但盘不升)可靠系数为利空强侧 → 回撤强侧概率。"""
+    def test_two_layer_adjustment_does_not_accept_legacy_fade_weights(self):
+        """旧负向系数也不能证明反市场有效。"""
         service = object.__new__(InferencePipelineService)
         pattern = {"verdict": "neutral", "pattern": "static_static", "favored_side": "home", "warning_labels": []}
         weights = {
@@ -3795,9 +4291,10 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
             delta_vector=delta_vector,
             weights=weights,
         )
-        self.assertTrue(diag["applied"])
-        self.assertEqual(diag["direction"], "deceptive")
-        self.assertLess(adjusted["home_win"], 0.55)
+        self.assertFalse(diag["applied"])
+        self.assertLess(diag["candidate_score"], 0.0)
+        self.assertEqual(diag["market_decision"], "insufficient_evidence")
+        self.assertEqual(adjusted, {"home_win": 0.55, "draw": 0.27, "away_win": 0.18})
         self.assertAlmostEqual(sum(adjusted.values()), 1.0, places=6)
 
     def test_build_prediction_note_includes_match_id(self):
@@ -3813,9 +4310,11 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
         )
         self.assertIn("MatchID:1302909", note)
 
-    def test_build_prediction_note_aligns_scores_to_prediction_direction(self):
-        # 写回口径一致性：预测主胜时，比分候选应过滤为与主胜方向一致的比分
-        # （home > away），剔除平局/客胜比分，避免「预测主胜但比分列出平局」的历史残留。
+    def test_build_prediction_note_keeps_model_top_scores_without_direction_cut(self):
+        # 方案 A（2026-08-24 统一口径）：临场备注 / 滚动记忆的比分与模型最可能比分（网页主 chip）
+        # 同源，一律保留模型概率序 top_scores 的 Top-3，不再按预测方向硬切。
+        # 历史上这里会在主胜方向砍掉平局/客胜比分，导致「记忆比分 ≠ 模型最可能比分」，
+        # 甚至把本可命中的比分记成未命中，污染 review-learning，故本用例改为断言「不硬切」。
         note = build_prediction_note(
             {
                 "prediction": "主胜",
@@ -3825,10 +4324,8 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
                 "upset_potential": {"level": "中", "index": 63},
             }
         )
-        # 保留全部主胜比分且顺序不变，剔除平局(1-1)与客胜(0-1)。
-        self.assertIn("比分:2-1/1-0", note)
-        self.assertNotIn("1-1", note)
-        self.assertNotIn("0-1", note)
+        # 保留模型概率序 Top-3（含平局 1-1），不再剔除平局/客胜比分。
+        self.assertIn("比分:1-1/2-1/1-0", note)
 
     def test_build_prediction_note_sanitizes_case_hint_and_closes_parenthesis(self):
         note = build_prediction_note(
@@ -3859,6 +4356,11 @@ class InferenceConfidenceCalibrationTest(unittest.TestCase):
 
 
 class InferencePipelineReviewRetryTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.base_dir = self.tmp.name
+
     def test_outcome_stability_guard_reinstates_anchor_top_in_near_tie(self):
         inference = object.__new__(InferencePipelineService)
         adjusted, diag = inference._apply_outcome_stability_guard(
@@ -3935,8 +4437,9 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
             weight_adjuster=type("WA", (), {"adjust_weights": staticmethod(lambda *args, **kwargs: {})})(),
             league_ou_learning=type("LOU", (), {})(),
             postprocess_service=postprocess,
+            base_dir=self.base_dir,
         )
-        inference.apply_dynamic_weights = lambda league_code: {
+        inference.apply_dynamic_weights = lambda league_code, match_date=None: {
             "league_weight_factor": 1.031,
             "league_total_predictions": 18,
             "confidence_adjustment": 0.012,
@@ -3951,6 +4454,8 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
         inference.build_real_market_over_under = lambda **kwargs: ({"available": True, "line": 2.75, "over": 0.5, "under": 0.5}, {"available": True})
         inference.apply_real_totals_outcome_adjustment = lambda **kwargs: (kwargs["final_prob"], {"applied": False})
         inference._apply_draw_confirmation_guard = lambda **kwargs: (kwargs["final_prob"], {"applied": False, "qualified": False, "reason": "not_draw_top1", "signals": [], "evidence": []})
+        # This test verifies confidence arithmetic, independently of current xG source files.
+        inference._detect_xg_overheat = lambda **kwargs: {"applied": True}
 
         realtime = {"context_applied": {}}
         result = inference.run(
@@ -4001,8 +4506,9 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
             weight_adjuster=type("WA", (), {"adjust_weights": staticmethod(lambda *args, **kwargs: {})})(),
             league_ou_learning=type("LOU", (), {})(),
             postprocess_service=postprocess,
+            base_dir=self.base_dir,
         )
-        inference.apply_dynamic_weights = lambda league_code: {}
+        inference.apply_dynamic_weights = lambda league_code, match_date=None: {}
         inference.apply_live_outcome_adjustment = lambda **kwargs: (kwargs["final_prob"], {"applied": False})
         inference._build_preliminary_upset_potential = lambda **kwargs: {
             "available": False,
@@ -4083,8 +4589,9 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
             weight_adjuster=type("WA", (), {"adjust_weights": staticmethod(lambda *args, **kwargs: {})})(),
             league_ou_learning=type("LOU", (), {})(),
             postprocess_service=postprocess,
+            base_dir=self.base_dir,
         )
-        inference.apply_dynamic_weights = lambda league_code: {}
+        inference.apply_dynamic_weights = lambda league_code, match_date=None: {}
         inference.apply_live_outcome_adjustment = lambda **kwargs: (
             {"home_win": 0.43254878699423323, "draw": 0.3166485028967692, "away_win": 0.25080271010899763},
             {"applied": True},
@@ -4150,8 +4657,9 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
             weight_adjuster=type("WA", (), {"adjust_weights": staticmethod(lambda *args, **kwargs: {})})(),
             league_ou_learning=type("LOU", (), {})(),
             postprocess_service=postprocess,
+            base_dir=self.base_dir,
         )
-        inference.apply_dynamic_weights = lambda league_code: {}
+        inference.apply_dynamic_weights = lambda league_code, match_date=None: {}
         inference.apply_live_outcome_adjustment = lambda **kwargs: (
             {"home_win": 0.42, "draw": 0.31, "away_win": 0.27},
             {"applied": False},
@@ -4183,7 +4691,10 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
         self.assertTrue(realtime["context_applied"]["review_outcome_retry_gate"]["eligible"])
         self.assertTrue(realtime["context_applied"]["review_outcome_retry_gate"]["balanced_home_top_case"])
         self.assertIn("review_outcome_adjustment_retry", realtime["context_applied"])
-        self.assertGreater(result["final_probabilities"]["away_win"], 0.287)
+        self.assertEqual(result["final_probabilities"]["away_win"], 0.287)
+        retry_entry = realtime["context_applied"]["review_outcome_adjustment_retry"]["adjustment_ledger"]
+        self.assertFalse(retry_entry["accepted"])
+        self.assertEqual(retry_entry["reason"], "duplicate_source")
 
     def test_retry_review_outcome_adjustment_skips_non_premier_league(self):
         postprocess = PredictionPostprocessService({"serie_a": {"avg_goals": 2.7}})
@@ -4214,8 +4725,9 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
             weight_adjuster=type("WA", (), {"adjust_weights": staticmethod(lambda *args, **kwargs: {})})(),
             league_ou_learning=type("LOU", (), {})(),
             postprocess_service=postprocess,
+            base_dir=self.base_dir,
         )
-        inference.apply_dynamic_weights = lambda league_code: {}
+        inference.apply_dynamic_weights = lambda league_code, match_date=None: {}
         inference.apply_live_outcome_adjustment = lambda **kwargs: (kwargs["final_prob"], {"applied": False})
         inference._build_preliminary_upset_potential = lambda **kwargs: {
             "available": True,
@@ -4241,7 +4753,14 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
             realtime=realtime,
             review_learning={},
         )
-        self.assertEqual(result["final_probabilities"]["home_win"], 0.41)
+        calibration = realtime["context_applied"]["outcome_probability_calibration"]
+        self.assertAlmostEqual(calibration["before"]["home_win"], 0.41)
+        self.assertEqual(calibration["pipeline_stage"], "after_league_final_direction_guard")
+        self.assertEqual(calibration["source"], "fixed_policy_fallback")
+        self.assertAlmostEqual(
+            result["final_probabilities"]["home_win"],
+            calibration["after"]["home_win"],
+        )
         self.assertFalse(realtime["context_applied"]["review_outcome_retry_gate"]["eligible"])
         self.assertNotIn("review_outcome_adjustment_retry", realtime["context_applied"])
 
@@ -4274,6 +4793,8 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
                     "similar_cases_count": 1,
                     "risk_score_detail": {"knowledge_score": 18.0},
                     "historical_odds_reference": {
+                        # 隔离策略恢复夹具，不认证真实历史数据。
+                        "support": {"probability_adjustment_authorized": True},
                         "available": True,
                         "summary": {
                             "sample_size": 5,
@@ -4293,8 +4814,9 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
             weight_adjuster=type("WA", (), {"adjust_weights": staticmethod(lambda *args, **kwargs: {})})(),
             league_ou_learning=type("LOU", (), {})(),
             postprocess_service=postprocess,
+            base_dir=self.base_dir,
         )
-        inference.apply_dynamic_weights = lambda league_code: {}
+        inference.apply_dynamic_weights = lambda league_code, match_date=None: {}
         inference.apply_live_outcome_adjustment = lambda **kwargs: (kwargs["final_prob"], {"applied": False})
         inference._build_preliminary_upset_potential = lambda **kwargs: {
             "available": False,
@@ -4415,6 +4937,88 @@ class InferencePipelineReviewRetryTest(unittest.TestCase):
 
 
 class InferenceScoreRerankGuardTest(unittest.TestCase):
+    def test_neutral_states_keep_high_score_weights_and_candidate_depth(self):
+        score_probs = {"3-1": .21, "2-2": .20, "2-0": .195, "1-0": .19,
+                       "3-2": .09, "4-2": .08, "0-0": .035}
+        original = dict(score_probs)
+        for state, reason in (
+            ({"ou_neutral": True}, "over_under_neutral"),
+            ({"stakes_neutral": True}, "over_under_neutral"),
+            ({"conviction": {"commit": False}}, "over_under_not_committed"),
+            ({"available": False}, "over_under_unavailable"),
+        ):
+            for line in (2.5, 2.75, 3.0):
+                with self.subTest(state=state, line=line):
+                    top_scores, diag = InferencePipelineService._rerank_scores_for_under_three(
+                        score_probs, {"line": line, "over": .44, "under": .56, **state},
+                        limit=6,
+                    )
+                    self.assertFalse(diag["applied"])
+                    self.assertEqual(diag["reason"], reason)
+                    self.assertEqual(diag["penalties"], {})
+                    self.assertEqual(top_scores, list(original.items())[:6])
+                    self.assertEqual(score_probs, original)
+
+    def test_explicit_committed_under_keeps_existing_penalty_without_mutating_distribution(self):
+        score_probs = {"3-1": .21, "2-2": .20, "2-0": .195, "1-0": .19}
+        original = dict(score_probs)
+        scores, diag = InferencePipelineService._rerank_scores_for_under_three(
+            score_probs,
+            {"available": True, "line": 2.5, "over": .35, "under": .65,
+             "side": "小", "conviction": {"commit": True}},
+        )
+        self.assertTrue(diag["applied"])
+        self.assertEqual(diag["committed_side"], "小")
+        self.assertAlmostEqual(dict(scores)["3-1"], .21 * .64)
+        self.assertAlmostEqual(dict(scores)["2-2"], .20 * .74)
+        self.assertEqual(score_probs, original)
+
+    def test_neutral_overrides_explicit_under_commit(self):
+        scores, diag = InferencePipelineService._rerank_scores_for_under_three(
+            {"3-1": .21, "1-0": .19},
+            {"line": 2.5, "over": .35, "under": .65, "side": "小",
+             "ou_neutral": True, "conviction": {"commit": True}},
+        )
+        self.assertFalse(diag["applied"])
+        self.assertEqual(scores[0], ("3-1", .21))
+
+    def test_explicit_over_does_not_trigger_under_penalty(self):
+        scores, diag = InferencePipelineService._rerank_scores_for_under_three(
+            {"3-1": .21, "1-0": .19},
+            {"line": 2.5, "over": .44, "under": .56, "side": "大"},
+        )
+        self.assertFalse(diag["applied"])
+        self.assertEqual(diag["reason"], "not_committed_under")
+        self.assertEqual(scores[0], ("3-1", .21))
+
+    def test_invalid_totals_cannot_activate_score_penalty(self):
+        for payload in (
+            {"line": float("nan"), "over": .4, "under": .6},
+            {"line": 2.6, "over": .4, "under": .6},
+            {"line": 2.5, "over": float("nan"), "under": .6},
+            {"line": 2.5, "over": -.2, "under": 1.2},
+            {"line": 2.5, "over": .1, "under": .6},
+        ):
+            with self.subTest(payload=payload):
+                scores, diag = InferencePipelineService._rerank_scores_for_under_three(
+                    {"3-1": .21, "1-0": .19}, payload,
+                )
+                self.assertFalse(diag["applied"])
+                self.assertEqual(scores[0], ("3-1", .21))
+
+    def test_neutral_high_score_anchor_survives_final_mix(self):
+        score_probs = {"3-1": .21, "2-2": .20, "2-0": .195, "1-0": .19}
+        scores, _ = InferencePipelineService._rerank_scores_for_under_three(
+            score_probs, {"line": 2.5, "over": .44, "under": .56, "ou_neutral": True},
+        )
+        mixed = InferencePipelineService._mix_cross_direction_scores(scores[:3], score_probs)
+        final, _ = InferencePipelineService._restore_league_directional_score_tail(
+            mixed, scores[:3], league_code="serie_a", score_probs=score_probs,
+            over_under={"line": 2.5, "over": .44, "under": .56, "ou_neutral": True},
+        )
+        self.assertEqual(final[0][0], "3-1")
+        self.assertIn("2-2", dict(final))
+
     def test_under_three_penalizes_high_total_scores(self):
         top_scores, diag = InferencePipelineService._rerank_scores_for_under_three(
             {

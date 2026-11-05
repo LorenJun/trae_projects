@@ -107,7 +107,7 @@ class GlickoDistinctTests(unittest.TestCase):
 
 
 class QuarterLineTests(unittest.TestCase):
-    """亚盘四分线（2.25/2.75）应取相邻两线的平均，而非被当成整数/半盘误算。"""
+    """四分线先平均原始赢输注份额，再剔除走盘份额。"""
 
     def setUp(self):
         self.pm = PoissonModel(league_avg_goals=1.4)
@@ -117,8 +117,12 @@ class QuarterLineTests(unittest.TestCase):
         q = self.pm.predict_over_under(hl, al, 2.25)
         lo = self.pm.predict_over_under(hl, al, 2.0)
         hi = self.pm.predict_over_under(hl, al, 2.5)
-        self.assertAlmostEqual(q['over'], (lo['over'] + hi['over']) / 2.0, places=6)
-        self.assertAlmostEqual(q['under'], (lo['under'] + hi['under']) / 2.0, places=6)
+        over_raw = (lo['over_raw'] + hi['over_raw']) / 2.0
+        under_raw = (lo['under_raw'] + hi['under_raw']) / 2.0
+        self.assertAlmostEqual(q['over_raw'], over_raw, places=9)
+        self.assertAlmostEqual(q['under_raw'], under_raw, places=9)
+        self.assertAlmostEqual(q['over'], over_raw / (over_raw + under_raw), places=9)
+        self.assertAlmostEqual(q['under'], under_raw / (over_raw + under_raw), places=9)
 
     def test_quarter_line_probs_sum_to_one(self):
         out = self.pm.predict_over_under(1.5, 1.3, 2.75)

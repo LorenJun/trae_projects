@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""赛程备注（teams_2025-26.md 备注列）与比分文本的纯解析函数。
+"""赛程备注（当前赛季 teams md 备注列）与比分文本的纯解析函数。
 
 从 result_manager.ResultManager 抽出的无状态解析逻辑，集中收口以便复用与测试。
 这些函数不依赖任何实例状态或 I/O，ResultManager 上的同名方法委托到此处。
@@ -39,6 +39,27 @@ def parse_predicted_winner(note: str) -> Optional[str]:
     if not match:
         return None
     return {'主胜': 'home', '平局': 'draw', '客胜': 'away'}.get(match.group(1))
+
+
+def parse_double_chance_winners(note: str) -> List[str]:
+    """从备注解析「双选(弱队不败)」的方向并集，返回 home/draw/away 列表。
+
+    写回格式为 `双选:平/客`（或 `双选:平/主`）——DOUBLE_CHANCE(爆冷≥90) 改判后，
+    这场是「平局 + 弱队胜」两互斥结果的并集下注。缺失该 token 返回空列表，
+    单选口径不受影响。
+    """
+    if not isinstance(note, str):
+        return []
+    match = re.search(r'双选\s*[:：]\s*([主平客](?:\s*/\s*[主平客])*)', note)
+    if not match:
+        return []
+    mapping = {'主': 'home', '平': 'draw', '客': 'away'}
+    winners: List[str] = []
+    for token in match.group(1).split('/'):
+        side = mapping.get(token.strip())
+        if side and side not in winners:
+            winners.append(side)
+    return winners
 
 
 def parse_prediction_confidence(note: str) -> Optional[float]:
@@ -88,6 +109,30 @@ def parse_predicted_ou(note: str) -> Optional[Dict[str, object]]:
     except Exception:
         return None
     return {'side': side, 'line': line}
+
+
+def parse_ou_ev_signal(note: str) -> Optional[Dict[str, object]]:
+    """解析备注中 `大球EV:+0.06@3.0` 形式的德甲大球 EV 影子标记（只读）。
+
+    该 token 仅在德甲大球 over 侧模型 edge≥阈值时写回，供日报追踪其后验命中/ROI，
+    不影响任何胜负/比分/大小球计分。缺失该 token 返回 None。
+    """
+    if not isinstance(note, str):
+        return None
+    m = re.search(r'大球EV[:：]\s*([+\-]?[0-9]+(?:\.[0-9]+)?)(?:@\s*([0-9]+(?:\.[0-9]+)?))?', note)
+    if not m:
+        return None
+    try:
+        edge = float(m.group(1))
+    except Exception:
+        return None
+    line: Optional[float] = None
+    if m.group(2):
+        try:
+            line = float(m.group(2))
+        except Exception:
+            line = None
+    return {'side': '大', 'edge': edge, 'line': line}
 
 
 def parse_predicted_stake(note: str) -> Optional[str]:

@@ -58,7 +58,10 @@ def _load_runtime_json(path: Path) -> Dict[str, Any]:
 
 
 def _save_runtime_json(path: Path, payload: Dict[str, Any]) -> None:
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    try:
+        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    except OSError:
+        return
 
 
 def _breaker_key(match_id: str, market_family: str) -> str:

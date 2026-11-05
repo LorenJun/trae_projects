@@ -2,6 +2,7 @@ import io
 import unittest
 from argparse import Namespace
 from contextlib import redirect_stdout
+from io import StringIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -31,6 +32,13 @@ class DummySaveResultManager:
 
 
 class CliPersistenceTest(unittest.TestCase):
+    def setUp(self):
+        # CLI 装配测试的 DummyPredictor 不是可发布预测；门由专用边界组验证。
+        gate = patch("domain.publication.validate_for_publication",
+                     side_effect=lambda result, **kwargs: result)
+        gate.start()
+        self.addCleanup(gate.stop)
+
     def test_validate_leagues_rejects_friendly_alias_as_non_formal_league(self):
         with patch("domain.predictor.LEAGUE_CONFIG", {"world_cup": {"name": "世界杯"}}):
             with self.assertRaises(ValueError):
@@ -76,17 +84,18 @@ class CliPersistenceTest(unittest.TestCase):
         self.assertTrue(required_commands.issubset(subcommands))
         self.assertTrue(required_commands.issubset(cli.COMMAND_AGENT_ROLES.keys()))
 
-    def test_legacy_commands_are_explicitly_classified(self):
+    def test_legacy_commands_are_not_registered(self):
         parser = cli.build_parser()
         choices = parser._subparsers._group_actions[0].choices
-        self.assertEqual(
-            set(cli.LEGACY_COMMANDS),
-            {"enhanced", "original", "ml-test", "results", "show-accuracy", "update-accuracy"},
-        )
-        self.assertTrue(set(cli.LEGACY_COMMANDS).issubset(choices.keys()))
-        self.assertTrue(set(cli.LEGACY_COMMANDS).isdisjoint(cli.COMMAND_AGENT_ROLES.keys()))
-        self.assertTrue(str(choices["enhanced"].description or "").startswith("[legacy]") or str(choices["enhanced"].format_usage()).startswith("usage:"))
-        self.assertEqual(choices["enhanced"].prog.split()[-1], "enhanced")
+        for command in (
+            "enhanced",
+            "original",
+            "ml-test",
+            "results",
+            "show-accuracy",
+            "update-accuracy",
+        ):
+            self.assertNotIn(command, choices)
 
     def test_collect_data_serializes_matches_and_runtime_profile(self):
         captured = {}
@@ -145,7 +154,7 @@ class CliPersistenceTest(unittest.TestCase):
             def update_accuracy_stats(self):
                 return {"overall": {"total_predictions": 1}, "refreshed": True}
 
-        args = Namespace(refresh=True, json=True)
+        args = Namespace(refresh=True, json=True, historical=True)
 
         with patch("result_manager.ResultManager", return_value=DummyAccuracyManager()), patch(
             "app.cli.emit_response", side_effect=lambda payload, as_json: captured.setdefault("payload", payload)
@@ -203,7 +212,7 @@ class CliPersistenceTest(unittest.TestCase):
                     "over_under_report": {"by_line_source": {}},
                 }
 
-        args = Namespace(refresh=True, json=False)
+        args = Namespace(refresh=True, json=False, historical=True)
         buffer = io.StringIO()
 
         with patch("result_manager.ResultManager", return_value=DummyAccuracyManager()), redirect_stdout(buffer):
@@ -500,8 +509,53 @@ class CliPersistenceTest(unittest.TestCase):
         self.assertTrue(captured["payload"]["data"]["prediction_blocked"])
         self.assertEqual(
             captured["payload"]["data"]["persisted"],
-            {"enabled": True, "archived": False, "memory_updated": False},
+            {"enabled": False, "archived": False, "memory_updated": False},
         )
+
+    def test_predict_match_blocked_text_hides_shadow_probabilities(self):
+        class DummyPredictor:
+            def predict_match(self, **kwargs):
+                return {
+                    "home_team": kwargs["home_team"],
+                    "away_team": kwargs["away_team"],
+                    "league_name": "英超",
+                    "match_date": kwargs["match_date"],
+                    "prediction_blocked": True,
+                    "blocked_reason": "missing_full_real_market:亚值",
+                    "final_probabilities": {},
+                    "blocked_shadow_prediction": {
+                        "final_probabilities": {
+                            "home_win": 0.52,
+                            "draw": 0.27,
+                            "away_win": 0.21,
+                        }
+                    },
+                }
+
+        args = Namespace(
+            home_team="曼联",
+            away_team="布伦特福德",
+            league="premier_league",
+            date="2026-09-26",
+            match_id="",
+            okooo_driver="local-chrome",
+            okooo_headed=False,
+            match_time="",
+            league_hint=None,
+            context_file="",
+            no_write=False,
+            json=False,
+        )
+
+        output = StringIO()
+        with patch("domain.predictor.DomainPredictor", return_value=DummyPredictor()), patch(
+            "app.cli.load_analysis_context_file", return_value={}
+        ), redirect_stdout(output):
+            cli.run_openclaw_predict_match(args)
+
+        self.assertIn("missing_full_real_market:亚值", output.getvalue())
+        self.assertNotIn("影子预估", output.getvalue())
+        self.assertNotIn("0.52", output.getvalue())
 
     def test_predict_match_non_sot_league_syncs_via_archive_only(self):
         captured = {}
@@ -568,6 +622,28 @@ class CliPersistenceTest(unittest.TestCase):
                         "archived": True,
                         "memory_updated": True,
                     },
+                    "market_specialization": {
+                        "league_code": kwargs["league_code"],
+                        "policy_id": "market-default-v1",
+                        "policy_version": 1,
+                        "strong_teams": [],
+                        "rules": [],
+                        "downgrade_rules": [],
+                        "market_specialization": {
+                            "enabled": False,
+                            "grade": "standard",
+                            "market_style": "balanced",
+                            "primary_market": "1x2",
+                            "secondary_markets": [],
+                            "tags": [],
+                        },
+                    },
+                    "market_grade": "",
+                    "recommended_market": "",
+                    "recommended_secondary_markets": [],
+                    "market_caution": False,
+                    "market_avoid": False,
+                    "market_note": "",
                 }
 
         args = Namespace(
@@ -594,6 +670,170 @@ class CliPersistenceTest(unittest.TestCase):
         self.assertTrue(calls[0]["persist"])
         self.assertTrue(captured["payload"]["data"]["persisted"]["archived"])
         self.assertNotIn("skipped_reason", captured["payload"]["data"]["persisted"])
+        self.assertEqual(
+            captured["payload"]["data"]["market_specialization"],
+            {
+                "league_code": "premier_league",
+                "policy_id": "market-default-v1",
+                "policy_version": 1,
+                "strong_teams": [],
+                "rules": [],
+                "downgrade_rules": [],
+                "market_specialization": {
+                    "enabled": False,
+                    "grade": "standard",
+                    "market_style": "balanced",
+                    "primary_market": "1x2",
+                    "secondary_markets": [],
+                    "tags": [],
+                },
+            },
+        )
+        self.assertEqual(captured["payload"]["data"]["market_grade"], "")
+        self.assertEqual(captured["payload"]["data"]["recommended_market"], "")
+        self.assertEqual(captured["payload"]["data"]["recommended_secondary_markets"], [])
+        self.assertFalse(captured["payload"]["data"]["market_caution"])
+        self.assertFalse(captured["payload"]["data"]["market_avoid"])
+        self.assertEqual(captured["payload"]["data"]["market_note"], "")
+
+    def test_predict_match_ligue1_sot_league_persists_by_default(self):
+        captured = {}
+        calls = []
+
+        class DummyPredictor:
+            def predict_match(self, **kwargs):
+                calls.append(kwargs)
+                return {
+                    "home_team": kwargs["home_team"],
+                    "away_team": kwargs["away_team"],
+                    "league_name": "法甲",
+                    "match_date": kwargs["match_date"],
+                    "prediction": "客胜",
+                    "confidence": 0.34,
+                    "final_probabilities": {"home_win": 0.31, "draw": 0.35, "away_win": 0.34},
+                    "over_under": {"available": False, "reason": "missing_real_market_line"},
+                    "persisted": {
+                        "enabled": True,
+                        "archived": True,
+                        "memory_updated": True,
+                        "result_sync_registered": True,
+                    },
+                }
+
+        args = Namespace(
+            home_team="里昂",
+            away_team="朗斯",
+            league="ligue_1",
+            date="2026-05-18",
+            match_id="",
+            no_refresh_odds=False,
+            okooo_driver="local-chrome",
+            okooo_headed=False,
+            match_time="03:00",
+            league_hint=None,
+            context_file="",
+            no_write=False,
+            json=True,
+        )
+
+        with patch("domain.predictor.DomainPredictor", return_value=DummyPredictor()), patch(
+            "app.cli.load_analysis_context_file", return_value={}
+        ), patch("app.cli.emit_response", side_effect=lambda payload, as_json: captured.setdefault("payload", payload)):
+            cli.run_openclaw_predict_match(args)
+
+        self.assertTrue(calls[0]["persist"])
+        self.assertFalse(calls[0]["archive_only"])
+        self.assertEqual(calls[0]["league_code"], "ligue_1")
+        self.assertNotIn("reference_only", captured["payload"]["data"])
+        self.assertTrue(captured["payload"]["data"]["persisted"]["archived"])
+        self.assertTrue(captured["payload"]["data"]["persisted"]["memory_updated"])
+        self.assertTrue(captured["payload"]["data"]["persisted"]["result_sync_registered"])
+        self.assertNotIn("archive_only", captured["payload"]["data"]["persisted"])
+
+    def test_predict_match_ligue1_surfaces_market_specialization_fields(self):
+        captured = {}
+
+        class DummyPredictor:
+            def predict_match(self, **kwargs):
+                return {
+                    "home_team": kwargs["home_team"],
+                    "away_team": kwargs["away_team"],
+                    "league_name": "法甲",
+                    "match_date": kwargs["match_date"],
+                    "prediction": "主胜",
+                    "confidence": 0.58,
+                    "final_probabilities": {"home_win": 0.58, "draw": 0.24, "away_win": 0.18},
+                    "over_under": {"available": True, "line": 2.5},
+                    "persisted": {
+                        "enabled": True,
+                        "archived": True,
+                        "memory_updated": True,
+                        "result_sync_registered": True,
+                    },
+                    "market_specialization": {
+                        "league_code": kwargs["league_code"],
+                        "policy_id": "ligue-1-market-v1_fullseason",
+                        "policy_version": 1,
+                        "strong_teams": ["巴黎圣日耳曼", "马赛", "摩纳哥"],
+                        "rules": [],
+                        "downgrade_rules": [],
+                        "market_specialization": {
+                            "enabled": True,
+                            "grade": "S",
+                            "market_style": "deep-direction-selective-ou",
+                            "primary_market": "1x2",
+                            "secondary_markets": ["over_under", "ah"],
+                            "tags": ["deep-direction-core"],
+                            "summary": "法甲当前更适合深盘方向优先。",
+                            "tier": "strong_home",
+                            "handicap_bucket": "1.25",
+                            "matched_rule_id": "strong_home_deep_direction",
+                            "matched_downgrade_rule_id": "",
+                            "matched_rule_grade": "S",
+                            "matched_rule_note": "法甲强主 1.25+ 深盘的方向与大小球表现最稳定，适合作为当前主轴；比分覆盖不如 1 球盘，因此不额外强化 Top3。",
+                            "caution": False,
+                            "avoid": False,
+                            "downgrade_note": "",
+                        },
+                    },
+                    "market_grade": "S",
+                    "recommended_market": "1x2",
+                    "recommended_secondary_markets": ["over_under", "ah"],
+                    "market_caution": False,
+                    "market_avoid": False,
+                    "market_note": "法甲强主 1.25+ 深盘的方向与大小球表现最稳定，适合作为当前主轴；比分覆盖不如 1 球盘，因此不额外强化 Top3。",
+                }
+
+        args = Namespace(
+            home_team="巴黎圣日耳曼",
+            away_team="布雷斯特",
+            league="ligue_1",
+            date="2026-05-11",
+            match_id="",
+            no_refresh_odds=False,
+            okooo_driver="local-chrome",
+            okooo_headed=False,
+            match_time="03:00",
+            league_hint=None,
+            context_file="",
+            no_write=False,
+            json=True,
+        )
+
+        with patch("domain.predictor.DomainPredictor", return_value=DummyPredictor()), patch(
+            "app.cli.load_analysis_context_file", return_value={}
+        ), patch("app.cli.emit_response", side_effect=lambda payload, as_json: captured.setdefault("payload", payload)):
+            cli.run_openclaw_predict_match(args)
+
+        data = captured["payload"]["data"]
+        self.assertEqual(data["market_specialization"]["policy_id"], "ligue-1-market-v1_fullseason")
+        self.assertEqual(data["market_specialization"]["market_specialization"]["matched_rule_id"], "strong_home_deep_direction")
+        self.assertEqual(data["market_grade"], "S")
+        self.assertEqual(data["recommended_market"], "1x2")
+        self.assertEqual(data["recommended_secondary_markets"], ["over_under", "ah"])
+        self.assertFalse(data["market_caution"])
+        self.assertFalse(data["market_avoid"])
+        self.assertIn("1.25+ 深盘", data["market_note"])
 
     def test_harness_run_json_success_tracks_pipeline_failure(self):
         captured = {}
@@ -976,6 +1216,51 @@ class CliPersistenceTest(unittest.TestCase):
         self.assertEqual(captured["payload"]["data"]["artifacts"]["collect_data"]["count"], 0)
         self.assertTrue(captured["payload"]["data"]["artifacts"]["collect_data"]["reference_only"])
 
+
+    def test_print_betting_advice_respects_market_avoid_and_note(self):
+        result = {
+            "market_grade": "D",
+            "recommended_market": "ah",
+            "recommended_secondary_markets": ["1x2"],
+            "market_caution": True,
+            "market_avoid": True,
+            "market_note": "中下游平手/平半默认回避主方向。",
+            "staking": {"kelly": {"available": True, "recommended": {"outcome": "主胜", "method": "half_cap5", "fraction": 0.03}, "odds": {"home": 1.95}}},
+            "live_betting_advice": "等待临场盘口稳定后再观察。",
+        }
+        buffer = StringIO()
+        with redirect_stdout(buffer):
+            cli._print_betting_advice(result)
+        output = buffer.getvalue()
+        self.assertIn("市场建议: D级 · 主推【亚盘】 · 次选【胜平负】 · 建议回避", output)
+        self.assertIn("市场备注: 中下游平手/平半默认回避主方向。", output)
+        self.assertIn("投注建议: 回避（命中市场过滤规则，建议不下注）", output)
+        self.assertIn("临场跟单: 等待临场盘口稳定后再观察。", output)
+
+    def test_print_betting_advice_marks_non_1x2_market_as_reference_only_for_kelly(self):
+        result = {
+            "market_grade": "S",
+            "recommended_market": "ah",
+            "recommended_secondary_markets": ["top3"],
+            "market_caution": False,
+            "market_avoid": False,
+            "market_note": "强队客场深盘，优先 AH。",
+            "staking": {
+                "kelly": {
+                    "available": True,
+                    "recommended": {"outcome": "客胜", "method": "half_cap5", "fraction": 0.025},
+                    "odds": {"away": 2.1},
+                }
+            },
+            "live_betting_advice": "",
+        }
+        buffer = StringIO()
+        with redirect_stdout(buffer):
+            cli._print_betting_advice(result)
+        output = buffer.getvalue()
+        self.assertIn("市场建议: S级 · 主推【亚盘】 · 次选【Top3比分】", output)
+        self.assertIn("投注提示: 当前主推市场为【亚盘】；下方凯利仓位仅基于胜平负赔率测算，供参考。", output)
+        self.assertIn("投注建议: 推荐【客胜】 @2.10 · 半凯利仓位 2.5%（按本金占比）", output)
 
 if __name__ == "__main__":
     unittest.main()

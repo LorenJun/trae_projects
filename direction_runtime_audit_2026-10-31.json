@@ -1,0 +1,134 @@
+{
+  "status": "PASS",
+  "independent_feature_rows": 1390,
+  "maximum_feature_error": 0.0,
+  "leagues": {
+    "premier_league": {
+      "training_rows": 293,
+      "mapped_teams": 20,
+      "route": {
+        "record_id": "3534b7614e42b0fb28b7a524a96ee04394ef1ffd70c600e76c13dbfb610ab241",
+        "payload_hash": "2d182614cd6f90935a7916014d506a099e1d2caa28a158055b72d32ef3dfdd06"
+      },
+      "online_feature_count": 12,
+      "maximum_dependency_date": "2026-10-26",
+      "target_date": "2026-10-31",
+      "probability_error": 0.0,
+      "formal_predictor_route_verified": true,
+      "missing_market_block_verified": true,
+      "isolated_full_receipt_verified": true,
+      "candidate_public_projection_verified": true,
+      "receipt_numeric_tampering_and_code_drift_block_verified": true,
+      "stale_and_mismatched_market_block_verified": true,
+      "forced_refresh_gate_verified": true,
+      "failure_probes": [
+        "direction_model_route_invalid",
+        "direction_model_route_invalid",
+        "direction_current_fixture_invalid",
+        "direction_model_training_cutoff_conflict"
+      ]
+    },
+    "la_liga": {
+      "training_rows": 312,
+      "mapped_teams": 20,
+      "route": {
+        "record_id": "50b4c6e4f3ffb5f1a4c80691df6492e9594c33666a72cc1604c766616ddb9687",
+        "payload_hash": "5c865727638615318f9a67ad28f0a53ec12c097ba470eb3a9f0579244f293a91"
+      },
+      "online_feature_count": 12,
+      "maximum_dependency_date": "2026-10-27",
+      "target_date": "2026-10-31",
+      "probability_error": 5.551115123125783e-17,
+      "formal_predictor_route_verified": true,
+      "missing_market_block_verified": true,
+      "isolated_full_receipt_verified": true,
+      "candidate_public_projection_verified": true,
+      "receipt_numeric_tampering_and_code_drift_block_verified": true,
+      "stale_and_mismatched_market_block_verified": true,
+      "forced_refresh_gate_verified": true,
+      "failure_probes": [
+        "direction_model_route_invalid",
+        "direction_model_route_invalid",
+        "direction_current_fixture_invalid",
+        "direction_model_training_cutoff_conflict"
+      ]
+    },
+    "serie_a": {
+      "training_rows": 305,
+      "mapped_teams": 20,
+      "route": {
+        "record_id": "d26647bc8d0b88073a49e8ce27668152987ba5bef3098694917b4774cfc87a63",
+        "payload_hash": "bf3d0f1bad9a2f780cf86aa716ea6cba9af576112ddbd7b6ff733dfa29c97ec6"
+      },
+      "online_feature_count": 12,
+      "maximum_dependency_date": "2026-10-30",
+      "target_date": "2026-10-31",
+      "probability_error": 0.0,
+      "formal_predictor_route_verified": true,
+      "missing_market_block_verified": true,
+      "isolated_full_receipt_verified": true,
+      "candidate_public_projection_verified": true,
+      "receipt_numeric_tampering_and_code_drift_block_verified": true,
+      "stale_and_mismatched_market_block_verified": true,
+      "forced_refresh_gate_verified": true,
+      "failure_probes": [
+        "direction_model_route_invalid",
+        "direction_model_route_invalid",
+        "direction_current_fixture_invalid",
+        "direction_model_training_cutoff_conflict"
+      ]
+    },
+    "bundesliga": {
+      "training_rows": 222,
+      "mapped_teams": 18,
+      "route": {
+        "record_id": "5be789d626bf895abb7ca6215ed6ed030cf4022613f9e92b235bc75e09f3a34a",
+        "payload_hash": "9bbaa9526f0665666b395ee484fde5056bf8ffe86759fbd093108abb3534fc95"
+      },
+      "online_feature_count": 12,
+      "maximum_dependency_date": "2026-10-26",
+      "target_date": "2026-10-31",
+      "probability_error": 5.551115123125783e-17,
+      "formal_predictor_route_verified": true,
+      "missing_market_block_verified": true,
+      "isolated_full_receipt_verified": true,
+      "candidate_public_projection_verified": true,
+      "receipt_numeric_tampering_and_code_drift_block_verified": true,
+      "stale_and_mismatched_market_block_verified": true,
+      "forced_refresh_gate_verified": true,
+      "failure_probes": [
+        "direction_model_route_invalid",
+        "direction_model_route_invalid",
+        "direction_current_fixture_invalid",
+        "direction_model_training_cutoff_conflict"
+      ]
+    },
+    "ligue_1": {
+      "training_rows": 258,
+      "mapped_teams": 18,
+      "route": {
+        "record_id": "37deb34867b63f6af34dfc689d59b6e713aba67fe24ea915e1d17992dbd8b07f",
+        "payload_hash": "f92a59e665f27f5270845c26624abc822f87630c230ccfdbdd282eec72b9e41f"
+      },
+      "online_feature_count": 12,
+      "maximum_dependency_date": "2026-10-31",
+      "target_date": "2026-11-01",
+      "probability_error": 0.0,
+      "formal_predictor_route_verified": true,
+      "missing_market_block_verified": true,
+      "isolated_full_receipt_verified": true,
+      "candidate_public_projection_verified": true,
+      "receipt_numeric_tampering_and_code_drift_block_verified": true,
+      "stale_and_mismatched_market_block_verified": true,
+      "forced_refresh_gate_verified": true,
+      "failure_probes": [
+        "direction_model_route_invalid",
+        "direction_model_route_invalid",
+        "direction_current_fixture_invalid",
+        "direction_model_training_cutoff_conflict"
+      ]
+    }
+  },
+  "production_activation": false,
+  "scope": "isolated_runtime_integration_not_live_acceptance"
+}

@@ -64,7 +64,7 @@
 
 系统不会只“算完即结束”，而是会把结果写入长期或运行态事实源，例如：
 
-- 五大联赛 `teams_2025-26.md`
+- 五大联赛 `teams_2026-27.md`
 - `MEMORY.md`
 - runtime archive
 - result sync registry
@@ -109,7 +109,7 @@
 
 5. **事实源 / 运行态存储层**  
    包括：
-   - 五大联赛 `teams_2025-26.md`
+   - 五大联赛 `teams_2026-27.md`
    - `MEMORY.md`
    - runtime archive
    - result sync registry
@@ -141,7 +141,7 @@ flowchart TD
     C5 --> H[初始预测结果]
     C6 --> I[比分 / 大小球 / 爆冷修正]
     C7 --> J[归档 / 准确率 / 赛果同步注册]
-    C8 --> K[联赛 teams_2025-26.md]
+    C8 --> K[联赛 teams_2026-27.md]
     C9 --> L[MEMORY / runtime 检索]
     C10 --> M[复盘学习修正]
 ```
@@ -160,7 +160,7 @@ flowchart LR
     E --> H[推理结果]
     H --> I[后处理结果]
     I --> J[CLI / JSON 输出]
-    I --> K[teams_2025-26.md]
+    I --> K[teams_2026-27.md]
     I --> L[MEMORY / runtime archive]
     M[赛后真实结果] --> N[结果回填]
     N --> O[accuracy stats]
@@ -255,32 +255,38 @@ flowchart LR
     C -->|足彩 14 场| E[predict-fourteen-issue]
 
     D --> G[构造预测上下文]
-    E --> H[逐场复用 predict-match 链路]
+    E --> H[逐场复用推理链 persist=false]
 
     G --> J[增强预测编排]
     H --> J
 
     J --> L[赔率 / 实力 / 情报 / 推理 / 后处理]
-    L --> M{是否 SoT 联赛且未 --no-write}
-    M -->|是| N[写回 markdown / archive / memory / registry]
-    M -->|否| O[只输出结果，不落盘]
+    L --> Q{三盘终盘是否完整}
+    Q -->|否| R[阻断，仅保留影子审计]
+    Q -->|是| M{命令类型}
+    M -->|单场 SoT| N[写回 teams / archive / memory / RAG]
+    M -->|单场非 SoT| O[archive_only]
+    M -->|14 场| S[仅汇总整期 Markdown]
 
     N --> P[返回 JSON / 控制台结果]
     O --> P
+    R --> P
+    S --> P
 ```
 
 ### 5.2 总体流程说明
 
-无论是单场还是足彩 14 场预测，正式主链都遵循同一条原则：
+无论是单场还是足彩 14 场预测，推理链都遵循同一条原则：
 
 1. 先构造完整上下文
-2. 再做推理与后处理
-3. 最后按是否为 SoT 联赛（五大联赛 + 世界杯）且未 `--no-write` 来决定是否触发持久化副作用
+2. 再做推理与后处理，并校验欧赔、亚值、大小球终盘
+3. 单场预测按 SoT / `archive_only` 决定持久化；14 场逐场固定 `persist=False`
 
 这让系统具备了两个关键特性：
 
 - 只有正式的五大联赛 / 世界杯赛事才会落链完整写回 markdown、archive、memory、RAG
 - 其他赛事（杯赛、欧战、友谊赛等）走 `archive_only`：仅归档 + 赛果同步 + 刷新准确率，不写 MEMORY/RAG/teams md
+- 足彩 14 场默认只写整期 Markdown，`--no-write` 连整期文件也不写
 
 ---
 
@@ -416,7 +422,7 @@ CLI 层负责两件事：
 1. 归档预测结果
 2. 更新 MEMORY / 轻量知识
 3. 注册赛果同步信息
-4. 五大联赛写回 `teams_2025-26.md`
+4. 五大联赛写回 `teams_2026-27.md`
 5. 让后续 `save-result` / `auto-sync-results` 能顺利闭环
 
 ##### `--no-write`
@@ -437,7 +443,7 @@ CLI 层负责两件事：
 
 ### 7.1 语义定位
 
-`predict-fourteen-issue` 用于按期号一次性预测足彩 14 场对阵。它不再是一条独立的轻量/批量链路，而是直接复用完整的 `predict-match` 链路逐场预测，因此每一场都继承相同的推理质量与相同的 SoT-only 写回门控。
+`predict-fourteen-issue` 用于按期号一次性预测足彩 14 场对阵。它逐场复用完整推理链并固定 `persist=False`，因此继承同等推理质量，但不执行单场 teams/MEMORY/RAG/archive 持久化。
 
 ### 7.2 当前正式语义
 
@@ -445,13 +451,14 @@ CLI 层负责两件事：
 
 - 解析期号，拉取该期 14 场对阵
 - 逐场复用 `predict-match` 完整链路推理
-- 每一场各自按"是否 SoT 联赛"决定是否写回（只有五大联赛 / 世界杯会落盘）
+- 逐场固定 `persist=False`
+- 默认写入整期 Markdown
 - 返回每场结果与汇总摘要
 
 #### `--no-write`
 
-- 逐场只推理
-- 全程不写 markdown / archive / memory / registry
+- 逐场仍只推理
+- 不写整期 Markdown
 - 只输出结果
 
 ### 7.3 14 场流程图
@@ -460,13 +467,13 @@ CLI 层负责两件事：
 flowchart TD
     A[predict-fourteen-issue] --> B[解析 issue 期号]
     B --> C[拉取该期 14 场对阵]
-    C --> D[逐场复用 predict-match 链路]
-    D --> E{该场是否 SoT 联赛且未 --no-write}
-    E -->|是| F[写回 markdown / archive / memory / registry]
-    E -->|否| G[只输出结果，不落盘]
-    F --> H[汇总 14 场结果]
-    G --> H
-    H --> I[返回 JSON / 控制台结果]
+    C --> D[逐场复用推理链 persist=false]
+    D --> E[汇总 14 场结果]
+    E --> F{是否 --no-write}
+    F -->|否| G[写整期 Markdown]
+    F -->|是| H[不写文件]
+    G --> I[返回 JSON / 控制台结果]
+    H --> I
 ```
 
 ### 7.4 14 场预测时序图
@@ -481,7 +488,7 @@ sequenceDiagram
     U->>CLI: predict-fourteen-issue --issue <期号>
     CLI->>EP: 解析期号并拉取 14 场对阵
     loop 每一场比赛
-        EP->>PM: 完整 predict-match 推理（按 SoT 决定写回）
+        EP->>PM: 完整 predict-match 推理（persist=false）
         PM-->>EP: 返回单场预测结果
     end
     EP-->>CLI: 返回 14 场汇总结果
@@ -677,8 +684,8 @@ CLI 输出中的 `runtime_profile` / `agent_roles` 不是装饰字段，它有�
 推荐步骤：
 
 1. 使用 `predict-fourteen-issue --issue <期号>`
-2. 每一场各自按"是否 SoT 联赛"决定是否正式写回
-3. 若只做 smoke / 预览 / 回归测试，使用 `--no-write`
+2. 逐场不会写 teams/MEMORY/RAG/archive，默认仅写整期 Markdown
+3. 若连整期 Markdown 也不写，使用 `--no-write`
 
 ### 13.3 比赛结束后更新赛果
 
@@ -756,6 +763,6 @@ CLI 输出中的 `runtime_profile` / `agent_roles` 不是装饰字段，它有�
 
 最关键的现状可以总结为三点：
 
-1. `predict-match` 是唯一的完整预测入口，`predict-fourteen-issue` 直接复用同一链路逐场预测，`--no-write` 表示纯输出，默认模式表示正式落链。
-2. 只有五大联赛 + 世界杯等 SoT 联赛才允许写回 `teams_2025-26.md` / archive / memory / RAG，其他赛事一律只输出、不落盘。
+1. `predict-match` 是单场完整预测入口；`predict-fourteen-issue` 逐场复用推理链但固定 `persist=False`，默认只写整期 Markdown。
+2. 单场预测中，五大联赛 + 世界杯走完整写回；其他赛事走 `archive_only`，不是只输出。
 3. 系统真正的价值不只是“赛前算一次”，而是“赛前预测 + 赛后回填 + 准确率重算 + 历史经验修正”的完整闭环。

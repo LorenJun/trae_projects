@@ -1,0 +1,104 @@
+{
+  "status": "PASS",
+  "leagues": [
+    {
+      "league": "premier_league",
+      "qualified_isolated_features": 4,
+      "repetitions": 10,
+      "same_closures": true,
+      "seconds": [
+        0.9919507089653052,
+        0.8595858329790644,
+        0.8597465839702636,
+        1.0587864999542944,
+        1.2364823750103824,
+        0.8000293329823762,
+        1.4618752090027556,
+        0.876621667004656,
+        0.8975409169797786,
+        0.8795019160024822
+      ],
+      "scope": "two_fixture_synthetic_native_population_not_production_SLA"
+    },
+    {
+      "league": "la_liga",
+      "qualified_isolated_features": 4,
+      "repetitions": 10,
+      "same_closures": true,
+      "seconds": [
+        1.0162333330372348,
+        0.8197733749984764,
+        1.0707662500208244,
+        1.1337774170096964,
+        0.8701268750010058,
+        1.949550041987095,
+        2.0767867919639684,
+        1.8102024589898065,
+        1.7403874580049887,
+        1.8212371250265278
+      ],
+      "scope": "two_fixture_synthetic_native_population_not_production_SLA"
+    },
+    {
+      "league": "serie_a",
+      "qualified_isolated_features": 4,
+      "repetitions": 10,
+      "same_closures": true,
+      "seconds": [
+        1.0586785409832373,
+        1.1295172499958426,
+        1.056361333001405,
+        1.0500694169895723,
+        1.1986655420041643,
+        1.5176299579907209,
+        0.9222152910078876,
+        1.3074459159979597,
+        1.068005290988367,
+        1.010962791973725
+      ],
+      "scope": "two_fixture_synthetic_native_population_not_production_SLA"
+    },
+    {
+      "league": "bundesliga",
+      "qualified_isolated_features": 4,
+      "repetitions": 10,
+      "same_closures": true,
+      "seconds": [
+        1.134382042044308,
+        1.3875024580047466,
+        1.1645919589791447,
+        1.1495006249751896,
+        1.3565905410214327,
+        1.4509363750112243,
+        1.3165140000055544,
+        1.0640699170180596,
+        1.3510340839857236,
+        1.205714791023638
+      ],
+      "scope": "two_fixture_synthetic_native_population_not_production_SLA"
+    },
+    {
+      "league": "ligue_1",
+      "qualified_isolated_features": 4,
+      "repetitions": 10,
+      "same_closures": true,
+      "seconds": [
+        1.5465367090073414,
+        1.6385070420219563,
+        1.0647212920011953,
+        1.1272104580421,
+        1.1134277079836465,
+        1.083415833010804,
+        1.1664872080436908,
+        1.2747177919954993,
+        1.1585592919727787,
+        1.1267077500233427
+      ],
+      "scope": "two_fixture_synthetic_native_population_not_production_SLA"
+    }
+  ],
+  "real_ledger_writes": 0,
+  "synthetic_positive_gate_checks": 200,
+  "production_qualification_granted": false,
+  "scratch_cleaned": true
+}

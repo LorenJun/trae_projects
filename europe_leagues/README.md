@@ -9,15 +9,34 @@
 >   - 正式预测（唯一预测入口，可注入战术/首发 context）：`predict-match`
 >   - 抓盘口快照：`okooo_save_snapshot.py`（可加 `--odds-only` 单独补抓欧赔）
 > - **盘口四盘**：欧赔 / 凯利 / 亚盘 / 大小球，走单会话 hub 真实导航一次拿回；解析规则与排障见 [`ODDS_FETCH_GUIDE.md`](ODDS_FETCH_GUIDE.md)。
+> - **正式三盘质量门**：欧赔终盘 / 亚值终盘 / 大小球终盘缺一不可；失败只保留 `blocked_shadow_prediction` 审计证据，清空正式结论并禁止持久化。
 > - **固定 IP 抗封（单机无代理，默认全开）**：三道防线 = 进程级全局频控闸（`_global_pace_gate`，默认 2.5s，可调 `--min-request-interval`）+ 节奏随机抖动（`_jittered` ±35%）+ stealth 指纹屏蔽（`_install_stealth_script` 抹掉 `navigator.webdriver` 等自动化特征）。无代理时把请求节奏放慢拉抖是降低撞验证墙的根因手段，换模型/换 UA 不是。
 > - **持久化边界（已收敛为二元）**：只有 SoT-backed 正式联赛（五大联赛 + 世界杯）走完整写回（teams md / `MEMORY.md` 滚动记忆 / RAG / 归档 / 赛果同步）；其余一切赛事（杯赛、欧战、友谊赛等）走 `archive_only`——**仅归档预测 + 登记赛果同步 + 刷新准确率，不写 MEMORY/RAG/teams md**（`persisted.archive_only=True`、`memory_updated=False`）。详见 [`docs/PRD_足球预测系统_2026.md`](docs/PRD_足球预测系统_2026.md) 第 5 节。
 > - **世界杯淘汰赛上下文**：`world_cup` 预测会在核心推理前自动注入 `analysis_context.world_cup_reference`（90 分钟/加时/点球规则、小组赛状态、首发/常规阵容、战术节奏与单场淘汰战意），并写入 `realtime.context_applied.world_cup_reference` 供审计。
-> - **找文档**：先看导航路由页 [`docs/INDEX.md`](docs/INDEX.md)，按场景跳转。
+> - **联赛策略状态（2026-09-26）**：五大联赛均启用独立 v2 画像；西甲保留 `false-draw suppression`，法甲启用 cutoff-safe Top1 校准，意甲 O/U 保持中性，德甲保持高方差窄规则。详见当前流程页。
+> - **找文档**：先看当前运行真相页 [`docs/PREDICTION_FLOW_CURRENT.md`](docs/PREDICTION_FLOW_CURRENT.md)，再由 [`docs/INDEX.md`](docs/INDEX.md) 跳转到专项与历史研究文档。
 > - **凯利解析关键不变量**：主/平/客三路应彼此不同；若三路坍缩成同一个返还率即为解析 bug。
 >
 > 详细内容见下文分节。
 
 本目录是当前仓库里真正运行的足球预测应用。
+
+五联赛方向路由支持 FotMob 历史xG来源：当前来源通过
+`app/cli.py direction-model-status --json` 复读不可变路由确认。
+全量覆盖、独立重训、刷新与审计入口见
+[FOTMOB_HISTORY](docs/FOTMOB_HISTORY.md)。来源接线与模型生产资格分别核验。
+
+2026-10-30 源码归属与入口统一见 [SOURCE_LAYOUT](docs/SOURCE_LAYOUT.md)和
+[逐文件索引](docs/SOURCE_INVENTORY.md)。结构检查命令为
+`../.venv/bin/python3 -B scripts/check_source_layout.py`。
+命令、API 或源码存在不表示生产合格；当前观察消费及发布阻断边界见
+[V2_IMPLEMENTATION_STATUS](docs/V2_IMPLEMENTATION_STATUS.md)。
+
+2026-10-18 定时流程核验：nightly 与 prematch 均调用当前正式链，强制抓最新三盘，
+使用本机独立浏览器。nightly 已改为全局按开球时间排队；执行/重试前拦截已开赛场次。
+超时360秒、瞬时故障最多重试一次。本机周末18:00/工作日20:00运行 nightly，
+临场每10分钟、复盘每天13:00。配置、验证与正式/影子模型边界见
+[调度现状](docs/SCHEDULER_CURRENT.md)。
 
 ## 入口与权威链
 
@@ -25,6 +44,7 @@
 
 - `prediction_system.py`：兼容 / 发现入口
 - `app/cli.py`：真实 CLI 路由、JSON 输出与命令实现
+- `python -m app.api_server`：从应用根启动本地 API 的模块入口，需要宿主身份配置
 
 不要把 `prediction_system.py` 误当成业务主逻辑；真正的命令面、参数和输出约定以 `app/cli.py` 为准。
 
@@ -35,7 +55,8 @@
 - 基础：`list-leagues`、`health-check`、`setup-openclaw`
 - 采集与预测：`collect-data`、`predict-match`、`predict-fourteen-issue`
 - 结果同步：`pending-results`、`save-result`、`auto-sync-results`、`result-sync-daemon`
-- 复盘与治理：`accuracy`、`apply-reanalysis`、`sync-pending-results-review`、`build-season-master-review`
+- 复盘与治理：`accuracy`、`replay-latest-accuracy`、`apply-reanalysis`、`rag-replay-eval`、`sync-pending-results-review`、`build-season-master-review`
+- 内部候选：`candidate-evaluate`（预注册、冻结与验收，登记不自动上线）
 - 文档与清理：`refresh-repo-docs`、`purge-nonreal-data`
 - RAG：`rag-rebuild`、`rag-diagnose`、`sync-memory-rag`
 - 归档与运行：`migrate-archive`、`harness-list`、`harness-run`
@@ -53,7 +74,7 @@
 
 > **三轴影子诊断层**：`domain/inference.py` 在主预测之外产出 `tri_axis_consistency`（方向轴/大小球轴/操盘轴 + 临场资金轴）。操盘轴含「让球方向手法矩阵」（亚盘升降盘 × 水位档位 × 欧赔方向 → 阻上/诱上/防客/诱客/阻下，以「让球口诀」并入研判文本）。临场资金轴 = 封盘热门赔率漂移，带置信度质检层（欧赔走冷用亚值/凯利同向共振印证，`drift_confidence` high/low/n/a，过滤单家抓取噪声）。三轴层本身**纯标记、不改概率**，随归档持久化供回测。技术口径见 [`docs/architecture/europe_leagues_architecture.md`](../docs/architecture/europe_leagues_architecture.md) 第 3.7 节。
 >
-> **2026-06-18 起让球 6 口诀已进入打分链路**（不再只是标签）：① 经 `apply_market_operation_adjustment` 的常开矩阵偏置驱动**胜平负概率**（世界杯样本不足、历史学习权重失效时仍生效）；② 经 `domain/score_projection.py` 驱动**比分方向**（印证类→强侧获胜、诱导类→平局+弱侧），大小球侧由 OU 操盘 6 规则决定，详见架构文档第 3.8 节。比分（`top_scores`）已统一由 `score_projection` 单一数据源产出，网页 / `MEMORY.md` / `teams_2026.md` 三处一致。
+> **2026-10-29 盘口证据修复**：让球 6 口诀、情绪回撤及固定“大小球→平局”映射恢复为诊断提示，不再在缺少留出验证时修改胜平负或覆盖比分方向。同一共振的平局贡献只计一次。操盘学习器只读本联赛、严格早于比赛日、执行与盘口均已认证的冻结版本；全样本 AUC 及候选可靠度仅供诊断，生产可靠度为零。当前没有已验证的信市场/反市场新增规则，输出 `insufficient_evidence`。比分仍共用 `score_projection`，各渠道一致。
 >
 > **2026-06-29 起世界杯淘汰赛参考信息进入正式预测链**：`EnhancedPredictor._inject_world_cup_reference_context` 会在 `InferencePipelineService.run(...)` 前读取 `world_cup/teams_2026.md` 小组赛表现与实时快照 `阵容` 块，生成 `analysis_context['world_cup_reference']`，并把 `home_form` / `away_form`、淘汰赛 `home_motivation=90` / `away_motivation=90`、`single_elimination=True` 送入模型。网页「参考预测分析」只消费正式结果，不再作为独立展示层口径。
 
@@ -125,7 +146,7 @@
 
 对应主事实源：
 
-- 五大联赛：`<league>/teams_2025-26.md`
+- 五大联赛：`<league>/teams_{season}.md`（当前默认 `teams_2026-27.md`，可由 `SEASON` 覆盖）
 - 世界杯：`world_cup/teams_2026.md`
 
 判定逻辑见 `app/cli.py` 的 `SOT_BACKED_LEAGUE_CODES` 与 `is_sot_backed_league()`。
@@ -151,16 +172,13 @@
 - `single_elimination` / `draw_after_90_goes_extra_time`：供推理、RAG 和网页审计识别 90 分钟平局进入加时/点球窗口；
 - 网页 `参考预测分析`：展示人员配置、小组赛状态、战术倾向、常规时间比分预测、爆冷/对冲比分及理由。
 
-### 1.2 世界杯赛程按日自愈（2026-07-06 起）
+### 1.2 世界杯调度现状
 
-淘汰赛 `W## / L##` 占位符级联映射已废弃。真实主客队来源改为**澳客网按日抓取**，由 `scripts/world_cup_prediction_timer.py` daemon 每天 15:00 自愈：
-
-- **主链路**：`_maybe_refresh_schedule_from_okooo` → `domain.world_cup_schedule_fetch.fetch_world_cup_schedule`（`_default_date_window()` = `[today, today+1, today+2]`，逐日 subprocess 跑 `okooo_fetch_daily_schedule.py --league 世界杯 --date {YYYY-MM-DD} --driver local-chrome`）→ `domain.world_cup_schedule_writeback.apply_schedule_updates`（MatchID 优先匹配，比分保护，只覆盖 `date/time/home/away/MatchID`，预测尾段 `预测:/信心:/比分:/大小:/爆冷:/解读:/复盘:` 原样保留）。
-- **单日 flag**：`timer_state.json.last_noon_schedule_pull == today` 时同日不再重复触发；失败走 `alert(state, kind, ...)` 30 分钟冷却。
-- **手工兜底**：`python3 scripts/world_cup_prediction_timer.py refresh-schedule` 立刻重跑（不受单日 flag 限制），失败非 0 退出。
-- **开机自启**：`~/Library/LaunchAgents/com.europeleagues.worldcuptimer.plist`（`RunAtLoad=true` + `KeepAlive=true`，30 分钟对齐轮询），子进程 Python 由 `.venv/bin/python3` 显式指定；`_fetch_one_date` 用 `sys.executable` 而不是裸 `python3`，避免 launchd 环境解析到系统 Python。
-- **SoT 变化**：`world_cup/teams_2026.md` 淘汰赛未开赛行的主客队字段先写占位 `-`，末尾新增「淘汰赛赛程自愈说明」章节；旧「淘汰赛晋级映射（复盘自动推进 SoT）」章节已整段删除。
-- **相关删除**：`domain/world_cup_bracket.py`、`collectors/okooo_match_result.py`、`test_world_cup_bracket_draw.py`；`app/cli.py sync-pending-results-review` 不再调 `advance_world_cup_bracket`。
+世界杯赛程抓取与安全写回能力仍由 `domain/world_cup_schedule_fetch.py`、
+`domain/world_cup_schedule_writeback.py` 和 `okooo_fetch_daily_schedule.py` 提供，但
+`scripts/world_cup_prediction_timer.py` 当前不存在。旧文档中的 timer daemon、
+`refresh-schedule` 与 worldcuptimer launchd 命令不可执行；恢复独立定时器前，世界杯预测
+应通过正式 `collect-data` / `predict-match` 链手工触发。
 
 ## 预测与结果闭环
 
@@ -189,11 +207,15 @@
 
 `accuracy --refresh` 仍然可用，但更多是显式重建入口，不是唯一的日常闭环方式。
 
-对 replay / reanalysis 场景，正式维护流新增了 `apply-reanalysis`：它会把选中的 replay 预测显式写回正式统计数据源。对 SoT-backed 联赛，这一步会同步更新 prediction archive 与 `<league>/teams_2025-26.md` 备注中的预测片段；这不是自动发生的，也不是 `accuracy --refresh` 的隐式副作用。
+对 replay / reanalysis 场景，正式维护流新增了 `apply-reanalysis`：它会把选中的 replay 预测显式写回正式统计数据源。对 SoT-backed 联赛，这一步会同步更新 prediction archive 与当前 `<league>/teams_{season}.md` 备注中的预测片段；这不是自动发生的，也不是 `accuracy --refresh` 的隐式副作用。
 
 ## 官方准确率与 replay 准确率
 
-`accuracy` 输出里的 `overall` / `by_league` 代表正式记录口径，回答“系统正式留下的预测表现如何”；`reanalysis_report` 代表当前模型 replay 口径，回答“当前模型重放历史比赛时会如何表现”。两套统计并存是刻意设计，不会因为存在 `reanalysis_results*.json` 就自动互相覆盖；只有显式执行 `apply-reanalysis` 后，选中的 replay 结果才会进入正式统计数据源。
+`accuracy` 默认读取 `runtime/latest_accuracy_source.json` 指定并通过代码及输入指纹核验的
+最新 CLI 复算；指针待完成或证据过期时阻断，不回退旧目录或历史归档。
+`accuracy --historical` 才读取历史混合版本归档，不能代替最新统计。
+赛后重抓复算标为 `postmatch_refetch_research`，不得称为赛前实战准确率。
+`reanalysis_report` 与 `apply-reanalysis` 是独立维护路径，不会切换最新统计指针。
 
 ## 常用命令
 
@@ -205,6 +227,28 @@ python3 prediction_system.py setup-openclaw --json
 python3 prediction_system.py health-check --json
 python3 prediction_system.py list-leagues --json
 ```
+
+### 安装独立抓盘浏览器（首次部署必做）
+
+抓盘链路默认使用**独立 Chrome for Testing**，而非用户日常的 `/Applications/Google Chrome.app`。独立构建不含 Google Keystone / GoogleUpdater，频繁冷启动抓盘时不会再唤醒 Google 更新器、触发「未打开 GoogleUpdater」的 Gatekeeper 弹窗，也天然更适合自动化（无个人 profile / 扩展 / 登录态污染）。约 150MB 二进制不入库（见 `.gitignore` 的 `.browser/`），**各机器首次部署时自行安装**：
+
+```bash
+cd /Users/bytedance/trae_projects/europe_leagues
+# 用 @puppeteer/browsers 把 Chrome for Testing 安装进项目内 .browser/（不入库）
+npx -y @puppeteer/browsers install chrome@stable --path "$(pwd)/.browser"
+
+# 验证：应打印出 .browser/ 下解析到的独立浏览器路径（而非系统 Google Chrome）
+python3 -c "from runtime.browser import resolve_chrome_path; print(resolve_chrome_path())"
+```
+
+浏览器路径解析优先级（`runtime/browser.py:resolve_chrome_path`，取第一个存在的）：
+
+1. 环境变量 `OKOOO_CHROME_PATH` —— 运维显式覆盖，最高优先级
+2. 项目内 `.browser/` 下由 `@puppeteer/browsers` 安装的 Chrome for Testing（上面命令的产物）
+3. 本机已安装的独立 Chromium / Chrome for Testing（`/Applications` 常见路径）
+4. 回退到系统 Google Chrome（保持旧行为，仍会触发弹窗，仅兜底）
+
+> 说明：用 `npx`/`curl` 命令行下载解压的独立浏览器不带 `com.apple.quarantine` 隔离标记，故不会触发 Gatekeeper 弹窗——这正是方案 3 能根治弹窗的关键。若需临时指定别处的浏览器，导出 `OKOOO_CHROME_PATH=/path/to/chrome` 即可覆盖，无需改代码。
 
 ### 采集与预测
 
@@ -234,6 +278,7 @@ python3 prediction_system.py accuracy --refresh --json
 python3 prediction_system.py apply-reanalysis --league la_liga --dry-run --json
 python3 prediction_system.py apply-reanalysis --league bundesliga --only-improved --json
 python3 prediction_system.py apply-reanalysis --league ligue_1 --only-improved --refresh-accuracy --json
+python3 prediction_system.py rag-replay-eval --league ligue_1 --since 2026-08-01 --json
 ```
 
 推荐顺序是：先准备 `reanalysis_results_<league>.json`，再用 `--dry-run` 预览候选，确认后用 `--only-improved` 做保守 apply，需要时再附带 `--refresh-accuracy`。这条链路属于受控维护动作，不应被当作默认日常赛后闭环。
@@ -276,7 +321,16 @@ europe_leagues/
 - `README_使用指南.md`
 - `ODDS_FETCH_GUIDE.md`
 - `docs/INDEX.md`
+- `docs/PREDICTION_FLOW_CURRENT.md`
 - `docs/PRD_足球预测系统_2026.md`
+- `docs/league_model_profiles_guide.md`
+- `docs/five_leagues_market_model_overview.md`
+- `docs/premier_league_market_model.md`
+- `docs/la_liga_market_model.md`
+- `docs/bundesliga_market_model.md`
+- `docs/ligue_1_market_model.md`
+- `docs/serie_a_fullseason_market_model.md`
+- `runtime/five_leagues_shared_optimization_notes_2026-08-03.md`
 - `docs/upset_warning_guide.md`
 - `../debug-local-odds-access.md`
 
@@ -333,3 +387,7 @@ OKOOO_BROWSER_E2E=1 python3 -m unittest test_okooo_browser
 - `runtime/result_sync.py`
 - `result_manager.py`
 - `domain/writeback.py`
+
+2026-10-23 新增的冻结赛前证据、同日隔离、轻量修正验收、任九预算保护及阵容时效契约见
+[赛前证据与选择门槛](docs/PREDICTION_EVIDENCE_GATES.md)。未经认证的旧样本不参与新调权；
+轻量修正未通过分联赛验证时保持真实市场概率基线。

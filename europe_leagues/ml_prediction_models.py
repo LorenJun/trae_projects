@@ -13,7 +13,7 @@ import logging
 
 from domain.constants import strength_to_seed_rating
 
-logging.basicConfig(level=logging.INFO, filename='ml_prediction.log')
+logging.basicConfig(level=logging.INFO)
 
 # ==================== 统计概率模型 ====================
 
@@ -43,6 +43,22 @@ class PoissonModel:
         """计算泊松分布概率 P(X=k)"""
         return (lambda_rate ** k * math.exp(-lambda_rate)) / math.factorial(k)
 
+    def _score_support(self, home_lambda: float, away_lambda: float, minimum: int) -> int:
+        """保留完整尾部至每队遗漏质量<1e-12；minimum是支持下限。"""
+        rates = (float(home_lambda), float(away_lambda))
+        if not all(math.isfinite(r) and 0 <= r <= 12 for r in rates):
+            raise ValueError("unsupported goal mean")
+        rate = max(rates)
+        mass = term = math.exp(-rate)
+        k = 0
+        while k < minimum or 1.0 - mass > 1e-12:
+            k += 1
+            term *= rate / k
+            mass += term
+            if k >= 80:
+                break
+        return k
+
     def predict_over_under(
         self,
         home_lambda: float,
@@ -51,61 +67,19 @@ class PoissonModel:
     ) -> Dict[str, float]:
         """预测大小球"""
         total_lambda = home_lambda + away_lambda
-
-        # 亚盘四分线（2.25/2.75 等）是拆分注：一半押较低相邻线、一半押较高相邻线。
-        # 例如 2.25 = ½×2.0 + ½×2.5；2.75 = ½×2.5 + ½×3.0。
-        # 直接对相邻两线的结果取平均，避免被当成整数/半盘误算。
-        frac = abs(float(line) - math.floor(float(line)))
-        is_quarter = abs(frac - 0.25) < 1e-9 or abs(frac - 0.75) < 1e-9
-        if is_quarter:
-            lower = round(float(line) - 0.25, 2)
-            upper = round(float(line) + 0.25, 2)
-            lo = self.predict_over_under(home_lambda, away_lambda, lower)
-            hi = self.predict_over_under(home_lambda, away_lambda, upper)
-            over_prob = (lo['over'] + hi['over']) / 2.0
-            under_prob = (lo['under'] + hi['under']) / 2.0
-            return {
-                'over': over_prob,
-                'under': under_prob,
-                'over_raw': (lo['over_raw'] + hi['over_raw']) / 2.0,
-                'under_raw': (lo['under_raw'] + hi['under_raw']) / 2.0,
-                'push': (lo['push'] + hi['push']) / 2.0,
-                'total_lambda': total_lambda,
-                'line': line,
-            }
-
-        max_goals = 14
-        goal_probs = {
-            k: self.poisson_probability(total_lambda, k)
-            for k in range(max_goals + 1)
-        }
-        residual = max(0.0, 1.0 - sum(goal_probs.values()))
-        goal_probs[max_goals] += residual
-
-        integer_line = abs(float(line) - round(float(line))) < 1e-9
-        threshold = math.ceil(float(line))
-        over_raw = sum(prob for goals, prob in goal_probs.items() if goals >= threshold)
-        if integer_line:
-            push_prob = goal_probs.get(int(round(float(line))), 0.0)
-            over_raw = sum(prob for goals, prob in goal_probs.items() if goals > int(round(float(line))))
-            under_raw = sum(prob for goals, prob in goal_probs.items() if goals < int(round(float(line))))
-            effective_mass = max(1e-9, 1.0 - push_prob)
-            over_prob = over_raw / effective_mass
-            under_prob = under_raw / effective_mass
-        else:
-            push_prob = 0.0
-            under_raw = sum(prob for goals, prob in goal_probs.items() if goals < threshold)
-            over_prob = over_raw
-            under_prob = under_raw
-
+        from domain.actuarial_calibration import totals_distribution
+        distribution = totals_distribution(total_lambda, line)
+        over = distribution['over']
+        under = distribution['under']
         return {
-            'over': over_prob,
-            'under': under_prob,
-            'over_raw': over_raw,
-            'under_raw': under_raw,
-            'push': push_prob,
+            'over': over['nonpush_stake_share'],
+            'under': under['nonpush_stake_share'],
+            'over_raw': over['win_stake'],
+            'under_raw': under['win_stake'],
+            'push': max(0.0, 1.0 - over['win_stake'] - under['win_stake']),
             'total_lambda': total_lambda,
-            'line': line
+            'line': line,
+            'probability_basis': 'nonpush_stake_share',
         }
 
     def predict_score_probability(
@@ -116,7 +90,7 @@ class PoissonModel:
     ) -> Dict[str, float]:
         """预测比分概率"""
         score_probs = {}
-
+        max_goals = self._score_support(home_lambda, away_lambda, max_goals)
         for home_goals in range(max_goals + 1):
             for away_goals in range(max_goals + 1):
                 home_prob = self.poisson_probability(home_lambda, home_goals)
@@ -141,6 +115,7 @@ class PoissonModel:
         # 不归一化会让本模型在加权融合中被系统性低估。
         total = win_prob + draw_prob + lose_prob
         if total > 0:
+            score_probs = {s: p / total for s, p in score_probs.items()}
             win_prob /= total
             draw_prob /= total
             lose_prob /= total
@@ -175,18 +150,21 @@ class DixonColesModel(PoissonModel):
         # Dixon-Coles 低比分相关性修正（经典 τ 公式）：
         # ρ<0 时应提高 0-0/1-1 平局质量、降低 1-0/0-1，
         # 以修正独立泊松对低比分平局的系统性低估。
+        # 整体约束ρ使四格τ均非负；单独裁零会破坏质量守恒与主客均值。
+        rho = min(1.0, 1.0 / max(home_lambda * away_lambda, 1e-12),
+                  max(self.rho, -1.0 / max(home_lambda, away_lambda, 1e-12)))
         if home_goals == 0 and away_goals == 0:
-            rho_adjustment = 1 - home_lambda * away_lambda * self.rho
+            rho_adjustment = 1 - home_lambda * away_lambda * rho
         elif home_goals == 1 and away_goals == 1:
-            rho_adjustment = 1 - self.rho
+            rho_adjustment = 1 - rho
         elif home_goals == 0 and away_goals == 1:
-            rho_adjustment = 1 + home_lambda * self.rho
+            rho_adjustment = 1 + home_lambda * rho
         elif home_goals == 1 and away_goals == 0:
-            rho_adjustment = 1 + away_lambda * self.rho
+            rho_adjustment = 1 + away_lambda * rho
         else:
             rho_adjustment = 1
 
-        # τ 修正在 λ、μ 较大时可能为负，做下限保护避免出现负概率
+        # 浮点边界保护（四格共同使用同一有效ρ）。
         return home_base * away_base * max(0.0, rho_adjustment)
 
     def predict_with_dixon_coles(
@@ -197,7 +175,7 @@ class DixonColesModel(PoissonModel):
     ) -> Dict[str, float]:
         """使用Dixon-Coles模型预测"""
         score_probs = {}
-
+        max_goals = self._score_support(home_lambda, away_lambda, max_goals)
         for home_goals in range(max_goals + 1):
             for away_goals in range(max_goals + 1):
                 prob = self.dc_probability(home_lambda, away_lambda, home_goals, away_goals)
@@ -598,8 +576,8 @@ class BayesianModel:
 class MultiModelFusion:
     """多模型融合系统"""
 
-    # 模型权重配置
-    MODEL_WEIGHTS = {
+    # 保留旧权重仅供历史调用兼容；正式默认直接使用展开后的基础权重。
+    LEGACY_MODEL_WEIGHTS = {
         'poisson': 0.15,
         'dixon_coles': 0.10,
         'elo': 0.15,
@@ -611,6 +589,29 @@ class MultiModelFusion:
         'expert': 0.05,
         'ensemble': 0.05
     }
+    MODEL_WEIGHTS = {
+        'poisson': 0.15625,
+        'dixon_coles': 0.10625,
+        'elo': 0.15625,
+        'glicko': 0.10625,
+        'logistic_regression': 0.12625,
+        'random_forest': 0.10625,
+        'xg': 0.10625,
+        'bayesian': 0.08625,
+        'expert': 0.05,
+        'ensemble': 0.0,
+    }
+    # 用户要求按消融停用；这是显式策略，不是认证训练收益声明。
+    LEAGUE_RETIRED_COMPONENTS = {
+        'serie_a': ('logistic_regression',),
+    }
+
+    @classmethod
+    def base_weights_for_league(cls, league_code: str) -> Dict[str, float]:
+        weights = cls.MODEL_WEIGHTS.copy()
+        for name in cls.LEAGUE_RETIRED_COMPONENTS.get(league_code, ()):
+            weights[name] = 0.0
+        return cls._normalize_weights(weights)
 
     # 市场（赔率隐含概率）二次融合默认权重 α（你给的实战默认：常规 0.35）
     DEFAULT_MARKET_ALPHA = 0.35
@@ -626,13 +627,19 @@ class MultiModelFusion:
             'xg': XGModel(),
             'bayesian': BayesianModel()
         }
-        self.model_weights = self._normalize_weights(model_weights or self.MODEL_WEIGHTS.copy())
+        self.model_weights = self._normalize_weights(
+            self.MODEL_WEIGHTS.copy() if model_weights is None else model_weights)
 
     @staticmethod
     def _normalize_weights(weights: Dict[str, float]) -> Dict[str, float]:
+        for name, weight in weights.items():
+            if name not in MultiModelFusion.MODEL_WEIGHTS:
+                raise ValueError(f"Unknown fusion component: {name}")
+            if not isinstance(weight, (int, float)) or not math.isfinite(weight) or weight < 0:
+                raise ValueError(f"Invalid fusion weight: {name}")
         total_weight = sum(weights.values())
         if total_weight <= 0:
-            return MultiModelFusion.MODEL_WEIGHTS.copy()
+            return dict(weights)
         return {
             model_name: weight / total_weight
             for model_name, weight in weights.items()
@@ -669,12 +676,14 @@ class MultiModelFusion:
         model_accuracy: Optional[Dict[str, float]] = None,
         historical_ratings: Optional[Dict[str, Dict[str, float]]] = None,
         per_team_baseline: Optional[float] = None,
-        home_advantage: Optional[float] = None
+        home_advantage: Optional[float] = None,
+        xg_input_origin: str = "caller_supplied_unverified",
+        expected_goals: Optional[Tuple[float, float]] = None,
     ) -> Dict:
         """多模型融合预测
 
         两阶段融合：
-        1) 10 个模型的加权融合 -> P_model（硬数据 + 已有 expert/ensemble）
+        1) 活跃基础组件的加权融合 -> P_model（停用组件不进入融合）
         2) 与赔率隐含的市场概率做凸组合：final = (1-α)·P_model + α·P_market
         """
 
@@ -699,6 +708,11 @@ class MultiModelFusion:
             home_attack, home_defense, away_attack, away_defense,
             home_advantage=ha
         )
+        if expected_goals is not None:
+            values = tuple(float(v) for v in expected_goals)
+            if len(values) != 2 or any(not math.isfinite(v) or v <= 0 for v in values):
+                raise ValueError('expected_goals must contain two positive finite prematch lambdas')
+            home_lambda, away_lambda = values
         poisson_result = poisson.predict_score_probability(home_lambda, away_lambda)
         all_predictions['poisson'] = poisson_result
 
@@ -724,16 +738,17 @@ class MultiModelFusion:
         all_predictions['glicko'] = glicko_result
 
         # 5. 逻辑回归模型
-        lr = self.models['logistic_regression']
-        lr_result = lr.predict(
-            home_strength, away_strength,
-            home_form, away_form,
-            home_injuries, away_injuries,
-            h2h_home_wins, h2h_away_wins, h2h_draws,
-            home_motivation, away_motivation,
-            venue_neutral=venue_neutral
-        )
-        all_predictions['logistic_regression'] = lr_result
+        if self.model_weights.get('logistic_regression', 0) > 0:
+            lr = self.models['logistic_regression']
+            lr_result = lr.predict(
+                home_strength, away_strength,
+                home_form, away_form,
+                home_injuries, away_injuries,
+                h2h_home_wins, h2h_away_wins, h2h_draws,
+                home_motivation, away_motivation,
+                venue_neutral=venue_neutral
+            )
+            all_predictions['logistic_regression'] = lr_result
 
         # 6. 随机森林模型
         rf = self.models['random_forest']
@@ -746,14 +761,16 @@ class MultiModelFusion:
         all_predictions['xg'] = xg_result
 
         # 8. 贝叶斯模型
-        bayesian = self.models['bayesian']
-        bayesian_result = bayesian.update_with_evidence(
-            home_strength / 100,
-            1 - home_strength / 100 - away_strength / 100,
-            away_strength / 100,
-            venue_neutral=venue_neutral
-        )
-        all_predictions['bayesian'] = bayesian_result
+        if self.model_weights.get('bayesian', 0) > 0:
+            bayesian = self.models['bayesian']
+            bayesian_result = bayesian.update_with_evidence(
+                poisson_result['home_win'],
+                poisson_result['draw'],
+                poisson_result['away_win'],
+                venue_neutral=venue_neutral
+            )
+            bayesian_result['evidence_origin'] = 'shared_poisson_distribution'
+            all_predictions['bayesian'] = bayesian_result
 
         # 9. 专家系统（接入真实情报信号）
         expert_result = self._expert_system(
@@ -764,12 +781,41 @@ class MultiModelFusion:
         )
         all_predictions['expert'] = expert_result
 
-        # 10. 集成学习（按历史准确率带权 stacking）
-        ensemble_result = self._ensemble_predict(all_predictions, model_accuracy=model_accuracy)
-        all_predictions['ensemble'] = ensemble_result
+        all_predictions = {
+            name: prediction for name, prediction in all_predictions.items()
+            if self.model_weights.get(name, 0) > 0
+        }
+        # 默认已取消 ensemble；只对显式旧版权重调用提供兼容。
+        if self.model_weights.get('ensemble', 0) > 0:
+            all_predictions['ensemble'] = self._ensemble_predict(
+                all_predictions, model_accuracy=model_accuracy)
 
-        # 第一阶段：10 模型加权融合 -> P_model
+        # 展开嵌套平均的权重，避免把同一预测再当作独立模型证据。
         model_prediction = self._weighted_fusion(all_predictions)
+        effective_weights = self._effective_weights(all_predictions)
+        from domain.fusion_learning import FAMILIES as families
+        component_audit = {
+            "effective_weights": effective_weights,
+            "ensemble_independent": False,
+            "ensemble_algorithm": "historical_weighted_average",
+            "ensemble_retired_from_default": True,
+            "active_components": sorted(effective_weights),
+            "disabled_components": sorted(name for name in self.MODEL_WEIGHTS
+                                          if name not in effective_weights),
+            "xg_input_origin": xg_input_origin,
+            "goal_input_origin": "premarket_recent_lambda" if expected_goals else "team_attack_defense",
+            "random_forest_algorithm": "handwritten_sigmoid_score",
+            "logistic_regression_fit": "fixed_coefficients",
+            "bayesian_evidence_origin": "shared_poisson_distribution",
+            "draw_capped_directional_components": [
+                name for name in ("elo", "glicko", "logistic_regression", "random_forest", "expert")
+                if name in effective_weights
+            ],
+            "rating_input_origin": "persistent_ratings" if home_hist and away_hist else "strength_seed",
+            "family_weights": {family: sum(effective_weights.get(name, 0) for name in names)
+                               for family, names in families.items()},
+            "warning": "Components share inputs; family counts are not independent evidence counts.",
+        }
 
         # 第二阶段：与市场（赔率隐含）概率做凸组合 final = (1-α)·P_model + α·P_market
         final_prediction, market_fusion_diag = self._fuse_with_market(
@@ -780,9 +826,10 @@ class MultiModelFusion:
             'final': final_prediction,
             'model_only': model_prediction,
             'all_models': all_predictions,
+            'component_audit': component_audit,
             'market_fusion': market_fusion_diag,
             'home_lambda': home_lambda,
-            'away_lambda': away_lambda
+            'away_lambda': away_lambda,
         }
 
     def _fuse_with_market(
@@ -807,12 +854,15 @@ class MultiModelFusion:
             return model_prediction, diag
 
         total = mh + md + ma
-        if total <= 0 or min(mh, md, ma) < 0:
+        if not all(math.isfinite(p) for p in (mh, md, ma)) or total <= 0 or min(mh, md, ma) < 0:
             diag['reason'] = 'invalid_market_probs'
             return model_prediction, diag
         mh, md, ma = mh / total, md / total, ma / total
 
         alpha = self.DEFAULT_MARKET_ALPHA if market_alpha is None else float(market_alpha)
+        if not math.isfinite(alpha):
+            diag['reason'] = 'invalid_market_alpha'
+            return model_prediction, diag
         alpha = max(0.0, min(1.0, alpha))
 
         # 归一化模型概率，保证两侧均为合法分布、融合结果和为 1
@@ -953,9 +1003,10 @@ class MultiModelFusion:
     def _ensemble_predict(
         self,
         all_predictions: Dict[str, Dict[str, float]],
-        model_accuracy: Optional[Dict[str, float]] = None
+        model_accuracy: Optional[Dict[str, float]] = None,
+        weight_overrides: Optional[Dict[str, float]] = None,
     ) -> Dict[str, float]:
-        """集成学习：按各基模型历史准确率带权 stacking。
+        """兼容历史加权平均；没有训练 meta learner，不称为独立 stacking。
 
         排除自身/expert/market 避免重复计数；无历史准确率时退化为等权平均。
         """
@@ -967,20 +1018,24 @@ class MultiModelFusion:
         ensemble_away = 0.0
         weight_sum = 0.0
         used_accuracy = False
+        component_weights = {}
 
         for model_name, prediction in all_predictions.items():
-            if model_name in excluded:
+            if model_name in excluded or model_name not in self.MODEL_WEIGHTS:
                 continue
             acc = accuracy.get(model_name)
-            if isinstance(acc, (int, float)) and acc > 0:
+            if isinstance(acc, (int, float)) and math.isfinite(acc) and 0 < acc <= 1:
                 weight = 0.5 + float(acc) * 1.5  # 与 DynamicWeightAdjuster 一致的口径
                 used_accuracy = True
             else:
                 weight = 1.0
+            if isinstance(weight_overrides, dict) and model_name in weight_overrides:
+                weight *= max(0.0, float(weight_overrides.get(model_name) or 0.0))
             ensemble_home += float(prediction['home_win']) * weight
             ensemble_draw += float(prediction['draw']) * weight
             ensemble_away += float(prediction['away_win']) * weight
             weight_sum += weight
+            component_weights[model_name] = weight
 
         if weight_sum <= 0:
             return {'home_win': 1 / 3, 'draw': 1 / 3, 'away_win': 1 / 3, 'model': 'Ensemble'}
@@ -991,25 +1046,57 @@ class MultiModelFusion:
             'away_win': ensemble_away / weight_sum,
             'model': 'Ensemble',
             'stacking_weighted': used_accuracy,
+            'algorithm': 'historical_weighted_average',
+            'component_weights': {name: weight / weight_sum for name, weight in component_weights.items()},
         }
 
-    def _weighted_fusion(self, all_predictions: Dict[str, Dict[str, float]]) -> Dict[str, float]:
+    def _effective_weights(
+        self, all_predictions: Dict[str, Dict[str, float]],
+        weight_overrides: Optional[Dict[str, float]] = None,
+    ) -> Dict[str, float]:
+        """Flatten known ensemble constituents into base weights; exclusions stay zero."""
+        weights = {}
+        for name in all_predictions:
+            weight = self.model_weights.get(name, 0.0)
+            if isinstance(weight_overrides, dict) and name in weight_overrides:
+                multiplier = float(weight_overrides[name])
+                if not math.isfinite(multiplier) or multiplier < 0:
+                    raise ValueError(f"Invalid fusion override: {name}")
+                weight *= multiplier
+            weights[name] = weight
+        ensemble = all_predictions.get("ensemble") or {}
+        constituents = ensemble.get("component_weights")
+        if isinstance(constituents, dict) and constituents:
+            valid = {name: float(value) for name, value in constituents.items()
+                     if name in all_predictions and name in self.MODEL_WEIGHTS
+                     and name not in {"ensemble", "expert"} and float(value) > 0
+                     and weights.get(name, 0) > 0}
+            if valid and all(math.isfinite(value) for value in valid.values()):
+                mass = weights.pop("ensemble", 0.0)
+                total = sum(valid.values())
+                for name, value in valid.items():
+                    weights[name] += mass * value / total
+        total = sum(weights.values())
+        return {name: value / total for name, value in weights.items() if value > 0} if total > 0 else {}
+
+    def _weighted_fusion(
+        self,
+        all_predictions: Dict[str, Dict[str, float]],
+        weight_overrides: Optional[Dict[str, float]] = None,
+    ) -> Dict[str, float]:
         """加权融合"""
-        fused_home = 0
-        fused_draw = 0
-        fused_away = 0
-
-        for model_name, prediction in all_predictions.items():
-            weight = self.model_weights.get(model_name, 0.05)
-            fused_home += prediction['home_win'] * weight
-            fused_draw += prediction['draw'] * weight
-            fused_away += prediction['away_win'] * weight
-
-        return {
-            'home_win': fused_home,
-            'draw': fused_draw,
-            'away_win': fused_away
-        }
+        weights = self._effective_weights(all_predictions, weight_overrides)
+        keys = ('home_win', 'draw', 'away_win')
+        valid = {}
+        for name, weight in weights.items():
+            values = [float(all_predictions[name][key]) for key in keys]
+            if all(math.isfinite(value) and value >= 0 for value in values) and sum(values) > 0:
+                valid[name] = [value / sum(values) for value in values]
+        total = sum(weights[name] for name in valid)
+        if total <= 0:
+            return dict.fromkeys(keys, 1 / 3)
+        return {key: sum(weights[name] * values[i] for name, values in valid.items()) / total
+                for i, key in enumerate(keys)}
 
 
 def main():

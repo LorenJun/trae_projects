@@ -1,0 +1,1941 @@
+{
+  "issue": "26158",
+  "state": "complete",
+  "previous_completed_at": "2026-11-04T13:26:17.419549+08:00",
+  "latest_completed_at": "2026-11-04T17:21:30.862682+08:00",
+  "success_count": 14,
+  "error_count": 0,
+  "model": "existing_lightweight_three_market_model",
+  "production_qualified": false,
+  "direction_changes": 0,
+  "cover_changes": 1,
+  "changes": [
+    {
+      "slot": 1,
+      "home": "浦项",
+      "away": "大阪",
+      "old_prediction": "客胜",
+      "new_prediction": "客胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.27053172873715053,
+        "draw": 0.26242445770062006,
+        "away_win": 0.4670438135622294
+      },
+      "new_probabilities": {
+        "home_win": 0.29421435429728193,
+        "draw": 0.2732472535828741,
+        "away_win": 0.4325383921198439
+      },
+      "probability_change_pp": {
+        "home_win": 2.368,
+        "draw": 1.082,
+        "away_win": -3.451
+      },
+      "old_cover": [
+        "0",
+        "3",
+        "1"
+      ],
+      "new_cover": [
+        "0",
+        "3",
+        "1"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 1.9612,
+          "draw": 3.4904,
+          "home": 3.3858
+        },
+        "亚值": {
+          "away_water": 1.925,
+          "format": "decimal",
+          "handicap": 0.5,
+          "handicap_text": "受半球",
+          "handicap_value": 0.5,
+          "home_water": 1.8075,
+          "water_companies": [
+            "皇冠",
+            "立博",
+            "伟德",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.8075,
+            "away_water": 1.925
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 2.5,
+          "over": 1.7967,
+          "under": 1.9367,
+          "water_companies": [
+            "伟德",
+            "香港马会",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.7967,
+            "under": 1.9367
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 2.1204,
+          "draw": 3.3565,
+          "home": 3.1173
+        },
+        "亚值": {
+          "away_water": 2.09,
+          "format": "decimal",
+          "handicap": 0.5,
+          "handicap_text": "受半球",
+          "handicap_value": 0.5,
+          "home_water": 1.675,
+          "water_companies": [
+            "澳门彩票",
+            "立博"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.675,
+            "away_water": 2.09
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 2.5,
+          "over": 1.81,
+          "under": 1.925,
+          "water_companies": [
+            "皇冠",
+            "伟德"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.81,
+            "under": 1.925
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/01_1346877_latest.json",
+      "latest_snapshot_sha256": "b9f833abe529ebfa1be1178531b20275119bc5836bda7d0088a388ce0ba82b42",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 3.451
+    },
+    {
+      "slot": 2,
+      "home": "布里兰",
+      "away": "鹿岛",
+      "old_prediction": "客胜",
+      "new_prediction": "客胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.2586933540731366,
+        "draw": 0.25274785536014616,
+        "away_win": 0.48855879056671725
+      },
+      "new_probabilities": {
+        "home_win": 0.2157340669142807,
+        "draw": 0.23424740811510072,
+        "away_win": 0.5500185249706185
+      },
+      "probability_change_pp": {
+        "home_win": -4.296,
+        "draw": -1.85,
+        "away_win": 6.146
+      },
+      "old_cover": [
+        "0",
+        "3",
+        "1"
+      ],
+      "new_cover": [
+        "0",
+        "1"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 1.8773,
+          "draw": 3.6288,
+          "home": 3.5454
+        },
+        "亚值": {
+          "away_water": 1.852,
+          "format": "decimal",
+          "handicap": 0.5,
+          "handicap_text": "受半球",
+          "handicap_value": 0.5,
+          "home_water": 1.926,
+          "water_companies": [
+            "Bet365",
+            "皇冠",
+            "立博",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.926,
+            "away_water": 1.852
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 2.75,
+          "over": 1.8567,
+          "under": 1.89,
+          "water_companies": [
+            "皇冠",
+            "香港马会",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.8567,
+            "under": 1.89
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 1.67,
+          "draw": 3.9212,
+          "home": 4.2577
+        },
+        "亚值": {
+          "away_water": 1.838,
+          "format": "decimal",
+          "handicap": 0.75,
+          "handicap_text": "受半/一",
+          "handicap_value": 0.75,
+          "home_water": 1.936,
+          "water_companies": [
+            "Bet365",
+            "皇冠",
+            "伟德",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.936,
+            "away_water": 1.838
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 2.75,
+          "over": 1.73,
+          "under": 2.0033,
+          "water_companies": [
+            "皇冠",
+            "伟德",
+            "香港马会"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.73,
+            "under": 2.0033
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/02_1346878_latest.json",
+      "latest_snapshot_sha256": "7d275bb99e5f91a7e23b4fcb1c14a6e0ee69b10d2015815a78e6081de0837bac",
+      "direction_changed": false,
+      "cover_changed": true,
+      "max_probability_change_pp": 6.146
+    },
+    {
+      "slot": 3,
+      "home": "费内巴",
+      "away": "利物浦",
+      "old_prediction": "客胜",
+      "new_prediction": "客胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.15973590431419366,
+        "draw": 0.1881718922514602,
+        "away_win": 0.6520922034343462
+      },
+      "new_probabilities": {
+        "home_win": 0.1518989457711528,
+        "draw": 0.18428682502690477,
+        "away_win": 0.6638142292019426
+      },
+      "probability_change_pp": {
+        "home_win": -0.784,
+        "draw": -0.389,
+        "away_win": 1.172
+      },
+      "old_cover": [
+        "0"
+      ],
+      "new_cover": [
+        "0"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 1.4396,
+          "draw": 4.9888,
+          "home": 5.8769
+        },
+        "亚值": {
+          "away_water": 1.9133,
+          "format": "decimal",
+          "handicap": 1.25,
+          "handicap_text": "受一/球半",
+          "handicap_value": 1.25,
+          "home_water": 1.9367,
+          "water_companies": [
+            "皇冠",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.9367,
+            "away_water": 1.9133
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.9033,
+          "under": 1.82,
+          "water_companies": [
+            "澳门彩票",
+            "伟德",
+            "香港马会"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.9033,
+            "under": 1.82
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 1.4196,
+          "draw": 5.1135,
+          "home": 6.2038
+        },
+        "亚值": {
+          "away_water": 1.83,
+          "format": "decimal",
+          "handicap": 1.25,
+          "handicap_text": "受一/球半",
+          "handicap_value": 1.25,
+          "home_water": 1.995,
+          "water_companies": [
+            "澳门彩票",
+            "香港马会"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.995,
+            "away_water": 1.83
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.94,
+          "under": 1.8533,
+          "water_companies": [
+            "澳门彩票",
+            "皇冠",
+            "香港马会"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.94,
+            "under": 1.8533
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/03_1347491_latest.json",
+      "latest_snapshot_sha256": "fc91367f0b1a9b2a54efd6fca43829fa7d99dbbabf5ee9b086c8fef796f55f73",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 1.172
+    },
+    {
+      "slot": 4,
+      "home": "多特",
+      "away": "贝蒂斯",
+      "old_prediction": "主胜",
+      "new_prediction": "主胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.5483036621017019,
+        "draw": 0.22960666780100755,
+        "away_win": 0.22208967009729055
+      },
+      "new_probabilities": {
+        "home_win": 0.5532772230103726,
+        "draw": 0.22856051580492528,
+        "away_win": 0.21816226118470214
+      },
+      "probability_change_pp": {
+        "home_win": 0.497,
+        "draw": -0.105,
+        "away_win": -0.393
+      },
+      "old_cover": [
+        "3",
+        "1"
+      ],
+      "new_cover": [
+        "3",
+        "1"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 4.2427,
+          "draw": 4.1038,
+          "home": 1.7185
+        },
+        "亚值": {
+          "away_water": 1.9517,
+          "format": "decimal",
+          "handicap": -0.75,
+          "handicap_text": "半/一",
+          "handicap_value": -0.75,
+          "home_water": 1.89,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "皇冠",
+            "香港马会",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.89,
+            "away_water": 1.9517
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.25,
+          "over": 1.935,
+          "under": 1.865,
+          "water_companies": [
+            "香港马会",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.935,
+            "under": 1.865
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 4.3192,
+          "draw": 4.1227,
+          "home": 1.7031
+        },
+        "亚值": {
+          "away_water": 1.968,
+          "format": "decimal",
+          "handicap": -0.75,
+          "handicap_text": "半/一",
+          "handicap_value": -0.75,
+          "home_water": 1.866,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "香港马会",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.866,
+            "away_water": 1.968
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.25,
+          "over": 1.9767,
+          "under": 1.85,
+          "water_companies": [
+            "皇冠",
+            "香港马会",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.9767,
+            "under": 1.85
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/04_1347492_latest.json",
+      "latest_snapshot_sha256": "deb6c533278ac1e7b0bf1a24514ca4772bfb94a3d07b286f05102cef2e6fe1c8",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 0.497
+    },
+    {
+      "slot": 5,
+      "home": "朗斯",
+      "away": "科莫",
+      "old_prediction": "客胜",
+      "new_prediction": "客胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.2929117096959383,
+        "draw": 0.24708428407392585,
+        "away_win": 0.4600040062301358
+      },
+      "new_probabilities": {
+        "home_win": 0.2707755625902508,
+        "draw": 0.24436442287127952,
+        "away_win": 0.48486001453846966
+      },
+      "probability_change_pp": {
+        "home_win": -2.214,
+        "draw": -0.272,
+        "away_win": 2.486
+      },
+      "old_cover": [
+        "0",
+        "3"
+      ],
+      "new_cover": [
+        "0",
+        "3"
+      ],
+      "old_risk": {
+        "level": "中",
+        "index": 28,
+        "factors": [
+          "升盘配高水，客队穿盘阻力偏大",
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 2.0496,
+          "draw": 3.8158,
+          "home": 3.2188
+        },
+        "亚值": {
+          "away_water": 2.045,
+          "format": "decimal",
+          "handicap": 0.5,
+          "handicap_text": "受半球",
+          "handicap_value": 0.5,
+          "home_water": 1.86,
+          "water_companies": [
+            "皇冠",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.86,
+            "away_water": 2.045
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3,
+          "over": 1.8433,
+          "under": 1.9667,
+          "water_companies": [
+            "澳门彩票",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.8433,
+            "under": 1.9667
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 1.9454,
+          "draw": 3.86,
+          "home": 3.4835
+        },
+        "亚值": {
+          "away_water": 1.9,
+          "format": "decimal",
+          "handicap": 0.5,
+          "handicap_text": "受半球",
+          "handicap_value": 0.5,
+          "home_water": 1.9,
+          "water_companies": [
+            "Bet365",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.9,
+            "away_water": 1.9
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3,
+          "over": 1.84,
+          "under": 1.97,
+          "water_companies": [
+            "澳门彩票",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.84,
+            "under": 1.97
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/05_1347496_latest.json",
+      "latest_snapshot_sha256": "c43db3b614e41aae0907f05cc7935a4477cbedd72c88fc1571ef23ff28de5c1e",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 2.486
+    },
+    {
+      "slot": 6,
+      "home": "波尔图",
+      "away": "那不勒",
+      "old_prediction": "主胜",
+      "new_prediction": "主胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.4939222766204852,
+        "draw": 0.2573288082688228,
+        "away_win": 0.24874891511069191
+      },
+      "new_probabilities": {
+        "home_win": 0.5065498987653421,
+        "draw": 0.25176051906230057,
+        "away_win": 0.24168958217235745
+      },
+      "probability_change_pp": {
+        "home_win": 1.263,
+        "draw": -0.557,
+        "away_win": -0.706
+      },
+      "old_cover": [
+        "3",
+        "1"
+      ],
+      "new_cover": [
+        "3",
+        "1"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 3.785,
+          "draw": 3.6588,
+          "home": 1.9062
+        },
+        "亚值": {
+          "away_water": 1.952,
+          "format": "decimal",
+          "handicap": -0.5,
+          "handicap_text": "半球",
+          "handicap_value": -0.5,
+          "home_water": 1.884,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "皇冠",
+            "伟德",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.884,
+            "away_water": 1.952
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 2.75,
+          "over": 1.918,
+          "under": 1.91,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "皇冠",
+            "香港马会",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.918,
+            "under": 1.91
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 3.9023,
+          "draw": 3.7462,
+          "home": 1.8619
+        },
+        "亚值": {
+          "away_water": 1.99,
+          "format": "decimal",
+          "handicap": -0.5,
+          "handicap_text": "半球",
+          "handicap_value": -0.5,
+          "home_water": 1.8,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "伟德"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.8,
+            "away_water": 1.99
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 2.75,
+          "over": 1.875,
+          "under": 1.9367,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "皇冠",
+            "香港马会",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.875,
+            "under": 1.9367
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/06_1347493_latest.json",
+      "latest_snapshot_sha256": "99cb833e2d8ad0d84541e292f47045514f1c2fd9cfb6c1bfaff840231bbd37f0",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 1.263
+    },
+    {
+      "slot": 7,
+      "home": "埃因霍",
+      "away": "布鲁日",
+      "old_prediction": "主胜",
+      "new_prediction": "主胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.4802282481929523,
+        "draw": 0.22477891177947923,
+        "away_win": 0.29499284002756854
+      },
+      "new_probabilities": {
+        "home_win": 0.4808848875108816,
+        "draw": 0.225837876966893,
+        "away_win": 0.29327723552222534
+      },
+      "probability_change_pp": {
+        "home_win": 0.066,
+        "draw": 0.106,
+        "away_win": -0.172
+      },
+      "old_cover": [
+        "3",
+        "0"
+      ],
+      "new_cover": [
+        "3",
+        "0"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 3.1927,
+          "draw": 4.19,
+          "home": 1.9612
+        },
+        "亚值": {
+          "away_water": 1.8767,
+          "format": "decimal",
+          "handicap": -0.5,
+          "handicap_text": "半球",
+          "handicap_value": -0.5,
+          "home_water": 1.9333,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.9333,
+            "away_water": 1.8767
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.84,
+          "under": 1.9367,
+          "water_companies": [
+            "澳门彩票",
+            "皇冠",
+            "立博",
+            "伟德",
+            "香港马会",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.84,
+            "under": 1.9367
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 3.2138,
+          "draw": 4.1735,
+          "home": 1.96
+        },
+        "亚值": {
+          "away_water": 1.89,
+          "format": "decimal",
+          "handicap": -0.5,
+          "handicap_text": "半球",
+          "handicap_value": -0.5,
+          "home_water": 1.9525,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.9525,
+            "away_water": 1.89
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.895,
+          "under": 1.8875,
+          "water_companies": [
+            "澳门彩票",
+            "皇冠",
+            "立博",
+            "香港马会"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.895,
+            "under": 1.8875
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/07_1347494_latest.json",
+      "latest_snapshot_sha256": "7e9b24f81335dc133f4af5158ee0b066b8d82d7c7032a98d5393b75c66543d2f",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 0.172
+    },
+    {
+      "slot": 8,
+      "home": "莱比锡",
+      "away": "曼城",
+      "old_prediction": "客胜",
+      "new_prediction": "客胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.18296264369196202,
+        "draw": 0.19650495329945417,
+        "away_win": 0.6205324030085838
+      },
+      "new_probabilities": {
+        "home_win": 0.1863001982522768,
+        "draw": 0.1963437021622275,
+        "away_win": 0.6173560995854956
+      },
+      "probability_change_pp": {
+        "home_win": 0.334,
+        "draw": -0.016,
+        "away_win": -0.318
+      },
+      "old_cover": [
+        "0"
+      ],
+      "new_cover": [
+        "0"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 1.5154,
+          "draw": 4.7854,
+          "home": 5.1396
+        },
+        "亚值": {
+          "away_water": 1.8,
+          "format": "decimal",
+          "handicap": 1,
+          "handicap_text": "受一球",
+          "handicap_value": 1,
+          "home_water": 2.05,
+          "water_companies": [
+            "Bet365"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 2.05,
+            "away_water": 1.8
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.75,
+          "over": 1.9367,
+          "under": 1.8167,
+          "water_companies": [
+            "皇冠",
+            "伟德",
+            "香港马会"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.9367,
+            "under": 1.8167
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 1.525,
+          "draw": 4.795,
+          "home": 5.0535
+        },
+        "亚值": {
+          "away_water": 1.8367,
+          "format": "decimal",
+          "handicap": 1,
+          "handicap_text": "受一球",
+          "handicap_value": 1,
+          "home_water": 2.0133,
+          "water_companies": [
+            "皇冠",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 2.0133,
+            "away_water": 1.8367
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.75,
+          "over": 1.9067,
+          "under": 1.8467,
+          "water_companies": [
+            "皇冠",
+            "伟德",
+            "香港马会"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.9067,
+            "under": 1.8467
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/08_1347495_latest.json",
+      "latest_snapshot_sha256": "ea1b92efd888f4492ca0a0a7ca461a57819b740008300729da6941ebd1a24b47",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 0.334
+    },
+    {
+      "slot": 9,
+      "home": "斯拉维",
+      "away": "阿森纳",
+      "old_prediction": "客胜",
+      "new_prediction": "客胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.0795579704034682,
+        "draw": 0.15217948348325014,
+        "away_win": 0.7682625461132817
+      },
+      "new_probabilities": {
+        "home_win": 0.08428677881375615,
+        "draw": 0.15778349411985318,
+        "away_win": 0.7579297270663907
+      },
+      "probability_change_pp": {
+        "home_win": 0.473,
+        "draw": 0.56,
+        "away_win": -1.033
+      },
+      "old_cover": [
+        "0"
+      ],
+      "new_cover": [
+        "0"
+      ],
+      "old_risk": {
+        "level": "中",
+        "index": 28,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败",
+          "进球线下修，比赛更偏低比分"
+        ]
+      },
+      "new_risk": {
+        "level": "中",
+        "index": 28,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败",
+          "进球线下修，比赛更偏低比分"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 1.2232,
+          "draw": 6.1752,
+          "home": 11.812
+        },
+        "亚值": {
+          "away_water": 1.945,
+          "format": "decimal",
+          "handicap": 1.75,
+          "handicap_text": "受球半/两",
+          "handicap_value": 1.75,
+          "home_water": 1.92,
+          "water_companies": [
+            "Bet365",
+            "皇冠",
+            "香港马会",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.92,
+            "away_water": 1.945
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3,
+          "over": 2.035,
+          "under": 1.79,
+          "water_companies": [
+            "皇冠",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 2.035,
+            "under": 1.79
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 1.2424,
+          "draw": 5.968,
+          "home": 11.172
+        },
+        "亚值": {
+          "away_water": 1.965,
+          "format": "decimal",
+          "handicap": 1.75,
+          "handicap_text": "受球半/两",
+          "handicap_value": 1.75,
+          "home_water": 1.865,
+          "water_companies": [
+            "Bet365",
+            "香港马会"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.865,
+            "away_water": 1.965
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 2.75,
+          "over": 1.85,
+          "under": 1.9933,
+          "water_companies": [
+            "皇冠",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.85,
+            "under": 1.9933
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/09_1347497_latest.json",
+      "latest_snapshot_sha256": "726a40340473b5945e5b3989fa02a8cc7388c74f78be4fb592d0fd71b4100bce",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 1.033
+    },
+    {
+      "slot": 10,
+      "home": "维京",
+      "away": "萨巴赫",
+      "old_prediction": "主胜",
+      "new_prediction": "主胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.6752491619280822,
+        "draw": 0.1805379298105467,
+        "away_win": 0.14421290826137123
+      },
+      "new_probabilities": {
+        "home_win": 0.6787876136342257,
+        "draw": 0.17852818684478688,
+        "away_win": 0.14268419952098754
+      },
+      "probability_change_pp": {
+        "home_win": 0.354,
+        "draw": -0.201,
+        "away_win": -0.153
+      },
+      "old_cover": [
+        "3"
+      ],
+      "new_cover": [
+        "3"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 6.5262,
+          "draw": 5.2131,
+          "home": 1.3938
+        },
+        "亚值": {
+          "away_water": 1.86,
+          "format": "decimal",
+          "handicap": -1.5,
+          "handicap_text": "球半",
+          "handicap_value": -1.5,
+          "home_water": 1.9933,
+          "water_companies": [
+            "皇冠",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.9933,
+            "away_water": 1.86
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.8633,
+          "under": 1.9867,
+          "water_companies": [
+            "皇冠",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.8633,
+            "under": 1.9867
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 6.6069,
+          "draw": 5.2804,
+          "home": 1.3888
+        },
+        "亚值": {
+          "away_water": 1.915,
+          "format": "decimal",
+          "handicap": -1.5,
+          "handicap_text": "球半",
+          "handicap_value": -1.5,
+          "home_water": 1.9,
+          "water_companies": [
+            "皇冠",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.9,
+            "away_water": 1.915
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.825,
+          "under": 1.915,
+          "water_companies": [
+            "澳门彩票",
+            "伟德"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.825,
+            "under": 1.915
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/10_1347498_latest.json",
+      "latest_snapshot_sha256": "c4f3506547cae99c2aa00e256c675a2a9a12dfad49f764c768c7ff5ef7665e42",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 0.354
+    },
+    {
+      "slot": 11,
+      "home": "加的夫",
+      "away": "西汉姆",
+      "old_prediction": "客胜",
+      "new_prediction": "客胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.2944077420811894,
+        "draw": 0.23578134901937037,
+        "away_win": 0.4698109088994402
+      },
+      "new_probabilities": {
+        "home_win": 0.2930736334671562,
+        "draw": 0.23534210205288264,
+        "away_win": 0.4715842644799611
+      },
+      "probability_change_pp": {
+        "home_win": -0.133,
+        "draw": -0.044,
+        "away_win": 0.177
+      },
+      "old_cover": [
+        "0",
+        "3"
+      ],
+      "new_cover": [
+        "0",
+        "3"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 1.992,
+          "draw": 3.9692,
+          "home": 3.1788
+        },
+        "亚值": {
+          "away_water": 2.0067,
+          "format": "decimal",
+          "handicap": 0.5,
+          "handicap_text": "受半球",
+          "handicap_value": 0.5,
+          "home_water": 1.8,
+          "water_companies": [
+            "立博",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.8,
+            "away_water": 2.0067
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.9514,
+          "under": 1.8257,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "皇冠",
+            "立博",
+            "伟德",
+            "香港马会",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.9514,
+            "under": 1.8257
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 1.9872,
+          "draw": 3.982,
+          "home": 3.1976
+        },
+        "亚值": {
+          "away_water": 1.98,
+          "format": "decimal",
+          "handicap": 0.5,
+          "handicap_text": "受半球",
+          "handicap_value": 0.5,
+          "home_water": 1.8033,
+          "water_companies": [
+            "皇冠",
+            "立博",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.8033,
+            "away_water": 1.98
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.93,
+          "under": 1.8417,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "皇冠",
+            "立博",
+            "香港马会",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.93,
+            "under": 1.8417
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/11_1332901_latest.json",
+      "latest_snapshot_sha256": "cd4421ea924625f5a626f54ba15fad469d1de4ff220b69f41e2f18d99ccc596a",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 0.177
+    },
+    {
+      "slot": 12,
+      "home": "雷克斯",
+      "away": "米德尔",
+      "old_prediction": "客胜",
+      "new_prediction": "客胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.22557468575159104,
+        "draw": 0.23969915283314208,
+        "away_win": 0.5347261614152669
+      },
+      "new_probabilities": {
+        "home_win": 0.2185910897906902,
+        "draw": 0.23673877569008941,
+        "away_win": 0.5446701345192204
+      },
+      "probability_change_pp": {
+        "home_win": -0.698,
+        "draw": -0.296,
+        "away_win": 0.994
+      },
+      "old_cover": [
+        "0",
+        "3"
+      ],
+      "new_cover": [
+        "0",
+        "3"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔走弱主队，防平或客队不败"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 1.7468,
+          "draw": 3.8968,
+          "home": 4.1408
+        },
+        "亚值": {
+          "away_water": 1.9267,
+          "format": "decimal",
+          "handicap": 0.75,
+          "handicap_text": "受半/一",
+          "handicap_value": 0.75,
+          "home_water": 1.9533,
+          "water_companies": [
+            "Bet365",
+            "皇冠",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.9533,
+            "away_water": 1.9267
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3,
+          "over": 2.0033,
+          "under": 1.7767,
+          "water_companies": [
+            "澳门彩票",
+            "皇冠",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 2.0033,
+            "under": 1.7767
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 1.7172,
+          "draw": 3.9508,
+          "home": 4.2788
+        },
+        "亚值": {
+          "away_water": 1.88,
+          "format": "decimal",
+          "handicap": 0.75,
+          "handicap_text": "受半/一",
+          "handicap_value": 0.75,
+          "home_water": 1.9475,
+          "water_companies": [
+            "Bet365",
+            "皇冠",
+            "伟德",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.9475,
+            "away_water": 1.88
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3,
+          "over": 1.9375,
+          "under": 1.865,
+          "water_companies": [
+            "澳门彩票",
+            "皇冠",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.9375,
+            "under": 1.865
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/12_1332903_latest.json",
+      "latest_snapshot_sha256": "cb4a43bc4ab29b6e84b04e5aba5aaee3a195fb68c6d3e3cec3b8203ae1a084d7",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 0.994
+    },
+    {
+      "slot": 13,
+      "home": "布里斯",
+      "away": "伍尔弗",
+      "old_prediction": "客胜",
+      "new_prediction": "客胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.28534776873983514,
+        "draw": 0.27143140863309123,
+        "away_win": 0.4432208226270736
+      },
+      "new_probabilities": {
+        "home_win": 0.2847446826374551,
+        "draw": 0.2729833986858949,
+        "away_win": 0.44227191867665006
+      },
+      "probability_change_pp": {
+        "home_win": -0.06,
+        "draw": 0.155,
+        "away_win": -0.095
+      },
+      "old_cover": [
+        "0",
+        "3",
+        "1"
+      ],
+      "new_cover": [
+        "0",
+        "3",
+        "1"
+      ],
+      "old_risk": {
+        "level": "低",
+        "index": 8,
+        "factors": []
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 8,
+        "factors": []
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 2.1008,
+          "draw": 3.4304,
+          "home": 3.2631
+        },
+        "亚值": {
+          "away_water": 1.8025,
+          "format": "decimal",
+          "handicap": 0.25,
+          "handicap_text": "受平/半",
+          "handicap_value": 0.25,
+          "home_water": 1.995,
+          "water_companies": [
+            "Bet365",
+            "皇冠",
+            "伟德",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.995,
+            "away_water": 1.8025
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 2.5,
+          "over": 1.8867,
+          "under": 1.9067,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "皇冠",
+            "立博",
+            "香港马会",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.8867,
+            "under": 1.9067
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 2.11,
+          "draw": 3.4185,
+          "home": 3.2773
+        },
+        "亚值": {
+          "away_water": 1.815,
+          "format": "decimal",
+          "handicap": 0.25,
+          "handicap_text": "受平/半",
+          "handicap_value": 0.25,
+          "home_water": 1.98,
+          "water_companies": [
+            "Bet365",
+            "皇冠",
+            "伟德",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.98,
+            "away_water": 1.815
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 2.5,
+          "over": 1.92,
+          "under": 1.87,
+          "water_companies": [
+            "澳门彩票",
+            "Bet365",
+            "皇冠",
+            "立博",
+            "香港马会",
+            "利记",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.92,
+            "under": 1.87
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/13_1332900_latest.json",
+      "latest_snapshot_sha256": "8d706eceffcd69c7fe79ed987dd7d7af39b83d471e7ef3273496de0ffcbd97b2",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 0.155
+    },
+    {
+      "slot": 14,
+      "home": "弗拉门",
+      "away": "格雷米",
+      "old_prediction": "主胜",
+      "new_prediction": "主胜",
+      "error": null,
+      "old_probabilities": {
+        "home_win": 0.8066511912215228,
+        "draw": 0.12350401170900073,
+        "away_win": 0.06984479706947633
+      },
+      "new_probabilities": {
+        "home_win": 0.8070308782835844,
+        "draw": 0.12340381073476908,
+        "away_win": 0.06956531098164657
+      },
+      "probability_change_pp": {
+        "home_win": 0.038,
+        "draw": -0.01,
+        "away_win": -0.028
+      },
+      "old_cover": [
+        "3"
+      ],
+      "new_cover": [
+        "3"
+      ],
+      "old_risk": {
+        "level": "中",
+        "index": 28,
+        "factors": [
+          "升盘配高水，主队穿盘阻力偏大",
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "new_risk": {
+        "level": "低",
+        "index": 14,
+        "factors": [
+          "欧赔强化主队，但需防热度集中"
+        ]
+      },
+      "old_markets": {
+        "欧赔": {
+          "away": 13.4167,
+          "draw": 7.5875,
+          "home": 1.1617
+        },
+        "亚值": {
+          "away_water": 1.8233,
+          "format": "decimal",
+          "handicap": -2.25,
+          "handicap_text": "两/两半",
+          "handicap_value": -2.25,
+          "home_water": 2.0,
+          "water_companies": [
+            "皇冠",
+            "伟德",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 2,
+            "away_water": 1.8233
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.895,
+          "under": 1.87,
+          "water_companies": [
+            "Bet365",
+            "伟德"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.895,
+            "under": 1.87
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "new_markets": {
+        "欧赔": {
+          "away": 13.4375,
+          "draw": 7.575,
+          "home": 1.1583
+        },
+        "亚值": {
+          "away_water": 2.05,
+          "format": "decimal",
+          "handicap": -2,
+          "handicap_text": "两球",
+          "handicap_value": -2,
+          "home_water": 1.77,
+          "water_companies": [
+            "澳门彩票",
+            "香港马会",
+            "利记"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "home_water": 1.77,
+            "away_water": 2.05
+          },
+          "source_water_format": "decimal"
+        },
+        "大小球": {
+          "format": "decimal",
+          "line": 3.5,
+          "over": 1.88,
+          "under": 1.8867,
+          "water_companies": [
+            "Bet365",
+            "伟德",
+            "10bet"
+          ],
+          "water_format_source": "legacy_pair_inference",
+          "water_raw": {
+            "over": 1.88,
+            "under": 1.8867
+          },
+          "source_water_format": "decimal"
+        }
+      },
+      "latest_snapshot_path": "/Users/bytedance/trae_projects/fourteen_26158_refresh_evidence_20261104_165743/14_1317029_latest.json",
+      "latest_snapshot_sha256": "389575e6f4e67f099363f4cb580d7c67409baf6ee787d9e87aa4c2fe27d7745a",
+      "direction_changed": false,
+      "cover_changed": false,
+      "max_probability_change_pp": 0.038
+    }
+  ]
+}

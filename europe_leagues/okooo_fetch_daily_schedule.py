@@ -19,6 +19,8 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List
 
+from runtime.browser import resolve_chrome_path
+
 
 def _league_code(league_cn: str) -> str:
     mapping = {
@@ -29,6 +31,9 @@ def _league_code(league_cn: str) -> str:
         "法甲": "ligue_1",
         "世界杯": "world_cup",
         "友谊赛": "friendly",
+        "欧冠": "champions_league",
+        "欧国联": "uefa_nations_league",
+        "国家队赛事": "international",
         "瑞超": "allsvenskan",
         "瑞典超": "allsvenskan",
         "挪超": "eliteserien",
@@ -83,6 +88,10 @@ def _parse_row_text(text: str) -> Dict[str, Any]:
     # 若不剥离 "1/16决赛"，会被误识别为主队，导致后续 MatchID/盘口串场。
     s_clean = re.sub(r"\b\d{4}-\d{1,2}-\d{1,2}\b", "", s_clean)
     s_clean = re.sub(r"(?:1/16决赛|1/8决赛|1/4决赛|半决赛|决赛|季军赛)", "", s_clean)
+    # 欧战资格赛行形如："第二轮预选 波兹南 01:00 奥胡斯"；若不剥离阶段标记，
+    # "第二轮预选" 会被当成主队顶掉真实 home_team（波兹南），导致 MatchID 定位失败。
+    s_clean = re.sub(r"第[一二三四五六1-6]+轮预选(?:赛)?", "", s_clean)
+    s_clean = re.sub(r"(?:资格赛|预选赛|附加赛|小组赛|附加轮)", "", s_clean)
     s_clean = re.sub(r"^第\d+轮", "", s_clean)
     s_clean = re.sub(r"\b第\d+轮\b", "", s_clean)
     s_clean = re.sub(r"\b(?:完|进行中|未开始)\b", "", s_clean, flags=re.IGNORECASE)
@@ -121,8 +130,8 @@ def main() -> None:
     parser.add_argument("--chrome-port", type=int, default=9222, help="CDP 端口（默认 9222）")
     parser.add_argument(
         "--chrome-path",
-        default="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-        help="Google Chrome 可执行文件路径",
+        default=resolve_chrome_path(),
+        help="抓盘浏览器可执行文件路径（默认优先独立 Chrome for Testing/Chromium，规避 GoogleUpdater 弹窗）",
     )
     parser.add_argument(
         "--chrome-user-data-dir",
@@ -139,18 +148,31 @@ def main() -> None:
         _ensure_local_chrome,
         _mobile_league_url,
         _navigate_schedule_to_month,
+        _league_slug,
     )
 
     league_cn = (args.league or "").strip()
     league_code = _league_code(league_cn)
+    # 缓存目录必须与读取端 okooo_save_snapshot._schedule_cache_path 使用同一套
+    # slug 映射，否则写到 other/{date}.json 而读取端查 champions_league/巴甲/
+    # europa_league，永远命不中缓存；且同一天多个 "other" 联赛会互相覆盖赛程。
+    league_slug = _league_slug(league_cn)
     league_url = _mobile_league_url(league_cn)
 
-    _ensure_local_chrome(args.chrome_port, args.chrome_path, args.chrome_user_data_dir)
-    s = LocalChromeSession(args.chrome_port, session_name=f"schedule_{league_code}")
+    chrome = _ensure_local_chrome(args.chrome_port, args.chrome_path, args.chrome_user_data_dir)
+    s = LocalChromeSession(int(chrome["port"]), session_name=f"schedule_{league_code}")
     try:
-        # Prefer human-like navigation: remen -> click league
-        s.open(REMEN_URL)
-        click_league_js = r"""
+        # 直接打开映射的联赛赛程页，彻底避开"热门页点击联赛名"这条会误跳到
+        # 当前主推赛事（如美洲杯）的脆弱导航路径。仅当联赛没有直连 URL 时，才
+        # 退回热门页点击，且点击后必须校验落地页确实属于目标联赛，否则立即中止，
+        # 绝不静默抓取错误页面（此前意大利杯等无映射联赛正是在此静默落到美洲杯页）。
+        if league_url:
+            s.open(league_url)
+            time.sleep(2.0)
+            click_league_result = {"clicked": True, "mode": "direct_url", "url": league_url}
+        else:
+            s.open(REMEN_URL)
+            click_league_js = r"""
 (() => {
   const name = %s;
   const els = Array.from(document.querySelectorAll('a,div,span,button,li'));
@@ -160,14 +182,24 @@ def main() -> None:
   return JSON.stringify({clicked:true});
 })()
 """ % json.dumps(league_cn, ensure_ascii=False)
-        click_league_result = s.eval_json(click_league_js)
-        time.sleep(2.0)
-
-        # Fallback: open league schedule URL directly if needed.
-        if league_url:
-            s.open(league_url)
-        elif not (isinstance(click_league_result, dict) and click_league_result.get("clicked")):
-            raise SystemExit(f"不支持的联赛: {league_cn}（缺少 mobile 赛程 URL 映射，且热门赛事点击失败）")
+            click_league_result = s.eval_json(click_league_js)
+            time.sleep(2.0)
+            if not (isinstance(click_league_result, dict) and click_league_result.get("clicked")):
+                raise SystemExit(
+                    f"不支持的联赛: {league_cn}（缺少 mobile 赛程 URL 映射，且热门赛事点击失败；"
+                    "为避免静默抓到美洲杯等主推赛事页面已中止，请为该联赛补充 _mobile_league_url 映射或显式传入 --match-id）"
+                )
+            # 校验落地页确实属于目标联赛，防止点击误跳到美洲杯等错误页仍继续抓取。
+            guard = s.eval_json(
+                "(() => { const t=(document.body?.innerText||''); return JSON.stringify({"
+                "matched: t.includes(%s), title: (document.title||'').slice(0,80)}); })()"
+                % json.dumps(league_cn, ensure_ascii=False)
+            )
+            if isinstance(guard, dict) and guard.get("matched") is False:
+                raise SystemExit(
+                    f"落地页非目标联赛[{league_cn}]（疑似误跳到美洲杯等主推赛事，title={guard.get('title')!r}）；"
+                    "已中止以避免抓错赛事，请补充该联赛的直连 URL 映射或显式传入 --match-id"
+                )
 
         # Wait for match anchors to appear (mobile schedule sometimes lazy-loads).
         for _ in range(12):
@@ -225,18 +257,22 @@ def main() -> None:
                 continue
         matches.append(item)
 
-    out_dir = Path(__file__).resolve().parent / ".okooo-scraper" / "schedules" / league_code
+    out_dir = Path(__file__).resolve().parent / ".okooo-scraper" / "schedules" / league_slug
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / f"{args.date}.json"
     payload = {
         "league": league_cn,
         "league_code": league_code,
+        "league_slug": league_slug,
         "date": args.date,
         "source_url": league_url,
         "month_navigation": month_nav,
         "date_click": click_result,
         "matches": matches,
     }
+    from domain.evidence_records import record_schedule_capture
+    payload["v2_evidence"] = record_schedule_capture(
+        Path(__file__).resolve().parent, payload, raw_uri=out_path)
     out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(str(out_path))
 

@@ -19,7 +19,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 
 def _project_root() -> Path:
@@ -28,6 +28,10 @@ def _project_root() -> Path:
 
 
 PROJECT_ROOT = _project_root()
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from runtime.paths import current_season
 
 
 def _run(cmd: list[str], *, cwd: Path) -> Dict[str, Any]:
@@ -47,13 +51,16 @@ def _run(cmd: list[str], *, cwd: Path) -> Dict[str, Any]:
 
 def _replace_markdown_section(content: str, heading: str, new_block: str) -> str:
     # Replace from the heading until the next "## " section (or EOF).
-    pattern = rf"(?ms)^{re.escape(heading)}\n.*?(?=^## |\Z)"
+    if heading == "## 推荐文档结构":
+        pattern = rf"(?ms)^{re.escape(heading)}\n.*?(?=^## 错因标签规范|\Z)"
+    else:
+        pattern = rf"(?ms)^{re.escape(heading)}\n.*?(?=^## |\Z)"
     if re.search(pattern, content):
         return re.sub(pattern, new_block.rstrip() + "\n\n", content, count=1)
     return content.rstrip() + "\n\n" + new_block.rstrip() + "\n"
 
 
-def _update_five_leagues_skill_doc(repo_root: Path) -> Dict[str, Any]:
+def _update_five_leagues_skill_doc(repo_root: Path, season: str) -> Dict[str, Any]:
     skill_path = repo_root.parent / ".trae" / "skills" / "five-leagues-season-review-rag" / "SKILL.md"
     if not skill_path.exists():
         return {"updated": False, "path": str(skill_path), "reason": "missing"}
@@ -65,7 +72,7 @@ def _update_five_leagues_skill_doc(repo_root: Path) -> Dict[str, Any]:
         "## 推荐文档结构\n\n"
         "赛季总文档建议保持以下结构：\n\n"
         "```md\n"
-        "# 2025-26 五大联赛赛季统一复盘数据源\n\n"
+        f"# {season} 五大联赛赛季统一复盘数据源\n\n"
         "## 赛季总览\n\n"
         "## 最近窗口基线\n\n"
         "## 最新批次\n\n"
@@ -108,7 +115,7 @@ def _update_five_leagues_skill_doc(repo_root: Path) -> Dict[str, Any]:
 def refresh_repo_docs(
     *,
     repo_root: Path,
-    season: str = "2025-26",
+    season: Optional[str] = None,
     recent_days: int = 7,
     full: bool = False,
     update_skill_docs: bool = True,
@@ -116,7 +123,7 @@ def refresh_repo_docs(
 ) -> Dict[str, Any]:
     result: Dict[str, Any] = {
         "repo_root": str(repo_root),
-        "season": season,
+        "season": season or current_season(),
         "recent_days": recent_days,
         "mode": "full" if full else "quick",
         "skill_docs": None,
@@ -126,7 +133,10 @@ def refresh_repo_docs(
 
     if update_skill_docs:
         result["skill_docs"] = {
-            "five_leagues_season_review_rag": _update_five_leagues_skill_doc(repo_root),
+            "five_leagues_season_review_rag": _update_five_leagues_skill_doc(
+                repo_root,
+                season or current_season(),
+            ),
         }
 
     # Always rebuild the generated markdown docs via the official CLI command.
@@ -135,7 +145,7 @@ def refresh_repo_docs(
         "prediction_system.py",
         "build-season-master-review",
         "--season",
-        season,
+        season or current_season(),
         "--recent-days",
         str(recent_days),
         "--json",
@@ -167,7 +177,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="更新整仓库关键生成文档与相关 skill 文档（默认 quick 模式；仅仓库维护，不承担运行时 skill 自动更新）"
     )
-    parser.add_argument("--season", default="2025-26", help="赛季标识")
+    parser.add_argument("--season", default=current_season(), help="赛季标识")
     parser.add_argument("--recent-days", type=int, default=7, help="统计窗口天数")
     parser.add_argument("--full", action="store_true", help="全量刷新：包含赛果同步与 RAG 重建（较慢）")
     parser.add_argument("--skip-skill-docs", action="store_true", help="跳过 skill 文档同步")

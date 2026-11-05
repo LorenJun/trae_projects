@@ -9,9 +9,13 @@
 
 from __future__ import annotations
 
+from datetime import date
+import json
+from storage.frozen_inputs import read_text
+import math
 from typing import Any, Dict, List, Optional
 
-from runtime.memory_samples import load_prediction_memory_samples
+from runtime.memory_samples import prediction_memory_samples_path
 
 # 判定"高平赔 + 大让球"相似盘的默认门槛
 DEFAULT_DRAW_ODDS_FLOOR = 4.0
@@ -26,7 +30,8 @@ def _to_float(value: Any) -> Optional[float]:
     try:
         if value in (None, ''):
             return None
-        return float(value)
+        number = float(value)
+        return number if math.isfinite(number) else None
     except Exception:
         return None
 
@@ -58,20 +63,33 @@ def _is_draw(record: Dict[str, Any]) -> bool:
     return str(record.get('actual_result') or '').strip() == '平局'
 
 
-def _completed_samples(base_dir: Optional[str]) -> List[Dict[str, Any]]:
-    payload = load_prediction_memory_samples(base_dir=base_dir)
+def _completed_samples(
+    base_dir: Optional[str], league_code: str, cutoff: str,
+) -> List[Dict[str, Any]]:
+    # 风险展示只读已有样本；不能在预测/回放时隐式刷新并写入生产记忆。
+    path = prediction_memory_samples_path(base_dir)
+    if not path.exists():
+        return []
+    payload = json.loads(read_text(path, encoding='utf-8'))
     records_by_league = payload.get('records_by_league') if isinstance(payload, dict) else {}
     if not isinstance(records_by_league, dict):
         return []
     out: List[Dict[str, Any]] = []
-    for league_records in records_by_league.values():
-        if not isinstance(league_records, list):
+    league_records = records_by_league.get(league_code, [])
+    if not isinstance(league_records, list):
+        return []
+    for record in league_records:
+        if not isinstance(record, dict):
             continue
-        for record in league_records:
-            if not isinstance(record, dict):
-                continue
-            if str(record.get('actual_result') or '').strip() and str(record.get('actual_score') or '').strip():
-                out.append(record)
+        try:
+            sample_day = date.fromisoformat(str(record.get('match_date') or '')[:10])
+        except ValueError:
+            continue
+        if sample_day >= date.fromisoformat(cutoff):
+            continue
+        if str(record.get('actual_result') or '').strip() in {'主胜', '平局', '客胜'} \
+                and str(record.get('actual_score') or '').strip():
+            out.append(record)
     return out
 
 
@@ -113,11 +131,16 @@ def assess_draw_risk(
     current_odds: Optional[Dict[str, Any]],
     final_probabilities: Optional[Dict[str, float]] = None,
     base_dir: Optional[str] = None,
+    league_code: Optional[str] = None,
+    cutoff: Optional[str] = None,
     draw_odds_floor: float = DEFAULT_DRAW_ODDS_FLOOR,
     handicap_floor: float = DEFAULT_HANDICAP_FLOOR,
 ) -> Dict[str, Any]:
     """评估当前盘口的走平风险，返回结构化诊断；任何异常都降级为 available=False。"""
     try:
+        if not league_code or not cutoff:
+            return {'available': False, 'reason': 'missing_history_boundary'}
+        cutoff = date.fromisoformat(str(cutoff)[:10]).isoformat()
         market = current_odds if isinstance(current_odds, dict) else {}
         this_draw_odds = _draw_odds(market)
         this_handicap = _handicap_abs(market)
@@ -133,8 +156,14 @@ def assess_draw_risk(
         is_high_draw_big_handicap = (
             this_draw_odds >= draw_odds_floor and this_handicap >= handicap_floor
         )
+        if not is_high_draw_big_handicap:
+            return {
+                'available': False, 'reason': 'market_shape_not_applicable',
+                'is_high_draw_big_handicap': False,
+                'this_draw_odds': this_draw_odds, 'this_handicap': this_handicap,
+            }
 
-        samples = _completed_samples(base_dir)
+        samples = _completed_samples(base_dir, league_code, cutoff)
         total = len(samples)
         baseline = _rate(samples)
 
@@ -147,7 +176,9 @@ def assess_draw_risk(
         band = [
             r for r in samples
             if (_draw_odds(r) or 0.0) >= draw_odds_floor
-            and abs((_handicap_abs(r) or -99.0) - this_handicap) <= HANDICAP_BAND
+            and _handicap_abs(r) is not None
+            and _handicap_abs(r) >= handicap_floor
+            and abs(_handicap_abs(r) - this_handicap) <= HANDICAP_BAND
         ]
 
         cohort_rate = _rate(cohort)
@@ -177,6 +208,8 @@ def assess_draw_risk(
 
         return {
             'available': True,
+            'league_code': league_code,
+            'history_cutoff_exclusive': cutoff,
             'is_high_draw_big_handicap': is_high_draw_big_handicap,
             'this_draw_odds': this_draw_odds,
             'this_handicap': this_handicap,

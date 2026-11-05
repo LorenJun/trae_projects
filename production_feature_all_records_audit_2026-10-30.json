@@ -1,0 +1,4956 @@
+{
+  "status": "PASS_READONLY_AUDIT",
+  "as_of": "2026-10-30T03:02:11.422715+00:00",
+  "all_feature_records": 324,
+  "qualified": 0,
+  "rejected": 324,
+  "ledger_writes": 0,
+  "before": "cbcbed310af39edf4e5a448ebb2bd6a2d6792751e7b240c74a33b1cbb08c9100",
+  "after": "cbcbed310af39edf4e5a448ebb2bd6a2d6792751e7b240c74a33b1cbb08c9100",
+  "rows": [
+    {
+      "reference": {
+        "record_id": "0021ed29-7380-4584-a6a8-1f1d21585620",
+        "payload_hash": "f5f00b4dfcd54d60e1c2592c33348b5032ff96c5d18be5fd93f2d97fcf2e7cfa"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "00a46b5b-f96a-4a37-9c16-d3a3bc75f25f",
+        "payload_hash": "67c4b7a736bac6b047827916f36e74032c6fb52a482c12685171773b6fb151a7"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "050cf6b6-328c-4c11-8380-25de69cb8f8f",
+        "payload_hash": "f8d9e99dcf2681a4bdc81e1c518416666595396c563d961f4d9fe56c0499dacf"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0558d8c1-49e2-41ab-be85-825bdd31c38a",
+        "payload_hash": "9c7a5168d2ed78b25001da36c95e38c3368354e9488fbc0f6a0f84dc9ec0cabf"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "057be9e8-fc9d-4df3-b346-889aa39b35df",
+        "payload_hash": "3cc478490fc0b20d8113fca66ce1de12b8f01a5c329613ae3794d0ef875f4612"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "06180b70-d073-411e-af25-70f54ed67fe6",
+        "payload_hash": "3c6d52fe5dcdf5ae469e07313ddaa40154d213f6fdca568f5e18e431ff7c5e63"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "06e73d73-6195-440f-bc18-d0fa66732fec",
+        "payload_hash": "614017f5262f800384624b3917027b11011c14fe7e099a8e8c44a0012a1e065a"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "073346c4-3af6-4c16-893a-bbaf4fd926be",
+        "payload_hash": "18c63662628fbd566a80c1ab0a0b68392f1e4c8723a4600f88b3acb7da37393c"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "08373921-b5e3-4823-b63a-847c17919aad",
+        "payload_hash": "d27cbf642a9a309eff19171b76776fbc64d68302b47ef3c93374644b296aec5e"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0906314e-af0a-4693-88b5-535b9711f7a6",
+        "payload_hash": "95335134afd23aded4b9ecba5bf1a603eef235dfd0bb24b0ae17ccfbef5fc945"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "09067485-a36d-42d6-a6e8-dc5efbe6bfc2",
+        "payload_hash": "2bbe7c3ee6f0a7aa9f5b81ca521aa84e5b4a78bce83c552b70695eb3f56137b8"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "090cd51e-3fe1-47ac-b6be-276a6552677f",
+        "payload_hash": "5cf7c293f8beeb22705b2a86cece0a3890c6c4546ca787a27fd871047653eeca"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0949d40f-c25d-4a90-baa7-afad0fe05029",
+        "payload_hash": "0874473ed5f9c80fad1ff65cde4fce34dde614219da2cf763a0391eda27bc116"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0a990e37-2769-47c0-89b0-5d95097d4375",
+        "payload_hash": "8d16d4d449b015f24cce4fb3f543f1a2536a8b3125608070035d02df893ab2cb"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0a9b48ca-847e-476c-8fbd-64fdf44cc5f4",
+        "payload_hash": "1453a499c1ad2c53c5a863b1e9e4bc15c55670f119eacce59f4df297dbf4ea1e"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0b7349a8-f204-4253-a449-b5271764120d",
+        "payload_hash": "2fa095c0b305620ffc24ab0e4d246dd11a692f9176d985f7e23fe70d30ac61cc"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0b80d4e7-7b17-491a-a614-bcea3079a3e4",
+        "payload_hash": "ce3b71810c6bc0ce085af1f68fe479fe45794d2cc8ca2f2565e13cb7a866f92e"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0bc870e5-69fc-454d-88e6-04d6cf6f0ecb",
+        "payload_hash": "b95159e402a223d350d6b99bcf400100ad68d053fd134dd61b535ed3d074318e"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0d19df97-4bda-41ff-8c71-a243a1ee3d73",
+        "payload_hash": "b1d6ff2d09aaa54937c6c412797e067423040ae484f688fe790a8d0fbb76f0ef"
+      },
+      "league": "bundesliga",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "0eeabfe1-b1f5-4df6-9710-26ce0cd5e66c",
+        "payload_hash": "8276d015a6b516d35ef927d14f64f7fd5362a16b10f58ca6045fba61ebd11e84"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "10838f43-afdf-432e-aa9c-bb41a238dbba",
+        "payload_hash": "a0b9937c00bb382ddc439b4fc2924fe42d0cb5a63822080cf40184ded4f82b26"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "1162e698-3088-4a5b-810d-38aed0d8f067",
+        "payload_hash": "a0b1cb0c4334dde96ec8398ee808b8d344a04769902f062ddcd8082daae4011b"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "12394192-8d57-46b9-8535-ca5f189c59e6",
+        "payload_hash": "42d51f5c32ec473dcf61c3549beee26eeddd2d8df17877ba162fa3676358a85f"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "12aa65b9-8c9c-4ce9-88dc-07bb9a387c76",
+        "payload_hash": "2de445ca765001731b4afe6616c09b4713b10610eb1ee7b5aac0c1ca09cd6aef"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "15c214b4-49f0-4a9c-a258-5c655b59ed48",
+        "payload_hash": "11810ada81a83b00a52dc43e0ce33bafb95d24bdb59a20d61dce37c68bf7a35a"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "162d6210-d6e4-48c5-a39f-00960013d87f",
+        "payload_hash": "9bc1c1c85f4b0399d4219461fe7527b4bf8da39a6c3d6e42124b74ed5d61011c"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "1638b346-5fab-4451-9e9b-bf72dc11e83f",
+        "payload_hash": "d3ffdcf6cba755982a7a69db553c02a4bb7f68b31e86b1dfbfc725a77a46742a"
+      },
+      "league": "bundesliga",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "19729c77-4469-4c0b-b7dc-c606c1b64698",
+        "payload_hash": "a6c6f2c5630339614d1fe296fc44bb3ff3e7d31e5f6da88bc3690e641ef03ee6"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "1ae364c5-7b3e-4373-8ea7-d417b9144132",
+        "payload_hash": "ad046650bad66ec053e7dc82b6e0d9396dc0202e2ec116e72ecb3ec9cf36901a"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "1b246ce1-95f9-4417-8c25-05ac07729a37",
+        "payload_hash": "e11637c21341c87a423f96c92084b42a55f88e182230aea8435bcebb5d763de7"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "1c958a93-c05b-4721-9e74-a09f6416b0a9",
+        "payload_hash": "8ccf8e9e18585498ab50ee04dcdf353bae127f88142cfca92088eed1eba919ef"
+      },
+      "league": "premier_league",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "1df2d577-a096-43ab-98e3-63c29d642e5a",
+        "payload_hash": "32394df304c7a9aa8121b77eea2942cbd2ee427c849dc87ad9019082ccfe5269"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "21e8875c-65f9-4951-a03f-4fdeed94a685",
+        "payload_hash": "8c09f7c5fdd1c1d8565263bdb125bfb68bdd3be42befdef5b1dca787771c4337"
+      },
+      "league": "premier_league",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "22f4fa44-abcf-409f-a0ba-e9798d3ecb01",
+        "payload_hash": "152ca54c32368a3ea531d9254d3abdb1477f40f54fe1c8c7f893704ed485dd03"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "22ff364e-50a5-4f26-be98-423f76bf06b8",
+        "payload_hash": "8a2babd165f1ba3f924512e91262b11e980b06f231955344d5afbb7e6eb36243"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "245183e9-942d-4aa9-893b-4fb8ad7c0197",
+        "payload_hash": "489aadf71c0a26e5016f4e34dc5266c041bda036aef673cdc0ce8ddd999cfe38"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "249f5ef9-cdf4-43f8-bcb3-3ad821484863",
+        "payload_hash": "e0d772b007f5bf7146a2fb19ab1d49c148400a4a5ce5116b56e5715951b83f8f"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "24be1bd9-cb2f-4bb1-8525-7a77d933d64f",
+        "payload_hash": "53d2c10095b6a3126a04ff146b3ad363df08134c61cd56a962476ecca8e3347e"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "25ac9989-fd2a-47ea-9760-3fe8d95ba85d",
+        "payload_hash": "3e7213b921c0cf1c7a712758664acaf5323b9fb0cba0d999bf802e183c03468e"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "25ce166b-ee0b-4766-b53a-61c053417e5a",
+        "payload_hash": "9b57411b674617264d7457a3690128f71157d626f418b7f39e5f6a9e10e9b19c"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "261063e7-8c32-471c-bef8-aff86ce6074e",
+        "payload_hash": "bc061c3f777b785b20567b84f36a860a19ba2d4c8e60d3dfaac14658d20d5753"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "266bdc50-dd67-45fe-bff0-4cdf2d9f42b7",
+        "payload_hash": "5f89d78fd5de438ab83916fdc4700f403ba13208e4e976b516cf944b1ccb4c70"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "28abaf10-3bff-41a8-b72b-e236b5c4949c",
+        "payload_hash": "7e2f3bbbbe1068754c57c1d4a7e1638697c0f16e6feb7f755e70c7113483c620"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "29bd2120-c688-45a5-9cf4-38d6dc05a9bf",
+        "payload_hash": "88527760c087e2e8d38ad1266899120bf4022a0bf97f220df6934b8a7a9caacf"
+      },
+      "league": "la_liga",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "2c2e86f2-d4e4-4ccd-8db1-8421f059ed87",
+        "payload_hash": "7038efcab0e44881724a8bce7a00b89fba60cd3972a4be024acd602f3d13987c"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "2dea2309-6390-4673-a263-be5a66a4410f",
+        "payload_hash": "829768aba725a631d27f36ed79e0ae86cacb58faf6037aa2e426e2239d9e04eb"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "2e13ec94-539e-4b6b-8bc2-47ae52bced30",
+        "payload_hash": "2213e6b592e425468dd7ecf221c73b22492ee363298b64d79ccbd5f0b6eec070"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "30233c8d-2d98-402f-8d6a-2e7ea11509f2",
+        "payload_hash": "34b64191360a19484f860bb424d83d12a66d42f3248aa6c25e4023b3d06aeab1"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "306c0063-daac-4e85-89ef-51567ab6deda",
+        "payload_hash": "3daf09344477b599cd4b6f6f1a528ee6f3584c3545ae33dc8fcea34e660be491"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "31318aaa-c7db-4140-b803-dff670f7c61f",
+        "payload_hash": "bdfc1f10c12d73b0de4e665efb170ff4c5e13b2a03d8aab6eda75745fb4bd5cd"
+      },
+      "league": "premier_league",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3140e13c-6d54-400e-aee1-294f5e7249bb",
+        "payload_hash": "7a4a33f395bca4fca7c3855dd93335cc8b7a35c9d004d57499be2bcd0149c8ef"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "317c0de5-09cb-4caa-b100-47b8b6ed3cad",
+        "payload_hash": "f531969ee97c2a757da3f20c1761c5ffe199668f9112d8480371d201892c4a44"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "324448d5-bc30-40d7-908c-3ce97948eee2",
+        "payload_hash": "548078142f91415650a53cf9556d660ea6fac034181ab62c7b600f3f05cb3f27"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "33c406dd-da1f-4e66-9644-e50cb8070572",
+        "payload_hash": "17f378b9cea37647306df500fa7b52d1884f9c37f0839bdcc5a4592a6e9c63de"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "33ebd530-f8c3-4bb3-bcb1-0b1cb007f72c",
+        "payload_hash": "737c032a8c3b67a06ebc34fdf86fc7426e44711d68786ddb9eb1e13019b7f0a4"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "353c18dd-b627-460f-b1c9-6f3bac9961f2",
+        "payload_hash": "ced37f34c59f1b0ded553516c90ca942574b6b24d11988b848e3c2ed3917f17d"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "36632040-d2aa-4948-80a6-4d7d66b95141",
+        "payload_hash": "36b6e00f271443fb179350912fe1c0a5dca51c3774e291372302f42ddb4b5681"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "36658fe7-947a-4309-9129-94eadd912757",
+        "payload_hash": "22766ec05e2020207052e408ee89342a8e5934241a0b6e6cff7d25fe132e5274"
+      },
+      "league": "bundesliga",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "37337e2a-d420-4a8c-9cea-9fb4eaf80687",
+        "payload_hash": "74b54a54edec97a38bee9dedd7cdf5458644a6bc582c92d7cca2edf6222b2057"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "383b5ce0-b18f-46a7-bbf1-513c2d3ae4d1",
+        "payload_hash": "e74338cda6d2cd1086716fc6bd86e66a252d75669b1084aa0fee95901234ce10"
+      },
+      "league": "bundesliga",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3a1f66c8-12b1-43b0-bc24-7f9059fe0149",
+        "payload_hash": "7618b9ab63fa301f734e4fb9a03ff6895fd0291f84df3e62a78117efd787cf04"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3b8f9c5f-67f4-444c-a348-d77fff912844",
+        "payload_hash": "66245062c033eb0fcd82bcc2f64b14d03637612678a181ae9095d29d7e6d9ba0"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3ba11d33-2665-4b6d-8970-bf03d750c466",
+        "payload_hash": "a48f9541ca9013053b2d21276b008e16e1d707df1647766326baba753d5b0301"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3befd78a-afde-4197-bb82-33c3c7b74875",
+        "payload_hash": "5fd6fa732c772fe95a494d3aae43de6fccb448b15e0c497a3d56a52ad3c4689c"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3d927909-ad9d-4c7e-913f-5f71720f9213",
+        "payload_hash": "a58cdd00cf9d84268ad6a4975c0f5305f530d0e37d107a21a20ca598505c9e9b"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3e0a3c42-e94b-4d8e-a711-990b03591d17",
+        "payload_hash": "1cd02eb50f9df3341d8309426e2b7402af9907a1fea4032efc6f4a97cc65272a"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3e8875ec-c2b0-4a3a-bd9d-64dfa2d0c7d4",
+        "payload_hash": "883e135ff70c01529a1a3919b603e7d7ac2613a24118926abb994013508cae96"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3efee504-7f52-4246-9373-ffa0065ff026",
+        "payload_hash": "152cae895fcc56bf53a7ed76888a1571d57def4af3a26b7c8b4bceeda3d2a1c5"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3f154cd7-470b-4bbf-8d42-b8f26280166a",
+        "payload_hash": "d685e07a1b692c3eeec0e1b762534ca5c0df1d600ec8ecb3d383be01ec172441"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "3fdd0e9f-1a16-4177-80a6-958561da64ea",
+        "payload_hash": "0fcd3b09bddcb3221158a1db761597d59021e40b74f71775a484279030a32797"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "40cd6451-5b05-40a7-bc43-80a8ca2353e6",
+        "payload_hash": "d19422aaeebdff428b463625468aa51925a885b76122cb9eeeb1c01b7956339f"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "417d2422-2e7b-499e-a444-725a5b2b585f",
+        "payload_hash": "eafb898166c0c0989946c5689a70ec0e4214eb2e6282646a8136831d1d1db213"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4212864c-492d-47c7-9e2b-e24b41ad54c1",
+        "payload_hash": "7b47621c64f4f35562af99ab46c493f9845273e437d0850660f071fca0412c20"
+      },
+      "league": "bundesliga",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "43696adc-8047-4dbc-8398-8d849e2e5ec7",
+        "payload_hash": "0088fbe035480eed1cd88668cdcf1bb1093cdf1ff0379171b51a3618bf28856c"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "438fe2d7-411a-4169-83e1-6949766cc53b",
+        "payload_hash": "aabaa58ffe45f70a75f0a3f8faa8740dd1e4021cd1b12025983fa167dcfac58a"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "43bc6570-0a94-43ca-8a27-8cc257260d6c",
+        "payload_hash": "088cdaa88fbe2e650a761e9662753a802438f6ccdce42a8e39683429c12f2381"
+      },
+      "league": "la_liga",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "447ae42b-dc05-45f2-8d7b-b228ee3cf758",
+        "payload_hash": "c59b60619aef902e4ec01fececc86cb350283808163286c9f64ac7f2ed4076cb"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "453febb5-8662-447f-bbd2-cc4d0760ceec",
+        "payload_hash": "515f43b884dcc8c8bcd8d23c7c95a1251ba54c10aa95c374abcbea3157dd394d"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4568b0dc-6bc0-42c1-872a-4325c573d065",
+        "payload_hash": "2e860bb1955dccd61a4f713da1fa4439fc55e6339c25982755cdd7c72de07f72"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "45ca3f58-0723-40bc-8e10-01c1bf5e91c8",
+        "payload_hash": "7dd4ae51bddf56eefc49a5048e0e616f77e9a4430aaacf173c53466c51c18c55"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "46e88dc1-e882-469d-b6e0-683b122a52a4",
+        "payload_hash": "0c8344bd645c49f4037e8e40c88a228019ce99429abe471dd22c2e4fcac17e9b"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4709314a-1b8f-49c5-91bf-82ada01fd5cf",
+        "payload_hash": "0bf510734daf84c6b8c0ae6b5690e883b3bb65432ee65a6073d6d4a9f80352f9"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "486328b4-2219-47ad-bdc3-0a77b09ec7b4",
+        "payload_hash": "822af8d6ce5f811e31680a4dbbf205cab810ba6fbfe4a7e7dd96dfc54f8a4684"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4968f082-02f6-4aa0-9c74-147c5b9e1c11",
+        "payload_hash": "6d0dfbe3673c5ef657bd7ea3eedf84870369b9c11dd3b6ce0e06945b514dc153"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "49c0ee25-43f9-4268-a4c5-1bfd5155763f",
+        "payload_hash": "583ab1aef11bb40a1181aa28d06db5704a793dc862d278935c4c1f894126a81d"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4a28c4f1-b1ad-4eec-898d-9dfa07e6bc61",
+        "payload_hash": "299adfc5af619f16babe8bf29d81c603cff0b7a6ff0178a14d99b611119f5a0f"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4aeaba0e-f4a7-46eb-b190-841a17ffdfa4",
+        "payload_hash": "bc81b67473bd5b03943951cb7d34e87509bf62c7544ce18e085aa39b635c3f26"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4b093afd-4641-4d38-9831-453babf6316f",
+        "payload_hash": "41aa2b531917378c2d0a27fcfa37147d805ca1e8d42447471b67af8564ae3322"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4b245547-ece5-45a0-b4f4-eed28d047f48",
+        "payload_hash": "1d04908263093cf0976a21c09f6058bcd707ae4527cde3e950a0d5bfb02f677f"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4bc16c83-8a65-4469-8300-cc4918bbf72e",
+        "payload_hash": "d89fe05652f4b53a46ee1385afdf703acb418a4ff6fd8d7155fc50304d95c8dc"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4d29ae08-58bd-4236-a500-e9dc8da0ecc3",
+        "payload_hash": "dad5f60d8e3e183735914d4a4cf0b864604a16b1fa65a358db933fd208ae82ca"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4daa6ff5-6b43-4a1d-8d0f-1be1e77dab8c",
+        "payload_hash": "2105b4e9ce8666881d7aadeefd295e4f5595e2a578d7cd78016f5bdc0a9ada8a"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4e50e334-dfd6-4531-8e17-85e36bbd56d2",
+        "payload_hash": "6ecda362acbe49fe6e8d24b7dc738ca4e6c727e64cba6310ac88e9f35b461934"
+      },
+      "league": "la_liga",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "4f0b82a2-e1cc-48b0-b76e-ae51f3f568c4",
+        "payload_hash": "06a8cddba6502cb470ef7045593387349b411473315032a54d98214946505605"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "507d59e6-842c-4fac-a7af-5961b9fb1d3c",
+        "payload_hash": "bd7a09f9c8bb1ac0551071f2d5d107777e08a02878aab417d9e801e914f31fef"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "513c920b-bab5-4ed0-a875-9f4d9dbaeeb0",
+        "payload_hash": "4cc21c1c052f9e19d789b6d78d090ce13e9c348bdacd5713769a5ed0422f5539"
+      },
+      "league": "la_liga",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "52c21da4-ede4-4851-9c81-be6af9c1cfbc",
+        "payload_hash": "78b64c72476dc0b03aef204f4dc615c1db8637789936971a69bd26fab6474434"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "52dd8aa8-05ab-4304-9195-fefe9b7cb0ba",
+        "payload_hash": "2a9c95f205bc5e016425ef9e7198f0c829281deea0e09ef6d0e2c013cda56cc4"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "52e6d84c-9ba6-48ae-a82e-fae80f8d5a67",
+        "payload_hash": "13c36574b7472b33d4544d0807d5483213f136910a0294cefd261c6125f257ee"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "55587dba-950c-46c0-bed7-54fe41129ee0",
+        "payload_hash": "4e1d5e15d2a5e1ff0c327683d4ca8e27b6ce02f963e2f5c4502cce90ab98b8ba"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "56c8a158-d207-40a7-9fb5-fdb59122b0ee",
+        "payload_hash": "10d2d3a4fa89bf7d3ddfe841dbae1750d31f7b103332d22e4759c5dff935e448"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "58fcee80-375e-4155-81e6-f78bb9b32490",
+        "payload_hash": "732b4ca21c8efd5117544166f43597d373b25fe4e8a7b5d6476676f957454be1"
+      },
+      "league": "bundesliga",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "59a623c5-ab27-4cc9-acc9-81de6261a184",
+        "payload_hash": "8a6a1b46e41ded7050999fb4e9d9d93f36f112880cfb2e96f14375e3c0bafe56"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "59e1ea33-1b4b-4f03-b1cd-c76aacb68c44",
+        "payload_hash": "0782ed9ae5b96a3e873c3a867a8507a67396a3584ab4c439ef54b9df7c2b2304"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "5a6cd050-e966-481f-99ad-4aae38f23861",
+        "payload_hash": "b8e640e9fc1e96199d404afb45b7992c2cc879991a1ae4a1723eb2bbce6ff551"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "5ad011fe-9d6f-45ef-8594-25914cade3d3",
+        "payload_hash": "97286c882c72df88126c06d15bc8d2c7c452fedfdf6d20393af6abd603d107ac"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "5c9c9c75-8c3d-4591-af24-1cd51b6c78da",
+        "payload_hash": "eb25a1e53df137a25a5ade83239d990efbe8344b28c470c75896f23f846a9c6b"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "5de0406e-ce4b-4e74-89f6-74fe17fffcd2",
+        "payload_hash": "fafb2d815268bd0fa27307092e80a9d5a916defa23b03a60883749f7c9cdb7eb"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "5f2a2123-2c2f-4e49-8a2c-40480f3a2bc9",
+        "payload_hash": "b18a70a567481f03d7dd253d79cbe27cf6710d34d66260b4a47b5c04ad9412ff"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "5f4409a8-16a0-4c2d-a684-49800e8bc25d",
+        "payload_hash": "aff0bc38e3727bb0eb089278f5c2a3cd92e4e229d029634075f2fe545a1a488a"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "5fd93d38-beb4-49c6-8199-34f86a23b50c",
+        "payload_hash": "eb496084400d3a9fa8e6c3c15501aeb4a6a4041e197f0240a5e2058225a19525"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6234670e-9546-4050-afe8-acc0b625b5f4",
+        "payload_hash": "b746fa5d33af093027c81eb9aac5f7ec633c3fb71a651634ef2313bd0102f131"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "63802569-107e-402d-a7f0-2148dbf51f1e",
+        "payload_hash": "2d6c600614dfa8745827cdcbee27eb65550e6ed52f9f9e1b88564456fc0ffd4a"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "63ece461-f7e1-4143-96a2-017487385ae0",
+        "payload_hash": "3cbd6e6e21ff0149dd74212baa1c81679505ba91d18cb64724e40e4ee228f022"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "64059ce6-4940-4053-b3b3-dfe620a38d5e",
+        "payload_hash": "2a9fdc601c54fc2427dc2932a71e1ddf044fba5da264259860c13cb7787aa5c3"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "640cc012-1631-4221-b1c8-abb81b5b88e0",
+        "payload_hash": "06f3bdcf88315b05f120f515f105178b644d17ecb0b72edd6d013d91c50f6b54"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6545d54e-5752-4765-903f-ad13a843f1d1",
+        "payload_hash": "62b8b28b7f13bbf54ded1c9f829a50711199d0821494529fcca53536661c5085"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6612ccff-ef3e-4e40-a47e-6ce775151c14",
+        "payload_hash": "95d4038bcd791715ee0d28e33e502deee6ab187448795148417b262abb604ae7"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "69c5a3c2-7102-4e33-ac06-f3c5d93f6da5",
+        "payload_hash": "f9d8d55a802712465f2793e59a3615f290e2a1c3d0a18f2148739c96d387c360"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "69f356b4-f595-4854-83ff-95f0f8504908",
+        "payload_hash": "d4e6fe828aa9b3e7ea5c23d7a33979f8c6da81f94ef59350d81bcbb1738916dd"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6a08a59b-3467-4d7d-87d5-9fd1d037492f",
+        "payload_hash": "1fc3c16b342957945653768947dd9d71845ad9fec72371b1264cc610ff0a2665"
+      },
+      "league": "premier_league",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6a759347-093f-48f7-8f6f-b9cff5bc96e6",
+        "payload_hash": "570806571c9d67a2a0b459f9c98601165a35231300ab781dc56e6b3968b10b10"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6ad7f115-e453-4628-a34e-4542380cfacc",
+        "payload_hash": "61ee9db2fa6dd57097f10416a52dd32c20cd8bea735f651b633f5ad8baef125d"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6bb3f974-6184-4712-92b1-788096a0596c",
+        "payload_hash": "5b14d7c9c077a82738d57cce232d31a435795e84931fb6bf60fc4979f5ef09f4"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6bb818e5-a5ce-4c7b-a1c3-78d004873ee1",
+        "payload_hash": "92dc23c555523d509f83728786f20fb2a211fca3f89c652fd7dc1bb6873f2175"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6d54d966-f6f3-476c-8e7b-871ac8bd9257",
+        "payload_hash": "5723599f6f06fafbed49fc7da995ab5ba17270e9133765b2e62cb878e11de74f"
+      },
+      "league": "premier_league",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6e0ee64c-aff9-4aa4-98cd-0a718f1bf858",
+        "payload_hash": "93076cc07bf48921b3b9d3367a29dad5bb732935a25ea4668d3bf512bfdf8d65"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6e36ce3b-70e1-4157-9f49-4c75b7b59541",
+        "payload_hash": "c4eaf335e953b21267efdffb345cc23640e421c862df6d4a6bfb07afc49ab98f"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6e438057-98f8-4f76-a84d-9687a8059304",
+        "payload_hash": "4e10a4dc4f6f933b08cd2a321208feac27f0833ffeb3b98177f0cd40c5a9c301"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6ea9374e-18c0-4f2e-877b-a7a971a7b435",
+        "payload_hash": "372be7a1ddc9f063b1ed4a709c5839cfd2a31d10b525c0fbedb2aa1fd3c4ffc9"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6f6285f0-e441-4ed3-8eb2-dcc7b28735e9",
+        "payload_hash": "21d004f0aac70c50f9bb1a54c5b67eba41474580158fa70ac56816c2482074ef"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "6fb07446-f880-4ae2-85a0-131fdefa7525",
+        "payload_hash": "004d9fe2c09e2b10ec1bef07683b435db90668567295209018aacb87f312d58d"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "707e8e24-1a4c-4887-89e6-8ff192bdaca9",
+        "payload_hash": "7a61bffa20b2ed30dee60c3ac33c0a77ae177a0aff0201a6f0eda6311480deee"
+      },
+      "league": "la_liga",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "70e7c946-4439-48d6-b353-5902cc958a66",
+        "payload_hash": "7a8d8d8951a270968515cbf71dd9ef8ed011e93a99919652b74834d371efde58"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "72a2f00d-4043-4502-9246-8a3dfebd9030",
+        "payload_hash": "c43779695adda2756691cf393d771c947850d4ea5d2318d6b80bd5f95ef1235b"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7308732b-8684-4ac6-9b02-0b1a0d930af2",
+        "payload_hash": "c8bb675c53ae68c400b5f3cfac042b9cee9c7d363adfdee77cc771861319e0af"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "73e9d29c-d1a8-4103-9b61-8b09ea767e5d",
+        "payload_hash": "cec076e66e9c3b169f7645ea111dd4bfcc6a265687fb6edd8bd3b4bf1e925273"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "742cc386-370b-4b5e-a195-323ac359937c",
+        "payload_hash": "c827a50c334fcf472f3b05e6cb0f4f0f20397572b007a076cf38e9d68cdca7d7"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "74530795-21e5-4bb2-be12-854b841a1fae",
+        "payload_hash": "3d595083da9ca8cae7b69470e5eaf20252058702b75a6d4ef052c8ff4623eacc"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7540568d-d18d-49f4-bb2c-eeb102afd7c7",
+        "payload_hash": "c7030cc3900cf5d582d56bf3bdb248a124fbb79e4cd29f3c293867d192ad831b"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "75e05dc1-7806-45fb-95d8-a0083583d129",
+        "payload_hash": "c44775d22f65f39c9d1af92b7abae00c6d3e6a023a84836ff68abf632b6946bb"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "761da98b-f68b-49b5-8ba3-a65ef5190621",
+        "payload_hash": "c17debc32710087e1c7d2977af2f676ed9d86ada9b8bd9f5f4cc33cb64bacd25"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7699b1b1-7eea-4bbe-92cb-1f4770d09f6f",
+        "payload_hash": "7f264f2551e94014af393110159cbb2099a851e9cff7c105165240a691324d3d"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7782bea7-8fe7-4ef3-b34b-9293948b808d",
+        "payload_hash": "658e1c02ed5b65d2f4c2e0f14f8170e24c139f9a7317449d95e641c259caddf0"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "77ebcc30-8dc3-49b1-9743-9a15da203869",
+        "payload_hash": "d25e942477bb2079a98b07a1bb46257a14b502ce87d1aec4c1c377fa26503592"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "788c14ac-7d27-47af-814b-3ca40cd2fd9b",
+        "payload_hash": "319a53e81da1d9d7433ef8b4108b5885cc55adcc06cd6ce5e843d48d0de31295"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7a0eb720-be82-4ccf-a6f0-ce39acb2f870",
+        "payload_hash": "df70303fb408d0f74edcd8678b15672471826c275fc4778f1a382f32cc469a24"
+      },
+      "league": "la_liga",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7b1da17a-96b7-4d87-a1d0-53a0e900f5fa",
+        "payload_hash": "10f3c6112e2ddef076778986e27a38c2dd453695b7b76ffefe1497a1e6cbbb2c"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7b390ec1-22c0-4d81-b1d0-a7974ad5b0e0",
+        "payload_hash": "465ebcd8a7ee578e33751de964a0e056691cb97d130d81fecb074729a9df08ab"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7b4ea224-b846-4710-a782-fd3b3dde1690",
+        "payload_hash": "57cb4181f68c7119c8fcd4c1270c7fe198a8f57a27e43467c53915e28cd17ff3"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7cd2a0cc-22c2-400e-8192-f111a735c843",
+        "payload_hash": "743000a8391dd668894cfd9aa7d6202ceece7221ea987def4929dd827c1ec62e"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "7d34f8f9-30b8-4be8-ac2c-4413e44b17b2",
+        "payload_hash": "5f0ac9125681f1db8e82715215deae709b64f091b728c77fdfb07fa026750e57"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "80bea839-7676-4b6a-b2b6-fbeb88400753",
+        "payload_hash": "66d26a91c429e391b89267aaf9f28117428e82f11cf5694b4c7749772aa19cf5"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "829e79ec-2725-47bf-b30d-96a7fde547ca",
+        "payload_hash": "1c56bb8da5f75e71bf4656e4f25db5dbc1356c488d4983f73991a835444e308f"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "83c7ce8d-6ad4-4024-8834-8131a9f168f4",
+        "payload_hash": "bf7588f6fc632c13527b2b6e17f61c7e84766f35d2120b18974f82ffe4c85e6d"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "863a8e72-cc32-4b5f-8d2f-4d7438d089ea",
+        "payload_hash": "c1f22e85d1f0e788bf95a7b8e1e736efe0883a8397ef08496d0d77e7b0d7c672"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "865d9d07-4c81-4648-8d94-49a09faf5740",
+        "payload_hash": "49abe19123eff275c3caf10c443a6bf645f815131e7ea432d291f32dc37ecbdf"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "86b1aa52-fe6a-486d-8532-8c6df5c77ed5",
+        "payload_hash": "128c62c522ad62d9a7ae973a9536e5c36e6e7f68095b126aa98c5101d56601f8"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "86dfc580-ae7e-4761-85c8-fe801994562e",
+        "payload_hash": "a0324e8b9b53f5f6093ff6f31c65d6e65fdd5daa020177e23b489c8b68b6d033"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "872618ef-fcdf-4521-ad98-f6239a3d2168",
+        "payload_hash": "60d583a5d89ecf25170b16c618d650de8bf800a4f759824071934e5a505bfd61"
+      },
+      "league": "premier_league",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "8773f44c-8ec6-4bd9-9ba0-e6594243880d",
+        "payload_hash": "d2e60297ccb1e64183e8123cb0b165bd6287798afaae70bbedeaf4d0c05ca61c"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "88ac12a7-67f7-42f2-a13a-904761894868",
+        "payload_hash": "8e393c4296cec36e94fcff26d40dcb7c9b0d5b0b44950b313da75c3648b1fbd4"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "88b9630a-da30-431f-a6f2-d1bc0f9703fe",
+        "payload_hash": "633f470ae692a834435c1bf0fc55396cfb35337a571e7acfbc70abc451e3735a"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "89340b4f-0124-48bd-b4c2-b110c2164a59",
+        "payload_hash": "c9677052db5446761b31ae54553c3d93730a0bde9bdd804ff1dab910c5b4b704"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "893b4a58-d660-481e-9417-be0550e4b8fb",
+        "payload_hash": "9fdf802dd615a6d27602d1e2cd88a7ea8983b78d18388262b533f801a890d964"
+      },
+      "league": "la_liga",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "8a6144f0-3c6c-47b0-9165-a0931a2db248",
+        "payload_hash": "9a2a4400694be4f047488a945d3fb0be31e8a4a12d8db3a28c0a2746ff6f9e46"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "8abad1a7-4706-490a-b7ab-c30b97d823df",
+        "payload_hash": "f2db5509d3996f95051db52b61a854dbf772353c1c267992c563bf1b3c2556c4"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "8b273c5b-0dbb-438b-9839-cbf04af15528",
+        "payload_hash": "0474dc56b5805aa0d552c453407b38588640f9d23e1a519dfebba9fde714acf9"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "8c0facec-05ce-47d8-964b-4dff60cfab96",
+        "payload_hash": "2913fd356e2f4c8ae962892a39c0f827cb48e5a26fac291ffabe0ce1d65e94fc"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "8c358de5-990b-48ab-b391-e55b693eac0e",
+        "payload_hash": "963133905f79859429869438569726d900363f782886365e5251db2b0311847d"
+      },
+      "league": "premier_league",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "90522f65-483f-4b0b-9550-8642c97b53d1",
+        "payload_hash": "d8ab7f9e8a8e19b1fb4e5c33369cacc06eb523bff1cc1bc0d2abb6d24d7d6b88"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "905b0d0d-a02c-4c1f-a8e4-1ef79e3eb5a7",
+        "payload_hash": "62ee7f5fab1dd5b1c1370fd8c733da7dc4293cb907207edfcb01be241e8bc008"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "908c874f-a6be-402f-8f17-58cd8e1cf196",
+        "payload_hash": "b62e59ec6c0e3dc043d055267b35009ebf74f5024a68c4b3ed14c6e3fb32854f"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "93b3e6bb-f03b-4d37-970b-d2cbe5013f6e",
+        "payload_hash": "a0cee7201b443e98b5b3406ac0a7236d8eb8715c31053f30d829a905a4c65a27"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "94a0a6f8-61dd-4d09-be87-4d4bf4a06522",
+        "payload_hash": "cde61a2e61b3bec5d86eb4131a1ee090ea5ab5cb6f73516a63c398f10594ddf1"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "95552890-30b9-4744-b301-da2a2c00783c",
+        "payload_hash": "7353a50fbdbd70b5db6b66a6d0321f8465b1c1f007473d7f75c15767c2758933"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "9633ceb2-6572-4026-bc70-6f3d9b67856a",
+        "payload_hash": "e5a61731dc615a0ea3bab1647552a3c03d8bfc31c78112399c7cf2bb522458e8"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "96452afa-6b1a-4f47-b1fc-30feb2f108f1",
+        "payload_hash": "f049ee9d54d2f3a9fd8e4dbab7681957b297b3bd973c269a1d1cfe945022cfc4"
+      },
+      "league": "bundesliga",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "9671accf-dad2-4858-8aa7-7e72cf876144",
+        "payload_hash": "3e0cf4ad061064f615715f21bd994551327f353c099bd1b688b5a5fe1cdec0ce"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "9716b79e-fff7-4003-967e-ed28a819507c",
+        "payload_hash": "8960cf01e973ea181a146e224364475cd6011150a5ea77facac81fbd07f1d492"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "97b1045f-dd55-4b8c-8ef4-a9c2c38241fc",
+        "payload_hash": "bc9517e5a6337c141239860f63792af6bb26de6cbc92c87704ee7de4f68f48e8"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "97f39a6b-f436-48c2-99f4-d7ff0e995acf",
+        "payload_hash": "f034f66a4484a0f8b1c47207eef19c4a0fc3c29e93152bfdcbf064d5ba7c03db"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "98397cdf-fbee-459b-8785-fd3fef9359db",
+        "payload_hash": "b4e092e377b1f66056469ced981b9ba6bda6ccce540bde08c9a8ef6e8fb19608"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "9a62c4dd-e4a1-4041-8857-2df13d4258f2",
+        "payload_hash": "657fc329e317f4e3b4c24cbdcde875865b06582a8d49d7fd228242d30af74b66"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "9bb639c9-689f-4781-81b9-65b4ef96049a",
+        "payload_hash": "ed16eb95b42412bd952e3e3350b2862cf26b0e485840076d33710118ffa838b4"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "9bbbd8d9-7c6f-48e4-b559-f7aacd562075",
+        "payload_hash": "e5056cfbc429dc38e99eeffe82ca58122c022d1d9799a62573a475aeae965f47"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "9c5bb6f2-0d50-4977-8a18-207bea945c0d",
+        "payload_hash": "5ae5825e4b4806e4e366c3643cf8a9f2147fee036e79b74f68f7df7e44ce159e"
+      },
+      "league": "bundesliga",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "9d74a2ad-1be3-45bd-8f91-2176a95e9dec",
+        "payload_hash": "dec529fc4d4846d5f49b8cddb93a5f3f4088c0bd326a922796db43f2c2b2634d"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "9ee5b319-010f-4915-9e01-565192b9a325",
+        "payload_hash": "77b2912ee5e2320a044fa4a1847f38499500c71d54f36a2d49812d760cb87f91"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a0048dc9-8df2-4904-82bf-538461fbd52c",
+        "payload_hash": "a173af3a3fd65a6ad9c71b53161c39186cf716a8192800bcf529e5d74fdb11ce"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a17f87f9-4be8-4ee9-8d2e-86623cff2eb5",
+        "payload_hash": "d088d80d0ca49836a6fd7ba683fa87b4f6e003f0fb45892917db47ee446acc78"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a28d80ce-2655-4e73-8388-e84d7e64fa76",
+        "payload_hash": "364516a2fa72a5aaeb109d50f13517edc46c4c36ba3697e7799d08a1221b52a3"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a2901b24-d959-4529-afeb-02476729daeb",
+        "payload_hash": "c02598dec72c862042069a0aaf6cd4b08c45fd9b2e07afe4aab30d92b6b7b1f2"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a325ba7e-14ad-41c9-824f-da5b419d817d",
+        "payload_hash": "9f7f2a04662e4c36b6de5a36243a67dd35089f922e8313cbff485b0f26e1aa75"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a34eddfd-14d4-4aeb-b561-a1103f023ccb",
+        "payload_hash": "74629b230f620f80fc0cf4143ac122515d600ae5fc652b56a548be86f84ce391"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a35c4e8b-50c3-4101-9577-ea37662c19e3",
+        "payload_hash": "3d6fa4ad3be7bd347a76ac022ecdda25c40f6338714ab7ffb64779fd6beb1f22"
+      },
+      "league": "la_liga",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a4bfff52-95d1-4517-9aac-42d47e5cb9c1",
+        "payload_hash": "5b773b9fe65fe265d36c93a213544974ebb20ebc31b393ff7553c82d3db4b455"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a51d8b9e-6229-41a7-a5f1-0a2305e097ec",
+        "payload_hash": "7c0103489193dd56c6728e0953342c031121bb88a2c868e38494a95554077686"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a59c8458-835c-4119-a983-e802bcedafa5",
+        "payload_hash": "d47d6f837a47d5925359a3880ccaea97d2310f1c91efa5653a75e77fca1a8d67"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a6227938-c0e5-4172-9dd2-e8e1cb70c5b1",
+        "payload_hash": "5c8a74a3f76544204aa28a12996cc3738f841cd85be68ce90e54bac99e63feb8"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a6369c03-8e83-4228-8a53-622f881cf3f8",
+        "payload_hash": "43519e518b4756c2d6fb666fadc1c8af62a451349011b23ee14f4a2e98f2f1d8"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a66e2dc1-9030-4a66-9d5c-8640bb40f5c6",
+        "payload_hash": "1d818e0385fae718fafa6baa25e3aaf25e58c6091910d46eda64d95befb42102"
+      },
+      "league": "la_liga",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a6abbb38-96fe-4610-97c0-0521aab725eb",
+        "payload_hash": "270a5b02683aae8a7b347c5c5e505917d805593393a133da3e4924b495902360"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a7878090-b307-46f5-bb47-977e151e3ac8",
+        "payload_hash": "4c6a86bf6e85f206036a09a496d6a27b869d2a8d7d66439e0a799040464fc61b"
+      },
+      "league": "bundesliga",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a7b0c9ef-56bb-46c1-95b0-200c2a01f8a7",
+        "payload_hash": "bc191802cd78cc7b205bd85cfa83ac6340969cb0236a7097881dc39510984847"
+      },
+      "league": "premier_league",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a7c75e50-51b2-42a5-8249-b65c98578df9",
+        "payload_hash": "f3269c002effd9c2ee8d2a7631d7205a6c0efb39fea3219ad7780c647d772fd1"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a8107baf-99ad-4728-8b7f-6b3ea4f7f3ab",
+        "payload_hash": "93c6f1371e2537430824d80fdc534301dca5b6a84b0a71aa1e5818925a15d742"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a83a3a6f-ff07-4fcf-a7ec-ecacdba55891",
+        "payload_hash": "839a44cfdc6978d468344573b6f85237d04c8f65a192d5002ff96861f3ef11a2"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a912de0d-78cd-4295-a843-e670e0d37d60",
+        "payload_hash": "ddb85dc069635cf021428d2a4daa9226559699d4620eecc4045652df29f9b614"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a938d4c8-636c-46d4-a9cf-fa87f7e0e746",
+        "payload_hash": "3d7c3a78e7e0f62c344f2b2c7d4d5e21e8e39778acaa4c018364a20718174815"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "a98162b7-6090-4f4b-9b46-0bf50c3d0be4",
+        "payload_hash": "4d178d59c052b1cc9dd73c8401663f5363dc42b2132c14b775be20a7f8a58295"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "aaad5749-eace-4045-a89c-dc968d3b1883",
+        "payload_hash": "016ddb62c02e990d59d05542991b08eff9f6bb669dbf72c4b64f56c2b6030bdb"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "ab9da635-a672-4e1d-8aa2-7e216e16b0ca",
+        "payload_hash": "393f9ab403f4b0a2559691efa0616e2deec98f90560fe2aff4649b6f013f6de6"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "ad3658ad-9ca1-468e-8be2-19facecefb68",
+        "payload_hash": "16cee474fc2963e5f2b972bbde9ce81417f0478f3ca442022f105a34e634c888"
+      },
+      "league": "la_liga",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "adca37fe-768b-4b8b-89e6-cfccec42cb6e",
+        "payload_hash": "d9f6ac1185a6991cc898b257f530c6c6e0c8fd1239b0586552f718e279dfd1a7"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b007e642-28d3-4dc2-829f-565bd5a4dc45",
+        "payload_hash": "bfbf34531704f515a41bb2f1f2248ffc0909ed84d8e8b066c7954514ca5d6c02"
+      },
+      "league": "premier_league",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b0ef7367-29e7-4230-aed7-1217fafa7b95",
+        "payload_hash": "01f2382346c8c971ed4380f24a81a3d473f7ef92eb79da107303cf11f34a5c6f"
+      },
+      "league": "la_liga",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b0ef983b-559b-469d-84e3-6ab6cc1d107e",
+        "payload_hash": "6c5ecd41ffbc488d3ca93282f99d994742489b1aa456a771a60fcdae3ba7c325"
+      },
+      "league": "bundesliga",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b2033577-05cd-4f20-a64b-7d21b8ededd0",
+        "payload_hash": "d5efdf4c5f777b568f1d3d53a2a8764277ea79adedc304f43819d16ec0054ed4"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b3bcc711-6a50-4ecc-9a3f-fcabc6b35cf1",
+        "payload_hash": "3e97fe0ccd248001756d56bd67329f08d6349ad487e49b35e78a22417d0b694b"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b3c7a9ff-562d-4bc6-9d4e-87f32560ddba",
+        "payload_hash": "dea5258eaa3cd7cc0599d09bb041e05a42aa863f266d33bdf70c2576f117871a"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b3ff2992-d396-42e6-a7f2-3d126c1de678",
+        "payload_hash": "631accc111321480f5e1ebfcfd952d8dc7117cc09be1574fa5a76b5fa846c272"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b4321173-9948-4488-87fc-2e61396d7d57",
+        "payload_hash": "6fb4225d7771288f416bcd18df7c0364d8986a70a926578f00228deb02240b5f"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b483a7e8-849b-406e-ba5e-8e81852fac81",
+        "payload_hash": "159ddcb09be341d4f2f63b678fca6687876887bcda42474b23deeadcca0ba972"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b82341b2-b740-477a-938b-0a598638c518",
+        "payload_hash": "82d9d79ac0737da2fb5007953c895321a1409f691afcc9a8a22607c7e2d4aeba"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b824aa3a-cc63-4562-96ce-bcd1e87d8933",
+        "payload_hash": "1af1674f67288196f867dbab2146e25bcf1227683ca14ac6ce84e90d7a4eee0c"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b89c510d-bf17-4625-87c5-5d251861dd58",
+        "payload_hash": "cd96b0c7765eae1b87669a5b56ca1dbb23099300fe12c2b209fdac7e57d07546"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "b9a05aa8-ea1a-4326-8278-130efdaf17ee",
+        "payload_hash": "af7300fceebc663ec37805623b919bdfb89f33d695f64f0dddf9e6f7e5ce3f27"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "ba2ba4e4-9a1a-4ce3-bd2f-d74ce6c0f059",
+        "payload_hash": "6dfbbeaef30d06a16c90aeed1a9bbc9f2355aa70b2d247082d272e520a4c978e"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "baadf127-851c-48f7-b65d-18e51fb17e30",
+        "payload_hash": "df2d7d4629ba8090683d125acd37271e4ee83c5c3a6548b77b345414ebc173e1"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "be71379b-e6dd-4bc5-86b3-b5530c348883",
+        "payload_hash": "3cd655958ab0335e531682899de09a6a0c4a6c136b4ec14230eba0a538ff7f38"
+      },
+      "league": "la_liga",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "beb28657-b830-465a-aad0-ecb1dae744e5",
+        "payload_hash": "00cf8d26c1cbdf3a32789e5afe07a581f5abad63d35967d3fa0b177af853e0ad"
+      },
+      "league": "premier_league",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "bef7bdb9-4c0c-4816-943d-376b720038bf",
+        "payload_hash": "53b3d4c9c50202b2df8a551d8351d11406b4e5fbeed77746c3535baecf6a5817"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c035f997-de67-42dc-88d8-fadefa9af781",
+        "payload_hash": "73a46b67e117c5cb030a85f20f58b7079cef472d0802e295bcaafe9e0d29c8c4"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c05e4e8c-3c7f-42dc-a62f-2b43485c14d5",
+        "payload_hash": "8e5f1498dc1340734b820d756d0c7dfb62f8be5ad6a7d4354f681d633280cdcd"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c07de823-558d-4cb0-88f2-9deec480a3bf",
+        "payload_hash": "2cdd16ffec87d81bf1d6ea1fdcf34225136882f168e54bf90bb169a94b613c8a"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c082e2f8-1bd7-4ba4-9029-884f8261d317",
+        "payload_hash": "96bb19bca661a74316fdc955ea9f7d6470572c170116653551c8e7ca3f4b1f6f"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c0ae03a2-90aa-428a-9c0a-cc29700f486e",
+        "payload_hash": "f7b24491a529d12b72bcec7fcff866ffa8f42c00226ba6bfdaf421fa842b956f"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c13bf211-c3c0-4ec4-99fe-0e693f1d7dd5",
+        "payload_hash": "40a449ea4ea5ed31cb1e262db4d728c6de2dbdc6d05bfa70cb07c6f28aac1f58"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c25ec72d-38b1-4b70-8718-8fd6deb2a27d",
+        "payload_hash": "c5d4e05e43a5442a45145c4bf2b5eb14f09ef97efc88a2029aaa675fb9ab421e"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c2a7050e-86a9-4518-b2d0-0e07e08b06d1",
+        "payload_hash": "b842c8519f4162deefa2d2e574f73d5212f86688a62211f46a5ae994b2f90827"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c4becc87-78df-4819-979a-8f8f460f7d55",
+        "payload_hash": "97607f44274950077a426d9ca7ae3c44f06e59e2bbc7125d12970fa566bf53d9"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c6b3e86a-e836-4eb6-a8b3-9bcc4fbb0a33",
+        "payload_hash": "ff14d13ebb3f568b60c2427a31b7e2844182a39add63e70c3d3f0b12c8e4fd2f"
+      },
+      "league": "la_liga",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c805dcc7-846e-479b-a379-ee2c7fb3957b",
+        "payload_hash": "600c2ac5036ca1fd719e7a01dca94e0db8a18aeab80e61008bfe95fcf82a9f70"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c88771a2-295c-4066-85ab-b9c9ae78954d",
+        "payload_hash": "ff617aaa873ef966e5f106c6fcc6b55a3de6c863c6efa97c5bd896ef42f3091d"
+      },
+      "league": "bundesliga",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c88b5a6f-0938-47a3-b445-b7382d04ab65",
+        "payload_hash": "67741ad016f02c56818a80cb58597de8f9ccf903f8bb6d1da0417598b0091bd0"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c93b0bc2-96b2-407b-99be-493b0bd8fdfd",
+        "payload_hash": "7ba037f983ec1e4bf31b689b7be1dff4e6af15cc8525297e78f0c7592880e939"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "c960c4dc-e93c-4ab3-bae6-a0e2a2d0da1a",
+        "payload_hash": "520231130f1be5f778bfa086f271a64d176b17c7d3446a0a1e9c4431ee7e4094"
+      },
+      "league": "la_liga",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "ca358bb9-28a5-4e2f-a4fe-49576d0cca10",
+        "payload_hash": "1702f2c52380cf04f9f2fe3fd7667f62c6cb373a8b8447fb055cb72220475d5f"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "cbe105d2-173e-4414-b82a-b1abb99616f5",
+        "payload_hash": "d757791aff93a8c38162e8a959ded9bcfb1f943ed5eb58b083c88f962c6e9900"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "cc5ace36-272f-4c9b-8cca-9a20dc2c7f34",
+        "payload_hash": "113db1c9fe7445db0a05ccc692202865edb3668e699864e3a3f63f935ec66d77"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "cf84f93a-be0c-497a-8255-49a48222be38",
+        "payload_hash": "e680d0da1a468f25c195e3559449c4fbed8d1b76ce487841420a30af15a5e62c"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d469d598-61e7-4924-94cd-623dc1e2e5bd",
+        "payload_hash": "3c1e5dd636228f0b6545319e7bd4f9759d4d72ef9ac300dc1bea2543cbd0cddf"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d5871422-bdba-4cdd-99f5-c965e688d0c0",
+        "payload_hash": "9967c29be0be3d895d7382b6feb63e3b5fe2377a58dd3839053f64c47d2e9ab1"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d58f0115-6a39-440c-afc3-01d17e72d6d9",
+        "payload_hash": "c523f1c270363f33190c9bab3e03f11431da1e5857bbb0025c263656ce195d9a"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d59077fe-359f-4dfe-9932-1d4b5abacb55",
+        "payload_hash": "584cdf3f8cbd9184cf7455dd55da0ee808a3280bc3e0f32b273e61c3934a1e24"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d59fa0aa-5e7f-41c6-8026-264006b3a2af",
+        "payload_hash": "d3a00e8c085263d9cba9454d3470618f1a4bcf1d0ec5ed9ba8bf79c1cf036b32"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d5c59ad0-2ee5-4538-ae09-8a735c65ee4d",
+        "payload_hash": "9c53e6f7cd619823df531432b515f6071088f1a7717969568ac7500878c37e8b"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d7d1a2c4-f939-445a-a8de-c8b5f870e9dd",
+        "payload_hash": "274df9ee38f46abd6fe23e551132d130f6f1e32b581dcf396bb65babf76cdbc7"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d815ee64-0d01-4fda-aafa-4ac84b4012b6",
+        "payload_hash": "c4adc81415d4c54896152b6f44825cd6f625f20c94c413077e1e858b97ac0d94"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d8367012-cfe6-4fcd-b70d-e10c5b7826a7",
+        "payload_hash": "213702b8e06044b5b5db5c747811f84c4668391bb874c54597699db6c8c329b3"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d837f670-1528-4d8f-84c6-282c658a9305",
+        "payload_hash": "493f1ef46ab5735f83290cc4a47fbdd64d2838e9b910c28152418ce550f184a2"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d84ef5f2-4456-4a32-8f37-7d433dc59b75",
+        "payload_hash": "25f95851af211d12d54e1374b0cfb900d6a857a07dd9e288385ebd9ba84e9b2b"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d875e422-5bcd-49df-bbe9-dbc4e758848e",
+        "payload_hash": "541d0f3cd70bc188dfa79152c975fae00b993c0317a8842c45ceca12740da005"
+      },
+      "league": "premier_league",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d94cbcd2-2794-4c75-a144-d0f56d878511",
+        "payload_hash": "be29322311fa95156e1b67c28c75b74d0542d092ed99466ef3c85ff8e692c5a6"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "d9d71c57-5cf4-494e-92b0-9deabf4f09d8",
+        "payload_hash": "88522f405b946b687dbd5777c1e843f22e9db826f3857c0065bfa2ccbadc848e"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "dac752e6-410f-430b-97e5-e7ce1d36ea94",
+        "payload_hash": "5376c4fb3c02a7d055210df4fa66023ac53bf10a749de7a79f0ce4799fd98fb9"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "dc716122-cc11-4256-87de-f864d23f7083",
+        "payload_hash": "e23835435b9f5ddd3635ff8f627d699724152929aa3721d2526a418cce077cdf"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "dca349ff-4269-4259-b70e-2d05829e7a00",
+        "payload_hash": "1d1c2cd2ad798c692dbf84d27f5cc96ec070744e588075ac6b21a46917eb8a3c"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "dcba1201-c85b-4976-b460-d89888cfb015",
+        "payload_hash": "7944ec18331cc842dbce97d8a9ca34c7b5936b928c6a5812d688ffebd8e151ce"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "dd07440b-9f02-462b-aa58-aa7773ad4117",
+        "payload_hash": "ac88b9ac2db4ab90b189c335c93f0dc2c9273962b5fe149371b1a105c98d761a"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "dd185538-3ef1-4d0f-ae29-041534633b2e",
+        "payload_hash": "10ac06049180aba7a720c247ba6a4473e7445b7d9c304f7c21c18c9fcad301d5"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "de251a93-2e6b-491b-809e-6fea56db2f38",
+        "payload_hash": "2cc3f04d2eb5958b0e82ced4a7e13081405e92cb1d5d35b9198f98c6d3e28692"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "dea2ad63-e70a-4774-8812-cddf210c2dec",
+        "payload_hash": "36eeb44ffcc397e936a730de8df2e1cf16e90709d39bf66d5bb587190fe4b44e"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "df363352-09e7-40fc-8259-2a8d09aa19c2",
+        "payload_hash": "8e13a419b022df2119ebaddc5145d3d97e23f4ce7b1b21f33226aab574d34de9"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "df908ab3-85cb-4e46-b863-f297e6ba8645",
+        "payload_hash": "49dcaa3b0a1631d89498a760c1c44d1de4813015797cc4e4b94d89ae7e87cd0d"
+      },
+      "league": "la_liga",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "dfbf7323-3042-41d6-a460-caa8c69d54ab",
+        "payload_hash": "08c8546983c8b8808c8f074004e5b6c4f612f39f2272f06cbce0e33306911913"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "dfda1283-bba6-4512-a88c-f87c4d68c576",
+        "payload_hash": "0e985e024129a49205b45926a1cbf3210198bed41d1b7d66adf1e9a3c870e267"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e02e8988-6ec7-4f41-9c06-060dcc94ecab",
+        "payload_hash": "381b3d57262fa16e9f0bbe6a70b722fa8511ed2b561cf36b23f833fc03e37b11"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e048aca0-73e7-4be8-818c-7f7c7a2d06a4",
+        "payload_hash": "bf9ce1b544e48b595da6f5099934c3644b373d7657d99706a0efb10053ebdfe1"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e139d923-30b7-4227-97ae-49414b71b786",
+        "payload_hash": "feebc60a77652876b6a8acdc0d99ed2a677c109ea427565c575e8a7476147329"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e282b80c-68c6-4de5-880a-738ddc989696",
+        "payload_hash": "c199468550f0d74c210dd1226b87332cefa8a9758847e0f7b8ae2325b35d1c32"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e2c7aee6-0276-4a8a-a0a6-c4d3d35ed468",
+        "payload_hash": "7a2a5596d4e31533192abb3784781ce746c1a42f34d041cddead1b4bc3d9c9c2"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e41460e4-2fa2-4d9d-9c3c-e6ee3e4c8ff9",
+        "payload_hash": "42b0b8b68ba1b6e426d1b0e9ae62e64db98830052dcbde4fe697ec509d6bb558"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e4b485a5-678a-4912-a724-43ac0f92d216",
+        "payload_hash": "2d7d2ae77d8720595e3858dfe688be7c5c1b4a05b26193d31ac606f2e5fc1071"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e4e4e94a-dd9d-4b6b-90c7-ccb0057b07ee",
+        "payload_hash": "28b44bc668e196b9dfadb39f747cac6cf64c61e5b030e43c5ee4449a022a862a"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e4ec662d-0538-406b-8acb-20e2074c6b48",
+        "payload_hash": "2538d3281a2296808dcc7cfe0678c07746a9512811b7ac5d1522024194bf4240"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e51c7753-d9d2-4df2-94fe-388cbf6408d0",
+        "payload_hash": "0f53b53b09a16fd19afbb12e7dcb0b3b3a2086524a097f227ffc1f7cbddf855d"
+      },
+      "league": null,
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e59fcb52-6d4c-40aa-8249-4f291b848dbd",
+        "payload_hash": "565d91926e338070d29fea44dc593b4b314a9ff0583c7ed7e0ca038a5d0720d2"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e5c4ba88-477d-4413-af85-dbb84f055733",
+        "payload_hash": "3a9a43ea2cd00d9aed3e6b349d851bc0d4c69fd18fedcb2f0254e683b31c58f3"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e5c5381c-6a12-45ad-8611-1e9450c89ede",
+        "payload_hash": "f9aa007b7357545d659a723c34a79f530a33c9a3e44e543b343d09e9a8fbe68e"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e784f62e-1336-49dd-9696-c4bee251db7d",
+        "payload_hash": "d9676d955a4e843e7b050372d96b197bca7908c3f9a2e58e1244dd8a278256e6"
+      },
+      "league": "premier_league",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "e7d50cd1-3dbe-443b-bd12-4d4d3eb35729",
+        "payload_hash": "3010d4e09e22263eaca0e34746a60dade6522d75162a876bade5f7e12a391dff"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "eafdf61e-e6be-474e-aa4d-b5364df93849",
+        "payload_hash": "8d7311b7aafbb0aabe698a0b546b0cf330a47c1e3b78791467cf5602806a5ca4"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "ebbf1048-72ed-46f4-8f7e-bab349711213",
+        "payload_hash": "772462ae59011844a3c013b5cadd14f57318c7a76be70afa452357de7d00d1f8"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "ec81e47e-7cf8-4b7a-9713-c8c01fd454ef",
+        "payload_hash": "209fb877f56f94fe5ec6da5a4032ec87c13ebb2764cdfa94e5ddcdb0a150f69d"
+      },
+      "league": "premier_league",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "ed8fa2bb-f930-4018-83be-5ac2b467c13c",
+        "payload_hash": "c92dbf6095dc8b604ba7a82f00c7f859872dff62932a2e96076085ca7347ea81"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "edcbddea-1037-4d02-a6d3-8d0592cbb3b9",
+        "payload_hash": "63a532a44c16bd2c4965e6806fb6f92340f0a77ac69418c34b0c6d9797cecf19"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "eec66689-d57a-4772-bf25-fe83bc8c2f77",
+        "payload_hash": "8fa45f80905c7f2b5a790be8782af874802546a24d0152102ef5eaf94f87c30e"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f0131f29-14c6-46f9-9830-22b776806644",
+        "payload_hash": "c7c6c970e78da07f31b889890027953a2d90b34c1ab04518c82232a20e9b037a"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f02cfe5d-93e5-430a-a6d5-30cadae0861d",
+        "payload_hash": "d912f125c860355844ed35a19b48cf842cdd740f2c61ab6fe3dac6a3079f7e68"
+      },
+      "league": "serie_a",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f1005d02-8d99-4b5b-b205-e05b85d56bc1",
+        "payload_hash": "deada7ad2ee3aec350e69807c6448f1f85beeb8b182e6dcae041c2aede117793"
+      },
+      "league": "premier_league",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f11dd588-cfb0-41b2-bbf5-994ca6a6ae96",
+        "payload_hash": "6a3ca9dc6d40361c34d03e3d58cca021b3fd1ee821fd421e42be1a836b8a0628"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f12c2fd9-70ae-41ba-b0e9-3bb2e81b5dcd",
+        "payload_hash": "f74ea8e3c5beceb5d47e89b272eae0ead2d6609c8339dc18b7ba6203e9cb7eaf"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f15e2ca0-3507-4897-a13a-d000a07880cd",
+        "payload_hash": "2ab09ee91958492736084b521e6f82ea5fa55a23539438c0326d95cbc8441faf"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f251aec6-5ab4-477b-9286-502acf9f0332",
+        "payload_hash": "7d6036a14ea039ef5c3f008a0c9bb159a93fdd0de47ce56016fcee3b572dcb23"
+      },
+      "league": "serie_a",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f38d1eb7-e838-4d2a-b0c8-44ae14e485bd",
+        "payload_hash": "75f275b1534fbcb095bab82401f61c584f14e3cfb4a671227e80ccc6fde6f328"
+      },
+      "league": null,
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f3d64506-ac71-41ce-812a-e77e5d6ddca5",
+        "payload_hash": "bc50742e48f49af664ff33efabeb5c18b5bf0935292540b1e06895cbfd8f7ba3"
+      },
+      "league": "bundesliga",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f3f2a7b0-f4c4-4eb2-a74d-36caf059b777",
+        "payload_hash": "ad36ec9b33daae59a0bf87291f2c4a3f585c4eeb993136e6366404d0f2ea0fda"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f428dfc1-02be-4e86-ac01-8033f6c2357d",
+        "payload_hash": "59c7685f6f4149e6eb7f990f7ea7e43af5064e6eb9d3b08b990dbf2fd8a0fe31"
+      },
+      "league": "premier_league",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f60cd16b-ff6c-4994-a3b6-d486be92e5a6",
+        "payload_hash": "ac9ae302a65e7953727ec2ea893eaa8065af42c8ba31f929fce6321275aa3d1c"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f612ecb6-e4be-4151-9a08-064fc3f0f129",
+        "payload_hash": "91aaccfcb51530f3b396d2a2504611a1b1dfdd126b42e18b1c53339b2724891f"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f71fb44d-9620-401e-9493-6729187d6966",
+        "payload_hash": "b01a9d0db37e33818c2b14244379ee8bfba68b066aa2d8df2d27486f1e7c566d"
+      },
+      "league": null,
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f834813f-0b2a-4b68-9809-daffe9ed0465",
+        "payload_hash": "5a95e1ecb4392b1ef79f4179c1f0e094f20f86ea4b27eaa824f5bf81138192f4"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f85df6bc-8832-4603-99bd-87e4116bb84e",
+        "payload_hash": "75804ea3d6171e0d57e949dd062f1f719f39f379ef69791ba93aa4e75b2236ce"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f8e32d4d-866d-4fac-a9d0-df1ee2a214f4",
+        "payload_hash": "31f0a3dfed3eb51af674f699b6fc37240c1bc6e5ee1f4608be8ec84fc1009cea"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f9c6cdbc-c2f4-4f13-b4c4-45fc6152aa04",
+        "payload_hash": "0376ff1d615739ab4479089384c5651be7ea47f197a4e30ab3c028155706b407"
+      },
+      "league": "la_liga",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "f9ff26e0-bf6b-40cc-8731-67a4354874c4",
+        "payload_hash": "4c9d4f666d7d03c140146e56faa07461cb78fe314d93c12c78de1199869966d1"
+      },
+      "league": null,
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_league_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "fafe951b-6b8a-4d4c-9bcb-82c39ee11d3a",
+        "payload_hash": "d8eb6d43576a8999a04aa0f1bad60e74c0ad75723de5c02fdcf12532debbcde8"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "fb4a4c09-c90a-49b5-9cc7-9eebb3b1b4a0",
+        "payload_hash": "9daa09cd44e30fa337a87700d48f2de4e6365064d67c53c36bd5c04764b1c192"
+      },
+      "league": "premier_league",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "fb55434b-eed8-4ce4-a7ea-53a1525ac96b",
+        "payload_hash": "dbe277b9c2c100595675c5a35124db8ff0749951d006e17b8d565c7675c6e064"
+      },
+      "league": "ligue_1",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "fc1bb075-7bd9-4328-a569-3f77609e853f",
+        "payload_hash": "f0cc02b484aab2eb094829ef6ffcf633350c00ecd8b3d6f926edd90be0200c26"
+      },
+      "league": "ligue_1",
+      "feature_name": "away_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "fd1fb46d-c2ae-49dd-a459-cba0783fcb39",
+        "payload_hash": "f069240db12d6bc404fb174061e0dacd6d4a95c1349cd85bc476dd5ff8bc2e30"
+      },
+      "league": "serie_a",
+      "feature_name": "home_defense",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    },
+    {
+      "reference": {
+        "record_id": "fe6d6fb8-8b82-4a57-ac69-09758737b680",
+        "payload_hash": "e53f1e8c2ab49ac58e58efe038167bead2de8da59d50ce347c583128427fddab"
+      },
+      "league": "serie_a",
+      "feature_name": "home_attack",
+      "fixture_id": null,
+      "qualified": false,
+      "errors": [
+        "dependency_closure_missing",
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing",
+        "dependency_unavailable"
+      ]
+    }
+  ]
+}

@@ -1,8 +1,139 @@
 {
   "_comment": "预测策略配置。由 domain/inference.py 的 InferencePipelineService 在初始化时加载，覆盖代码内默认值；缺失或字段非法时回退默认。",
+  "handicap_depth_confidence": {
+    "_comment": "共享盘口深度置信度底座。只负责浅盘/深盘的共享 confidence gating，不替代各联赛 outcome/score rewrite。default 为全联赛基线，by_league 只覆盖差异项。",
+    "default": {
+      "level_ball": {
+        "shared_shallow_draw_protection_enabled": true,
+        "shared_shallow_draw_prob_min": 0.33,
+        "shared_shallow_draw_top_gap_max": 0.03,
+        "shared_shallow_draw_side_gap_max": 0.10,
+        "shared_shallow_draw_market_gap_max": 0.45,
+        "shared_shallow_draw_confidence_penalty": 0.03,
+        "shared_deep_favorite_support_enabled": false
+      },
+      "level_shallow": {
+        "shared_shallow_draw_protection_enabled": true,
+        "shared_shallow_draw_prob_min": 0.32,
+        "shared_shallow_draw_top_gap_max": 0.025,
+        "shared_shallow_draw_side_gap_max": 0.08,
+        "shared_shallow_draw_market_gap_max": 0.40,
+        "shared_shallow_draw_confidence_penalty": 0.025,
+        "shared_deep_favorite_support_enabled": false
+      },
+      "level_deep": {
+        "shared_shallow_draw_protection_enabled": false,
+        "shared_deep_favorite_support_enabled": true,
+        "shared_deep_favorite_top_prob_min": 0.50,
+        "shared_deep_favorite_top_gap_min": 0.10,
+        "shared_deep_favorite_draw_prob_max": 0.30,
+        "shared_deep_favorite_market_gap_min": 0.45,
+        "shared_deep_favorite_confidence_bonus": 0.025,
+        "shared_deep_favorite_skip_fragile_home": true
+      },
+      "level_very_deep": {
+        "shared_shallow_draw_protection_enabled": false,
+        "shared_deep_favorite_support_enabled": true,
+        "shared_deep_favorite_top_prob_min": 0.54,
+        "shared_deep_favorite_top_gap_min": 0.12,
+        "shared_deep_favorite_draw_prob_max": 0.28,
+        "shared_deep_favorite_market_gap_min": 0.55,
+        "shared_deep_favorite_confidence_bonus": 0.03,
+        "shared_deep_favorite_skip_fragile_home": true
+      },
+      "default": {
+        "shared_shallow_draw_protection_enabled": false,
+        "shared_deep_favorite_support_enabled": false
+      }
+    },
+    "by_league": {
+      "bundesliga": {
+        "level_ball": {
+          "shared_shallow_draw_protection_enabled": false
+        },
+        "level_shallow": {
+          "shared_shallow_draw_protection_enabled": false
+        },
+        "level_deep": {
+          "shared_deep_favorite_top_prob_min": 0.54,
+          "shared_deep_favorite_top_gap_min": 0.13,
+          "shared_deep_favorite_draw_prob_max": 0.27,
+          "shared_deep_favorite_confidence_bonus": 0.015
+        },
+        "level_very_deep": {
+          "shared_deep_favorite_top_prob_min": 0.58,
+          "shared_deep_favorite_top_gap_min": 0.15,
+          "shared_deep_favorite_draw_prob_max": 0.25,
+          "shared_deep_favorite_confidence_bonus": 0.018
+        }
+      },
+      "serie_a": {
+        "level_ball": {
+          "shared_shallow_draw_prob_min": 0.35,
+          "shared_shallow_draw_top_gap_max": 0.02,
+          "shared_shallow_draw_confidence_penalty": 0.018
+        },
+        "level_shallow": {
+          "shared_shallow_draw_prob_min": 0.34,
+          "shared_shallow_draw_top_gap_max": 0.018,
+          "shared_shallow_draw_confidence_penalty": 0.016
+        }
+      },
+      "ligue_1": {
+        "level_ball": {
+          "shared_shallow_draw_prob_min": 0.34,
+          "shared_shallow_draw_top_gap_max": 0.024,
+          "shared_shallow_draw_confidence_penalty": 0.02
+        },
+        "level_shallow": {
+          "shared_shallow_draw_prob_min": 0.33,
+          "shared_shallow_draw_top_gap_max": 0.02,
+          "shared_shallow_draw_confidence_penalty": 0.018
+        }
+      }
+    }
+  },
   "over_under": {
-    "_comment": "大小球判定策略。方案 A：always_neutral=true 时恒定中性、不提交任何单边方向，且不计入准确率。依据：36 场反解诊断显示模型 total_λ 紧贴盘口线(均差 −0.04)、盘口本身居中(实际大球率 47%)、模型偏离盘口命中率仅 37%(负 alpha)。如需恢复证据闸门，将 always_neutral 改为 false；min_conviction_margin 仅在 always_neutral=false 时生效。",
+    "_comment": "大小球判定策略。默认仍采用方案 A：always_neutral=true 时恒定中性、不提交任何单边方向，且不计入准确率。联赛级覆盖用于把世界杯与五大联赛拆开：世界杯保持中性，五大联赛恢复证据闸门（真实盘口 + 足够边际 + 市场同向）后再提交方向。",
     "always_neutral": true,
-    "min_conviction_margin": 0.10
+    "min_conviction_margin": 0.1,
+    "by_league": {
+      "world_cup": {
+        "always_neutral": true,
+        "min_conviction_margin": 0.1
+      },
+      "champions_league": {
+        "always_neutral": true,
+        "min_conviction_margin": 0.1
+      },
+      "uefa_nations_league": {
+        "always_neutral": true,
+        "min_conviction_margin": 0.1
+      },
+      "international": {
+        "always_neutral": true,
+        "min_conviction_margin": 0.1
+      },
+      "premier_league": {
+        "always_neutral": false,
+      "min_conviction_margin": 0.3
+      },
+      "la_liga": {
+        "always_neutral": false,
+      "min_conviction_margin": 0.3
+      },
+      "serie_a": {
+      "always_neutral": true,
+      "min_conviction_margin": 0.3
+      },
+      "bundesliga": {
+        "always_neutral": false,
+      "min_conviction_margin": 0.25
+      },
+      "ligue_1": {
+        "always_neutral": false,
+      "min_conviction_margin": 0.28
+      }
+    }
   }
 }

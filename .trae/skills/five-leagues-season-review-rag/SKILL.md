@@ -1,6 +1,6 @@
 ---
-name: "five-leagues-season-review-rag"
-description: "Builds a unified five-league season review markdown and syncs replay tags into RAG. Invoke when user asks to aggregate finished rounds, maintain season review docs, or compare predictions vs results."
+name: five-leagues-season-review-rag
+description: Builds a unified five-league season review and syncs replay tags into RAG. Use for finished-round aggregation, season review maintenance, or prediction-result comparison.
 ---
 
 # Five Leagues Season Review RAG
@@ -25,7 +25,7 @@ description: "Builds a unified five-league season review markdown and syncs repl
 
 本 Skill 必须遵循以下数据源优先级：
 
-1. 五大联赛 `teams_2025-26.md`
+1. 五大联赛当前 `teams_2026-27.md`（可由 `SEASON` 覆盖）
 2. `result_manager.py` 解析出的正式已完赛结果
 3. `prediction_archive.json` 与 `prediction_memory_odds_samples.json`
 4. `.okooo-scraper/runtime/rag_cases.json`
@@ -35,7 +35,7 @@ description: "Builds a unified five-league season review markdown and syncs repl
 - 单次批量复盘：
   - `/Users/bytedance/trae_projects/europe_leagues/runtime/recent_five_leagues_review_<date>.md`
 - 赛季总汇总文档：
-  - `/Users/bytedance/trae_projects/europe_leagues/runtime/season_reviews/2025-26_five_leagues_master_review.md`
+  - `/Users/bytedance/trae_projects/europe_leagues/runtime/season_reviews/2026-27_five_leagues_master_review.md`
 - RAG 记忆库：
   - `/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/runtime/rag_cases.json`
   - `/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/runtime/rag_index.json`
@@ -50,7 +50,7 @@ description: "Builds a unified five-league season review markdown and syncs repl
 ```bash
 cd /Users/bytedance/trae_projects/europe_leagues
 python3 prediction_system.py build-season-master-review \
-  --season 2025-26 \
+  --season 2026-27 \
   --recent-days 7 \
   --days-back 30 \
   --limit 50 \
@@ -86,7 +86,7 @@ python3 prediction_system.py sync-pending-results-review \
 
 要求：
 
-- 确保待回填结果先进入 `teams_2025-26.md`
+- 确保待回填结果先进入当前 `teams_2026-27.md`
 - 确保 `MEMORY.md`、准确率和爆冷案例库已同步
 
 ### 3. 重建 RAG
@@ -120,7 +120,7 @@ python3 scripts/build_recent_five_leagues_review.py
 
 将本轮复盘的核心内容追加或合并进：
 
-- `/Users/bytedance/trae_projects/europe_leagues/runtime/season_reviews/2025-26_five_leagues_master_review.md`
+- `/Users/bytedance/trae_projects/europe_leagues/runtime/season_reviews/2026-27_five_leagues_master_review.md`
 
 更新原则：
 
@@ -141,7 +141,7 @@ python3 scripts/build_recent_five_leagues_review.py
 赛季总文档建议保持以下结构：
 
 ```md
-# 2025-26 五大联赛赛季统一复盘数据源
+# 2026-27 五大联赛赛季统一复盘数据源
 
 ## 赛季总览
 
@@ -192,8 +192,6 @@ python3 scripts/build_recent_five_leagues_review.py
 - `三层校准规则复盘`
 - `未命中原因分解`
 - `自动整改建议`
-
-其中“自动整改建议”必须根据最近窗口统计自动生成，不能手写拍脑袋总结。
 
 ## 错因标签规范
 
@@ -262,7 +260,7 @@ python3 scripts/build_recent_five_leagues_review.py
 
 ## 禁止事项
 
-- 不要绕过 `teams_2025-26.md` 直接手工编造赛果
+- 不要绕过当前 `teams_2026-27.md` 直接手工编造赛果
 - 不要只更新 RAG 而不更新赛季总文档
 - 不要在没有说明统计窗口的情况下输出赛季结论
 - 不要把“最近几天复盘”和“全赛季复盘”混成同一个统计口径

@@ -1,0 +1,108 @@
+{
+  "_comment": "联赛模型画像：集中管理各联赛默认的 xG 队力融合、近期 λ、策略族与诊断元数据。league_code 必须保持真实联赛代码，profile_id 仅作 runtime/回测诊断，不参与路径或持久化路由。五大联赛各自独立建模：英超高节奏压迫，西甲低节奏平局，意甲战术客队形态，德甲高方差开放进球，法甲转移期主队波动。",
+  "default": {
+    "profile_id": "default_shared_v1",
+    "profile_version": 1,
+    "strategy_family": "standard",
+    "xg_strength_weight": 0.0,
+    "lambda_recent_form_weight": 0.0
+  },
+  "world_cup": {
+    "profile_id": "world_cup_shared_v1",
+    "profile_version": 1,
+    "strategy_family": "standard",
+    "xg_strength_weight": 0.0,
+    "lambda_recent_form_weight": 0.0,
+    "calibration_scope": "competition_specific"
+  },
+  "champions_league": {
+    "profile_id": "champions_league_global_shrunk_v1",
+    "profile_version": 1,
+    "strategy_family": "standard",
+    "xg_strength_weight": 0.0,
+    "lambda_recent_form_weight": 0.0,
+    "calibration_scope": "global_shrunk"
+  },
+  "uefa_nations_league": {
+    "profile_id": "uefa_nations_league_global_shrunk_v1",
+    "profile_version": 1,
+    "strategy_family": "standard",
+    "xg_strength_weight": 0.0,
+    "lambda_recent_form_weight": 0.0,
+    "calibration_scope": "global_shrunk"
+  },
+  "international": {
+    "profile_id": "international_global_shrunk_v1",
+    "profile_version": 1,
+    "strategy_family": "standard",
+    "xg_strength_weight": 0.0,
+    "lambda_recent_form_weight": 0.0,
+    "calibration_scope": "global_shrunk"
+  },
+  "premier_league": {
+    "profile_id": "premier_league_high_tempo_press_v2",
+    "profile_version": 2,
+    "strategy_family": "premier_league",
+    "xg_strength_weight": 0.12,
+    "lambda_recent_form_weight": 0.32,
+    "calibration_rho_override": -0.08,
+    "score_rho_override": -0.02
+  },
+  "la_liga": {
+    "profile_id": "la_liga_low_tempo_draw_v2",
+    "profile_version": 2,
+    "strategy_family": "la_liga",
+    "xg_strength_weight": 0.0,
+    "lambda_recent_form_weight": 0.18,
+    "score_rho_override": -0.04,
+    "draw_proximity_home_venue": {
+      "enabled": true,
+      "gap_threshold": 0.05,
+      "market_draw_floor": 0.27
+    }
+  },
+  "serie_a": {
+    "profile_id": "serie_a_tactical_away_shape_v2",
+    "profile_version": 2,
+    "strategy_family": "serie_a",
+    "xg_strength_weight": 0.22,
+    "lambda_recent_form_weight": 0.22,
+    "score_rho_override": -0.02,
+    "score_distribution_profile": {
+      "enabled": true,
+      "version": 3,
+      "away_shape": {
+        "allowed_buckets": ["level_medium", "level_deep", "level_very_deep"],
+        "line_max": 2.5,
+        "require_under_lean": true,
+        "min_strength_diff": -10.0,
+        "anchor_scores": ["0-1", "1-2"],
+        "tail_scores": ["0-2", "1-2", "0-3", "1-3"],
+        "min_tail_share": 0.46,
+        "template_factors": {
+          "0-1": 0.8,
+          "0-2": 1.26,
+          "1-2": 1.1,
+          "0-3": 1.2,
+          "1-3": 1.18
+        }
+      }
+    }
+  },
+  "bundesliga": {
+    "profile_id": "bundesliga_high_variance_open_v2",
+    "profile_version": 2,
+    "strategy_family": "bundesliga",
+    "xg_strength_weight": 0.08,
+    "lambda_recent_form_weight": 0.24,
+    "score_rho_override": 0.0
+  },
+  "ligue_1": {
+    "profile_id": "ligue_1_transition_home_volatility_v2",
+    "profile_version": 2,
+    "strategy_family": "ligue_1",
+    "xg_strength_weight": 0.18,
+    "lambda_recent_form_weight": 0.12,
+    "score_rho_override": -0.02
+  }
+}

@@ -15,6 +15,7 @@ from typing import Any, Dict, Optional
 
 from runtime.paths import get_default_paths
 from ._jsonio import atomic_write_json, safe_read_json
+from .frozen_inputs import snapshot_state
 
 
 class RatingStore:
@@ -62,6 +63,8 @@ class RatingService:
         self._cache_mtime: float = -1.0
 
     def _data(self) -> Dict[str, Any]:
+        if snapshot_state() is not None:
+            return self.store.load()
         # 基于文件 mtime 失效缓存：多实例（预测侧/回填侧）共享同一文件时，
         # 任一实例落盘后其它实例下次读取自动重载，避免读到陈旧评分。
         current_mtime = self.store.mtime()
@@ -157,4 +160,3 @@ class RatingService:
             'home': {'team': home_team, **{k: home[k] for k in ('elo', 'glicko', 'games')}},
             'away': {'team': away_team, **{k: away[k] for k in ('elo', 'glicko', 'games')}},
         }
-

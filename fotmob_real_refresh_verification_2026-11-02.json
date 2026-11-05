@@ -1,0 +1,98 @@
+{
+  "scope": "isolated_direct_provider_refresh_before_route_selection",
+  "leagues": {
+    "premier_league": {
+      "passed": true,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/47/overview/premier-league?season=2026-2027"
+      ],
+      "finished": 89,
+      "listed": 380,
+      "inventory_captured_at": "2026-11-02T07:55:14.448154+00:00",
+      "imported_reference": {
+        "record_id": "b1ee9c486652ec5bb290e6bb6c874885d19a9972c67cd032c46d984307173e00",
+        "payload_hash": "07be87582721c294490d63e45d1e619dea867bee01bc2f5b50d63cc2f12ad8a6"
+      },
+      "refreshed_reference": {
+        "record_id": "c61dea754451d02b431deece2a7b5e58e88f46410af21fccd3b6a17f46978951",
+        "payload_hash": "572a3e7f3b85d29ad6bea94c3442365cda27afc884f5bd51e67f04d296719fdb"
+      },
+      "ledger_isolated": true
+    },
+    "la_liga": {
+      "passed": true,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/87/overview/laliga?season=2026-2027"
+      ],
+      "finished": 108,
+      "listed": 380,
+      "inventory_captured_at": "2026-11-02T07:55:32.810817+00:00",
+      "imported_reference": {
+        "record_id": "dec826f486e19f0070697aa88b8ceaca59d82244a9f681604b8ba6afe539bf83",
+        "payload_hash": "d685c17a38f6848058fff71ac2e91651504a77193a617e099925a3488d4ce15e"
+      },
+      "refreshed_reference": {
+        "record_id": "d856f9f0bee590098d0960a15f72d4f88345f5ba022196a4523119b8fbb40899",
+        "payload_hash": "b6861d688660d63c69b8d0144f482eef610486049b3fdfebd76bb2d0d1f2ac4d"
+      },
+      "ledger_isolated": true
+    },
+    "serie_a": {
+      "passed": true,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/55/overview/serie-a?season=2026-2027"
+      ],
+      "finished": 98,
+      "listed": 380,
+      "inventory_captured_at": "2026-11-02T07:55:57.580471+00:00",
+      "imported_reference": {
+        "record_id": "dc68930a48ff9d227b5a1b0826a003a1f9f27635a426c84846061f8e86d68543",
+        "payload_hash": "afd6678331ba59568a69bb318c078903dc0aab6897ac938cf17b2d23c13371bf"
+      },
+      "refreshed_reference": {
+        "record_id": "3a9493a909eb0b4e6fbf397df21688fda2638f0d43ac1a69899feeb3a456f777",
+        "payload_hash": "933192c27c4c29b0a48d8e78ab929bf1e3fe08251ad2fef9a396d203f991e361"
+      },
+      "ledger_isolated": true
+    },
+    "bundesliga": {
+      "passed": true,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/54/overview/bundesliga?season=2026-2027"
+      ],
+      "finished": 72,
+      "listed": 306,
+      "inventory_captured_at": "2026-11-02T07:56:13.521460+00:00",
+      "imported_reference": {
+        "record_id": "5f2f6f6e983512fbf75686e8e8479188e83bebf8b23e521476a9e27146efa164",
+        "payload_hash": "d3555c33e19b6f8db740f172dc23c57ae6466c45ed9fd48da50d607b67a6d774"
+      },
+      "refreshed_reference": {
+        "record_id": "8bbb5f0e3b58ce1fd5a6eef1e1acfe5f6cc33677bf45c50f90eeb8c86647a8e4",
+        "payload_hash": "9d3550686808f059269c24c2d0d054eaf766bacf81a4fcbb598e3eb8f31de414"
+      },
+      "ledger_isolated": true
+    },
+    "ligue_1": {
+      "passed": true,
+      "network_urls": [
+        "https://www.fotmob.com/leagues/53/overview/ligue-1?season=2026-2027"
+      ],
+      "finished": 80,
+      "listed": 306,
+      "inventory_captured_at": "2026-11-02T07:56:30.326331+00:00",
+      "imported_reference": {
+        "record_id": "d6281187f688b22e5e3a3871745ec1377477b23eb3e5dfadde15895d829504ae",
+        "payload_hash": "4a077a50695e087fb3b9de67171f89de662f3cbccf21abdc69194d8f7b9d8e3e"
+      },
+      "refreshed_reference": {
+        "record_id": "1fdb6498533b2623198255e10f2f8a98eb7342a9c42c835e709032c31cb31572",
+        "payload_hash": "b56a8a921fbbd7a4d92ac1cafa8bdf9dd153bb07e14683bf6e8627c3dbeba406"
+      },
+      "ledger_isolated": true
+    }
+  },
+  "production_activation": false,
+  "status": "PASS",
+  "activation_records": 0
+}

@@ -1,0 +1,1 @@
+../../change_direction_fixture_reference_diagnostic_2026-11-01.md

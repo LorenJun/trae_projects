@@ -9,9 +9,11 @@ import json
 import re
 from datetime import datetime
 
+from runtime.paths import current_season
+
 
 def parse_teams_schedule_file(file_path: str) -> tuple:
-    """从 teams_2025-26.md 的赛程表解析预测与赛果。
+    """从赛季 teams 文件的赛程表解析预测与赛果。
 
     约定：
     - 表头格式：| 日期 | 时间 | 主队 | 比分 | 客队 | 备注 |
@@ -136,8 +138,9 @@ def parse_prediction_file(file_path: str) -> tuple:
     for line in lines:
         if line.startswith('# '):
             # 尝试提取联赛名称
-            if '2025-26' in line:
-                league_name = line.split('2025-26')[0].replace('# ', '').strip()
+            season_match = re.search(r"\b20\d{2}-\d{2}\b", line)
+            if season_match:
+                league_name = line[:season_match.start()].replace('# ', '').strip()
             elif '联赛' in line:
                 league_name = line.split('联赛')[0].replace('# ', '').strip()
             break
@@ -396,16 +399,17 @@ def parse_prediction_file(file_path: str) -> tuple:
 def import_prediction_files():
     """已废弃：prediction_history/ 不再作为数据源或存储。
 
-    teams_2025-26.md 是唯一数据源；准确率由 result_manager.py 直接解析计算。
+    当前赛季 teams 文件是唯一数据源；准确率由 result_manager.py 直接解析计算。
     """
     base_dir = os.path.dirname(os.path.abspath(__file__))
+    season = current_season()
     
     leagues = ['premier_league', 'serie_a', 'bundesliga', 'ligue_1', 'la_liga']
     
     total_preds = 0
     total_results = 0
     for league in leagues:
-        teams_file = os.path.join(base_dir, league, "teams_2025-26.md")
+        teams_file = os.path.join(base_dir, league, f"teams_{season}.md")
         if not os.path.exists(teams_file):
             continue
 
@@ -478,7 +482,7 @@ def update_web_data():
     manager = ResultManager()
     stats = manager.update_accuracy_stats()
     print_accuracy_report(stats)
-    print("\n准确率统计已更新（来源：teams_2025-26.md）")
+    print(f"\n准确率统计已更新（来源：teams_{current_season()}.md）")
 
 
 def main():
@@ -497,7 +501,7 @@ def main():
     print("\n3. 导入爆冷案例库")
     import_upset_cases()
     
-    # 4. 更新准确率统计（基于 teams_2025-26.md）
+    # 4. 更新准确率统计（基于当前赛季 teams 文件）
     print("\n4. 更新准确率统计")
     update_web_data()
     

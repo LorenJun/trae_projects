@@ -1,0 +1,124 @@
+{
+  "status": "PASS",
+  "checks": {
+    "all_five_leagues_present": true,
+    "daily_native_counts_match": true,
+    "daily_no_unqualified_rates": true,
+    "readonly_repetition_pass": true,
+    "execution_root_pass": true,
+    "full_regression_pass": true,
+    "full_ledger_unchanged": true,
+    "isolated_stability_pass": true,
+    "cleanup_verified": true,
+    "implementation_sources_unchanged": true
+  },
+  "files": [
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_coverage_2026-10-30.json",
+      "bytes": 23271,
+      "sha256": "63c13e05e0f685b4577a533ba36c877d1466eea11d192e38fb4ee6fa0c13647b"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_repeatability_2026-10-30.json",
+      "bytes": 305,
+      "sha256": "3b631117660d09ffce1038601d60852f912f4f9fe5a00d70e19ac8cad4f9a194"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_execution_root_2026-10-30.json",
+      "bytes": 308,
+      "sha256": "6d8266d9f298bcdcb950925136dbee60b6c6c63ad7d0f10a1e128c2019860bf4"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_alias_inventory_2026-10-30.json",
+      "bytes": 36154,
+      "sha256": "463c1ebcf0d56d76130d5d33e97262e510486ef0d7e93237e12f0381afc9827a"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_daily_2026-10-30/2026-10-30.json",
+      "bytes": 33419,
+      "sha256": "308feef6baf39f9fd7522d79c3421dec1258959b0dd66189f1c37ddba88c90e7"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_daily_2026-10-30/2026-10-30.md",
+      "bytes": 3869,
+      "sha256": "115b5578d6b5e8aac65de7e05c611e2ee6373c2321c347253ec86b3f0772f8de"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_full_regression_2026-10-30.json",
+      "bytes": 311,
+      "sha256": "9b4eb350cf348e1694eb04a257eba006a5197a86ca5760dccd09195b08f70e3a"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_validation_2026-10-30.log",
+      "bytes": 20020,
+      "sha256": "55cc4aede1aa10106c17af5e4f96955b7405d10390ef88ed340d382ed3ff5af7"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_isolated_stability_2026-10-30.json",
+      "bytes": 2766,
+      "sha256": "22aeb723be7864f575a47f53829dd0e4d58cb47e0b4cc7ff6b59a487ba227f7d"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_all_records_audit_2026-10-30.json",
+      "bytes": 163403,
+      "sha256": "594b8ff8b767a13dd90d639c8b6ad7e93c7028078db245f1d2e439256f018027"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_cleanup_2026-10-30.json",
+      "bytes": 8997,
+      "sha256": "ef4302d22c41f59a984bc5276804c3b98d95140b1fb7909733075e92d1521522"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/production_feature_repair_2026-10-30.md",
+      "bytes": 6150,
+      "sha256": "3d7157c32ee7f8bfb8f509cee2cee48502df05184c8fcfcda03e73c737943988"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/prediction_v2_design_gap_review_2026-10-29.md",
+      "bytes": 35923,
+      "sha256": "3c99b024766364085aa2608f2006584996596a27db6a304907bc5ff4164a2720"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/prediction_v2_execution_2026-10-29.md",
+      "bytes": 70236,
+      "sha256": "9d31b6294939a5e341746f3cc3a786b69acfc327106b6b4681889a8d62315f3c"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/europe_leagues/docs/V2_IMPLEMENTATION_STATUS.md",
+      "bytes": 46349,
+      "sha256": "4be5ef5c361df37a0cba24ccdf35509fd234dadd89e98bb4ae9d22c13287aae1"
+    }
+  ],
+  "full_regression_status": "PASS",
+  "implementation_sources": [
+    {
+      "path": "/Users/bytedance/trae_projects/europe_leagues/domain/feature_transforms.py",
+      "sha256": "8b02ff1e62e1044db0deaca23d2819b080e9ce0ef5747254e3092b4cadb427df"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/europe_leagues/domain/production_feature_coverage.py",
+      "sha256": "72476da5f0eabbf4371129a6cac296f7fe4d47e1fbadaaae3e6f2ac83254ec85"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/europe_leagues/storage/native_backup.py",
+      "sha256": "5b6208690fed03979edb2816e41eb095298ba830c8937a81e06d9f0e9de96012"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/europe_leagues/scripts/build_evidence_daily_report.py",
+      "sha256": "48ed0cf4e91b6c1ce6e1aaf31c5b27f8fa7862b0c50d7aacbc25e0b3269a5f53"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/europe_leagues/scripts/audit_production_feature_coverage.py",
+      "sha256": "a074077c6a6601e98fc50f26ac38dd18c19fceb5fa3c637147d9feb0ea68cd85"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/europe_leagues/test_league_feature_population.py",
+      "sha256": "c1c810b613e150b27bc38fc00c49b5c20a468687b0faca4ffd1fbb85cd9c5d46"
+    },
+    {
+      "path": "/Users/bytedance/trae_projects/europe_leagues/test_predict_match_e2e.py",
+      "sha256": "fb990b94acbe06fc6bedede5a89cb4f2aefe5663035cd5502c337ced5f9f79ca"
+    }
+  ],
+  "finalized_at": "2026-10-30T03:16:53.489934+00:00"
+}

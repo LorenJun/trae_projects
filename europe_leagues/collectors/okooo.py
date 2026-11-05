@@ -8,10 +8,13 @@ import shutil
 from typing import Dict, List, Optional
 
 from okooo_live_snapshot import extract_current_odds, find_snapshot_by_match_id, find_snapshot_for_match, refresh_snapshot, snapshot_matches_request
+from runtime.browser import resolve_chrome_path
 from runtime.paths import get_default_paths
 
 
-DEFAULT_CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+# 抓盘默认浏览器：优先独立 Chrome for Testing / Chromium（方案 3，规避 GoogleUpdater
+# 弹窗），找不到时回退系统 Chrome。集中在 runtime.browser.resolve_chrome_path 决策。
+DEFAULT_CHROME_PATH = resolve_chrome_path()
 
 
 def get_okooo_driver_status(chrome_path: str = DEFAULT_CHROME_PATH) -> Dict[str, Dict[str, object]]:

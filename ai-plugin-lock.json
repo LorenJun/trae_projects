@@ -2,11 +2,11 @@
   "lockfile_version": 1,
   "generated_by": {
     "tool": "ttadk",
-    "version": "1.0.16"
+    "version": "1.0.25"
   },
   "manifest_digest": "e2f0c57b0ba7eb020158a930c375ad297448ecce4dcb8830ee34483310179e64",
   "resolved_plugins": {
-    "pkg:plugin:ttadk-plugin:ttadk/backend-sdk@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/backend-sdk@master#20c2c8dcd585": {
       "name": "ttadk/backend-sdk",
       "install_order": 5,
       "origin": "package",
@@ -20,7 +20,7 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/backend-sdk",
@@ -29,7 +29,7 @@
       },
       "integrity": "sha256-3+5yvqlCv49Z77BG/4O/JKWQHMYq0jjYH/qTtnkJ0ew="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/backend-test@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/backend-test@master#20c2c8dcd585": {
       "name": "ttadk/backend-test",
       "install_order": 7,
       "origin": "package",
@@ -43,16 +43,39 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/backend-test",
-          "object_id": "fcf960799ead6a4986ac5dc6cbb1e5dfafcdd835"
+          "object_id": "9f3476147520196f777d9289fa63380a4b7e1b83"
         }
       },
-      "integrity": "sha256-nPYUpsqXchtxKfpiv75u66FaPzl+7A/fs4xuYSfiwjc="
+      "integrity": "sha256-QR2opcU//1iTDNvFhFWFdjKvEmGrLtKKlh7vQlhoEks="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/bits-unit-test-gen@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/bits_code_guard@master#20c2c8dcd585": {
+      "name": "ttadk/bits_code_guard",
+      "install_order": 12,
+      "origin": "package",
+      "package_owner": "ttadk/backend",
+      "version_scheme": "ref",
+      "format": "ttadk-plugin",
+      "source_ref": "5e33116e14b3",
+      "source_alias": "ttadk-market",
+      "artifact": {
+        "ref": {
+          "type": "branch",
+          "value": "master"
+        },
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
+        "content_fingerprint": {
+          "type": "git-object",
+          "path": "plugins/ttadk/bits_code_guard",
+          "object_id": "df0bdea5746e6538e78bd25a8c6d334fb11a9651"
+        }
+      },
+      "integrity": "sha256-Y++bxCmt61WIQ9eZFsAvUnJ/1KC4OqHcHIhCOuXTB0w="
+    },
+    "pkg:plugin:ttadk-plugin:ttadk/bits-unit-test-gen@master#20c2c8dcd585": {
       "name": "ttadk/bits-unit-test-gen",
       "install_order": 11,
       "origin": "package",
@@ -66,7 +89,7 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/bits-unit-test-gen",
@@ -75,7 +98,7 @@
       },
       "integrity": "sha256-7p/eHFrSA7btuGqI9u+FH6hvdk+MKkuLiqoEAsmxyN4="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/common-test@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/common-test@master#20c2c8dcd585": {
       "name": "ttadk/common-test",
       "install_order": 6,
       "origin": "package",
@@ -89,16 +112,16 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/common-test",
-          "object_id": "0e145ae39efd5d57d405b37878d5871cada20fb9"
+          "object_id": "43a85cfc223466189d9dc36764a4b495b899fdc9"
         }
       },
-      "integrity": "sha256-MD0oIkp5hy+AOvSvykdW7xzPAPrzNz0fvfg3IJokQfU="
+      "integrity": "sha256-AW29P+Mw/a4KfBqkga3gF1ypbPcRqPnPci9+T20miWI="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/core@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/core@master#20c2c8dcd585": {
       "name": "ttadk/core",
       "install_order": 0,
       "origin": "package",
@@ -112,16 +135,16 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/core",
-          "object_id": "e53da1cc014baf3a683ceac303e4a0aa0ecfb34d"
+          "object_id": "42f1fa91066f93b9117cabf6eddfbc81a7d37183"
         }
       },
-      "integrity": "sha256-wHZeBB/wYY+Zde15NSFnCoaQSmirPR4LrxZ7ihseAD8="
+      "integrity": "sha256-spXMsN8gjw/0EcAuD95HCScNoRASBrsIO+ZyMHqQD/w="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/gdp@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/gdp@master#20c2c8dcd585": {
       "name": "ttadk/gdp",
       "install_order": 1,
       "origin": "package",
@@ -135,7 +158,7 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/gdp",
@@ -144,7 +167,7 @@
       },
       "integrity": "sha256-FWW7ORB4ATdt2pq7cwn3yYfKGwKHY4CU29DzMOoZMSU="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/gdpa@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/gdpa@master#20c2c8dcd585": {
       "name": "ttadk/gdpa",
       "install_order": 9,
       "origin": "package",
@@ -158,16 +181,16 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/gdpa",
-          "object_id": "e7bf7535cd455386b6add344acf75b3d14c227b5"
+          "object_id": "6913b40994c4d34daedfbe9658fb82e04c2c976d"
         }
       },
-      "integrity": "sha256-1UXjXq3qKAG0+EHNZXbwpPhgfxCs6O84UyBDM5122c4="
+      "integrity": "sha256-H1kiMCnAxfn7G3irqrKZqRCWbsoHPj6u8jbojogKmGk="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/hertz@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/hertz@master#20c2c8dcd585": {
       "name": "ttadk/hertz",
       "install_order": 2,
       "origin": "package",
@@ -181,7 +204,7 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/hertz",
@@ -190,7 +213,7 @@
       },
       "integrity": "sha256-QPIrr/HejKsc75UTCUyyiriemWZyR7YNRtfdMT6w1cM="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/kitex@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/kitex@master#20c2c8dcd585": {
       "name": "ttadk/kitex",
       "install_order": 3,
       "origin": "package",
@@ -204,7 +227,7 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/kitex",
@@ -213,7 +236,7 @@
       },
       "integrity": "sha256-PlbeLVaZQyjCTLsRMU55dqxtaKSnEiNjyrLUOYWew0c="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/lark_cli@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/lark_cli@master#20c2c8dcd585": {
       "name": "ttadk/lark_cli",
       "install_order": 10,
       "origin": "package",
@@ -227,7 +250,7 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/lark_cli",
@@ -236,7 +259,7 @@
       },
       "integrity": "sha256-m17thorjY8GXLdT5tgSv2e5+1sExl9jJ1cNSUAMJOvY="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/overpass@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/overpass@master#20c2c8dcd585": {
       "name": "ttadk/overpass",
       "install_order": 4,
       "origin": "package",
@@ -250,7 +273,7 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/overpass",
@@ -259,7 +282,7 @@
       },
       "integrity": "sha256-cKzwIVTsMg15wb+RxhUoGuMbLC2ytHPtPNaendULNzg="
     },
-    "pkg:plugin:ttadk-plugin:ttadk/tiktok-guidelines@master#016cb2c30897": {
+    "pkg:plugin:ttadk-plugin:ttadk/tiktok-guidelines@master#20c2c8dcd585": {
       "name": "ttadk/tiktok-guidelines",
       "install_order": 8,
       "origin": "package",
@@ -273,7 +296,7 @@
           "type": "branch",
           "value": "master"
         },
-        "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+        "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
         "content_fingerprint": {
           "type": "git-object",
           "path": "plugins/ttadk/tiktok-guidelines",
@@ -288,26 +311,27 @@
       "resolved": {
         "version_scheme": "ref",
         "source_ref": "5e33116e14b3",
-        "manifest_digest": "sha256-HL5xuvBuYYvDr5ksWqXBgXnG+Upp3uzhUs6QRlb2+qA=",
+        "manifest_digest": "sha256-KHMHRBb6jRknul8OQ3G6YZEYWgmwjz+vJq+wSXQjcbQ=",
         "source_alias": "ttadk-market",
         "artifact": {
           "ref": {
             "type": "branch",
             "value": "master"
           },
-          "commit": "016cb2c3089768a41adc296a3d524a6309d0e06b",
+          "commit": "20c2c8dcd585ae2b957805d0af1496b82f1732b0",
           "content_fingerprint": {
             "type": "git-object",
             "path": "presets/ttadk/backend.json",
-            "object_id": "50a6c1c50558195f166d20ef92616ffb5658cc64"
+            "object_id": "8d841503f290d6ed019b18f58ef7d53635c77527"
           }
         },
-        "integrity": "sha256-TvUBUI1Pb4OtUAIWQeoc58OpUZ7bTp1QP0qe74FQQlk="
+        "integrity": "sha256-ioCI9DcmGNh/08ishehGVHk+rssLc/9DjqgBeh2GJf8="
       },
       "resolved_plugins": [
         "ttadk/backend-sdk",
         "ttadk/backend-test",
         "ttadk/bits-unit-test-gen",
+        "ttadk/bits_code_guard",
         "ttadk/common-test",
         "ttadk/core",
         "ttadk/gdp",

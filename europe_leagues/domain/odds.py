@@ -1,11 +1,13 @@
 """模块说明：负责盘口解析、历史赔率相似样本、大小球线解析与补抓逻辑。"""
 
 from __future__ import annotations
+from storage.frozen_inputs import open, glob, is_dir, snapshot_state
 
 import json
 import logging
+import math
 import os
-from glob import glob
+from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
 
 from collectors.okooo import build_okooo_driver_chain
@@ -22,6 +24,8 @@ EXTERNAL_SNAPSHOT_DIR_ALIASES = {
     'europa_league': ['europa_league', '欧联', '欧罗巴'],
     'champions_league': ['champions_league', '欧冠'],
     'conference_league': ['conference_league', '欧协联'],
+    'uefa_nations_league': ['uefa_nations_league', '欧国联', 'friendly'],
+    'international': ['international', '国家队赛事', 'friendly'],
 }
 
 
@@ -30,6 +34,8 @@ def parse_handicap_value(value: Any) -> Optional[float]:
         return None
     if isinstance(value, (int, float)):
         numeric = float(value)
+        if not math.isfinite(numeric):
+            return None
         return numeric if abs(numeric) > 1e-9 else 0.0
     raw = str(value).strip()
     if not raw:
@@ -37,9 +43,11 @@ def parse_handicap_value(value: Any) -> Optional[float]:
     try:
         if '/' in raw and not any(ch in raw for ch in '球平受让'):
             parts = [float(item) for item in raw.split('/') if item]
-            if parts:
+            if parts and all(math.isfinite(item) for item in parts):
                 return sum(parts) / len(parts)
-        return float(raw)
+            return None
+        numeric = float(raw)
+        return numeric if math.isfinite(numeric) else None
     except Exception:
         pass
     mapping = {
@@ -54,9 +62,22 @@ def parse_handicap_value(value: Any) -> Optional[float]:
         '一/球半': -1.25,
         '球半': -1.5,
         '球半/两球': -1.75,
+        '球半/两': -1.75,
         '两球': -2.0,
         '两球/两球半': -2.25,
+        '两/两半': -2.25,
         '两球半': -2.5,
+        '两半': -2.5,
+        '两球半/三球': -2.75,
+        '两半/三': -2.75,
+        '三球': -3.0,
+        '三球/三球半': -3.25,
+        '三/三半': -3.25,
+        '三球半': -3.5,
+        '三半': -3.5,
+        '三球半/四球': -3.75,
+        '三半/四': -3.75,
+        '四球': -4.0,
         '受让平手': 0.0,
         '受让平手/半球': 0.25,
         '受让平/半': 0.25,
@@ -68,11 +89,58 @@ def parse_handicap_value(value: Any) -> Optional[float]:
         '受让一/球半': 1.25,
         '受让球半': 1.5,
         '受让球半/两球': 1.75,
+        '受让球半/两': 1.75,
         '受让两球': 2.0,
         '受让两球/两球半': 2.25,
+        '受让两/两半': 2.25,
         '受让两球半': 2.5,
+        '受让两半': 2.5,
+        '受让两球半/三球': 2.75,
+        '受让两半/三': 2.75,
+        '受让三球': 3.0,
+        '受让三球/三球半': 3.25,
+        '受让三/三半': 3.25,
+        '受让三球半': 3.5,
+        '受让三半': 3.5,
+        '受让三球半/四球': 3.75,
+        '受让三半/四': 3.75,
+        '受让四球': 4.0,
     }
-    return mapping.get(raw.replace(' ', ''))
+    normalized = raw.replace(' ', '')
+    if normalized not in mapping and normalized.startswith('受') and not normalized.startswith('受让'):
+        normalized = '受让' + normalized[1:]
+    return mapping.get(normalized)
+
+
+def normalize_handicap_quarter_bucket(value: Any) -> Optional[float]:
+    parsed = parse_handicap_value(value)
+    if parsed is None:
+        return None
+    return round(abs(float(parsed)) * 4.0) / 4.0
+
+
+def classify_handicap_depth_bucket(value: Any) -> str:
+    bucket = normalize_handicap_quarter_bucket(value)
+    if bucket is None:
+        return 'unknown'
+    if bucket < 0.125:
+        return 'level_ball'
+    if bucket <= 0.25:
+        return 'level_shallow'
+    if bucket <= 0.75:
+        return 'level_medium'
+    if bucket <= 1.25:
+        return 'level_deep'
+    return 'level_very_deep'
+
+
+def format_handicap_bucket_label(value: Any) -> str:
+    bucket = normalize_handicap_quarter_bucket(value)
+    if bucket is None:
+        return '缺失'
+    if bucket >= 1.5:
+        return '1.5+'
+    return f'{bucket:.2f}'.rstrip('0').rstrip('.')
 
 
 def build_market_context(
@@ -128,10 +196,14 @@ def build_market_context(
         analysis_context=analysis_context,
         to_float=to_float,
     )
+    asian_line = parse_handicap_value(asian_raw)
     context = {
         'euro_odds': euro_odds,
-        'asian_line': parse_handicap_value(asian_raw),
+        'asian_line': asian_line,
         'asian_line_raw': asian_raw,
+        'asian_line_bucket': normalize_handicap_quarter_bucket(asian_line),
+        'handicap_depth_bucket': classify_handicap_depth_bucket(asian_line),
+        'handicap_bucket_label': format_handicap_bucket_label(asian_line),
         'over_under_line': over_under_line,
         'over_under_line_source': over_under_line_source,
     }
@@ -278,6 +350,15 @@ def auto_fetch_okooo_totals_if_needed(
             if not isinstance(totals, dict) or not totals.get('found'):
                 last_error = 'totals not found in snapshot'
                 continue
+            # 抓串到亚盘/解析失败（parsed=False 或没有真实 final 盘口线）时不能并入，
+            # 否则会用空的 initial/final 覆盖，前端仍显示「缺少真实盘口线」。
+            if totals.get('parsed') is False:
+                last_error = 'totals parsed=False (可能抓串到亚盘)，已跳过'
+                continue
+            _final = totals.get('final') if isinstance(totals.get('final'), dict) else {}
+            if not _final or _final.get('line') in (None, ''):
+                last_error = 'totals 缺少真实 final 盘口线，已跳过'
+                continue
 
             merged = dict(current_odds or {})
             merged['大小球'] = {
@@ -368,7 +449,7 @@ class HistoricalOddsReference:
         for league_code in self.league_codes:
             odds_dir = os.path.join(self.base_dir, league_code, 'analysis', 'odds')
             records_by_league[league_code] = []
-            if not os.path.isdir(odds_dir):
+            if not is_dir(odds_dir):
                 continue
             for file_path in sorted(glob(os.path.join(odds_dir, '*_odds.json'))):
                 try:
@@ -416,7 +497,34 @@ class HistoricalOddsReference:
             stats[league_code] = league_stats
         return stats
 
+    def _build_feature_stats_for_matches(self, matches: List[Dict[str, Any]]) -> Dict[str, Dict[str, float]]:
+        values_by_key: Dict[str, List[float]] = {}
+        for match in matches:
+            for key, value in self._extract_feature_vector(match).items():
+                values_by_key.setdefault(key, []).append(value)
+        stats: Dict[str, Dict[str, float]] = {}
+        for key, values in values_by_key.items():
+            if not values:
+                continue
+            mean = sum(values) / len(values)
+            variance = sum((value - mean) ** 2 for value in values) / max(1, len(values) - 1)
+            stats[key] = {"mean": mean, "std": variance ** 0.5 or 1.0}
+        return stats
+
+    @staticmethod
+    def _strictly_before(match: Dict[str, Any], as_of_date: Optional[str]) -> bool:
+        if not as_of_date:
+            return True
+        try:
+            cutoff = datetime.fromisoformat(str(as_of_date).strip()[:10])
+            match_date = datetime.fromisoformat(str(match.get("match_date") or "").strip()[:10])
+        except (TypeError, ValueError):
+            return False
+        return match_date < cutoff
+
     def get_league_record_count(self, league_code: str) -> int:
+        if snapshot_state() is not None:
+            return len(self._load_odds_history().get(league_code, []))
         return len(self.records_by_league.get(league_code, []))
 
     def _extract_feature_vector(self, odds_snapshot: Dict[str, Any]) -> Dict[str, float]:
@@ -470,7 +578,8 @@ class HistoricalOddsReference:
         euro = odds_snapshot.get('欧赔')
         if not isinstance(euro, dict):
             euro = odds_snapshot.get('胜平负赔率') if isinstance(odds_snapshot.get('胜平负赔率'), dict) else {}
-        asian = odds_snapshot.get('亚值') if isinstance(odds_snapshot.get('亚值'), dict) else {}
+        from domain.market_water import comparable_water_block
+        asian = comparable_water_block(odds_snapshot.get('亚值'))
         kelly = odds_snapshot.get('凯利') if isinstance(odds_snapshot.get('凯利'), dict) else {}
         totals = odds_snapshot.get('大小球') if isinstance(odds_snapshot.get('大小球'), dict) else {}
 
@@ -730,22 +839,26 @@ class HistoricalOddsReference:
         current_odds: Dict[str, Any],
         top_k: int = 5,
         exclude_match_id: Optional[str] = None,
+        as_of_date: Optional[str] = None,
     ) -> Dict[str, Any]:
         cache_params = {
-            'algo_v': 2,
+            'algo_v': 3,
             'league': league_code,
             'odds': current_odds,
             'top_k': top_k,
             'exclude': exclude_match_id,
+            'as_of_date': str(as_of_date or ""),
         }
-        cached = self.cache.get('find_similar_odds_matches', cache_params)
+        cached = self.cache.get('find_similar_odds_matches', cache_params) if snapshot_state() is None else None
         if cached:
             return cached
 
+        records = self._load_odds_history() if snapshot_state() is not None else self.records_by_league
         current_vector = self._extract_feature_vector(current_odds)
         current_profile = self._extract_market_movement_profile(current_odds)
-        history = self.records_by_league.get(league_code, [])
-        memory_count = self.memory_history_counts.get(league_code, 0)
+        all_history = records.get(league_code, [])
+        history = [match for match in all_history if self._strictly_before(match, as_of_date)]
+        memory_count = sum(1 for match in history if match.get("source") == "prediction_memory")
         if not current_vector or not history:
             result = {
                 'available': False,
@@ -756,12 +869,17 @@ class HistoricalOddsReference:
                 'summary': self._build_result_summary([]),
                 'market_alignment': self._build_market_alignment_summary([], current_profile),
                 'insights': [],
+                'support': {'n': 0, 'ess': 0, 'probability_adjustment_authorized': False},
             }
             self.cache.set('find_similar_odds_matches', cache_params, result)
             return result
 
         group_weights = {'胜平负赔率': 1.0, '欧赔': 1.0, '亚值': 1.0, '凯利': 0.8, '离散率': 0.6}
-        feature_stats = self.feature_stats.get(league_code, {})
+        feature_stats = (
+            self._build_feature_stats_for_matches(history)
+            if as_of_date
+            else self.feature_stats.get(league_code, {})
+        )
         scored_matches = []
         for match in history:
             if exclude_match_id and match.get('match_id') == exclude_match_id:
@@ -792,6 +910,10 @@ class HistoricalOddsReference:
             market_alignment = self._compare_market_movement_profiles(current_profile, historical_profile)
             similarity = min(1.0, similarity + float(market_alignment.get('score') or 0.0) * 0.06)
             scored_matches.append({
+                **{key: match.get(key) for key in (
+                    'available_at', 'first_seen_at', 'event_time', 'source_published_at',
+                    'verified', 'rules', 'phase', 'fixture_id', 'evidence_ids', 'evidence_bindings')},
+                'league': league_code,
                 'match_id': match.get('match_id'),
                 'match_date': match.get('match_date'),
                 'home_team': match.get('home_team'),
@@ -813,9 +935,73 @@ class HistoricalOddsReference:
                 'market_movement_alignment': market_alignment,
             })
         scored_matches.sort(key=lambda item: (-item['similarity'], item['distance']))
-        top_matches = scored_matches[:top_k]
+        unique_matches, seen_matches = [], set()
+        for item in scored_matches:
+            identity = item.get('fixture_id') or item.get('match_id') or (
+                item.get('match_date'), item.get('home_team'), item.get('away_team'))
+            if identity not in seen_matches:
+                seen_matches.add(identity)
+                unique_matches.append(item)
+        top_matches = unique_matches[:top_k]
         summary = self._build_result_summary(top_matches)
         market_alignment = self._build_market_alignment_summary(top_matches, current_profile)
+        from domain.risk_support import similarity_support
+        state = snapshot_state() or {}
+        manifest = state.get('manifest') or {}
+        support_policy = (manifest.get('parameters') or {}).get('similarity_support') or {}
+        market = current_odds.get('欧赔') or current_odds.get('胜平负赔率') or {}
+        quote = market.get('latest_as_of') or {}
+        rules, phase = quote.get('rules'), quote.get('phase')
+        current_top = max(summary['result_rates'], key=summary['result_rates'].get)
+        support_rows = [{**item, 'weight': item['similarity'],
+                         'outcome': float(item.get('actual_result') == current_top)}
+                        for item in top_matches if item.get('actual_result') in ('主胜', '平局', '客胜')]
+        support = similarity_support(support_rows, league=league_code, rules=rules, phase=phase,
+            cutoff_date=as_of_date, as_of=state.get('run_as_of'), policy=support_policy)
+        from domain.evidence_records import evidence_eligible
+        from domain.prediction_evidence import parse_time
+        from storage.revisions import RevisionRepository
+        root = getattr(self, 'base_dir', None)
+        repository = RevisionRepository(root) if root else None
+        references_verified = bool(top_matches)
+        for match in top_matches:
+            refs, bindings = match.get('evidence_ids'), match.get('evidence_bindings')
+            kinds = set()
+            if not isinstance(refs, list) or not refs or not isinstance(bindings, dict):
+                references_verified = False
+                continue
+            for reference in refs:
+                try:
+                    item = repository.get_record(reference)
+                    binding = bindings.get(reference)
+                    recorded, clock = parse_time((item or {}).get('recorded_at')), parse_time(state.get('run_as_of'))
+                    body = (item or {}).get('payload') or {}
+                    valid = (item and isinstance(binding, dict) and recorded and clock and recorded <= clock
+                             and all(binding.get(key) == item.get(key) for key in ('kind', 'entity', 'payload_hash'))
+                             and body.get('league') == league_code
+                             and body.get('match_date') == match.get('match_date')
+                             and match.get('fixture_id') and body.get('fixture_id') == match['fixture_id']
+                             and evidence_eligible(body, as_of=state.get('run_as_of'), cutoff_date=as_of_date))
+                    if valid and item['kind'] == 'market_evidence':
+                        valid = body.get('rules') == rules and body.get('phase') == phase
+                    if valid and item['kind'] == 'result_evidence':
+                        from domain.native_qualification import verify_native_leaf
+                        native = verify_native_leaf(repository, item, as_of=state.get('run_as_of'),
+                                                    cutoff_date=as_of_date)
+                        valid = ('主胜', '平局', '客胜')[native['label']] == match.get('actual_result')
+                    if valid:
+                        kinds.add(item['kind'])
+                    else:
+                        references_verified = False
+                except (ValueError, TypeError, OSError, AttributeError):
+                    references_verified = False
+            if not {'market_evidence', 'result_evidence'} <= kinds:
+                references_verified = False
+        support['evidence_references_verified'] = references_verified
+        if (not rules or not phase or len(support_rows) != len(top_matches)
+                or support['n'] != len(top_matches) or not references_verified):
+            support['probability_adjustment_authorized'] = False
+            support['reason'] = 'rules_phase_labels_or_evidence_missing'
         insights = []
         if summary['sample_size'] >= 3:
             if summary['cold_result_rate'] >= 0.4:
@@ -845,6 +1031,7 @@ class HistoricalOddsReference:
             'summary': summary,
             'market_alignment': market_alignment,
             'insights': insights,
+            'support': support,
         }
         self.cache.set('find_similar_odds_matches', cache_params, result)
         return result

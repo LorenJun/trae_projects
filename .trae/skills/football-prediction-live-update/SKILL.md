@@ -1,14 +1,6 @@
 ---
-title: 足球预测临场数据更新与滚动记忆管理
-description: 将临场数据（首发、伤停、赔率变化）接入当前 `europe_leagues` 正式预测链，并在需要时更新 SoT / MEMORY / runtime 相关产物。默认采用 CLI-first 方式。 
-triggers:
-  - 临场更新
-  - 首发阵容
-  - 赔率变化
-  - 更新滚动记忆
-  - live-update
-  - 临场分析
 name: football-prediction-live-update
+description: 将首发、伤停和赔率变化接入当前 europe_leagues 正式预测链，并按 SoT 或 archive_only 边界更新产物。用于临场更新、首发阵容、赔率变化或临场分析。
 ---
 
 # 足球预测临场数据更新与滚动记忆管理
@@ -34,7 +26,8 @@ name: football-prediction-live-update
 1. 每场比赛只有一个最终有效预测视图
 2. 临场更新应覆盖旧预测，而不是制造重复记录
 3. 必须写清“调整说明”，解释为何临场结论变化
-4. 若进入正式落盘，仍应遵守 SoT 完整写回 / 非 SoT `archive_only` 的二元边界
+4. 欧赔终盘、亚值终盘、大小球终盘任一缺失时必须阻断，只保留 `blocked_shadow_prediction`
+5. 若进入正式落盘，仍应遵守 SoT 完整写回 / 非 SoT `archive_only` 的二元边界
 
 ## 当前访问与盘口口径
 
@@ -140,7 +133,7 @@ python3 prediction_system.py harness-run \
 - 新预测是什么
 - 哪些临场信息改变了判断
 - 是方向改变、信心改变，还是比分排序改变
-- 若原先是 `missing_real_line`，是否因真实盘口回流而完成修正
+- 若原先是 `missing_full_real_market:<缺失市场>`，是否因三盘真实终盘回流而完成修正
 
 ## 当前已验证样例
 

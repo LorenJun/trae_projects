@@ -38,7 +38,8 @@ def _load_team_alias_map(base_dir: Optional[str] = None) -> Dict[str, Dict[str, 
     if not path.exists():
         return {}
     try:
-        raw = json.loads(path.read_text(encoding='utf-8'))
+        from storage.frozen_inputs import read_text
+        raw = json.loads(read_text(path, encoding='utf-8'))
     except Exception:
         return {}
     if not isinstance(raw, dict):
@@ -152,6 +153,44 @@ def _result_identity(
     )
 
 
+def _normalize_persisted_market_context(entry: Dict[str, Any], full_prediction: Dict[str, Any], market_snapshot: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    context: Dict[str, Any] = {}
+    strength_diff = entry.get('strength_diff') if entry.get('strength_diff') is not None else full_prediction.get('strength_diff')
+    try:
+        context['strength_diff'] = float(strength_diff)
+    except Exception:
+        pass
+
+    asian_line = entry.get('asian_line') if entry.get('asian_line') is not None else full_prediction.get('asian_line')
+    if asian_line is None and isinstance(market_snapshot, dict):
+        asian = market_snapshot.get('亚值') if isinstance(market_snapshot.get('亚值'), dict) else {}
+        asian_final = asian.get('final') if isinstance(asian.get('final'), dict) else {}
+        asian_line = asian_final.get('handicap_value')
+    try:
+        context['asian_line'] = float(asian_line)
+    except Exception:
+        pass
+
+    handicap_depth_bucket = str(entry.get('handicap_depth_bucket') or full_prediction.get('handicap_depth_bucket') or '').strip()
+    if handicap_depth_bucket:
+        context['handicap_depth_bucket'] = handicap_depth_bucket
+
+    euro_closing_odds = entry.get('euro_closing_odds') if isinstance(entry.get('euro_closing_odds'), dict) else full_prediction.get('euro_closing_odds') if isinstance(full_prediction.get('euro_closing_odds'), dict) else {}
+    if not euro_closing_odds and isinstance(market_snapshot, dict):
+        europe = market_snapshot.get('欧赔') if isinstance(market_snapshot.get('欧赔'), dict) else {}
+        euro_closing_odds = europe.get('final') if isinstance(europe.get('final'), dict) else {}
+    if isinstance(euro_closing_odds, dict):
+        normalized_euro: Dict[str, float] = {}
+        for key in ('home', 'draw', 'away'):
+            try:
+                normalized_euro[key] = float(euro_closing_odds.get(key))
+            except Exception:
+                continue
+        if len(normalized_euro) == 3:
+            context['euro_closing_odds'] = normalized_euro
+    return context
+
+
 def _build_sample_row(
     match_id: str,
     entry: Dict[str, Any],
@@ -196,7 +235,7 @@ def _build_sample_row(
     confidence = entry.get('confidence') if entry.get('confidence') is not None else full_prediction.get('confidence')
     archived_at = entry.get('archived_at') or entry.get('saved_at') or full_prediction.get('timestamp') or ''
 
-    return {
+    sample_row = {
         'match_id': match_id,
         'league_code': league_code,
         'match_date': match_date,
@@ -214,6 +253,8 @@ def _build_sample_row(
         'confidence': confidence,
         '_sort_key': _candidate_sort_key(match_id, entry),
     }
+    sample_row.update(_normalize_persisted_market_context(entry, full_prediction, market_snapshot))
+    return sample_row
 
 
 def build_prediction_memory_samples(base_dir: Optional[str] = None, limit: int = 100) -> Dict[str, Any]:
@@ -290,11 +331,16 @@ def sync_prediction_memory_samples(base_dir: Optional[str] = None, limit: int = 
 
 
 def load_prediction_memory_samples(base_dir: Optional[str] = None, limit: int = 100) -> Dict[str, Any]:
+    from storage.frozen_inputs import snapshot_state
+    if snapshot_state() is not None:
+        # 推理不能因派生缓存缺失而写回可变记忆；从冻结原始输入重建。
+        return build_prediction_memory_samples(base_dir=base_dir, limit=limit)
     path = prediction_memory_samples_path(base_dir)
     if not path.exists():
         return sync_prediction_memory_samples(base_dir=base_dir, limit=limit)
     try:
-        payload = json.loads(path.read_text(encoding='utf-8'))
+        from storage.frozen_inputs import read_text
+        payload = json.loads(read_text(path, encoding='utf-8'))
     except Exception:
         return sync_prediction_memory_samples(base_dir=base_dir, limit=limit)
     if not isinstance(payload, dict) or 'records_by_league' not in payload:

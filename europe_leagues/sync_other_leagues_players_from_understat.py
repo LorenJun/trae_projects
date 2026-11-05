@@ -28,31 +28,42 @@ HEADERS = {
 LEAGUES: Dict[str, Dict[str, Any]] = {
     "la_liga": {
         "understat": "La_Liga",
+        # 队名统一取 okooo_team_aliases.json 的 canonical（team_strength 按 canonical 索引）：
+        # Valencia=瓦伦西亚（非巴伦西亚）、Getafe=赫塔费（非赫塔菲）。
+        # 2026-27 升降级：升班马 Deportivo La Coruna/Malaga/Racing Santander 加入；
+        # 降级 Girona/Mallorca/Real Oviedo 移除。
         "team_map": {
             "Alaves": "阿拉维斯",
             "Athletic Club": "毕尔巴鄂竞技",
             "Atletico Madrid": "马德里竞技",
             "Barcelona": "巴塞罗那",
             "Celta Vigo": "塞尔塔",
+            "Deportivo La Coruna": "拉科鲁尼亚",
             "Elche": "埃尔切",
             "Espanyol": "西班牙人",
-            "Getafe": "赫塔菲",
-            "Girona": "赫罗纳",
+            "Getafe": "赫塔费",
             "Levante": "莱万特",
-            "Mallorca": "马略卡",
+            "Malaga": "马拉加",
             "Osasuna": "奥萨苏纳",
+            "Racing Santander": "桑坦德竞技",
             "Rayo Vallecano": "巴列卡诺",
             "Real Betis": "皇家贝蒂斯",
             "Real Madrid": "皇家马德里",
-            "Real Oviedo": "皇家奥维耶多",
             "Real Sociedad": "皇家社会",
             "Sevilla": "塞维利亚",
-            "Valencia": "巴伦西亚",
+            "Valencia": "瓦伦西亚",
             "Villarreal": "比利亚雷亚尔",
         },
     },
     "bundesliga": {
         "understat": "Bundesliga",
+        # 2026-27 升降级：升班马 Elversberg/Paderborn/Schalke 04 加入；
+        # 降级 FC Heidenheim/St. Pauli/Wolfsburg 移除。
+        # 注意：understat 目前尚未开放 Bundesliga 2026 赛季数据（返回空）；且 Elversberg/
+        # Paderborn 从 2.Bundesliga 升上，understat 从未覆盖其历史，故 players/xG 无法从
+        # understat 抓取。三队强度改由 data/club_fallback_strength.json 兜底（见
+        # domain/team_strength._club_fallback_strength），避免坍缩到 flat_default(50)；
+        # 一旦 understat 放出对应数据，本映射即可直接生效并自动覆盖兜底值。
         "team_map": {
             "Augsburg": "奥格斯堡",
             "Bayer Leverkusen": "勒沃库森",
@@ -60,66 +71,95 @@ LEAGUES: Dict[str, Dict[str, Any]] = {
             "Borussia Dortmund": "多特蒙德",
             "Borussia M.Gladbach": "门兴格拉德巴赫",
             "Eintracht Frankfurt": "法兰克福",
+            "Elversberg": "埃尔沃斯堡",
             "FC Cologne": "科隆",
-            "FC Heidenheim": "海登海姆",
             "Freiburg": "弗赖堡",
             "Hamburger SV": "汉堡",
             "Hoffenheim": "霍芬海姆",
             "Mainz 05": "美因茨",
+            "Paderborn": "帕德博恩",
             "RasenBallsport Leipzig": "莱比锡红牛",
-            "St. Pauli": "圣保利",
+            "Schalke 04": "沙尔克04",
             "Union Berlin": "柏林联合",
             "VfB Stuttgart": "斯图加特",
             "Werder Bremen": "云达不莱梅",
-            "Wolfsburg": "沃尔夫斯堡",
         },
     },
     "serie_a": {
         "understat": "Serie_A",
+        # 2026-27 升降级：升班马 Frosinone/Monza/Venezia 加入；降级 Cremonese/Pisa/Verona 移除。
         "team_map": {
             "AC Milan": "AC米兰",
             "Atalanta": "亚特兰大",
             "Bologna": "博洛尼亚",
             "Cagliari": "卡利亚里",
             "Como": "科莫",
-            "Cremonese": "克雷莫纳",
             "Fiorentina": "佛罗伦萨",
+            "Frosinone": "弗洛西诺",
             "Genoa": "热那亚",
             "Inter": "国际米兰",
             "Juventus": "尤文图斯",
             "Lazio": "拉齐奥",
             "Lecce": "莱切",
+            "Monza": "蒙扎",
             "Napoli": "那不勒斯",
             "Parma Calcio 1913": "帕尔马",
-            "Pisa": "比萨",
             "Roma": "罗马",
             "Sassuolo": "萨索洛",
             "Torino": "都灵",
             "Udinese": "乌迪内斯",
-            "Verona": "维罗纳",
+            "Venezia": "威尼斯",
         },
     },
     "ligue_1": {
         "understat": "Ligue_1",
+        # 2026-27 升降级：升班马 Le Mans/Troyes 加入；降级 Metz/Nantes 移除。
         "team_map": {
             "Angers": "昂热",
             "Auxerre": "欧塞尔",
             "Brest": "布雷斯特",
             "Le Havre": "勒阿弗尔",
+            "Le Mans": "勒芒",
             "Lens": "朗斯",
             "Lille": "里尔",
             "Lorient": "洛里昂",
             "Lyon": "里昂",
             "Marseille": "马赛",
-            "Metz": "梅斯",
             "Monaco": "摩纳哥",
-            "Nantes": "南特",
             "Nice": "尼斯",
             "Paris FC": "巴黎FC",
             "Paris Saint Germain": "巴黎圣日耳曼",
             "Rennes": "雷恩",
             "Strasbourg": "斯特拉斯堡",
             "Toulouse": "图卢兹",
+            "Troyes": "特鲁瓦",
+        },
+    },
+    "premier_league": {
+        "understat": "EPL",
+        # 2026-27 升降级：升班马 Coventry/Hull/Ipswich 加入；
+        # 降级 Burnley/West Ham/Wolves 移除。
+        "team_map": {
+            "Arsenal": "阿森纳",
+            "Aston Villa": "阿斯顿维拉",
+            "Bournemouth": "伯恩茅斯",
+            "Brentford": "布伦特福德",
+            "Brighton": "布莱顿",
+            "Chelsea": "切尔西",
+            "Coventry": "考文垂",
+            "Crystal Palace": "水晶宫",
+            "Everton": "埃弗顿",
+            "Fulham": "富勒姆",
+            "Hull": "赫尔城",
+            "Ipswich": "伊普斯维奇",
+            "Leeds": "利兹联",
+            "Liverpool": "利物浦",
+            "Manchester City": "曼城",
+            "Manchester United": "曼联",
+            "Newcastle United": "纽卡斯尔联",
+            "Nottingham Forest": "诺丁汉森林",
+            "Sunderland": "桑德兰",
+            "Tottenham": "热刺",
         },
     },
 }
@@ -198,7 +238,7 @@ def _build_heatmap_grid(shots: Iterable[Dict[str, Any]], cols: int = 6, rows: in
 
 
 def fetch_understat_league(understat_code: str) -> Dict[str, Any]:
-    url = f"https://understat.com/getLeagueData/{understat_code}/2025"
+    url = f"https://understat.com/getLeagueData/{understat_code}/2026"
     resp = requests.get(url, headers=HEADERS, timeout=60)
     resp.raise_for_status()
     return resp.json()

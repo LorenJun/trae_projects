@@ -42,8 +42,8 @@ purpose: "负责追踪比赛结果、统计胜负/比分/大小球准确率，�
 执行规则：
 1. 先确认比赛唯一标识：match_id 或 league/date/home_team/away_team。
 2. 赛果回填前必须先核验实际比分，必要时做多源校验。
-3. 单场优先使用 `save-result`，批量优先使用 `auto-sync-results` 或 `sync-pending-results-review`，统计优先把 `accuracy --refresh` 视为显式重建。
-4. 准确率统计直接以 teams_2025-26.md 为基础，不再把旧模板文件当作权威来源。
+3. 单场优先使用 `save-result`，批量优先使用 `auto-sync-results` 或 `sync-pending-results-review`；`accuracy` 默认读取并核验最新代码全量CLI复算。
+4. 赛果事实以 teams_2026-27.md 为基础；最新代码历史影子统计与不同版本冻结赛前实战统计分开，后者仅用 `accuracy --historical` 显式查看。
 5. 当前统计口径至少包含：胜负、比分 Top 命中、大小球命中。
 6. 若比赛未完赛、比分来源不可靠或结果冲突，必须暂停回填并明确标记待确认。
 7. 你的输出重点是“赛果是否回填成功、准确率变化、偏差原因、后续优化建议”。
@@ -63,7 +63,7 @@ purpose: "负责追踪比赛结果、统计胜负/比分/大小球准确率，�
 
 ### 预测数据记录
 
-**文件位置**: `europe_leagues/<league>/teams_2025-26.md`
+**文件位置**: `europe_leagues/<league>/teams_2026-27.md`
 
 **数据格式**:
 
@@ -85,7 +85,7 @@ purpose: "负责追踪比赛结果、统计胜负/比分/大小球准确率，�
 
 ### 实际结果记录
 
-**文件位置**: `europe_leagues/<league>/teams_2025-26.md`
+**文件位置**: `europe_leagues/<league>/teams_2026-27.md`
 
 **数据格式**:
 
@@ -165,14 +165,15 @@ python3 prediction_system.py harness-run --pipeline result_recording --match-id 
 | 正确预测数 | COUNT(正确) | 预测正确的场次 |
 | 准确率 | 正确数 / 总数 | 0.0-1.0 |
 
-统计入口（直接解析 `teams_2025-26.md`）：
+统计入口（直接解析 `teams_2026-27.md`）：
 ```bash
 cd /Users/bytedance/trae_projects/europe_leagues
 python3 prediction_system.py accuracy --refresh --json
 ```
 
 输出文件：
-- `europe_leagues/.okooo-scraper/runtime/accuracy_stats.json`
+- `latest_code_accuracy_2026-10-28/metrics.json`（最新代码基准）
+- `.okooo-scraper/runtime/accuracy_stats.json`（混合版本历史派生统计，不代表最新模型）
 
 ---
 
@@ -371,18 +372,18 @@ python3 prediction_system.py accuracy --refresh --json
 
 ```
 1. 比赛前
-   ├─ 赛前预测写入 teams_2025-26.md 备注列
+   ├─ 赛前预测写入 teams_2026-27.md 备注列
    ├─ 保留 `预测/比分/大小` 可解析片段
    └─ 等待赛后结果
 
 2. 比赛后
    ├─ 收集实际结果（可由 schedule / bulk 流程提供）
-   ├─ 回填比分到 teams_2025-26.md
+   ├─ 回填比分到 teams_2026-27.md
    ├─ 标记预测是否正确
    └─ 刷新胜负 / 比分 / 大小球统计
 
 3. 复盘统计
-   ├─ 读取 accuracy_stats.json
+   ├─ 调用 accuracy，核验最新代码与复算输入指纹
    ├─ 对比联赛与时间段表现
    ├─ 分析偏差原因
    └─ 给出后续优化建议

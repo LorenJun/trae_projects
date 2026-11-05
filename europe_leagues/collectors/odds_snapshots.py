@@ -1,12 +1,12 @@
 """模块说明：集中读取历史赔率快照，并转换为预测主链可用的 current_odds。"""
 
 from __future__ import annotations
+from storage.frozen_inputs import open, glob, is_dir, snapshot_state
 
 import csv
 import json
 import logging
 import os
-from glob import glob
 from typing import Any, Dict, List, Optional
 
 from okooo_live_snapshot import extract_current_odds as extract_okooo_live_current_odds
@@ -17,6 +17,8 @@ LEAGUE_EXTERNAL_SNAPSHOT_ALIASES = {
     'europa_league': ['europa_league', '欧联', '欧罗巴'],
     'champions_league': ['champions_league', '欧冠'],
     'conference_league': ['conference_league', '欧协联'],
+    'uefa_nations_league': ['uefa_nations_league', '欧国联', 'friendly'],
+    'international': ['international', '国家队赛事', 'friendly'],
 }
 
 
@@ -39,7 +41,8 @@ class OddsSnapshotRepository:
 
     @staticmethod
     def extract_current_odds_snapshot(match_record: Dict[str, Any]) -> Dict[str, Any]:
-        return {
+        from domain.market_water import normalize_market_water
+        return normalize_market_water({
             'match_id': match_record.get('match_id'),
             '胜平负赔率': match_record.get('胜平负赔率', {}),
             '欧赔': match_record.get('欧赔', {}),
@@ -47,7 +50,7 @@ class OddsSnapshotRepository:
             '大小球': match_record.get('大小球', {}) or {},
             '凯利': match_record.get('凯利', {}),
             '离散率': match_record.get('离散率', {}),
-        }
+        })
 
     @staticmethod
     def extract_current_odds_live_snapshot(snapshot: Dict[str, Any]) -> Dict[str, Any]:
@@ -120,7 +123,8 @@ class OddsSnapshotRepository:
         if all(value is None for value in totals_final.values()):
             totals_final = {}
         totals_block = {'initial': totals_initial, 'final': totals_final} if (totals_initial or totals_final) else {}
-        return {
+        from domain.market_water import normalize_market_water
+        return normalize_market_water({
             'match_id': row.get('match_id') or row.get('page_id') or '',
             '胜平负赔率': {'initial': spf_initial, 'final': spf_final},
             '欧赔': {'initial': europe_initial, 'final': europe_final},
@@ -129,7 +133,7 @@ class OddsSnapshotRepository:
             '凯利': {'initial': kelly_initial, 'final': kelly_final},
             '离散率': {'initial': disc_initial, 'final': disc_final},
             '_source': 'odds_snapshot.csv',
-        }
+        })
 
     def _external_snapshot_dirs(self, league_code: str) -> List[str]:
         aliases = LEAGUE_EXTERNAL_SNAPSHOT_ALIASES.get(league_code, [league_code] if league_code else [''])
@@ -144,7 +148,9 @@ class OddsSnapshotRepository:
 
     def get_matches_from_odds_history(self, league_code: str, match_date: str) -> List[Dict[str, Any]]:
         matches = []
-        records_by_league = getattr(self.odds_reference, 'records_by_league', {}) or {}
+        records_by_league = (self.odds_reference._load_odds_history()
+                            if snapshot_state() is not None and self.odds_reference is not None
+                            else getattr(self.odds_reference, 'records_by_league', {})) or {}
         for record in records_by_league.get(league_code, []):
             if record.get('match_date') != match_date:
                 continue
@@ -158,7 +164,7 @@ class OddsSnapshotRepository:
     def get_matches_from_odds_snapshots(self, league_code: str, match_date: str) -> List[Dict[str, Any]]:
         snapshot_dir = os.path.join(self.base_dir, league_code, 'analysis', 'odds_snapshots')
         matches: List[Dict[str, Any]] = []
-        if os.path.isdir(snapshot_dir):
+        if is_dir(snapshot_dir):
             for file_path in sorted(glob(os.path.join(snapshot_dir, '*_odds_snapshot.json'))):
                 try:
                     with open(file_path, 'r', encoding='utf-8') as f:
@@ -178,7 +184,7 @@ class OddsSnapshotRepository:
             return matches
 
         csv_matches: List[Dict[str, Any]] = []
-        if os.path.isdir(snapshot_dir):
+        if is_dir(snapshot_dir):
             for file_path in sorted(glob(os.path.join(snapshot_dir, '*_odds_snapshot.csv'))):
                 try:
                     with open(file_path, 'r', encoding='utf-8') as f:
@@ -204,7 +210,7 @@ class OddsSnapshotRepository:
 
         live_matches: List[Dict[str, Any]] = []
         for external_dir in self._external_snapshot_dirs(league_code):
-            if not os.path.isdir(external_dir):
+            if not is_dir(external_dir):
                 continue
             for file_path in sorted(glob(os.path.join(external_dir, '*.json'))):
                 try:

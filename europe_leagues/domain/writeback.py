@@ -1,4 +1,4 @@
-"""模块说明：负责把预测结果写回 teams_2025-26.md 等文本事实源。"""
+"""模块说明：负责把预测结果写回当前赛季 teams md 等文本事实源。"""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 from runtime.match_ids import first_valid_external_match_id
 from storage.teams_md import TeamsMarkdownStore
 from domain.score_projection import project_scores_for_side
+from domain.upset_alert import normalize_important_upset_alert
 
 
 def _normalize_team_name(value: str) -> str:
@@ -76,6 +77,11 @@ def _align_score_candidates_to_prediction(score_parts: List[str], prediction_tex
 
     复盘发现低置信/盘口口诀修正后可能出现「预测:平局，但比分仍全是单边胜」的历史残留，
     这里在写回层做最后一道防线：平局方向必须以平局比分开头。
+
+    注意（2026-08-24 方案 A）：本函数的「主胜/客胜方向硬切」会砍掉平局比分，曾导致滚动记忆
+    的「比分:」与模型最可能比分（网页主 chip / 临场预测）不一致，故 format_score_ou_note 已
+    不再调用它。保留仅供 normalize_existing_prediction_note 等历史文本归一化按需复用；
+    请勿在「新写入」路径重新接入方向硬切，否则会再次引入三处口径分歧。
     """
     cleaned = [str(score).strip() for score in (score_parts or []) if str(score).strip()]
     if prediction_text == '平局':
@@ -166,26 +172,42 @@ def format_upset_note(upset: Any) -> str:
     return ' '.join(parts).strip()
 
 
+def format_important_upset_note(alert: Any) -> str:
+    if not isinstance(alert, dict):
+        return ''
+    normalized = normalize_important_upset_alert(alert)
+    if not normalized.get('available'):
+        return ''
+    severity = _sanitize_note_fragment(normalized.get('severity')) or '中'
+    strategy = _sanitize_note_fragment(normalized.get('recommended_cover') or normalized.get('strategy'))
+    if strategy:
+        return f'冷门应对:{severity}:{strategy[:48]}'
+    return f'冷门应对:{severity}'
+
+
 def format_score_ou_note(prediction: Dict[str, Any]) -> str:
     prediction_text, _ = resolve_prediction_summary(prediction)
-    projected = project_scores_for_side(prediction)
+    # 方案 A（统一口径）：滚动记忆的「比分:」与网页主 chip / 临场预测同源，
+    # 一律取模型概率序 top_scores 的 Top-3，且不做方向硬切——
+    # 方向硬切（_align_score_candidates_to_prediction）会在客胜/主胜时砍掉平局比分，
+    # 导致「记忆比分」与模型最可能比分不一致，甚至把本可命中的比分记成未命中，污染 review-learning。
+    # 仅当模型未产出 top_scores 时，才回退到盘口方向投影 project_scores_for_side。
     score_parts: List[str] = []
-    if projected:
+    top_scores = prediction.get('top_scores') or []
+    if isinstance(top_scores, list) and top_scores:
         score_parts = _filter_score_candidates(
-            '/'.join(str(sc).strip() for sc, _ in projected if sc),
+            '/'.join(str(item[0]).strip() for item in top_scores if isinstance(item, (list, tuple)) and item),
             prediction_text,
             limit=3,
         )
-        score_parts = _align_score_candidates_to_prediction(score_parts, prediction_text, limit=3)
     if not score_parts:
-        top_scores = prediction.get('top_scores') or []
-        if isinstance(top_scores, list):
+        projected = project_scores_for_side(prediction)
+        if projected:
             score_parts = _filter_score_candidates(
-                '/'.join(str(item[0]).strip() for item in top_scores if isinstance(item, (list, tuple)) and item),
+                '/'.join(str(sc).strip() for sc, _ in projected if sc),
                 prediction_text,
                 limit=3,
             )
-            score_parts = _align_score_candidates_to_prediction(score_parts, prediction_text, limit=3)
     score_note = f"比分:{'/'.join(score_parts)}" if score_parts else ''
 
     over_under = prediction.get('over_under') or {}
@@ -208,7 +230,9 @@ def format_score_ou_note(prediction: Dict[str, Any]) -> str:
             else:
                 over_under_note = f'大小:中性({neutral_tag})'
         elif isinstance(line, (int, float)) and isinstance(over_prob, (int, float)) and isinstance(under_prob, (int, float)):
-            side = '大' if over_prob >= under_prob else '小'
+            # 大小球 side 边界口径统一（2026-08-24）：与 result_manager / persistence / rag_store
+            # 一致采用严格 `>`，over==under 的边界场次归「小」，避免各输出面在边界得出相反结论。
+            side = '大' if over_prob > under_prob else '小'
             over_under_note = f'大小:{side}{line:g}({max(over_prob, under_prob):.2f})'
 
     total_goals_note = ''
@@ -263,8 +287,46 @@ def strip_existing_prediction_fragments(note: str) -> str:
 
 def build_prediction_note(prediction: Dict[str, Any]) -> str:
     prediction_text, confidence = resolve_prediction_summary(prediction)
+    # DOUBLE_CHANCE(爆冷≥90) 改判：决策链只重排了 ranked_probabilities（result['prediction']
+    # 已是双选主选方向），但概率数值未动，故 resolve_prediction_summary 的 argmax 仍指向被
+    # 改判掉的强队胜。这里让备注方向以最终改判为准，并追加 `双选:平/客` 并集 token，
+    # 使计分按「弱队不败」双选口径命中。未触发场（applied=False）零变化。
+    double_chance_note = ''
+    dc = prediction.get('double_chance')
+    if isinstance(dc, dict) and dc.get('applied'):
+        override_side = str(prediction.get('prediction') or '').strip()
+        if override_side in ('主胜', '平局', '客胜'):
+            prediction_text = override_side
+        label_to_short = {'主胜': '主', '平局': '平', '客胜': '客'}
+        shorts = []
+        for label in (dc.get('double_chance') or []):
+            short = label_to_short.get(str(label).strip())
+            if short and short not in shorts:
+                shorts.append(short)
+        if shorts:
+            double_chance_note = f"双选:{'/'.join(shorts)}"
+    # 德甲大球 EV 影子标记（只读）：离线跨赛季验证 over-only 子集 edge≥+0.02 为正 ROI，
+    # 以 `大球EV:+0.06@3.0` token 写回 SoT，供日报追踪其后验命中/ROI；不改方向、不计入 argmax。
+    ou_ev_note = ''
+    ou_ev = prediction.get('ou_ev_signal')
+    if isinstance(ou_ev, dict) and ou_ev.get('applied'):
+        edge = _safe_float(ou_ev.get('edge_over'))
+        line = _safe_float(ou_ev.get('line'))
+        if edge is not None and line is not None:
+            ou_ev_note = f'大球EV:{edge:+.2f}@{line:g}'
     score_ou_note = format_score_ou_note(prediction)
     upset_note = format_upset_note(prediction.get('upset_potential'))
+    important_upset_note = format_important_upset_note(prediction.get('important_upset_alert'))
+    # 盘口分层只读标记：A 稳胆 / C 防冷（B 常规不写，避免备注膨胀）
+    from domain.market_review import build_market_review_snapshot, classify_market_tier
+    from domain.favorite_confidence_learner import coefficients_for
+    tier = classify_market_tier(build_market_review_snapshot(prediction),
+                                coefficients_for(prediction.get('match_date')))
+    if tier.get('available') and tier['tier'] != 'B':
+        important_upset_note = f"{important_upset_note} 盘口层:{tier['tier']}{tier['label']}:{tier['strategy']}".strip()
+    if tier.get('available'):
+        pick = ('强单选热门' if tier.get('strong_single') else '单选热门') if tier['single_pick'] else '观望'
+        important_upset_note = f"{important_upset_note} 出手:{pick}".strip()
     applied_weights = prediction.get('applied_model_weights')
     match_id = (
         first_valid_external_match_id(
@@ -288,7 +350,7 @@ def build_prediction_note(prediction: Dict[str, Any]) -> str:
     if isinstance(stakes, dict) and stakes.get('distortion'):
         summary = _sanitize_note_fragment(stakes.get('summary')) or '动机扭曲'
         stakes_note = f'情景:{summary}'
-    return f"预测:{prediction_text} 信心:{confidence:.2f} {score_ou_note} {upset_note}{(' ' + stakes_note) if stakes_note else ''}{(' ' + dyn) if dyn else ''}{(' ' + match_id_note) if match_id_note else ''}{(' ' + narrative_note) if narrative_note else ''}".strip()
+    return f"预测:{prediction_text} 信心:{confidence:.2f}{(' ' + double_chance_note) if double_chance_note else ''}{(' ' + ou_ev_note) if ou_ev_note else ''} {score_ou_note} {upset_note}{(' ' + important_upset_note) if important_upset_note else ''}{(' ' + stakes_note) if stakes_note else ''}{(' ' + dyn) if dyn else ''}{(' ' + match_id_note) if match_id_note else ''}{(' ' + narrative_note) if narrative_note else ''}".strip()
 
 
 def update_teams_md_prediction_notes(
@@ -368,7 +430,11 @@ class TeamsWritebackGateway:
         return self.store.path_for_league(league_code)
 
     def write_predictions(self, league_code: str, match_date: str, predictions: List[Dict[str, Any]]) -> int:
-        return update_teams_md_with_enhanced_predictions(self.teams_file_path(league_code), match_date, predictions)
+        from domain.publication import validate_for_publication
+        for prediction in predictions:
+            validate_for_publication(prediction)
+        eligible = [prediction for prediction in predictions if not prediction.get("prediction_blocked")]
+        return update_teams_md_with_enhanced_predictions(self.teams_file_path(league_code), match_date, eligible)
 
     def write_prediction(self, league_code: str, prediction: Dict[str, Any]) -> int:
-        return update_teams_md_prediction_notes(self.teams_file_path(league_code), [prediction])
+        return self.write_predictions(league_code, str(prediction.get("match_date") or ""), [prediction])

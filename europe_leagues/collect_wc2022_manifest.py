@@ -16,10 +16,11 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import okooo_save_snapshot as oss
+from runtime.browser import resolve_chrome_path
 
 MONTHS = ["2022-11", "2022-12"]
 OUT_DIR = oss._default_data_root() / "out_of_sample" / "world_cup_2022"
-CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME_PATH = resolve_chrome_path()
 
 EXTRACT_JS = r"""
 (() => {

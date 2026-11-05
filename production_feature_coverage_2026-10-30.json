@@ -1,0 +1,638 @@
+{
+  "as_of": "2026-10-30T02:46:30.681959+00:00",
+  "cutoff_exclusive": "2026-10-30",
+  "leagues": {
+    "premier_league": {
+      "source_snapshots": [
+        {
+          "reference": {
+            "record_id": "e2a89356-a924-4a51-90cc-6e586546826e",
+            "payload_hash": "b4f8089707c48caad1be515dd183cb12b15576bf7a46b8320a088c3b26eb046e"
+          },
+          "provider": "understat",
+          "source_entity": "EPL:2026",
+          "source_url": "https://understat.com/getLeagueData/EPL/2026",
+          "raw_sha256": "b17cf7f287742eeed7022d33acb752ac13e173a00cd98580f9ef3c160f16f74b",
+          "http_status": 200,
+          "first_seen_at": "2026-10-29T11:57:12.897905+00:00",
+          "available_at": "2026-10-29T11:57:12.897905+00:00",
+          "parsed_rows": 380,
+          "source_observation_eligible": true,
+          "parse_errors": [],
+          "status": "OBSERVED_ONLY"
+        }
+      ],
+      "observed_native_fixtures": 380,
+      "observed_finished_before_cutoff": 80,
+      "qualified_xg_leaves": 0,
+      "qualified_result_leaves": 0,
+      "qualified_native_features": 0,
+      "qualified_relative_rates": {
+        "home_attack": 0,
+        "home_defense": 0,
+        "away_attack": 0,
+        "away_defense": 0
+      },
+      "rejected_feature_records": 16,
+      "leaf_rejection_reasons": {
+        "dependency_kind_unqualified": 160,
+        "dependency_native_leaf_unqualified:native_leaf_unavailable": 160,
+        "dependency_unavailable": 160
+      },
+      "feature_rejection_reasons": {
+        "dependency_closure_missing": 16,
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing": 16,
+        "dependency_unavailable": 16
+      },
+      "native_team_names": [
+        "Arsenal",
+        "Aston Villa",
+        "Bournemouth",
+        "Brentford",
+        "Brighton",
+        "Chelsea",
+        "Coventry",
+        "Crystal Palace",
+        "Everton",
+        "Fulham",
+        "Hull",
+        "Ipswich",
+        "Leeds",
+        "Liverpool",
+        "Manchester City",
+        "Manchester United",
+        "Newcastle United",
+        "Nottingham Forest",
+        "Sunderland",
+        "Tottenham"
+      ],
+      "production_ready": false,
+      "remaining_requirements": [
+        "qualified_target_fixture_and_cross_source_identity",
+        "evidence_backed_canonical_names_or_aliases",
+        "all_captured_window_xg_leaves_and_league_denominator",
+        "confirmed_lineup_player_identity_and_availability",
+        "injury_minutes_tactics_and_workload_source_receipts",
+        "registered_feature_contract_and_independent_walk_forward_acceptance"
+      ],
+      "latest_population_source": {
+        "reference": {
+          "record_id": "e2a89356-a924-4a51-90cc-6e586546826e",
+          "payload_hash": "b4f8089707c48caad1be515dd183cb12b15576bf7a46b8320a088c3b26eb046e"
+        },
+        "provider": "understat",
+        "source_entity": "EPL:2026",
+        "source_url": "https://understat.com/getLeagueData/EPL/2026",
+        "raw_sha256": "b17cf7f287742eeed7022d33acb752ac13e173a00cd98580f9ef3c160f16f74b",
+        "http_status": 200,
+        "first_seen_at": "2026-10-29T11:57:12.897905+00:00",
+        "available_at": "2026-10-29T11:57:12.897905+00:00",
+        "parsed_rows": 380,
+        "source_observation_eligible": true,
+        "parse_errors": [],
+        "status": "OBSERVED_ONLY"
+      }
+    },
+    "la_liga": {
+      "source_snapshots": [
+        {
+          "reference": {
+            "record_id": "6409f345-1b5d-4f94-94a6-7a2835861026",
+            "payload_hash": "a7c20eab2544ec2e883a0b9c92703446e892afd80507554c93d451142ecc17cb"
+          },
+          "provider": "understat",
+          "source_entity": "La_liga:2026",
+          "source_url": "https://understat.com/getLeagueData/La_liga/2026",
+          "raw_sha256": "682d4c5b33fa53b368ef969f08bb7a0cd84af02622418c4f41a7d5002069d281",
+          "http_status": 200,
+          "first_seen_at": "2026-10-29T11:57:14.430602+00:00",
+          "available_at": "2026-10-29T11:57:14.430602+00:00",
+          "parsed_rows": 380,
+          "source_observation_eligible": true,
+          "parse_errors": [],
+          "status": "OBSERVED_ONLY"
+        }
+      ],
+      "observed_native_fixtures": 380,
+      "observed_finished_before_cutoff": 99,
+      "qualified_xg_leaves": 0,
+      "qualified_result_leaves": 0,
+      "qualified_native_features": 0,
+      "qualified_relative_rates": {
+        "home_attack": 0,
+        "home_defense": 0,
+        "away_attack": 0,
+        "away_defense": 0
+      },
+      "rejected_feature_records": 16,
+      "leaf_rejection_reasons": {
+        "dependency_native_leaf_unqualified:native_mapping_reference_missing": 1,
+        "dependency_kind_unqualified": 198,
+        "dependency_native_leaf_unqualified:native_leaf_unavailable": 198,
+        "dependency_unavailable": 198
+      },
+      "feature_rejection_reasons": {
+        "dependency_closure_missing": 16,
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing": 16,
+        "dependency_unavailable": 16
+      },
+      "native_team_names": [
+        "Alaves",
+        "Athletic Club",
+        "Atletico Madrid",
+        "Barcelona",
+        "Celta Vigo",
+        "Deportivo La Coruna",
+        "Elche",
+        "Espanyol",
+        "Getafe",
+        "Levante",
+        "Malaga",
+        "Osasuna",
+        "Racing Santander",
+        "Rayo Vallecano",
+        "Real Betis",
+        "Real Madrid",
+        "Real Sociedad",
+        "Sevilla",
+        "Valencia",
+        "Villarreal"
+      ],
+      "production_ready": false,
+      "remaining_requirements": [
+        "qualified_target_fixture_and_cross_source_identity",
+        "evidence_backed_canonical_names_or_aliases",
+        "all_captured_window_xg_leaves_and_league_denominator",
+        "confirmed_lineup_player_identity_and_availability",
+        "injury_minutes_tactics_and_workload_source_receipts",
+        "registered_feature_contract_and_independent_walk_forward_acceptance"
+      ],
+      "latest_population_source": {
+        "reference": {
+          "record_id": "6409f345-1b5d-4f94-94a6-7a2835861026",
+          "payload_hash": "a7c20eab2544ec2e883a0b9c92703446e892afd80507554c93d451142ecc17cb"
+        },
+        "provider": "understat",
+        "source_entity": "La_liga:2026",
+        "source_url": "https://understat.com/getLeagueData/La_liga/2026",
+        "raw_sha256": "682d4c5b33fa53b368ef969f08bb7a0cd84af02622418c4f41a7d5002069d281",
+        "http_status": 200,
+        "first_seen_at": "2026-10-29T11:57:14.430602+00:00",
+        "available_at": "2026-10-29T11:57:14.430602+00:00",
+        "parsed_rows": 380,
+        "source_observation_eligible": true,
+        "parse_errors": [],
+        "status": "OBSERVED_ONLY"
+      }
+    },
+    "serie_a": {
+      "source_snapshots": [
+        {
+          "reference": {
+            "record_id": "42a90fbf-7a98-443e-ac86-5d901d68673f",
+            "payload_hash": "dfd7dd2738c680978ae4b83fc36c7566ea573f5a3094c4da3d67afd1fe82b686"
+          },
+          "provider": "understat",
+          "source_entity": "Serie_A:2026",
+          "source_url": "https://understat.com/getLeagueData/Serie_A/2026",
+          "raw_sha256": "40280c11bffad28453868740ac57e27d7b162ff06fe391077e97d46978697c20",
+          "http_status": 200,
+          "first_seen_at": "2026-10-29T11:57:16.963151+00:00",
+          "available_at": "2026-10-29T11:57:16.963151+00:00",
+          "parsed_rows": 380,
+          "source_observation_eligible": true,
+          "parse_errors": [],
+          "status": "OBSERVED_ONLY"
+        }
+      ],
+      "observed_native_fixtures": 380,
+      "observed_finished_before_cutoff": 88,
+      "qualified_xg_leaves": 0,
+      "qualified_result_leaves": 0,
+      "qualified_native_features": 0,
+      "qualified_relative_rates": {
+        "home_attack": 0,
+        "home_defense": 0,
+        "away_attack": 0,
+        "away_defense": 0
+      },
+      "rejected_feature_records": 100,
+      "leaf_rejection_reasons": {
+        "dependency_kind_unqualified": 166,
+        "dependency_native_leaf_unqualified:native_leaf_unavailable": 166,
+        "dependency_unavailable": 166
+      },
+      "feature_rejection_reasons": {
+        "dependency_closure_missing": 100,
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing": 100,
+        "dependency_unavailable": 100
+      },
+      "native_team_names": [
+        "AC Milan",
+        "Atalanta",
+        "Bologna",
+        "Cagliari",
+        "Como",
+        "Fiorentina",
+        "Frosinone",
+        "Genoa",
+        "Inter",
+        "Juventus",
+        "Lazio",
+        "Lecce",
+        "Monza",
+        "Napoli",
+        "Parma Calcio 1913",
+        "Roma",
+        "Sassuolo",
+        "Torino",
+        "Udinese",
+        "Venezia"
+      ],
+      "production_ready": false,
+      "remaining_requirements": [
+        "qualified_target_fixture_and_cross_source_identity",
+        "evidence_backed_canonical_names_or_aliases",
+        "all_captured_window_xg_leaves_and_league_denominator",
+        "confirmed_lineup_player_identity_and_availability",
+        "injury_minutes_tactics_and_workload_source_receipts",
+        "registered_feature_contract_and_independent_walk_forward_acceptance"
+      ],
+      "latest_population_source": {
+        "reference": {
+          "record_id": "42a90fbf-7a98-443e-ac86-5d901d68673f",
+          "payload_hash": "dfd7dd2738c680978ae4b83fc36c7566ea573f5a3094c4da3d67afd1fe82b686"
+        },
+        "provider": "understat",
+        "source_entity": "Serie_A:2026",
+        "source_url": "https://understat.com/getLeagueData/Serie_A/2026",
+        "raw_sha256": "40280c11bffad28453868740ac57e27d7b162ff06fe391077e97d46978697c20",
+        "http_status": 200,
+        "first_seen_at": "2026-10-29T11:57:16.963151+00:00",
+        "available_at": "2026-10-29T11:57:16.963151+00:00",
+        "parsed_rows": 380,
+        "source_observation_eligible": true,
+        "parse_errors": [],
+        "status": "OBSERVED_ONLY"
+      }
+    },
+    "bundesliga": {
+      "source_snapshots": [
+        {
+          "reference": {
+            "record_id": "90e5f315-023d-4aee-ac51-60abe56ccb22",
+            "payload_hash": "e82f94bd428e39de7f59bc6ea5c3216386babf3d8f56320351f38a830f68cec9"
+          },
+          "provider": "understat",
+          "source_entity": "Bundesliga:2026",
+          "source_url": "https://understat.com/getLeagueData/Bundesliga/2026",
+          "raw_sha256": "29da3c1370fe3258f5a2947ddb36d05ef7a5b439b6bcebd1bbfbc6df61f71710",
+          "http_status": 200,
+          "first_seen_at": "2026-10-29T11:57:18.277601+00:00",
+          "available_at": "2026-10-29T11:57:18.277601+00:00",
+          "parsed_rows": 306,
+          "source_observation_eligible": true,
+          "parse_errors": [],
+          "status": "OBSERVED_ONLY"
+        }
+      ],
+      "observed_native_fixtures": 306,
+      "observed_finished_before_cutoff": 63,
+      "qualified_xg_leaves": 0,
+      "qualified_result_leaves": 0,
+      "qualified_native_features": 0,
+      "qualified_relative_rates": {
+        "home_attack": 0,
+        "home_defense": 0,
+        "away_attack": 0,
+        "away_defense": 0
+      },
+      "rejected_feature_records": 12,
+      "leaf_rejection_reasons": {
+        "dependency_kind_unqualified": 126,
+        "dependency_native_leaf_unqualified:native_leaf_unavailable": 126,
+        "dependency_unavailable": 126
+      },
+      "feature_rejection_reasons": {
+        "dependency_closure_missing": 12,
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing": 12,
+        "dependency_unavailable": 12
+      },
+      "native_team_names": [
+        "Augsburg",
+        "Bayer Leverkusen",
+        "Bayern Munich",
+        "Borussia Dortmund",
+        "Borussia M.Gladbach",
+        "Eintracht Frankfurt",
+        "Elversberg",
+        "FC Cologne",
+        "Freiburg",
+        "Hamburger SV",
+        "Hoffenheim",
+        "Mainz 05",
+        "Paderborn",
+        "RasenBallsport Leipzig",
+        "Schalke 04",
+        "Union Berlin",
+        "VfB Stuttgart",
+        "Werder Bremen"
+      ],
+      "production_ready": false,
+      "remaining_requirements": [
+        "qualified_target_fixture_and_cross_source_identity",
+        "evidence_backed_canonical_names_or_aliases",
+        "all_captured_window_xg_leaves_and_league_denominator",
+        "confirmed_lineup_player_identity_and_availability",
+        "injury_minutes_tactics_and_workload_source_receipts",
+        "registered_feature_contract_and_independent_walk_forward_acceptance"
+      ],
+      "latest_population_source": {
+        "reference": {
+          "record_id": "90e5f315-023d-4aee-ac51-60abe56ccb22",
+          "payload_hash": "e82f94bd428e39de7f59bc6ea5c3216386babf3d8f56320351f38a830f68cec9"
+        },
+        "provider": "understat",
+        "source_entity": "Bundesliga:2026",
+        "source_url": "https://understat.com/getLeagueData/Bundesliga/2026",
+        "raw_sha256": "29da3c1370fe3258f5a2947ddb36d05ef7a5b439b6bcebd1bbfbc6df61f71710",
+        "http_status": 200,
+        "first_seen_at": "2026-10-29T11:57:18.277601+00:00",
+        "available_at": "2026-10-29T11:57:18.277601+00:00",
+        "parsed_rows": 306,
+        "source_observation_eligible": true,
+        "parse_errors": [],
+        "status": "OBSERVED_ONLY"
+      }
+    },
+    "ligue_1": {
+      "source_snapshots": [
+        {
+          "reference": {
+            "record_id": "a12f91d1-738d-4cd5-b700-0a2b60d73318",
+            "payload_hash": "ce85ceecdf699a93d942988acd14c7ca8bef30b5d364e20f3bac995dfb8f3748"
+          },
+          "provider": "understat",
+          "source_entity": "Ligue_1:2026",
+          "source_url": "https://understat.com/getLeagueData/Ligue_1/2026",
+          "raw_sha256": "e619811e8e5aed5e5aa5d66c22fb5d43a45f02b0bd5719bbaba26f723f40711d",
+          "http_status": 200,
+          "first_seen_at": "2026-10-29T11:57:19.656814+00:00",
+          "available_at": "2026-10-29T11:57:19.656814+00:00",
+          "parsed_rows": 306,
+          "source_observation_eligible": true,
+          "parse_errors": [],
+          "status": "OBSERVED_ONLY"
+        }
+      ],
+      "observed_native_fixtures": 306,
+      "observed_finished_before_cutoff": 72,
+      "qualified_xg_leaves": 0,
+      "qualified_result_leaves": 0,
+      "qualified_native_features": 0,
+      "qualified_relative_rates": {
+        "home_attack": 0,
+        "home_defense": 0,
+        "away_attack": 0,
+        "away_defense": 0
+      },
+      "rejected_feature_records": 96,
+      "leaf_rejection_reasons": {
+        "dependency_kind_unqualified": 138,
+        "dependency_native_leaf_unqualified:native_leaf_unavailable": 138,
+        "dependency_unavailable": 138
+      },
+      "feature_rejection_reasons": {
+        "dependency_closure_missing": 96,
+        "dependency_feature_transform_unqualified:feature_transform_receipt_missing": 96,
+        "dependency_unavailable": 96
+      },
+      "native_team_names": [
+        "Angers",
+        "Auxerre",
+        "Brest",
+        "Le Havre",
+        "Le Mans",
+        "Lens",
+        "Lille",
+        "Lorient",
+        "Lyon",
+        "Marseille",
+        "Monaco",
+        "Nice",
+        "Paris FC",
+        "Paris Saint Germain",
+        "Rennes",
+        "Strasbourg",
+        "Toulouse",
+        "Troyes"
+      ],
+      "production_ready": false,
+      "remaining_requirements": [
+        "qualified_target_fixture_and_cross_source_identity",
+        "evidence_backed_canonical_names_or_aliases",
+        "all_captured_window_xg_leaves_and_league_denominator",
+        "confirmed_lineup_player_identity_and_availability",
+        "injury_minutes_tactics_and_workload_source_receipts",
+        "registered_feature_contract_and_independent_walk_forward_acceptance"
+      ],
+      "latest_population_source": {
+        "reference": {
+          "record_id": "a12f91d1-738d-4cd5-b700-0a2b60d73318",
+          "payload_hash": "ce85ceecdf699a93d942988acd14c7ca8bef30b5d364e20f3bac995dfb8f3748"
+        },
+        "provider": "understat",
+        "source_entity": "Ligue_1:2026",
+        "source_url": "https://understat.com/getLeagueData/Ligue_1/2026",
+        "raw_sha256": "e619811e8e5aed5e5aa5d66c22fb5d43a45f02b0bd5719bbaba26f723f40711d",
+        "http_status": 200,
+        "first_seen_at": "2026-10-29T11:57:19.656814+00:00",
+        "available_at": "2026-10-29T11:57:19.656814+00:00",
+        "parsed_rows": 306,
+        "source_observation_eligible": true,
+        "parse_errors": [],
+        "status": "OBSERVED_ONLY"
+      }
+    }
+  },
+  "source_failures": [
+    {
+      "reference": {
+        "record_id": "5244f5dc-b5a9-43a3-8544-09f4ad6f5808",
+        "payload_hash": "b3796cfc63500f779b3c2baa8078a5a89e2aa2478221db09510aa6c1f66c4f00"
+      },
+      "provider": "sofascore",
+      "source_entity": "team:42:events:last:0",
+      "source_url": "https://api.sofascore.com/api/v1/team/42/events/last/0",
+      "raw_sha256": "6b771bca0fe4271cc0baf29954f10c68be99102048e4df524b6d7d6bf38dad5d",
+      "http_status": 403,
+      "first_seen_at": "2026-10-29T11:57:21.620919+00:00",
+      "available_at": null,
+      "parsed_rows": 0,
+      "source_observation_eligible": false,
+      "parse_errors": [
+        {
+          "reason": "native_events_schema_invalid"
+        }
+      ],
+      "status": "UNAVAILABLE",
+      "retry_automatically": false,
+      "failure_class": "access_forbidden",
+      "required_checks": {
+        "match_identity": "unverified_no_native_event_response",
+        "match_status": "unverified_no_native_event_response",
+        "schedule_time": "unverified_no_native_event_response",
+        "page_layout": "native_endpoint_returned_no_events"
+      }
+    },
+    {
+      "reference": {
+        "record_id": "b6a51d25-dc26-4ebc-8552-5b3baeb49def",
+        "payload_hash": "e00487552b0582e51fffd80a8733123e13bf3cd4cc4b457003d7fa2edb759806"
+      },
+      "provider": "sofascore",
+      "source_entity": "search:弗洛西诺",
+      "source_url": "https://api.sofascore.com/api/v1/search/all",
+      "raw_sha256": "6b771bca0fe4271cc0baf29954f10c68be99102048e4df524b6d7d6bf38dad5d",
+      "http_status": 403,
+      "first_seen_at": "2026-10-29T12:03:16.946613+00:00",
+      "available_at": null,
+      "parsed_rows": 0,
+      "source_observation_eligible": false,
+      "parse_errors": [
+        {
+          "reason": "native_endpoint_unsupported"
+        }
+      ],
+      "status": "UNAVAILABLE",
+      "retry_automatically": false,
+      "failure_class": "access_forbidden",
+      "required_checks": {
+        "match_identity": "unverified_no_native_event_response",
+        "match_status": "unverified_no_native_event_response",
+        "schedule_time": "unverified_no_native_event_response",
+        "page_layout": "native_endpoint_returned_no_events"
+      }
+    },
+    {
+      "reference": {
+        "record_id": "ad52e17e-a5ec-4c52-ad6f-7f0ce099d3f3",
+        "payload_hash": "e4dafa30f3d5f74dfee58f8e09461ddbfcc08576b38e30db13f4603fdbb5978d"
+      },
+      "provider": "sofascore",
+      "source_entity": "team:2689:events:last:0",
+      "source_url": "https://api.sofascore.com/api/v1/team/2689/events/last/0",
+      "raw_sha256": "6b771bca0fe4271cc0baf29954f10c68be99102048e4df524b6d7d6bf38dad5d",
+      "http_status": 403,
+      "first_seen_at": "2026-10-29T12:03:17.220887+00:00",
+      "available_at": null,
+      "parsed_rows": 0,
+      "source_observation_eligible": false,
+      "parse_errors": [
+        {
+          "reason": "native_events_schema_invalid"
+        }
+      ],
+      "status": "UNAVAILABLE",
+      "retry_automatically": false,
+      "failure_class": "access_forbidden",
+      "required_checks": {
+        "match_identity": "unverified_no_native_event_response",
+        "match_status": "unverified_no_native_event_response",
+        "schedule_time": "unverified_no_native_event_response",
+        "page_layout": "native_endpoint_returned_no_events"
+      }
+    },
+    {
+      "reference": {
+        "record_id": "586dd4ea-8eb1-4625-8cb5-6f8cb15b3bc6",
+        "payload_hash": "1bb444af03398405e9cd9fd33a12fe43607125915c1cb0374b72b89bce7c31be"
+      },
+      "provider": "sofascore",
+      "source_entity": "team:2693:events:last:0",
+      "source_url": "https://api.sofascore.com/api/v1/team/2693/events/last/0",
+      "raw_sha256": "6b771bca0fe4271cc0baf29954f10c68be99102048e4df524b6d7d6bf38dad5d",
+      "http_status": 403,
+      "first_seen_at": "2026-10-29T12:05:46.581436+00:00",
+      "available_at": null,
+      "parsed_rows": 0,
+      "source_observation_eligible": false,
+      "parse_errors": [
+        {
+          "reason": "native_events_schema_invalid"
+        }
+      ],
+      "status": "UNAVAILABLE",
+      "retry_automatically": false,
+      "failure_class": "access_forbidden",
+      "required_checks": {
+        "match_identity": "unverified_no_native_event_response",
+        "match_status": "unverified_no_native_event_response",
+        "schedule_time": "unverified_no_native_event_response",
+        "page_layout": "native_endpoint_returned_no_events"
+      }
+    },
+    {
+      "reference": {
+        "record_id": "ba6761f5-f4e2-4727-9007-88c4e9ae0894",
+        "payload_hash": "47a4c3f269f629274893d2df301d2d8f11247b777028767a896bc05824db723c"
+      },
+      "provider": "sofascore",
+      "source_entity": "team:2686:events:last:0",
+      "source_url": "https://api.sofascore.com/api/v1/team/2686/events/last/0",
+      "raw_sha256": "6b771bca0fe4271cc0baf29954f10c68be99102048e4df524b6d7d6bf38dad5d",
+      "http_status": 403,
+      "first_seen_at": "2026-10-29T12:05:46.842013+00:00",
+      "available_at": null,
+      "parsed_rows": 0,
+      "source_observation_eligible": false,
+      "parse_errors": [
+        {
+          "reason": "native_events_schema_invalid"
+        }
+      ],
+      "status": "UNAVAILABLE",
+      "retry_automatically": false,
+      "failure_class": "access_forbidden",
+      "required_checks": {
+        "match_identity": "unverified_no_native_event_response",
+        "match_status": "unverified_no_native_event_response",
+        "schedule_time": "unverified_no_native_event_response",
+        "page_layout": "native_endpoint_returned_no_events"
+      }
+    }
+  ],
+  "record_counts": {
+    "run_snapshot": 90,
+    "fixture_status_evidence": 1,
+    "result_evidence": 1,
+    "scheduler_batch": 95,
+    "feature_evidence": 324,
+    "input_object": 4226,
+    "source_response": 10,
+    "schedule_evidence": 3,
+    "schedule_capture_failure": 3,
+    "dag_run": 4,
+    "dag_event": 16,
+    "raw_market_capture": 4,
+    "market_evidence": 4,
+    "scheduler_outcome": 4,
+    "feature_input_observation": 3119,
+    "xg_evidence": 788,
+    "training_candidate": 15,
+    "inference_consumption": 49,
+    "consumption_quarantine": 2,
+    "xg_lineage": 5,
+    "native_source_fact": 1752,
+    "native_source_batch": 5
+  },
+  "ledger_writes": 0,
+  "network_requests": 0,
+  "qualification_granted": false,
+  "coverage_scope": "recorded_source_observations_and_recomputed_feature_gates",
+  "production_spec_version": "native_league_xg_rate_v1",
+  "season": "2026-27",
+  "declared_cross_source_identities": 0,
+  "status": "READONLY_COVERAGE_AUDITED",
+  "coverage_hash": "acd9a1eb235fe184a8e1fc426716e3c30a9c50687b75069b232502ed8416990e"
+}

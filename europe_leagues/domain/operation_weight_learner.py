@@ -8,15 +8,27 @@
   2. 真实/诱导由数据定——每个信号的方向(sign)与可靠度(reliability)由历史命中率(AUC)决定；
   3. 不写死阈值——可靠度连续输出；样本/显著性不足时自动归零(仅提示不调权)，
      样本攒够、信号显出 edge 后自动放大，无需手动开关；
-  4. 兼容任意联赛——只依赖盘口结构本身(欧赔/亚盘/凯利)，与具体联赛无关。
+  4. 联赛与日期隔离——只读本联赛、更早比赛日的认证冻结盘口。
 
-权重恒绑定留出表现：跑不赢基线就权重=0，结构上无法过拟合。
+全样本 AUC 只用于诊断，不能证明留出增益；未完成 expanding walk-forward
+联合验收的系数不授权生产调权。candidate_reliability 不得作为 reliability 使用。
 """
 
 from __future__ import annotations
 
+import fcntl
+import hashlib
+import json
 import math
+import time
+from datetime import datetime
+from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from storage._jsonio import atomic_write_json, safe_read_json
+from domain.market_water import water_movement
+
+FEATURE_SCHEMA_VERSION = 3
 
 # 以「强侧」为参照系，符号统一为：正=利好强侧（强侧更可能赢）。
 FEATURE_NAMES: Tuple[str, ...] = (
@@ -71,19 +83,17 @@ def extract_delta_vector(
     ef = european_odds.get('final') if isinstance(european_odds.get('final'), dict) else {}
     oh_i, oa_i = _f(ei.get('home')), _f(ei.get('away'))
     oh_f, oa_f = _f(ef.get('home')), _f(ef.get('away'))
-    od_f = _f(ef.get('draw'))
-    if None in (oh_i, oa_i, oh_f, oa_f) or not od_f:
+    od_i, od_f = _f(ei.get('draw')), _f(ef.get('draw'))
+    if any(v is None or not math.isfinite(v) or v <= 1 for v in (oh_i, oa_i, oh_f, oa_f, od_i, od_f)):
         return None
 
     fav = 'home' if (1.0 / oh_f) >= (1.0 / oa_f) else 'away'
 
-    def imp(o: Optional[float]) -> Optional[float]:
-        return (1.0 / o) if o else None
-
-    p_fav_i = imp(oh_i if fav == 'home' else oa_i)
-    p_fav_f = imp(oh_f if fav == 'home' else oa_f)
-    p_dog_i = imp(oa_i if fav == 'home' else oh_i)
-    p_dog_f = imp(oa_f if fav == 'home' else oh_f)
+    ti, tf = sum(1 / v for v in (oh_i, od_i, oa_i)), sum(1 / v for v in (oh_f, od_f, oa_f))
+    p_fav_i = (1 / (oh_i if fav == 'home' else oa_i)) / ti
+    p_fav_f = (1 / (oh_f if fav == 'home' else oa_f)) / tf
+    p_dog_i = (1 / (oa_i if fav == 'home' else oh_i)) / ti
+    p_dog_f = (1 / (oa_f if fav == 'home' else oh_f)) / tf
 
     feat: Dict[str, Any] = {'fav': fav}
     feat['euro_fav_imp_move'] = (p_fav_f - p_fav_i)
@@ -101,10 +111,9 @@ def extract_delta_vector(
             return _f(raw)
 
         hcp_i, hcp_f = _hcp(ai), _hcp(af)
-        feat['hcp_deepen'] = (abs(hcp_f) - abs(hcp_i)) if (hcp_i is not None and hcp_f is not None) else None
-        fav_w_i = _f(ai.get('home_water')) if fav == 'home' else _f(ai.get('away_water'))
-        fav_w_f = _f(af.get('home_water')) if fav == 'home' else _f(af.get('away_water'))
-        feat['fav_water_drop'] = (-(fav_w_f - fav_w_i)) if (fav_w_i is not None and fav_w_f is not None) else None
+        feat['hcp_deepen'] = ((hcp_i - hcp_f) if fav == 'home' else (hcp_f - hcp_i)) if (hcp_i is not None and hcp_f is not None) else None
+        movement = water_movement(asian_handicap)
+        feat['fav_water_drop'] = -movement['delta'][fav + '_water'] if movement['available'] else None
     else:
         feat['hcp_deepen'] = None
         feat['fav_water_drop'] = None
@@ -138,12 +147,12 @@ def extract_ou_delta_vector(over_under: Optional[Dict[str, Any]]) -> Optional[Di
     oi = over_under.get('initial') if isinstance(over_under.get('initial'), dict) else {}
     of = over_under.get('final') if isinstance(over_under.get('final'), dict) else {}
     line_i, line_f = _f(oi.get('line')), _f(of.get('line'))
-    over_i, over_f = _f(oi.get('over')), _f(of.get('over'))
-    if None in (line_i, line_f, over_i, over_f):
+    movement = water_movement(over_under, ("over", "under"))
+    if None in (line_i, line_f) or not movement['available']:
         return None
 
     line_drop = line_i - line_f            # 降盘为正
-    over_water_drop = over_i - over_f       # over 低水(降水)为正
+    over_water_drop = -movement['delta']['over']
     feat: Dict[str, Any] = {
         'final_line': line_f,
         'ou_line_drop': line_drop,
@@ -216,7 +225,9 @@ class OperationWeightLearner:
             gap = abs(a - 0.5)
             n = len(pairs)
             weights[name] = {
-                'reliability': round(self._reliability(n, gap), 4),
+                'reliability': 0.0,
+                'candidate_reliability': round(self._reliability(n, gap), 4),
+                'validation_status': 'in_sample_diagnostic_only',
                 'sign': 1 if a >= 0.5 else -1,
                 'auc': round(a, 4),
                 'n': n,
@@ -229,13 +240,18 @@ class OperationWeightLearner:
         self,
         archive: Dict[str, Any],
         parse_hcp: Optional[Callable[[Any], Optional[float]]] = None,
+        *,
+        league_code: str = '',
+        before_date: Optional[str] = None,
     ) -> Dict[str, Any]:
         samples: List[Dict[str, Any]] = []
-        for _key, entry in (archive or {}).items():
-            if not isinstance(entry, dict):
-                continue
-            ms = entry.get('market_snapshot') or {}
+        entries, exclusions = _frozen_market_entries(archive, league_code, before_date)
+        for entry, version in entries:
+            ms = version.get('market_snapshot') or {}
             if not (isinstance(ms, dict) and ms.get('欧赔')):
+                continue
+            from domain.market_quality import asian_source_conflicts
+            if asian_source_conflicts(ms.get('亚值')):
                 continue
             score = _parse_score(entry.get('actual_score'))
             if score is None:
@@ -253,6 +269,9 @@ class OperationWeightLearner:
             'sample_count': len(samples),
             'min_samples': self.min_samples,
             'min_auc_gap': self.min_auc_gap,
+            'evidence_exclusions': exclusions,
+            'validation_status': 'walk_forward_validation_required',
+            'production_authorized': False,
         }
 
     def learn_ou(self, samples: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -274,7 +293,9 @@ class OperationWeightLearner:
             gap = abs(a - 0.5)
             n = len(pairs)
             weights[name] = {
-                'reliability': round(self._reliability(n, gap), 4),
+                'reliability': 0.0,
+                'candidate_reliability': round(self._reliability(n, gap), 4),
+                'validation_status': 'in_sample_diagnostic_only',
                 'sign': 1 if a >= 0.5 else -1,
                 'auc': round(a, 4),
                 'n': n,
@@ -283,19 +304,22 @@ class OperationWeightLearner:
             }
         return weights
 
-    def learn_ou_from_archive(self, archive: Dict[str, Any]) -> Dict[str, Any]:
+    def learn_ou_from_archive(self, archive: Dict[str, Any], *,
+                              league_code: str = '', before_date: Optional[str] = None) -> Dict[str, Any]:
         """大小球轴：从归档学每个 OU 操盘信号的可靠度。
 
         标签 _over_hit：实际总进球 > 终盘线=1(打穿出大球)，< 终盘线=0。
         恰好等于盘口线(走盘/push)的样本剔除，不计入分母。
         """
         samples: List[Dict[str, Any]] = []
-        for _key, entry in (archive or {}).items():
-            if not isinstance(entry, dict):
-                continue
-            ms = entry.get('market_snapshot') or {}
+        entries, exclusions = _frozen_market_entries(archive, league_code, before_date)
+        for entry, version in entries:
+            ms = version.get('market_snapshot') or {}
             ou = ms.get('大小球') if isinstance(ms, dict) else None
             if not isinstance(ou, dict):
+                continue
+            from domain.market_quality import asian_source_conflicts
+            if asian_source_conflicts(ms.get('亚值')):
                 continue
             score = _parse_score(entry.get('actual_score'))
             if score is None:
@@ -315,7 +339,115 @@ class OperationWeightLearner:
             'sample_count': len(samples),
             'min_samples': self.min_samples,
             'min_auc_gap': self.min_auc_gap,
+            'evidence_exclusions': exclusions,
+            'validation_status': 'walk_forward_validation_required',
+            'production_authorized': False,
         }
+
+
+def _frozen_market_entries(archive, league_code, before_date):
+    """只读可核验执行的赛前冻结盘口，绝不回退到 mutable market_snapshot。"""
+    from collections import Counter
+    from domain.prediction_evidence import certified_evaluation_entries, parse_time
+    from domain.prospective_validation import execution_status
+
+    if not league_code or not before_date:
+        return [], {'missing_league_or_cutoff': 1}
+    selected, excluded = certified_evaluation_entries(archive or {}, before_date=before_date)
+    exclusions = Counter(excluded)
+    rows = []
+    for entry, version in selected:
+        if entry.get('league') != league_code:
+            exclusions['other_league'] += 1
+            continue
+        status = execution_status(version, entry)
+        if status != 'verified_execution':
+            exclusions[status] += 1
+            continue
+        snapshot = version.get('market_snapshot') or {}
+        if not isinstance(snapshot, dict):
+            exclusions['missing_verified_frozen_market'] += 1
+            continue
+        captured = parse_time(snapshot.get('captured_at'))
+        generated = parse_time(version.get('generated_at'))
+        if snapshot.get('identity_verified') is not True or not captured or not generated or captured > generated:
+            exclusions['missing_verified_frozen_market'] += 1
+            continue
+        from domain.market_quality import assess_full_real_market
+        if not assess_full_real_market(snapshot).get('passed'):
+            exclusions['frozen_market_quality_failed'] += 1
+            continue
+        rows.append((entry, version))
+    return rows, dict(exclusions)
+
+
+def refresh_operation_weights(paths: Any, *, max_age_days: int = 30,
+                              league_code: str = '', before_date: Optional[str] = None) -> Dict[str, Any]:
+    """Return fresh learned weights, rebuilding them atomically when missing or expired."""
+    output_path = Path(paths.runtime_file('operation_weights.json'))
+    archive_path = Path(paths.runtime_file('prediction_archive.json'))
+    max_age_seconds = max(1, int(max_age_days)) * 86400
+    from storage.frozen_inputs import read_bytes, snapshot_state
+    archive_bytes = read_bytes(archive_path) if archive_path.exists() else b'{}'
+    archive_hash = hashlib.sha256(archive_bytes).hexdigest()
+    scope = {'league_code': league_code, 'before_date': before_date, 'archive_hash': archive_hash}
+    if snapshot_state() is not None:
+        frozen = safe_read_json(output_path, {})
+        return frozen if isinstance(frozen, dict) else {}
+
+    def _fresh_payload() -> Optional[Dict[str, Any]]:
+        if not output_path.exists():
+            return None
+        try:
+            if max(0.0, time.time() - output_path.stat().st_mtime) > max_age_seconds:
+                return None
+        except OSError:
+            return None
+        payload = safe_read_json(output_path, {})
+        return payload if (
+            isinstance(payload, dict)
+            and payload.get('feature_schema_version') == FEATURE_SCHEMA_VERSION
+            and payload.get('scope') == scope
+            and payload.get('production_authorized') is False
+            and isinstance(payload.get('weights'), dict)
+            and all(isinstance(w, dict) and w.get('reliability') == 0.0
+                    for w in (payload.get('weights') or {}).values())
+        ) else None
+
+    cached = _fresh_payload()
+    if cached is not None:
+        return cached
+
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    lock_path = output_path.with_suffix(output_path.suffix + '.lock')
+    with lock_path.open('a+', encoding='utf-8') as lock_file:
+        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+        try:
+            cached = _fresh_payload()
+            if cached is not None:
+                return cached
+
+            try:
+                archive = json.loads(archive_bytes)
+            except (ValueError, UnicodeDecodeError):
+                return {}
+            if not isinstance(archive, dict) or not archive:
+                return {}
+
+            from domain.odds import parse_handicap_value
+
+            learner = OperationWeightLearner()
+            payload = learner.learn_from_archive(
+                archive, parse_handicap_value, league_code=league_code, before_date=before_date)
+            payload['ou_axis'] = learner.learn_ou_from_archive(
+                archive, league_code=league_code, before_date=before_date)
+            payload['updated_at'] = datetime.now().isoformat()
+            payload['feature_schema_version'] = FEATURE_SCHEMA_VERSION
+            payload['scope'] = scope
+            atomic_write_json(output_path, payload)
+            return payload
+        finally:
+            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
 
 def _parse_score(text: Any) -> Optional[Tuple[int, int]]:

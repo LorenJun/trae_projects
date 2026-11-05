@@ -3,12 +3,28 @@ project_name: "Football Prediction Agent"
 version: "1.6.0"
 author: "LorenJun"
 created_date: "2026-04-18"
-last_updated_date: "2026-05-19"
+last_updated_date: "2026-11-05"
 ---
 
 # Football Prediction Agent
 
 本仓库当前最核心、最活跃的正式应用位于 `europe_leagues/`。
+
+完整流程和文件保留规则分别见
+[当前预测流程](europe_leagues/docs/PREDICTION_FLOW_CURRENT.md)、
+[工作区文件管理](europe_leagues/docs/WORKSPACE_RETENTION.md)。
+历史报告集中在 `_research_archive/`；仍被源码、模型路由或冻结证据读取的输入保留原路径。
+最新研究结果与正式准确率指针是不同口径，不以研究报告覆盖生产状态。
+
+源码职责、兼容/正式入口、本机调度与结构检查统一见
+[源码归属契约](europe_leagues/docs/SOURCE_LAYOUT.md)；
+[全量索引](europe_leagues/docs/SOURCE_INVENTORY.md)包含逐文件归属和实际 CLI 分发。
+当前生产资格仍由证据门控制，源码登记和回归通过不能替代准入。
+
+当前准确率只读取 [指定最新批次](europe_leagues/runtime/latest_accuracy_source.json)，
+`accuracy`、准确率页面和五大联赛汇总卡共用这一入口；禁止按目录名选择旧统计。
+2026-10-28 最新重抓遇到澳客人工验证，全量统计待完成，旧结果不再标为最新。
+进度与原始证据见 [重抓清单](refreshed_accuracy_2026-10-28/fetch_manifest.json)。
 
 ## 仓库级入口说明
 
@@ -44,10 +60,11 @@ last_updated_date: "2026-05-19"
 - `auto-sync-results`
 - `result-sync-daemon`
 - `accuracy`
+- `replay-latest-accuracy`
+- `candidate-evaluate`
 - `apply-reanalysis`
 - `rag-replay-eval`
 - `sync-pending-results-review`
-- `world-cup-daily-predictions-page` / `world-cup-prediction-timer`：世界杯每日网页与定时刷新技能，复用正式 `predict-match` 链路并展示参考预测分析
 - `build-season-master-review`
 - `refresh-repo-docs`
 - `purge-nonreal-data`
@@ -59,6 +76,10 @@ last_updated_date: "2026-05-19"
 - `setup-openclaw`
 - `harness-list`
 - `harness-run`
+
+世界杯页面和手工刷新由 `world-cup-daily-predictions-page` /
+`world-cup-prediction-timer` 技能复用上述正式链路；
+旧世界杯定时器脚本已不存在，当前没有世界杯 launchd 定时任务。
 
 ## 仓库结构（高层）
 
@@ -127,10 +148,14 @@ cd /Users/bytedance/trae_projects
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install --upgrade pip
-python3 -m pip install -r requirements.txt
+python3 -m pip install -r requirements-core.lock.txt
 python3 -m pip install -r requirements-openclaw.txt
-python3 -m playwright install chromium
+# 正式 local-chrome 使用项目专用 Chrome for Testing，由 runtime/browser.py 解析。
 ```
+
+核心依赖锁按 CPython 3.13 验证；可选依赖不属于核心锁。
+从应用根运行 `../.venv/bin/python3 -B scripts/audit_source_checkout.py --install-core --output ../source_checkout_validation_new`
+可重复验收独立源码、角色文档、CLI/API 帮助入口与全量回归；输出须为新目录。
 
 ### 基础健康检查
 
@@ -145,8 +170,8 @@ python3 prediction_system.py list-leagues --json
 
 ```bash
 cd /Users/bytedance/trae_projects/europe_leagues
-python3 prediction_system.py collect-data --league premier_league --date 2026-05-11 --json
-python3 prediction_system.py predict-match --league premier_league --home-team 曼联 --away-team 切尔西 --date 2026-05-11 --json
+python3 prediction_system.py collect-data --league premier_league --date YYYY-MM-DD --json
+python3 prediction_system.py predict-match --league premier_league --home-team 主队 --away-team 客队 --date YYYY-MM-DD --json
 python3 prediction_system.py auto-sync-results --json
 python3 prediction_system.py accuracy --refresh --json
 ```

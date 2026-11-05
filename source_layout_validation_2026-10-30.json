@@ -1,0 +1,28 @@
+{
+  "first_full_regression": {
+    "tests": 1672,
+    "seconds": 253.631,
+    "failures": 1,
+    "errors": 0,
+    "skipped": 1,
+    "failure": "formal_command_missing_agent_role",
+    "repair": "register replay-latest-accuracy with result_tracker and enforce role coverage"
+  },
+  "cli_after_repair": {
+    "tests": 28,
+    "seconds": 0.292,
+    "failures": 0,
+    "errors": 0,
+    "status": "PASS"
+  },
+  "structure_verification_cases": 16,
+  "final_full_regression": {
+    "tests": 1672,
+    "seconds": 264.354,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "status": "PASS"
+  },
+  "production_admission": "blocked"
+}

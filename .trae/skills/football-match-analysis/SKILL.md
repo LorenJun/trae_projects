@@ -1,6 +1,6 @@
 ---
-name: "football-match-analysis"
-description: "足球比赛预测主技能，按 `prediction_system.py` 发现入口并下钻到 `europe_leagues/app/cli.py` 执行，衔接 collect-data、实时快照、DomainPredictor、EnhancedPredictor、RAG、persistence 与 result sync 正式链路。Invoke when user needs match prediction, betting analysis, or match odds evaluation."
+name: football-match-analysis
+description: 足球比赛预测主技能，按 prediction_system.py 发现入口并下钻到 app/cli.py 执行完整正式链路。用于比赛预测、投注分析或赔率评估。
 ---
 
 # Football Match Analysis
@@ -16,6 +16,12 @@ description: "足球比赛预测主技能，按 `prediction_system.py` 发现入
 
 不要把 `prediction_system.py` 误判成业务主逻辑实现层。
 
+2026-10-18 同步：本机 nightly/prematch 均走当前正式 CLI，强制刷新三盘并显式
+`local-chrome`，浏览器由 `runtime/browser.py` 解析。nightly 全局按开球时间执行，
+每次执行/重试前复查未开赛，单次超时360秒。调度证据与正式/影子模型边界见
+`europe_leagues/docs/SCHEDULER_CURRENT.md`。旧247场回放不作为当前严格基线；
+独立xG/xGA、连续状态及融合候选只在影子脚本验证，不得自动转正。
+
 ## 正式主流程
 
 1. 确认 `league`、主客队、比赛日期，必要时补 `match_time`
@@ -30,6 +36,10 @@ description: "足球比赛预测主技能，按 `prediction_system.py` 发现入
    - RAG 相似比赛 / 盘口样本 / 爆冷案例检索
    - `domain/persistence.py` 负责 side effects（**仅 SoT 联赛才写回**）
    - `runtime/result_sync.py` / `result_manager.py` 负责赛后闭环
+
+正式结论最后必须通过 `domain/market_quality.py` 的三盘质量门：欧赔终盘、亚值终盘、
+大小球终盘缺一不可。失败时只保留 `blocked_shadow_prediction` 审计影子，清空正式
+方向/概率/比分并禁止持久化。
 
 其中澳客相关链路当前已经支持：
 
@@ -61,6 +71,7 @@ description: "足球比赛预测主技能，按 `prediction_system.py` 发现入
 - `accuracy`
 - `sync-pending-results-review`
 - `harness-run`
+- `rag-replay-eval`
 
 ## SoT 写回边界（二元）
 
@@ -86,6 +97,9 @@ description: "足球比赛预测主技能，按 `prediction_system.py` 发现入
 ## 关键规则
 
 - 大小球不要默认按 `2.5` 解读；真实盘口缺失时必须明确落为缺失态
+- 14 场与单场默认都强制刷新最新盘口；`--no-refresh-odds` 只用于离线调试
+- 历史回放、RAG、相似盘、review-learning 与概率校准必须按 `match_date` 严格 cutoff，同日比赛隔离
+- 变盘桶只有样本数 `>=3` 且历史错失率 `>=45%` 才允许参与方向调权
 - 若已知 `match_id`，优先直连抓取，避免重复赛程模糊匹配
 - 若球队在赛程里显示简称，需结合 `okooo_team_aliases.json`
 - 若赛程页当前停在错误月份，应优先依赖脚本自动翻月，而不是手工假设日期标签可直接点击
@@ -93,6 +107,7 @@ description: "足球比赛预测主技能，按 `prediction_system.py` 发现入
 - 新预测只有 SoT 联赛（五大联赛 + 世界杯）才完整写回 teams md / MEMORY / RAG / result sync registry；其余赛事走 `archive_only`，仅归档 + 赛果同步，不写 MEMORY/RAG/teams md
 - 赛后回填应优先走 `save-result` / `auto-sync-results` / `result-sync-daemon` / `sync-pending-results-review`
 - 默认使用 CLI-first，不要把底层 Python import 当成标准用户流程
+- `predict-fourteen-issue` 逐场固定 `persist=False`，默认只写整期 Markdown；`--no-write` 仅关闭该报告
 
 ## 推荐命令
 
@@ -170,6 +185,11 @@ python3 prediction_system.py save-result --match-id premier_league_20260428_曼�
   - 先由赛程页自动翻月到 `2026-05`
   - 从当天 10 场比赛中精确定位目标行
   - 真实盘口回流后，正式预测从偏 `客胜` 修正为偏 `平局`
+
+旧 `.okooo-scraper/runtime/accuracy_ab_27_walk_forward.json`（247场）不再作为当前
+严格基线。最新314场队力修复影子对照，首选保持56.05%，LogLoss
+0.97084 → 0.96508；未证明正式胜率提升。正式/影子时间认证与候选模型边界见
+`europe_leagues/docs/PREDICTION_FLOW_CURRENT.md` 第7节。
 
 ## 调试边界
 

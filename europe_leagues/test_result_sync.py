@@ -18,6 +18,7 @@ from runtime.result_sync import (
 
 class DummyResultManager:
     saved_calls = []
+    refresh_count = 0
 
     def __init__(self, base_dir=None):
         self.base_dir = base_dir
@@ -25,11 +26,18 @@ class DummyResultManager:
     @classmethod
     def reset(cls):
         cls.saved_calls = []
+        cls.refresh_count = 0
+
+    def _refresh_result_derivatives(self):
+        self.__class__.refresh_count += 1
+        return {"accuracy_refreshed": True}
 
     def load_results(self):
         return []
 
-    def save_result(self, identifier, home_score, away_score, league=None, date_override=None, force=False):
+    def save_result(self, identifier, home_score, away_score, league=None, date_override=None, force=False, *, refresh_derivatives=True):
+        if refresh_derivatives:
+            self._refresh_result_derivatives()
         self.__class__.saved_calls.append(
             {
                 "identifier": identifier,
@@ -107,6 +115,78 @@ class ResultSyncTest(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def _write_due_queue(self):
+        path = self.base_dir / ".okooo-scraper/runtime/result_sync_registry.json"
+        template = next(iter(json.loads(path.read_text(encoding="utf-8")).values()))
+        registry = {}
+        rows = []
+        for index, away in enumerate(("阿森纳", "切尔西", "利物浦")):
+            match_id = f"premier_league_20260510_西汉姆联_{away}"
+            registry[match_id] = dict(
+                template, match_id=match_id, teams_match_id=match_id,
+                away_team=away, due_at=f"2026-05-11T0{index + 1}:00:00",
+            )
+            rows.append(f"| 2026-05-10 | 20:00 | 西汉姆联 | - | {away} | 预测:主胜 |")
+        (self.base_dir / "premier_league/teams_2025-26.md").write_text(
+            "\n".join(rows) + "\n", encoding="utf-8",
+        )
+        path.write_text(json.dumps(registry, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def test_bounded_batches_refresh_once_and_report_unchecked_queue(self):
+        self._write_due_queue()
+        finished = [
+            {"league_code": "premier_league", "date": "2026-05-10",
+             "home_team": "西汉姆联", "away_team": away,
+             "home_score": 2, "away_score": 1, "status": "已结束"}
+            for away in ("阿森纳", "切尔西", "利物浦")
+        ]
+        with patch("runtime.result_sync._fetch_match_by_match_id", return_value=None), patch(
+            "runtime.result_sync._fetch_finished_matches", return_value=finished,
+        ) as fetch, patch("result_manager.ResultManager", DummyResultManager):
+            report = sync_due_prediction_results(
+                str(self.base_dir), now=datetime(2026, 5, 11, 12),
+                limit=1, max_batches=2,
+            )
+        self.assertEqual(report["total_due_count"], 3)
+        self.assertEqual(report["due_count"], 2)
+        self.assertEqual(report["batch_count"], 2)
+        self.assertEqual(report["updated_count"], 2)
+        self.assertEqual(report["remaining_due_count"], 1)
+        self.assertEqual(report["unprocessed_due_count"], 1)
+        self.assertEqual(DummyResultManager.refresh_count, 1)
+        fetch.assert_called_once()
+
+    def test_unavailable_results_are_checked_once_and_next_run_advances(self):
+        path = self._write_due_queue()
+        with patch("runtime.result_sync._fetch_match_by_match_id", return_value=None), patch(
+            "runtime.result_sync._fetch_finished_matches", return_value=[],
+        ), patch("result_manager.ResultManager", DummyResultManager):
+            first = sync_due_prediction_results(
+                str(self.base_dir), now=datetime(2026, 5, 11, 12),
+                limit=1, max_batches=2,
+            )
+            second = sync_due_prediction_results(
+                str(self.base_dir), now=datetime(2026, 5, 11, 13), limit=1,
+            )
+        self.assertEqual(first["remaining_due_count"], 3)
+        self.assertEqual(first["unprocessed_due_count"], 1)
+        self.assertTrue(second["updates"][0]["match_id"].endswith("利物浦"))
+        registry = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual([entry["check_count"] for entry in registry.values()], [1, 1, 1])
+        self.assertEqual(DummyResultManager.refresh_count, 0)
+
+    def test_zero_limit_reports_due_backlog_without_fetching(self):
+        self._write_due_queue()
+        with patch("runtime.result_sync._fetch_match_by_match_id") as fetch:
+            report = sync_due_prediction_results(
+                str(self.base_dir), now=datetime(2026, 5, 11, 12), limit=0,
+            )
+        self.assertEqual(report["due_count"], 0)
+        self.assertEqual(report["remaining_due_count"], 3)
+        self.assertEqual(report["unprocessed_due_count"], 3)
+        fetch.assert_not_called()
 
     def test_resolve_external_match_id_ignores_internal_match_id_fallback(self):
         payload = {
@@ -316,6 +396,87 @@ class ResultSyncTest(unittest.TestCase):
         )
         self.assertIn("premier_league_20260510_西汉姆联_阿森纳", registry)
         self.assertNotIn("1326947", registry)
+
+    def test_register_prediction_result_sync_prefers_ligue1_canonical_teams_match_id(self):
+        (self.base_dir / "ligue_1").mkdir(parents=True, exist_ok=True)
+        (self.base_dir / "ligue_1" / "teams_2025-26.md").write_text(
+            "\n".join(
+                [
+                    "### 第34轮",
+                    "| 日期 | 时间 | 主队 | 比分 | 客队 | 备注 |",
+                    "|-----|------|-----|------|-----|------|",
+                    "| 2026-05-18 | 03:00 | 里昂 | 0-4 | 朗斯 | 已结束；预测:客胜 |",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        entry = register_prediction_result_sync(
+            str(self.base_dir),
+            {
+                "match_id": "1327991",
+                "external_match_id": "1327991",
+                "internal_match_id": "ligue_1_20260518_里昂_朗斯",
+                "league_code": "ligue_1",
+                "league_name": "法甲",
+                "match_date": "2026-05-18",
+                "match_time": "03:00",
+                "home_team": "里昂",
+                "away_team": "朗斯",
+                "prediction": "客胜",
+                "confidence": 0.34,
+            },
+        )
+
+        self.assertEqual(entry["match_id"], "ligue_1_20260518_里昂_朗斯")
+        self.assertEqual(entry["teams_match_id"], "ligue_1_20260518_里昂_朗斯")
+        self.assertEqual(entry["league_name"], "法甲")
+        self.assertEqual(entry["external_match_id"], "1327991")
+        self.assertNotIn("strength_diff", entry)
+        self.assertNotIn("asian_line", entry)
+        self.assertNotIn("euro_closing_odds", entry)
+
+        registry = json.loads(
+            (self.base_dir / ".okooo-scraper" / "runtime" / "result_sync_registry.json").read_text(encoding="utf-8")
+        )
+        self.assertIn("ligue_1_20260518_里昂_朗斯", registry)
+        self.assertNotIn("1327991", registry)
+
+    def test_register_prediction_result_sync_keeps_normalized_market_context_when_present(self):
+        entry = register_prediction_result_sync(
+            str(self.base_dir),
+            {
+                "match_id": "1329001",
+                "external_match_id": "1329001",
+                "league_code": "premier_league",
+                "league_name": "英超",
+                "match_date": "2026-05-10",
+                "match_time": "23:30",
+                "home_team": "西汉姆联",
+                "away_team": "阿森纳",
+                "prediction": "主胜",
+                "confidence": 0.41,
+                "strength_diff": -8.5,
+                "asian_line": 0.25,
+                "handicap_depth_bucket": "level_shallow",
+                "euro_closing_odds": {"home": 3.15, "draw": 3.35, "away": 2.22},
+            },
+        )
+
+        self.assertEqual(entry["strength_diff"], -8.5)
+        self.assertEqual(entry["asian_line"], 0.25)
+        self.assertEqual(entry["handicap_depth_bucket"], "level_shallow")
+        self.assertEqual(entry["euro_closing_odds"], {"home": 3.15, "draw": 3.35, "away": 2.22})
+
+        registry = json.loads(
+            (self.base_dir / ".okooo-scraper" / "runtime" / "result_sync_registry.json").read_text(encoding="utf-8")
+        )
+        stored = registry["premier_league_20260510_西汉姆联_阿森纳"]
+        self.assertEqual(stored["strength_diff"], -8.5)
+        self.assertEqual(stored["asian_line"], 0.25)
+        self.assertEqual(stored["handicap_depth_bucket"], "level_shallow")
+        self.assertEqual(stored["euro_closing_odds"], {"home": 3.15, "draw": 3.35, "away": 2.22})
 
     def test_refresh_registry_schedule_from_teams_falls_back_to_team_match_when_date_shifted_later(self):
         teams_file = self.base_dir / "premier_league" / "teams_2025-26.md"

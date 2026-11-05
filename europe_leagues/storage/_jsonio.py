@@ -12,19 +12,99 @@ from __future__ import annotations
 import json
 import logging
 import os
+import fcntl
+import tempfile
+import threading
+from copy import deepcopy
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
+from storage.frozen_inputs import read_text, snapshot_state, SnapshotInputError
 
 logger = logging.getLogger(__name__)
+_locks = {}
+_locks_guard = threading.Lock()
+_held = threading.local()
+
+
+class JsonSnapshot(dict):
+    """Keep the read baseline so a stale writer commits only its own changes."""
+    def __init__(self, value):
+        super().__init__(value)
+        self.baseline = deepcopy(value)
+
+
+@contextmanager
+def json_transaction(path):
+    name = str(Path(path).resolve())
+    with _locks_guard:
+        lock = _locks.setdefault(name, threading.RLock())
+    with lock:
+        held = getattr(_held, "paths", set())
+        if name in held:
+            yield
+            return
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        with open(name + ".lock", "a") as stream:
+            fcntl.flock(stream, fcntl.LOCK_EX)
+            _held.paths = held | {name}
+            try:
+                yield
+            finally:
+                _held.paths = held
+                fcntl.flock(stream, fcntl.LOCK_UN)
+
+
+def read_snapshot(path):
+    with json_transaction(path):
+        value = safe_read_json(Path(path), {})
+        return JsonSnapshot(value if isinstance(value, dict) else {})
+
+
+def _merge_changes(current, baseline, proposed):
+    merged = deepcopy(current)
+    for key in baseline.keys() - proposed.keys():
+        if current.get(key) == baseline[key]:
+            merged.pop(key, None)
+    for key, value in proposed.items():
+        if key in baseline and value == baseline[key]:
+            continue
+        # Certification is write-once even when two predictors read no version.
+        if key == "prematch_prediction" and current.get(key):
+            continue
+        if all(isinstance(v, dict) for v in (current.get(key), baseline.get(key, {}), value)):
+            merged[key] = _merge_changes(current[key], baseline.get(key, {}), value)
+        elif key == "status" and current.get(key) == "completed" and value != "completed":
+            continue
+        else:
+            merged[key] = deepcopy(value)
+    return merged
+
+
+def commit_snapshot(path, payload):
+    with json_transaction(path):
+        current = safe_read_json(Path(path), {})
+        baseline = getattr(payload, "baseline", {})
+        merged = _merge_changes(current, baseline, payload)
+        atomic_write_json(Path(path), merged)
+        if isinstance(payload, JsonSnapshot):
+            payload.clear()
+            payload.update(deepcopy(merged))
+            payload.baseline = deepcopy(merged)
 
 
 def safe_read_json(path: Path, default: Any) -> Any:
     """读取 JSON；文件不存在返回 default；损坏时备份并告警后返回 default。"""
-    if not path.exists():
+    from storage.frozen_inputs import exists
+    if not exists(path):
         return default
     try:
-        return json.loads(path.read_text(encoding='utf-8'))
+        return json.loads(read_text(path, encoding='utf-8'))
+    except SnapshotInputError:
+        raise
     except Exception as exc:
+        if snapshot_state() is not None:
+            raise SnapshotInputError("frozen_json_invalid") from exc
         # 不静默吞掉：备份损坏文件并记录，避免后续 save 用空数据覆盖造成永久丢失
         try:
             backup = path.with_suffix(path.suffix + '.corrupt')
@@ -37,8 +117,19 @@ def safe_read_json(path: Path, default: Any) -> Any:
 
 def atomic_write_json(path: Path, payload: Any) -> None:
     """原子写 JSON：先写同目录临时文件，再 os.replace 替换目标。"""
+    state = snapshot_state()
+    if state is not None:
+        state["gaps"].append("write_during_inference:" + str(path))
+        raise SnapshotInputError("frozen_inference_is_read_only")
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + f'.tmp.{os.getpid()}')
     text = json.dumps(payload, ensure_ascii=False, indent=2)
-    tmp.write_text(text, encoding='utf-8')
-    os.replace(str(tmp), str(path))
+    fd, name = tempfile.mkstemp(prefix=path.name + ".tmp.", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(name, str(path))
+    finally:
+        if os.path.exists(name):
+            os.unlink(name)

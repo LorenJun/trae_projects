@@ -1,7 +1,7 @@
 ---
 document_title: "数据格式规范"
-version: "1.4.0"
-last_updated: "2026-05-08"
+version: "1.5.0"
+last_updated: "2026-09-26"
 ---
 
 # 数据格式规范
@@ -10,15 +10,16 @@ last_updated: "2026-05-08"
 > 1. `prediction_system.py` 是发现入口，真实命令实现位于 `europe_leagues/app/cli.py`  
 > 2. `prediction_system.py collect-data` 或赛程抓取定位 `match_id`  
 > 3. `prediction_system.py predict-match` 执行增强预测，并自动接入 RAG 记忆层（足彩 14 场用 `predict-fourteen-issue`）  
-> 4. 只有 SoT 联赛（五大联赛 + 世界杯）才走完整写回 `europe_leagues/<league>/teams_*.md` + `MEMORY.md` + RAG + 归档；其余一切赛事走 `archive_only`，仅归档 + 赛果同步，不写 MEMORY/RAG/teams md  
-> 5. 赛后优先用 `prediction_system.py save-result`、`auto-sync-results`、`result-sync-daemon` 或 `sync-pending-results-review` 回填  
-> 6. `prediction_system.py accuracy --refresh --json` 是显式重建入口，不是唯一常规路径  
+> 4. 正式结论必须通过欧赔终盘、亚值终盘、大小球终盘三盘质量门；阻断时正式概率、比分、大小球为空，原始推理仅存于 `blocked_shadow_prediction`
+> 5. 只有 SoT 联赛（五大联赛 + 世界杯）才走完整写回 `europe_leagues/<league>/teams_*.md` + `MEMORY.md` + RAG + 归档；其余一切赛事走 `archive_only`，仅归档 + 赛果同步，不写 MEMORY/RAG/teams md
+> 6. 赛后优先用 `prediction_system.py save-result`、`auto-sync-results`、`result-sync-daemon` 或 `sync-pending-results-review` 回填
+> 7. `prediction_system.py accuracy --refresh --json` 是显式重建入口，不是唯一常规路径
 > 可审计编排入口：`prediction_system.py harness-run --pipeline ... --json`  
 > 关键检查项：`over_under.line`、`line_source`、`over_under.market.final`、`retrieved_memory_explanation`
 
 本规范定义当前项目正式使用的数据格式，确保以下几类数据在项目内保持一致：
 
-- 联赛主文件 `teams_2025-26.md`
+- 联赛主文件 `teams_2026-27.md`
 - 滚动记忆 `MEMORY.md`
 - `collect-data` / Harness 输入输出结构
 - 澳客实时快照 JSON
@@ -29,7 +30,7 @@ last_updated: "2026-05-08"
 
 正式主流程写回边界为二元：
 
-- SoT 联赛（五大联赛 + 世界杯）完整写回：`europe_leagues/<league>/teams_2025-26.md`（世界杯 `teams_2026.md`）+ `MEMORY.md` + RAG + 归档
+- SoT 联赛（五大联赛 + 世界杯）完整写回：`europe_leagues/<league>/teams_2026-27.md`（世界杯 `teams_2026.md`）+ `MEMORY.md` + RAG + 归档
 - 非 SoT 赛事走 `archive_only`：仅归档 `prediction_archive.json` + 登记赛果同步，不写 `MEMORY.md`/RAG/teams md
 - 运行时归档：`prediction_archive.json`、`prediction_memory_odds_samples.json`、`result_sync_registry.json`
 - RAG 索引：`rag_cases.json`、`rag_index.json`、`rag_registry.json`
@@ -81,7 +82,7 @@ docs/
 
 ### 文件位置
 
-- `europe_leagues/<league>/teams_2025-26.md`
+- `europe_leagues/<league>/teams_2026-27.md`
 
 ### 赛程表结构
 
@@ -195,6 +196,12 @@ docs/
 - 该结构是预测主流程的标准上游形态之一
 
 ## 澳客实时快照 JSON 格式
+
+水位字段统一遵循 [水位数据契约](../../europe_leagues/docs/WATER_DATA_CONTRACT.md)：
+下方 1.85、1.99 等示例均为小数赔率（含本金），不是港水。计算层保存
+`format=decimal`，原值与来源另存；初终位移为终盘减初盘，
+降水学习特征取相反符号。同公司集合不可比时不得计算变水信号。
+历史缺少格式的记录仅兼容推断，不视为来源已认证。
 
 ### 文件位置
 
@@ -376,19 +383,27 @@ docs/
 }
 ```
 
-当缺失真实大小球盘口时，正式输出会改为：
+当任一真实终盘缺失时，正式输出会 fail closed：
 
 ```json
 {
-  "over_under": {
-    "available": false,
-    "reason": "missing_real_line",
-    "line": null,
-    "line_source": "missing_real_line",
-    "market": {
-      "initial": null,
-      "final": null
+  "prediction_blocked": true,
+  "prediction": "数据不完整",
+  "blocked_reason": "missing_full_real_market:大小球",
+  "final_probabilities": {},
+  "top_scores": [],
+  "over_under": {},
+  "blocked_shadow_prediction": {
+    "final_probabilities": {
+      "home_win": 0.52,
+      "draw": 0.27,
+      "away_win": 0.21
     }
+  },
+  "persisted": {
+    "enabled": false,
+    "archived": false,
+    "memory_updated": false
   }
 }
 ```
@@ -421,7 +436,7 @@ docs/
 ### 使用规则
 
 - 当 `line_source=snapshot_final` 时，说明真实大小球已成功注入预测
-- 当 `line_source=missing_real_line` 时，允许保留胜平负预测，但正式大小球结论应显示“待补真实盘口”
+- `line_source=missing_real_line` 仅用于历史数据解释；当前正式链必须触发三盘质量门，胜平负、比分和大小球均不得作为正式结论
 - 当 `market.final` 非空时，最终结论中应同步展示大/小水位
 - 不允许把真实 `3.0`、`2.75` 的比赛继续按固定 `2.5` 解释
 - 不允许在正式归档、MEMORY 或准确率统计里把缺真实盘口样本伪装成 `default_2.5`
@@ -563,7 +578,7 @@ docs/
 ### 联赛主文件
 
 - 格式：`teams_YYYY-YY.md`
-- 示例：`teams_2025-26.md`
+- 当前默认：`teams_2026-27.md`（可由 `SEASON` 覆盖）
 
 ### 赛程 JSON
 
@@ -605,16 +620,16 @@ docs/
 
 ### 预测输出验证
 
-- `final_probabilities` 存在
-- `top_scores` 存在
-- `over_under.line` 存在，或 `over_under.available=false`
+- `market_quality_gate` 明确记录欧赔、亚值、大小球三盘终盘状态
+- 未阻断时 `final_probabilities`、`top_scores` 与正式 `over_under` 存在
+- 阻断时 `prediction_blocked=true`、正式结论字段为空，原始推理只在 `blocked_shadow_prediction`
 - `over_under.line_source` 存在
-- `over_under.market.final` 非空，或明确为 `missing_real_line`
+- `over_under.market.final` 非空；缺失时应由三盘门阻断
 - 欧战/杯赛记录应能看到 canonical `league_code`，必要时包含 `snapshot_dir` / `snapshot_path`
 
 ### 主流程写回验证
 
-- 五大联赛正式写回发生在 `teams_2025-26.md`
+- 五大联赛正式写回发生在 `teams_2026-27.md`
 - 非 SoT 赛事走 `archive_only`，写回 `prediction_archive.json` 与 `.okooo-scraper/runtime/`，不写 `MEMORY.md`
 - 不把主流程结果写入旧 `predictions/`、`reports/` 目录
-- 批量回填与准确率刷新会更新 `teams_2025-26.md`、`MEMORY.md` 与 `.okooo-scraper/runtime/`
+- 批量回填与准确率刷新会更新 `teams_2026-27.md`、`MEMORY.md` 与 `.okooo-scraper/runtime/`

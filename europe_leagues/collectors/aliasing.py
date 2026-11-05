@@ -1,6 +1,7 @@
 """模块说明：维护球队名称别名映射与归一化能力。"""
 
 from __future__ import annotations
+from storage.frozen_inputs import read_text
 
 import json
 import re
@@ -13,6 +14,8 @@ LEAGUE_ALIAS_KEYS = {
     'europa_league': ('europa_league', '欧联', '欧罗巴'),
     'champions_league': ('champions_league', '欧冠'),
     'conference_league': ('conference_league', '欧协联'),
+    'uefa_nations_league': ('uefa_nations_league', '欧国联'),
+    'international': ('international', '国家队赛事', '国家队'),
 }
 
 
@@ -46,9 +49,14 @@ def load_team_alias_map(base_dir: Optional[str] = None) -> Dict[str, Dict[str, s
     if not path.exists():
         return {}
     try:
-        raw = json.loads(path.read_text(encoding='utf-8'))
+        raw = json.loads(read_text(path, encoding='utf-8'))
     except Exception:
         return {}
+    return parse_team_alias_map(raw)
+
+
+def parse_team_alias_map(raw) -> Dict[str, Dict[str, str]]:
+    """同一解析器用于实际读取与不可变别名字节复核。"""
     if not isinstance(raw, dict):
         return {}
 
@@ -101,6 +109,9 @@ def normalize_team_name(league_code: str, name: str, alias_map: Optional[Dict[st
 
     global_matches = set()
     raw_norm = _normalize_symbols(raw_name)
+    # 单字简称只允许所属联赛显式匹配，不能经跨联赛回退绑定其他球队。
+    if len(raw_norm) <= 1:
+        return raw_name
     for candidate_map in mapping.values():
         if not isinstance(candidate_map, dict):
             continue

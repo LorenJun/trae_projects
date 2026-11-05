@@ -1,0 +1,242 @@
+{
+  "status": "NO_GO",
+  "checked_at": "2026-10-31T16:37:43.587219+08:00",
+  "leagues": {
+    "premier_league": {
+      "league": "premier_league",
+      "route": {
+        "record_id": "3534b7614e42b0fb28b7a524a96ee04394ef1ffd70c600e76c13dbfb610ab241",
+        "payload_hash": "2d182614cd6f90935a7916014d506a099e1d2caa28a158055b72d32ef3dfdd06"
+      },
+      "activation": {
+        "passed": false,
+        "reason": "model_activation_missing",
+        "errors": [
+          "model_manifest_missing"
+        ],
+        "league": "premier_league",
+        "activation_count": 0,
+        "direct_league_record_counts": {
+          "candidate_plan": 0,
+          "candidate_attempt": 0,
+          "candidate_receipt": 0,
+          "candidate_acceptance": 0,
+          "evaluation_plan": 0,
+          "model_acceptance": 0
+        }
+      },
+      "production_qualified": false,
+      "training_candidate": {
+        "payload_hash": "be6b733152fc26393430c650fd9403dd97a1f6a524a5b747154453fab6e1708d",
+        "record_id": "0fd14df71d93790deb38ff514da6b2eb4dfe721d32b59c5cae0ea83d254dc053"
+      },
+      "training_rows": 293,
+      "execution_selected": true,
+      "component_algorithms": {
+        "model": "multinomial_softmax_l2_v1",
+        "features": null,
+        "fusion": "empirical_league_prior_not_market",
+        "calibration": "identity",
+        "similarity": "disabled",
+        "risk": "internal_only"
+      },
+      "passed": false,
+      "errors": [
+        "direction_model_live_acceptance_pending",
+        "model_manifest_missing",
+        "direction_model_risk_internal_only",
+        "direction_model_joint_distribution_not_supported",
+        "direction_model_production_consumption_not_qualified"
+      ]
+    },
+    "la_liga": {
+      "league": "la_liga",
+      "route": {
+        "record_id": "50b4c6e4f3ffb5f1a4c80691df6492e9594c33666a72cc1604c766616ddb9687",
+        "payload_hash": "5c865727638615318f9a67ad28f0a53ec12c097ba470eb3a9f0579244f293a91"
+      },
+      "activation": {
+        "passed": false,
+        "reason": "model_activation_missing",
+        "errors": [
+          "model_manifest_missing"
+        ],
+        "league": "la_liga",
+        "activation_count": 0,
+        "direct_league_record_counts": {
+          "candidate_plan": 0,
+          "candidate_attempt": 0,
+          "candidate_receipt": 0,
+          "candidate_acceptance": 0,
+          "evaluation_plan": 0,
+          "model_acceptance": 0
+        }
+      },
+      "production_qualified": false,
+      "training_candidate": {
+        "payload_hash": "4c925c4ab633966f60823c3f5e504d1b6ae23a0c56e26e6136020dd854292068",
+        "record_id": "e029e7b10bba5ec03fcc4625a9fd42401eace3621ba7aa0e80664471c1783f46"
+      },
+      "training_rows": 312,
+      "execution_selected": true,
+      "component_algorithms": {
+        "model": "multinomial_softmax_l2_v1",
+        "features": null,
+        "fusion": "empirical_league_prior_not_market",
+        "calibration": "identity",
+        "similarity": "disabled",
+        "risk": "internal_only"
+      },
+      "passed": false,
+      "errors": [
+        "direction_model_live_acceptance_pending",
+        "model_manifest_missing",
+        "direction_model_risk_internal_only",
+        "direction_model_joint_distribution_not_supported",
+        "direction_model_production_consumption_not_qualified"
+      ]
+    },
+    "serie_a": {
+      "league": "serie_a",
+      "route": {
+        "record_id": "d26647bc8d0b88073a49e8ce27668152987ba5bef3098694917b4774cfc87a63",
+        "payload_hash": "bf3d0f1bad9a2f780cf86aa716ea6cba9af576112ddbd7b6ff733dfa29c97ec6"
+      },
+      "activation": {
+        "passed": false,
+        "reason": "model_activation_missing",
+        "errors": [
+          "model_manifest_missing"
+        ],
+        "league": "serie_a",
+        "activation_count": 0,
+        "direct_league_record_counts": {
+          "candidate_plan": 0,
+          "candidate_attempt": 0,
+          "candidate_receipt": 0,
+          "candidate_acceptance": 0,
+          "evaluation_plan": 0,
+          "model_acceptance": 0
+        }
+      },
+      "production_qualified": false,
+      "training_candidate": {
+        "payload_hash": "a6d2a60bfc47bf5f3993799da96dff5b02c0f426116d2a636bfcfc0cef0280e5",
+        "record_id": "6d884ac4574a301216f407b032c56ff51a5087fc5551767c456b90f3f38e9108"
+      },
+      "training_rows": 305,
+      "execution_selected": true,
+      "component_algorithms": {
+        "model": "multinomial_softmax_l2_v1",
+        "features": null,
+        "fusion": "empirical_league_prior_not_market",
+        "calibration": "identity",
+        "similarity": "disabled",
+        "risk": "internal_only"
+      },
+      "passed": false,
+      "errors": [
+        "direction_model_live_acceptance_pending",
+        "model_manifest_missing",
+        "direction_model_risk_internal_only",
+        "direction_model_joint_distribution_not_supported",
+        "direction_model_production_consumption_not_qualified"
+      ]
+    },
+    "bundesliga": {
+      "league": "bundesliga",
+      "route": {
+        "record_id": "5be789d626bf895abb7ca6215ed6ed030cf4022613f9e92b235bc75e09f3a34a",
+        "payload_hash": "9bbaa9526f0665666b395ee484fde5056bf8ffe86759fbd093108abb3534fc95"
+      },
+      "activation": {
+        "passed": false,
+        "reason": "model_activation_missing",
+        "errors": [
+          "model_manifest_missing"
+        ],
+        "league": "bundesliga",
+        "activation_count": 0,
+        "direct_league_record_counts": {
+          "candidate_plan": 0,
+          "candidate_attempt": 0,
+          "candidate_receipt": 0,
+          "candidate_acceptance": 0,
+          "evaluation_plan": 0,
+          "model_acceptance": 0
+        }
+      },
+      "production_qualified": false,
+      "training_candidate": {
+        "payload_hash": "0d1dec87f1faacab723fb6b1d6fde4b9429a7a2cdbd8d073bcca951ec903f0fd",
+        "record_id": "e86480c6d47b8effadb74b257c0ad28cdcfd1d22ec2cf649015a62c34db48a19"
+      },
+      "training_rows": 222,
+      "execution_selected": true,
+      "component_algorithms": {
+        "model": "multinomial_softmax_l2_v1",
+        "features": null,
+        "fusion": "empirical_league_prior_not_market",
+        "calibration": "identity",
+        "similarity": "disabled",
+        "risk": "internal_only"
+      },
+      "passed": false,
+      "errors": [
+        "direction_model_live_acceptance_pending",
+        "model_manifest_missing",
+        "direction_model_risk_internal_only",
+        "direction_model_joint_distribution_not_supported",
+        "direction_model_production_consumption_not_qualified"
+      ]
+    },
+    "ligue_1": {
+      "league": "ligue_1",
+      "route": {
+        "record_id": "37deb34867b63f6af34dfc689d59b6e713aba67fe24ea915e1d17992dbd8b07f",
+        "payload_hash": "f92a59e665f27f5270845c26624abc822f87630c230ccfdbdd282eec72b9e41f"
+      },
+      "activation": {
+        "passed": false,
+        "reason": "model_activation_missing",
+        "errors": [
+          "model_manifest_missing"
+        ],
+        "league": "ligue_1",
+        "activation_count": 0,
+        "direct_league_record_counts": {
+          "candidate_plan": 0,
+          "candidate_attempt": 0,
+          "candidate_receipt": 0,
+          "candidate_acceptance": 0,
+          "evaluation_plan": 0,
+          "model_acceptance": 0
+        }
+      },
+      "production_qualified": false,
+      "training_candidate": {
+        "payload_hash": "a33d2fa0de21c5ae373861dca50640ead0d624e8a8059af1a6f0b6a0e6243e01",
+        "record_id": "1472c68df0fc2f980c06a1757295fa1f6db521626e1f4a7143a40a8073f8ca04"
+      },
+      "training_rows": 258,
+      "execution_selected": true,
+      "component_algorithms": {
+        "model": "multinomial_softmax_l2_v1",
+        "features": null,
+        "fusion": "empirical_league_prior_not_market",
+        "calibration": "identity",
+        "similarity": "disabled",
+        "risk": "internal_only"
+      },
+      "passed": false,
+      "errors": [
+        "direction_model_live_acceptance_pending",
+        "model_manifest_missing",
+        "direction_model_risk_internal_only",
+        "direction_model_joint_distribution_not_supported",
+        "direction_model_production_consumption_not_qualified"
+      ]
+    }
+  },
+  "production_activation": false
+}

@@ -1,6 +1,6 @@
 ---
-name: "update-five-leagues-players"
-description: "更新五大联赛 players/*.json（名单→中文名/号码→统计/热区→审计），并与当前 `europe_leagues` 数据层、team_strength 输入和 CLI-first 主链保持一致。当需要批量刷新五大联赛球员数据或赛季更新时调用。"
+name: update-five-leagues-players
+description: 更新五大联赛球员 JSON，包括名单、中文名、号码、统计、热区与审计，并与当前数据层和 CLI-first 主链保持一致。需要批量刷新球员数据或赛季更新时调用。
 ---
 
 # Update Five Leagues Players
@@ -13,7 +13,7 @@ description: "更新五大联赛 players/*.json（名单→中文名/号码→�
 
 - `app/cli.py`
 - `prediction_system.py`
-- `teams_2025-26.md`
+- `teams_{season}.md`（当前默认 `2026-27`）
 - `MEMORY.md`
 - `prediction_archive.json`
 

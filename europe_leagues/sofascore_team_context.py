@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 import requests
+from domain.source_capture import scoped_response_json, source_capture_scope, SourceAccessBlocked
 
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; europe_leagues/1.0)"}
@@ -80,8 +81,8 @@ def _search_team_id(query: str, timeout_s: int = 20) -> Optional[Tuple[int, str]
         return None
     url = f"{BASE}/search/all"
     r = requests.get(url, params={"q": q}, headers=HEADERS, timeout=timeout_s)
+    results = scoped_response_json(r, url=url, entity="search:" + q).get("results", [])
     r.raise_for_status()
-    results = r.json().get("results", [])
     # Prefer football teams.
     best: Optional[Tuple[int, str]] = None
     for item in results:
@@ -143,6 +144,8 @@ def resolve_team_id(base_dir: str, league_code: str, team_name: str, aliases: Op
             cache[league_code] = league_cache
             _save_team_id_cache(base_dir, cache)
             return {"ok": True, "team_id": int(tid), "name": name, "query": q, "source": "search", "error": None}
+        except SourceAccessBlocked:
+            raise
         except Exception as e:
             last_err = str(e)
             continue
@@ -154,8 +157,8 @@ def _get_team_events(team_id: int, kind: str = "last", page: int = 0, timeout_s:
     """kind: last|next. Returns raw events."""
     url = f"{BASE}/team/{team_id}/events/{kind}/{page}"
     r = requests.get(url, headers=HEADERS, timeout=timeout_s)
+    data = scoped_response_json(r, url=url, entity=f"team:{team_id}:events:{kind}:{page}")
     r.raise_for_status()
-    data = r.json()
     events = data.get("events")
     return events if isinstance(events, list) else []
 
@@ -163,23 +166,13 @@ def _get_team_events(team_id: int, kind: str = "last", page: int = 0, timeout_s:
 def _get_event_lineups(event_id: int, timeout_s: int = 20) -> Optional[Dict[str, Any]]:
     url = f"{BASE}/event/{event_id}/lineups"
     r = requests.get(url, headers=HEADERS, timeout=timeout_s)
-    if r.status_code != 200:
-        return None
-    try:
-        return r.json()
-    except Exception:
-        return None
+    return scoped_response_json(r, url=url, entity=f"event:{event_id}:lineups")
 
 
 def _get_event_statistics(event_id: int, timeout_s: int = 20) -> Optional[Dict[str, Any]]:
     url = f"{BASE}/event/{event_id}/statistics"
     r = requests.get(url, headers=HEADERS, timeout=timeout_s)
-    if r.status_code != 200:
-        return None
-    try:
-        return r.json()
-    except Exception:
-        return None
+    return scoped_response_json(r, url=url, entity=f"event:{event_id}:statistics")
 
 
 def _extract_possession_percent(stats_payload: Dict[str, Any]) -> Optional[Tuple[float, float]]:
@@ -267,6 +260,23 @@ def _extract_lineup_for_team(lineups_payload: Dict[str, Any], team_id: int) -> O
 
 
 def build_team_state(base_dir: str, league_code: str, team_name: str, aliases: Optional[List[str]] = None, last_n: int = 5) -> Dict[str, Any]:
+    """实际网络响应逐份保存；球队/赛事绑定和特征资格仍须独立核验。"""
+    with source_capture_scope(base_dir, "sofascore") as capture:
+        try:
+            result = _build_team_state(base_dir, league_code, team_name, aliases=aliases, last_n=last_n)
+        except SourceAccessBlocked as exc:
+            result = {"ok": False, "status": "access_blocked", "diag": {
+                "attempted": True, "ok": False, "team_name": team_name,
+                "errors": [{"error": str(exc), "http_status": exc.status,
+                            "source_reference": exc.source_reference}],
+                "retry_allowed": False}}
+        result["source_evidence"] = {
+            "references": capture["references"], "feature_qualified": False,
+            "reason": "team_mapping_native_fact_clocks_and_transform_dependencies_not_fully_bound"}
+        return result
+
+
+def _build_team_state(base_dir: str, league_code: str, team_name: str, aliases: Optional[List[str]] = None, last_n: int = 5) -> Dict[str, Any]:
     """Build recent-state summary for a team.
 
     Returns a dict with keys:
@@ -284,17 +294,28 @@ def build_team_state(base_dir: str, league_code: str, team_name: str, aliases: O
 
     try:
         events = _get_team_events(team_id, kind="last", page=0)
+    except SourceAccessBlocked:
+        raise
     except Exception as e:
         diag["errors"].append({"step": "get_team_events", "error": str(e)})
         return {"ok": False, "team_id": team_id, "name": display_name, "diag": diag}
 
-    # Keep finished events only.
+    # 严格排除同日与未来记录；原文仍完整留存，不能混入历史窗口。
+    from domain.prediction_evidence import BEIJING
+    cutoff = datetime.now(BEIJING).date()
     finished: List[Dict[str, Any]] = []
     for ev in events:
         if not isinstance(ev, dict):
             continue
         st = (ev.get("status") or {}) if isinstance(ev.get("status"), dict) else {}
-        if st.get("type") == "finished":
+        home_id = (ev.get("homeTeam") or {}).get("id")
+        away_id = (ev.get("awayTeam") or {}).get("id")
+        try:
+            fact_day = datetime.fromtimestamp(ev["startTimestamp"], tz=BEIJING).date()
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            continue
+        if (st.get("type") == "finished" and team_id in (home_id, away_id)
+                and home_id != away_id and fact_day < cutoff):
             finished.append(ev)
     finished = finished[: max(1, int(last_n))]
 
@@ -342,7 +363,10 @@ def build_team_state(base_dir: str, league_code: str, team_name: str, aliases: O
                 if poss:
                     home_poss, away_poss = poss
                     possessions.append(float(home_poss if is_home else away_poss))
-            except Exception:
+            except SourceAccessBlocked:
+                raise
+            except Exception as exc:
+                diag["errors"].append({"step": "event_statistics", "error": str(exc)})
                 pass
 
             # lineup
@@ -362,7 +386,10 @@ def build_team_state(base_dir: str, league_code: str, team_name: str, aliases: O
                         rating = s.get("rating")
                         if name and isinstance(rating, (int, float)):
                             player_ratings.setdefault(name, []).append(float(rating))
-            except Exception:
+            except SourceAccessBlocked:
+                raise
+            except Exception as exc:
+                diag["errors"].append({"step": "event_lineups", "error": str(exc)})
                 pass
 
         # be nice to the upstream API
@@ -413,7 +440,10 @@ def build_match_team_context(
     last_n: int = 5,
 ) -> Dict[str, Any]:
     home = build_team_state(base_dir, league_code, home_team, aliases=home_aliases, last_n=last_n)
-    away = build_team_state(base_dir, league_code, away_team, aliases=away_aliases, last_n=last_n)
+    away = ({"ok": False, "status": "skipped_after_access_block",
+             "diag": {"attempted": False, "retry_allowed": False}}
+            if home.get("status") == "access_blocked" else
+            build_team_state(base_dir, league_code, away_team, aliases=away_aliases, last_n=last_n))
     return {
         "ok": bool(home.get("ok") and away.get("ok")),
         "source": "sofascore",

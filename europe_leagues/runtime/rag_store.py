@@ -8,17 +8,31 @@ import re
 from collections import Counter, defaultdict
 from datetime import datetime
 from glob import glob
+from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
+from domain.constants import COMPETITION_DISPLAY_NAMES, normalize_competition_code
 from runtime.memory_samples import load_prediction_memory_samples
 from runtime.paths import get_default_paths
 from storage import PredictionArchiveStore
 from storage.ratings import RatingService
+from storage.frozen_inputs import read_text
 
 RAG_MODE = "hybrid-structured-bm25-v2"
 CASE_TYPES = ("prediction_case", "market_case", "upset_case")
 WINNER_TEXT_TO_CODE = {"主胜": "home", "平局": "draw", "客胜": "away"}
 WINNER_CODE_TO_TEXT = {"home": "主胜", "draw": "平局", "away": "客胜"}
+OUTCOME_TEXT_ALIASES = {
+    "home": "主胜",
+    "home_win": "主胜",
+    "主胜": "主胜",
+    "draw": "平局",
+    "平": "平局",
+    "平局": "平局",
+    "away": "客胜",
+    "away_win": "客胜",
+    "客胜": "客胜",
+}
 EURO_COMPETITION_CODES = {"europa_league", "champions_league", "conference_league", "uefa_super_cup"}
 DOMESTIC_LEAGUE_CODES = {"premier_league", "la_liga", "serie_a", "bundesliga", "ligue_1"}
 FOOTBALL_SEASON_START_MONTH = 7
@@ -87,6 +101,11 @@ def _parse_actual_total_goals(actual_score: str) -> Optional[int]:
     return int(match.group(1)) + int(match.group(2))
 
 
+def _normalize_outcome_text(value: Any) -> str:
+    raw = str(value or "").strip()
+    return OUTCOME_TEXT_ALIASES.get(raw.lower(), raw)
+
+
 def _predict_ou_direction(over_under: Dict[str, Any]) -> str:
     if not isinstance(over_under, dict):
         return ""
@@ -122,6 +141,8 @@ def _tokenize_text(text: str) -> List[str]:
 def _serialize_market_snapshot(snapshot: Dict[str, Any]) -> str:
     if not isinstance(snapshot, dict):
         return ""
+    from domain.market_water import normalize_market_water
+    snapshot = normalize_market_water(snapshot)
     snippets: List[str] = []
     euro_initial = snapshot.get("欧赔", {}).get("initial", {}) if isinstance(snapshot.get("欧赔"), dict) else {}
     euro_final = snapshot.get("欧赔", {}).get("final", {}) if isinstance(snapshot.get("欧赔"), dict) else {}
@@ -136,7 +157,7 @@ def _serialize_market_snapshot(snapshot: Dict[str, Any]) -> str:
     asian_final = snapshot.get("亚值", {}).get("final", {}) if isinstance(snapshot.get("亚值"), dict) else {}
     if asian_initial or asian_final:
         snippets.append(
-            "亚盘 "
+            "亚盘(小数赔率) "
             f"{asian_initial.get('handicap_text') or asian_initial.get('handicap') or '?'} "
             f"{asian_initial.get('home_water','?')}/{asian_initial.get('away_water','?')}"
             " -> "
@@ -178,7 +199,7 @@ def _competition_bucket(league_code: str, competition_stage_name: str = "") -> s
 def _derive_review_tags(case: Dict[str, Any]) -> List[str]:
     tags: List[str] = []
     prediction = str(case.get('prediction') or '').strip()
-    actual_result = str(case.get('actual_result') or '').strip()
+    actual_result = _normalize_outcome_text(case.get('actual_result'))
     confidence = _safe_float(case.get('confidence')) or 0.0
     predicted_scores = [str(score).strip() for score in (case.get('predicted_scores') or []) if str(score).strip()]
     ou_line = _safe_float(case.get('ou_line'))
@@ -292,14 +313,25 @@ def _snapshot_market_records(base_dir: Optional[str]) -> List[Dict[str, Any]]:
     root = str(get_default_paths(base_dir).runtime_dir.parent / "snapshots")
     for file_path in glob(f"{root}/**/*.json", recursive=True):
         try:
-            payload = json.loads(open(file_path, "r", encoding="utf-8").read())
+            payload = json.loads(read_text(Path(file_path), encoding="utf-8"))
         except Exception:
             continue
         if not isinstance(payload, dict):
             continue
         league_hint = str(payload.get("league") or "").strip()
-        league_dir = file_path.split("/snapshots/")[-1].split("/", 1)[0] if "/snapshots/" in file_path else ""
-        league_code = SNAPSHOT_LEAGUE_ALIASES.get(league_hint) or SNAPSHOT_LEAGUE_ALIASES.get(league_dir) or league_dir
+        try:
+            relative_parts = Path(file_path).relative_to(Path(root)).parts
+        except ValueError:
+            relative_parts = ()
+        league_dir = relative_parts[0] if relative_parts else ""
+        if league_dir == "runtime_only" and len(relative_parts) > 2:
+            league_dir = relative_parts[1]
+        normalized_hint = normalize_competition_code(league_hint)
+        normalized_dir = normalize_competition_code(league_dir)
+        league_code = SNAPSHOT_LEAGUE_ALIASES.get(league_hint)
+        if not league_code and normalized_hint in COMPETITION_DISPLAY_NAMES:
+            league_code = normalized_hint
+        league_code = league_code or SNAPSHOT_LEAGUE_ALIASES.get(league_dir) or normalized_dir
         market_snapshot = {
             key: payload.get(key)
             for key in ("胜平负赔率", "欧赔", "亚值", "大小球", "凯利", "离散率")
@@ -361,7 +393,9 @@ def _base_case_entity(
         or archived.get("internal_match_id")
         or archive_key
     ).strip()
-    actual_result = str(sample.get("actual_result") or archived.get("actual_result") or "").strip()
+    actual_result = _normalize_outcome_text(
+        sample.get("actual_result") or archived.get("actual_result")
+    )
     actual_score = str(
         sample.get("actual_score")
         or archived.get("actual_score")
@@ -405,7 +439,7 @@ def _base_case_entity(
         "prediction": str(archived.get("prediction") or full_prediction.get("prediction") or "").strip(),
         "confidence": _safe_float(archived.get("confidence") or full_prediction.get("confidence")),
         "actual_score": actual_score,
-        "actual_result": actual_result or WINNER_CODE_TO_TEXT.get(str(archived.get("actual_winner") or "").strip(), ""),
+        "actual_result": actual_result or _normalize_outcome_text(archived.get("actual_winner")),
         "storage_mode": str(archived.get("storage_mode") or full_prediction.get("storage_mode") or "").strip(),
         "risk_points": _collect_risk_points(archived),
         "market_snapshot": market_snapshot,
@@ -584,6 +618,8 @@ def _iter_case_documents(archive: Dict[str, Dict[str, Any]], sample_index: Dict[
     for archive_key, archived in archive.items():
         if not isinstance(archived, dict):
             continue
+        if str(archived.get("storage_mode") or "").strip() == "runtime_only":
+            continue
         candidate_match_id = str(
             archived.get("external_match_id")
             or archived.get("match_id")
@@ -738,8 +774,8 @@ def _load_rag_artifacts(base_dir: Optional[str] = None, limit: int = 200) -> Tup
 
     if cases_path.exists() and index_path.exists():
         try:
-            maybe_cases = json.loads(cases_path.read_text(encoding="utf-8"))
-            maybe_index = json.loads(index_path.read_text(encoding="utf-8"))
+            maybe_cases = json.loads(read_text(cases_path, encoding="utf-8"))
+            maybe_index = json.loads(read_text(index_path, encoding="utf-8"))
             if isinstance(maybe_cases, dict) and "cases" in maybe_cases:
                 cases_payload = maybe_cases
             if isinstance(maybe_index, dict) and "document_frequencies" in maybe_index:
@@ -895,6 +931,15 @@ def _temporal_bonus(doc: Dict[str, Any], query: Dict[str, Any]) -> Dict[str, Any
         "time_decay_bonus": round(time_decay_bonus, 4),
         "temporal_bonus": round(season_bonus + time_decay_bonus, 4),
     }
+
+
+def _is_strictly_before_query(doc: Dict[str, Any], query: Dict[str, Any]) -> bool:
+    """Historical retrieval may only use cases completed before the match date."""
+    query_dt = _parse_match_datetime(query.get("match_date"))
+    if query_dt is None:
+        return True
+    doc_dt = _parse_match_datetime(doc.get("match_date"))
+    return doc_dt is not None and doc_dt < query_dt
 
 
 def _structured_bonus(doc: Dict[str, Any], query: Dict[str, Any]) -> float:
@@ -1088,10 +1133,15 @@ def _select_top_group(
 
 
 def _build_summary(similar_cases: List[Dict[str, Any]], market_cases: List[Dict[str, Any]], upset_cases: List[Dict[str, Any]]) -> Dict[str, Any]:
-    completed_cases = [item for item in similar_cases if item.get("actual_result") and item.get("actual_score")]
-    home_win = sum(1 for item in completed_cases if item.get("actual_result") == "主胜")
-    draw = sum(1 for item in completed_cases if item.get("actual_result") == "平局")
-    away_win = sum(1 for item in completed_cases if item.get("actual_result") == "客胜")
+    completed_outcomes = [
+        _normalize_outcome_text(item.get("actual_result"))
+        for item in similar_cases
+        if item.get("actual_score")
+    ]
+    completed_outcomes = [outcome for outcome in completed_outcomes if outcome in WINNER_TEXT_TO_CODE]
+    home_win = sum(1 for outcome in completed_outcomes if outcome == "主胜")
+    draw = sum(1 for outcome in completed_outcomes if outcome == "平局")
+    away_win = sum(1 for outcome in completed_outcomes if outcome == "客胜")
 
     total_goals_samples = []
     for item in market_cases:
@@ -1104,10 +1154,10 @@ def _build_summary(similar_cases: List[Dict[str, Any]], market_cases: List[Dict[
         "similar_case_count": len(similar_cases),
         "market_case_count": len(market_cases),
         "upset_case_count": len(upset_cases),
-        "completed_similar_case_count": len(completed_cases),
-        "home_win_rate": round(home_win / len(completed_cases), 4) if completed_cases else None,
-        "draw_rate": round(draw / len(completed_cases), 4) if completed_cases else None,
-        "away_win_rate": round(away_win / len(completed_cases), 4) if completed_cases else None,
+        "completed_similar_case_count": len(completed_outcomes),
+        "home_win_rate": round(home_win / len(completed_outcomes), 4) if completed_outcomes else None,
+        "draw_rate": round(draw / len(completed_outcomes), 4) if completed_outcomes else None,
+        "away_win_rate": round(away_win / len(completed_outcomes), 4) if completed_outcomes else None,
         "avg_market_total_goals": round(sum(total_goals_samples) / len(total_goals_samples), 4) if total_goals_samples else None,
     }
 
@@ -1152,10 +1202,14 @@ def retrieve_hybrid_context(
     query_terms = _tokenize_text(query.get("text") or "")
 
     ranked_docs: List[Tuple[float, float, float, float, Dict[str, Any], Dict[str, Any]]] = []
+    temporal_excluded_count = 0
     for doc in documents:
         if not isinstance(doc, dict):
             continue
         if query["match_id"] and str(doc.get("match_id") or "").strip() == query["match_id"]:
+            continue
+        if not _is_strictly_before_query(doc, query):
+            temporal_excluded_count += 1
             continue
         bm25 = _bm25_score(doc, query_terms, index_payload)
         structured_bonus = _structured_bonus(doc, query)
@@ -1184,6 +1238,8 @@ def retrieve_hybrid_context(
     market_cases = _select_top_group(ranked_docs, "market_case", top_k=max(1, min(3, top_k)), min_score=min_score)
     upset_cases = _select_top_group(ranked_docs, "upset_case", top_k=max(1, min(3, top_k)), min_score=min_score)
     summary = _build_summary(similar_cases, market_cases, upset_cases)
+    summary["as_of_date"] = str(query.get("match_date") or "")
+    summary["temporal_excluded_count"] = temporal_excluded_count
     return {
         "mode": RAG_MODE,
         "query": query,

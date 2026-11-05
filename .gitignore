@@ -42,6 +42,15 @@ yarn-error.log*
 *.tmp
 *.temp
 .cache/
+.cleanup_archive/
+
+# 抓盘专用独立浏览器（Chrome for Testing，@puppeteer/browsers 安装到项目内，约 350MB 二进制；
+# 本地运行期依赖，各机器自行安装，绝不入库）。europe_leagues/.gitignore 已忽略其子目录版本，
+# 这里补上仓库根目录的同名产物。
+.browser/
+
+# 无关独立项目（非本足球预测仓库内容，勿混入）：股票摘要自动化工具及其 launchd/日志产物
+stock_digest/
 
 # Okooo scraping artifacts (avoid polluting git status)
 europe_leagues/okooo_snapshots/
@@ -55,10 +64,51 @@ prediction_history.log
 # Logs
 *.log
 
+# 备份产物（一次性清理/迁移前的快照备份，不入库）
+*.bak
+*.bak.*
+*.bak_*
+*.bak-*
+
 # Local AI tooling
 .mcp.json
 .claude/
 .ttadk/
+.coco/
+.codex/
+.cursor/
+.gemini/
+.opencode/
+.tmates/
+._agent/
+.trae/mcp.json
+
+# 第三方 AI 平台技能缓存（.trae/skills 是混合目录：忽略目录内容，
+# 再用 ! 例外放行本项目自己的业务技能，避免误伤已跟踪的技能资产）
+# 注意：必须用 /* 忽略"目录内容"而非目录本身，否则 git 不进入该目录，! 例外会全部失效
+.trae/skills/*
+!.trae/skills/agent-browser/
+!.trae/skills/browser-use/
+!.trae/skills/chrome-mcp/
+!.trae/skills/feishu-cli/
+!.trae/skills/playwright-cli/
+!.trae/skills/five-leagues-season-review-rag/
+!.trae/skills/football-match-analysis/
+!.trae/skills/football-prediction-live-update/
+!.trae/skills/okooo-match-finder/
+!.trae/skills/sync-pending-results-review/
+!.trae/skills/update-five-leagues-players/
+!.trae/skills/update-five-leagues-schedules/
+!.trae/skills/world-cup-daily-predictions-page/
+!.trae/skills/world-cup-prediction-timer/
+
+# opencode AI 工具配置
+opencode.jsonc
+
+# europe_leagues 下的 IDE 目录（保留其中的 documents 规划文档）
+# 同样用 /* 忽略内容而非目录本身，否则 !documents 例外会失效
+europe_leagues/.trae/*
+!europe_leagues/.trae/documents/
 
 # Runtime-generated analysis cases
 europe_leagues/runtime/motivation_case_*.json
@@ -74,3 +124,4 @@ europe_leagues/world_cup/analysis/predictions/*.jpeg
 europe_leagues/world_cup/analysis/predictions/*.webp
 europe_leagues/world_cup/analysis/predictions/.*.push.lock
 europe_leagues/world_cup/analysis/predictions/.*.last_push.json
+.gdpa

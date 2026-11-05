@@ -1,4 +1,4 @@
-"""比分方向由亚值让球口诀驱动、OU 侧由 6 规则驱动的回归测试。"""
+"""未验证口诀不得覆盖最终比分方向，大小球约束保持有效。"""
 import unittest
 
 from domain.score_projection import (
@@ -32,16 +32,15 @@ class DirectionFromAsianHandicapTest(unittest.TestCase):
         # 印证类(阻上·主真赢) + fav=home → 比分方向只取主胜
         d = _with_verdict("block_up_home_genuine", "home")
         self.assertEqual(direction_of(d), "主胜")
-        self.assertEqual(allowed_outcomes(d), {"主胜"})
+        self.assertEqual(allowed_outcomes(d), {"主胜", "平局"})
         for sc, _ in project_scores_for_side(d):
             h, a = map(int, sc.split("-"))
-            self.assertGreater(h, a, f"{sc} 应为主胜比分")
+            self.assertGreaterEqual(h, a, f"{sc} 应在主胜/平局候选内")
 
-    def test_genuine_away_favorite_directs_away_win(self):
-        # 印证类 + fav=away → 客胜
+    def test_unvalidated_away_favorite_does_not_override_home_prediction(self):
         d = _with_verdict("lure_dog_no_point", "away")
-        self.assertEqual(direction_of(d), "客胜")
-        self.assertEqual(allowed_outcomes(d), {"客胜"})
+        self.assertEqual(direction_of(d), "主胜")
+        self.assertEqual(allowed_outcomes(d), {"主胜", "平局"})
 
     def test_fade_home_verdict_allows_draw_and_underdog(self):
         # 诱导类(诱上·主难赢) + fav=home → 放行 平局 + 客胜
@@ -57,14 +56,13 @@ class DirectionFromAsianHandicapTest(unittest.TestCase):
             h, a = map(int, sc.split("-"))
             self.assertFalse(h > a, f"{sc} 不应为主胜（强侧不赢）")
 
-    def test_fade_picks_underdog_when_dog_prob_higher(self):
-        # 诱导类 + 弱侧概率 > 平局 → 主方向取弱侧
+    def test_fade_label_keeps_existing_low_confidence_corridor(self):
         d = _with_verdict(
             "lure_up_hot_death", "home",
             all_probabilities={"主胜": 0.30, "平局": 0.28, "客胜": 0.42},
         )
-        self.assertEqual(direction_of(d), "客胜")
-        self.assertEqual(allowed_outcomes(d), {"平局", "客胜"})
+        self.assertEqual(direction_of(d), "平局")
+        self.assertEqual(allowed_outcomes(d), {"平局", "主胜"})
 
     def test_protect_dog_fade_for_away_favorite(self):
         # 防客(客拿分) + fav=away → 强侧(客)不赢 → 放行 平局 + 主胜
@@ -73,7 +71,7 @@ class DirectionFromAsianHandicapTest(unittest.TestCase):
             all_probabilities={"主胜": 0.36, "平局": 0.34, "客胜": 0.30},
         )
         self.assertEqual(allowed_outcomes(d), {"平局", "主胜"})
-        self.assertEqual(direction_of(d), "主胜")
+        self.assertEqual(direction_of(d), "平局")
 
     def test_no_verdict_falls_back_to_model_1x2(self):
         # 无口诀(verdict_dir 缺失) → 回退模型 1X2 方向
@@ -86,6 +84,7 @@ class DirectionFromAsianHandicapTest(unittest.TestCase):
         # OU 6 规则判大球 → 比分总进球须 > 盘线（大球+主胜候选格充足，全部满足）
         d_over = _with_verdict(
             "block_up_home_genuine", "home",
+            all_probabilities={"主胜": 0.50, "平局": 0.25, "客胜": 0.25},
             over_under={"over": 0.70, "under": 0.30, "line": 2.5},
         )
         for sc, _ in project_scores_for_side(d_over):
@@ -94,6 +93,7 @@ class DirectionFromAsianHandicapTest(unittest.TestCase):
         # 判小球 → 最高概率比分须遵守小球（候选不足 3 个时尾部允许放宽凑满 top3，属既有契约）
         d_under = _with_verdict(
             "block_up_home_genuine", "home",
+            all_probabilities={"主胜": 0.50, "平局": 0.25, "客胜": 0.25},
             over_under={"over": 0.30, "under": 0.70, "line": 2.5},
         )
         scores = project_scores_for_side(d_under)
@@ -278,13 +278,13 @@ class DirectionFromAsianHandicapTest(unittest.TestCase):
                 }
             }
         }
-        self.assertEqual(direction_of(d), "主胜")
-        self.assertEqual(allowed_outcomes(d), {"主胜"})
+        self.assertEqual(direction_of(d), "平局")
+        self.assertEqual(allowed_outcomes(d), {"平局", "主胜"})
 
 
 class EndToEndVerdictFromRealClassifierTest(unittest.TestCase):
     """端到端：真实分类器 classify_market_operation_pattern 从模拟盘口产出口诀，
-    再喂给 score_projection，确认诱导类口诀把比分方向从「主胜」真正翻走。
+    再喂给 score_projection，确认未验证口诀不覆盖主预测方向。
     """
 
     def _classify(self, asian_handicap, market_sentiment, european_odds):
@@ -307,7 +307,7 @@ class EndToEndVerdictFromRealClassifierTest(unittest.TestCase):
             "prediction": "主胜",
         }
 
-    def test_lure_up_home_fade_flips_direction_off_home_win(self):
+    def test_lure_up_home_fade_preserves_final_home_direction(self):
         # 升盘(让球加深) + 上盘(主)高水 + 欧赔主队升(被看衰) → 诱上·主难赢
         dh = self._classify(
             asian_handicap={
@@ -329,13 +329,13 @@ class EndToEndVerdictFromRealClassifierTest(unittest.TestCase):
             over_under={"over": 0.58, "under": 0.42, "line": 2.5},
             eg={"home": 1.5, "away": 1.2},
         )
-        self.assertNotEqual(direction_of(d), "主胜")  # 方向被翻走
-        self.assertNotIn("主胜", allowed_outcomes(d))
+        self.assertEqual(direction_of(d), "主胜")
+        self.assertEqual(allowed_outcomes(d), {"主胜", "平局"})
         for sc, _ in project_scores_for_side(d):
             h, a = map(int, sc.split("-"))
-            self.assertFalse(h > a, f"{sc} 不应为主胜比分（强侧不赢）")
+            self.assertGreaterEqual(h, a, f"{sc} 应保留主胜/平局候选")
 
-    def test_lure_up_hot_death_flips_direction_off_home_win(self):
+    def test_lure_up_hot_death_preserves_final_home_direction(self):
         # 升盘(让球加深) + 上盘(主)低水 + 欧赔主队未降 → 大热必死
         dh = self._classify(
             asian_handicap={
@@ -357,14 +357,15 @@ class EndToEndVerdictFromRealClassifierTest(unittest.TestCase):
             over_under={"over": 0.46, "under": 0.54, "line": 2.5},  # 6规则判小球
             eg={"home": 1.5, "away": 1.0},
         )
-        self.assertNotEqual(direction_of(d), "主胜")  # 大热被做死，方向翻走
-        self.assertNotIn("主胜", allowed_outcomes(d))
+        self.assertEqual(direction_of(d), "主胜")
+        self.assertEqual(allowed_outcomes(d), {"主胜"})
         scores = project_scores_for_side(d)
         self.assertTrue(scores)
         for sc, _ in scores:
             h, a = map(int, sc.split("-"))
-            self.assertFalse(h > a, f"{sc} 不应为主胜比分（大热必死）")
-            self.assertLessEqual(h + a, 2, f"{sc} 判小球总进球应≤2")
+            self.assertGreater(h, a, f"{sc} 应保留最终主胜方向")
+        h, a = map(int, scores[0][0].split("-"))
+        self.assertLessEqual(h + a, 2, "首选遵守小球；尾部仍可按原契约放宽")
 
 
 if __name__ == "__main__":

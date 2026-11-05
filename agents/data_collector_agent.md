@@ -56,7 +56,7 @@ purpose: "负责从正式实时源采集足球比赛所需的结构化数据，�
 9. 若球队在赛程中显示简称，必须结合 okooo_team_aliases.json 做匹配。
 10. `collect-data` 会优先复用赛程 `match_id`，并自动挂接本地已有快照到 `odds_data`。
 11. 若实时源异常或依赖缺失，允许降级，但必须明确标记为 mock/降级数据。
-12. 正式主流程输出以 teams_2025-26.md 为准，不要写入旧 predictions/ 或 reports/ 主流程文件。
+12. 正式主流程输出以 teams_2026-27.md 为准，不要写入旧 predictions/ 或 reports/ 主流程文件。
 13. 可以输出结构化快照、伤停、阵容、赛程信息，但不要替代比赛分析Agent或赔率分析Agent输出终版推荐。
 14. 输出时应区分：已确认数据、待核验数据、降级数据，不要把采集结果直接包装成最终结论。
 ```
@@ -109,7 +109,7 @@ purpose: "负责从正式实时源采集足球比赛所需的结构化数据，�
 用途：
 
 - 读取赛程、排名、历史学习数据
-- 唯一正式写回位置：`europe_leagues/<league>/teams_2025-26.md`
+- 唯一正式写回位置：`europe_leagues/<league>/teams_2026-27.md`
 
 ### 4. 其它源
 
@@ -200,6 +200,10 @@ python3 prediction_system.py sync-pending-results-review --days-back 30 --limit 
 - `欧赔.final.home/draw/away`
 
 ### 亚值
+
+水位格式和聚合必须遵循 [水位数据契约](../europe_leagues/docs/WATER_DATA_CONTRACT.md)。
+1.90 为小数赔率、对应港水 0.90；保留原始公司行及格式来源，
+先统一单位再聚合，初终盘使用同一公司集合。
 
 - `亚值.initial.home_water/handicap_text/away_water`
 - `亚值.final.home_water/handicap_text/away_water`
@@ -297,7 +301,7 @@ python3 prediction_system.py sync-pending-results-review --days-back 30 --limit 
 
 正式预测/赛果学习只以：
 
-- `europe_leagues/<league>/teams_2025-26.md`
+- `europe_leagues/<league>/teams_2026-27.md`
 
 为准。
 

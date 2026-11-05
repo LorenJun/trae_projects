@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import html as html_module
 import json
+import os
 import re
 import subprocess
 import sys
@@ -13,13 +14,88 @@ from urllib.error import URLError
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
+from domain.betting_decision import apply_betting_decision
+from domain.football_pool import build_pool_portfolios
 from domain.lightweight_prediction import predict_lightweight_match
+from domain.market_quality import assess_full_real_market, enforce_full_real_market_gate
 from domain.predictor import DomainPredictor
+from domain.selection_policy import apply_selection_policy
+from domain.upset_alert import build_important_upset_alert
+
+# 与预测主链一致的 Agent 角色集，供 14 场收口处统一兜底精算师 persona。
+_FOURTEEN_AGENT_ROLES = ["data_collector", "match_analyzer", "odds_analyzer"]
+
+
+def _parse_sfc_1x2_odds(raw_text: Any) -> Dict[str, Any]:
+    text = str(raw_text or "").strip()
+    match = re.search(
+        r"胜\s*([0-9]+(?:\.[0-9]+)?)\s*平\s*([0-9]+(?:\.[0-9]+)?)\s*负\s*([0-9]+(?:\.[0-9]+)?)",
+        text,
+    )
+    if not match:
+        return {}
+    try:
+        home, draw, away = (float(match.group(i)) for i in (1, 2, 3))
+    except (TypeError, ValueError):
+        return {}
+    if min(home, draw, away) <= 1.0:
+        return {}
+    odds = {"home": home, "draw": draw, "away": away}
+    return {
+        "欧赔": {
+            "initial": dict(odds),
+            "final": dict(odds),
+            "source": "sfc_issue_1x2",
+        },
+        "胜平负赔率": {
+            "initial": dict(odds),
+            "final": dict(odds),
+            "source": "sfc_issue_1x2",
+        },
+        "source": "sfc_issue_1x2",
+        "market_source": "sfc_issue_1x2",
+    }
+
+
+def _fourteen_real_market_gaps(result: Dict[str, Any]) -> List[str]:
+    """14 场复用正式预测统一盘口质量门。"""
+    snapshot = result.get("market_snapshot") if isinstance(result.get("market_snapshot"), dict) else {}
+    return list(assess_full_real_market(snapshot)["missing_markets"])
+
+
+def _enforce_fourteen_real_market_gate(result: Dict[str, Any]) -> Dict[str, Any]:
+    return enforce_full_real_market_gate(result, gate_key="fourteen_market_gate")
+
+
+def _ensure_actuary_persona(result: Dict[str, Any]) -> Dict[str, Any]:
+    """14 场收口兜底：保证每条预测结果都带精算师 persona（含异常/边界场）。
+
+    这是「所有比赛都必须加精算师角色」的收口处——不论 formal/lightweight 子路径产出如何、
+    或异常分支构造的最小结果，统一经此补齐 runtime_profile，覆盖当前及未来所有子分支。
+    复用 agent_runtime_registry.ensure_runtime_profile 单一实现，已带 persona 的结果零回归保留。
+    """
+    project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    if project_root not in sys.path:
+        sys.path.insert(0, project_root)
+    try:
+        from agent_runtime_registry import ensure_runtime_profile
+
+        return ensure_runtime_profile(result, _FOURTEEN_AGENT_ROLES)
+    except Exception:
+        # registry 不可导入时的最后兜底：直接写入结构合法的最小 persona。
+        if isinstance(result, dict) and not isinstance(result.get("runtime_profile"), dict):
+            result["runtime_profile"] = {
+                "persona": {"persona_key": "football_actuary", "dimension_schema_version": "standard-six-v1"},
+                "agent_roles": list(_FOURTEEN_AGENT_ROLES),
+                "dimension_schema_version": "standard-six-v1",
+            }
+        return result
 
 
 SPORTTERY_NOTICE_INDEX_URL = "https://www.sporttery.cn/ctzc/zcgg/"
 DEFAULT_OUTPUT_RELATIVE_PATH = Path("fourteen_matches") / "14场赛事预测.md"
 
+# 澳客14场胜负彩专页联赛名 -> 正式引擎 league_code（有目录化球队强度）。
 FORMAL_LEAGUE_CODES = {
     "英超": "premier_league",
     "西甲": "la_liga",
@@ -28,17 +104,27 @@ FORMAL_LEAGUE_CODES = {
     "法甲": "ligue_1",
     "欧冠": "champions_league",
     "欧联": "europa_league",
+    "欧罗巴": "europa_league",
     "欧协联": "conference_league",
     "世界杯": "world_cup",
 }
 
+# 无目录化强度、走轻量模式（盘口 + 阵容首发身价/伤停数据面）的联赛名 -> runtime code。
 LIGHTWEIGHT_LEAGUE_CODES = {
     "瑞超": "allsvenskan",
     "挪超": "eliteserien",
     "芬超": "veikkausliiga",
     "英冠": "championship",
+    "德乙": "bundesliga_2",
+    "法乙": "ligue_2",
     "葡超": "primeira_liga",
     "土超": "super_lig",
+    "意大利杯": "coppa_italia",
+    "意大利": "coppa_italia",
+    "德国杯": "dfb_pokal",
+    "法国杯": "coupe_de_france",
+    "英格兰联赛杯": "efl_cup",
+    "沙特联": "saudi_pro_league",
 }
 
 
@@ -135,6 +221,24 @@ def _issue_output_path(base_dir: str, explicit_output: str = "") -> Path:
     return (Path(base_dir).resolve() / DEFAULT_OUTPUT_RELATIVE_PATH).resolve()
 
 
+def _load_sfc_issue_cache(base_dir: str, issue: str) -> Dict[str, Any]:
+    normalized_issue = str(issue or "").strip().replace("第", "").replace("期", "")
+    if not normalized_issue:
+        return {}
+    cache_path = Path(base_dir).resolve() / ".okooo-scraper" / "sfc" / f"{normalized_issue}.json"
+    try:
+        cached = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    matches = cached.get("matches") if isinstance(cached.get("matches"), list) else []
+    if str(cached.get("issue") or "").strip() != normalized_issue or len(matches) != 14:
+        return {}
+    cached = dict(cached)
+    cached["cache_path"] = str(cache_path)
+    cached["fixture_cache_reused"] = True
+    return cached
+
+
 def _resolve_mode(league_name: str) -> Dict[str, str]:
     if league_name in FORMAL_LEAGUE_CODES:
         return {
@@ -188,6 +292,12 @@ def _probability_summary(result: Dict[str, Any]) -> str:
 
 
 def _score_summary(result: Dict[str, Any]) -> str:
+    score_bucket = result.get("score_bucket") if isinstance(result.get("score_bucket"), dict) else {}
+    if score_bucket.get("available"):
+        label = str(score_bucket.get("label") or score_bucket.get("prediction") or "").strip()
+        probability = float(score_bucket.get("probability") or 0.0)
+        if label:
+            return f"比分桶 {label} ({probability:.1%})"
     top_scores = result.get("top_scores") if isinstance(result.get("top_scores"), list) else []
     scores: List[str] = []
     for item in top_scores[:3]:
@@ -215,6 +325,8 @@ def _ou_summary(result: Dict[str, Any]) -> str:
         under = float(over_under.get("under") or 0.0)
         direction = "大球" if over > under else "小球"
         confidence = max(over, under)
+        if over_under.get("probability_semantics") == "price_implied_weight":
+            return f"{direction} {line_label} (盘口权重 {confidence:.1%}，非赢盘概率)"
         return f"{direction} {line_label} ({confidence:.1%})"
     reason = str(over_under.get("reason") or "").strip()
     return f"待补真实盘口({reason})" if reason else "-"
@@ -223,11 +335,25 @@ def _ou_summary(result: Dict[str, Any]) -> str:
 def _note_summary(result: Dict[str, Any]) -> str:
     if result.get("prediction_blocked"):
         reason = str(result.get("blocked_reason") or "missing_real_market_line").strip()
-        return f"数据不完整: {reason}"
+        return f"预测阻断: {reason}"
+    alert = result.get("important_upset_alert") if isinstance(result.get("important_upset_alert"), dict) else build_important_upset_alert(result)
+    if alert.get("available"):
+        display = alert.get("display") if isinstance(alert.get("display"), dict) else {}
+        note = str(display.get("note") or "").strip()
+        if note:
+            return note
     risk = result.get("upset_potential") if isinstance(result.get("upset_potential"), dict) else {}
     factors = [str(item).strip() for item in (risk.get("factors") or []) if str(item).strip()]
-    if factors:
-        return " / ".join(factors[:2]).replace("|", "/")
+    euro_similarity = result.get("euro_upset_similarity")
+    if not isinstance(euro_similarity, dict):
+        euro_similarity = risk.get("euro_upset_similarity") if isinstance(risk.get("euro_upset_similarity"), dict) else {}
+    euro_hint = str(euro_similarity.get("hint") or "").strip() if euro_similarity.get("available") else ""
+    notes = []
+    if euro_hint:
+        notes.append(f"欧赔相似盘: {euro_hint}")
+    notes.extend(factors[:2])
+    if notes:
+        return " / ".join(notes[:3]).replace("|", "/")
     explanation = str(result.get("retrieved_memory_explanation") or "").strip()
     return explanation.replace("|", "/") if explanation else "-"
 
@@ -279,6 +405,7 @@ def _ou_detail(result: Dict[str, Any]) -> Dict[str, Any]:
         "direction": "大球" if over > under else "小球",
         "line": over_under.get("line"),
         "confidence": max(over, under),
+        "probability_semantics": over_under.get("probability_semantics"),
     }
 
 
@@ -311,6 +438,20 @@ def _basic_surface_label(prediction: str, confidence: float, gap: float) -> str:
 
 
 def _upset_reassessment(row: Dict[str, Any]) -> Dict[str, Any]:
+    policy = row.get("selection_policy") if isinstance(row.get("selection_policy"), dict) else {}
+    if policy.get("available"):
+        score = int(policy.get("risk_index") or 0)
+        return {
+            "level": "高" if score >= 70 else "中高" if score >= 45 else "中" if score >= 34 else "低",
+            "score": score,
+            "basic": _basic_surface_label(
+                str(row.get("prediction") or ""),
+                float(row.get("confidence") or 0.0),
+                float(row.get("gap") or 0.0),
+            ),
+            "triggers": "、".join(policy.get("reasons") or []) or "暂无明显冷门触发",
+            "cover": str(policy.get("advice") or ""),
+        }
     prediction = str(row.get("prediction") or "")
     confidence = float(row.get("confidence") or 0.0)
     gap = float(row.get("gap") or 0.0)
@@ -400,6 +541,17 @@ def _upset_reassessment(row: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _selection_advice(result: Dict[str, Any]) -> str:
+    policy = result.get("selection_policy") if isinstance(result.get("selection_policy"), dict) else {}
+    if policy.get("available") or policy.get("action") == "blocked":
+        advice = str(policy.get("advice") or "").strip()
+        if advice:
+            return advice
+    alert = result.get("important_upset_alert") if isinstance(result.get("important_upset_alert"), dict) else build_important_upset_alert(result)
+    if alert.get("available"):
+        display = alert.get("display") if isinstance(alert.get("display"), dict) else {}
+        advice = str(display.get("advice") or "").strip()
+        if advice:
+            return advice
     label = _prediction_label(result)
     confidence = _confidence_value(result)
     probs = _final_probabilities(result)
@@ -431,7 +583,12 @@ def _selection_advice(result: Dict[str, Any]) -> str:
 
 
 def _render_detailed_analysis(report: Dict[str, Any]) -> str:
-    predictions = [item for item in report.get("predictions", []) if isinstance(item, dict) and not item.get("error")]
+    predictions = [
+        item for item in report.get("predictions", [])
+        if isinstance(item, dict)
+        and not item.get("error")
+        and not ((item.get("result") if isinstance(item.get("result"), dict) else {}).get("prediction_blocked"))
+    ]
     if not predictions:
         return "### 数据分析\n\n- 暂无可分析的成功预测场次。\n"
 
@@ -485,6 +642,7 @@ def _render_detailed_analysis(report: Dict[str, Any]) -> str:
                 "ou": ou,
                 "note": note,
                 "advice": _selection_advice(result),
+                "selection_policy": result.get("selection_policy") if isinstance(result.get("selection_policy"), dict) else {},
             }
         )
 
@@ -519,6 +677,17 @@ def _render_detailed_analysis(report: Dict[str, Any]) -> str:
             f"| {league} | {count} | {pred_counter.get('主胜', 0)} | {pred_counter.get('平局', 0)} | {pred_counter.get('客胜', 0)} | {_safe_pct(avg)} |"
         )
 
+    from feishu_prediction_layout import paired_odds_lines
+    paired_sections = []
+    for item in predictions:
+        comparison = paired_odds_lines(item.get("result") or {})
+        if comparison:
+            paired_sections.append(
+                f"第{item.get('slot')}场 {item.get('home_team')}—{item.get('away_team')}：\n\n"
+                + "\n".join("- " + line for line in comparison))
+    if paired_sections:
+        lines.extend(["", "#### 对子赔率自动对比", "", "\n\n".join(paired_sections)])
+
     lines.extend(
         [
             "",
@@ -538,9 +707,10 @@ def _render_detailed_analysis(report: Dict[str, Any]) -> str:
             continue
         line = ou.get("line")
         line_label = f"{float(line):g}" if isinstance(line, (int, float)) else "-"
-        lines.append(
-            f"| {row['slot']} | {row['match']} | {ou['direction']} | {line_label} | {_safe_pct(float(ou.get('confidence') or 0.0))} |"
-        )
+        strength = _safe_pct(float(ou.get("confidence") or 0.0))
+        if ou.get("probability_semantics") == "price_implied_weight":
+            strength = f"盘口权重 {strength}，非赢盘概率"
+        lines.append(f"| {row['slot']} | {row['match']} | {ou['direction']} | {line_label} | {strength} |")
 
     lines.extend(
         [
@@ -566,7 +736,7 @@ def _render_detailed_analysis(report: Dict[str, Any]) -> str:
         ]
     )
     for row in balanced:
-        advice = "建议复选/防平负波动" if row["gap"] < 0.08 else "首选可用，但不宜做强胆"
+        advice = str(row.get("advice") or "首选可用，但不宜做强胆")
         lines.append(
             f"| {row['slot']} | {row['league']} | {row['match']} | {row['prediction']} | {_safe_pct(row['gap'])} | {advice} |"
         )
@@ -602,11 +772,54 @@ def _render_detailed_analysis(report: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _render_pool_portfolios(report: Dict[str, Any]) -> str:
+    portfolios = report.get("pool_portfolios") if isinstance(report.get("pool_portfolios"), dict) else {}
+    renjiu = portfolios.get("renjiu") if isinstance(portfolios.get("renjiu"), dict) else {}
+    fourteen = portfolios.get("fourteen") if isinstance(portfolios.get("fourteen"), dict) else {}
+    lines = ["### 组合风控方案", ""]
+    if renjiu.get("available"):
+        lines.extend(
+            [
+                f"- 任九预算方案: `{renjiu.get('ticket_lines')}注 / {renjiu.get('cost'):.0f}元`，"
+                f"剩余预算 `{renjiu.get('unused_budget'):.0f}元`。",
+                "- 约束: 同联赛最多4场、同一首选方向最多6场、高风险最多3场、盘口回避最多1场。",
+                "",
+                "| 场次 | 联赛 | 对阵 | 选择 | 风险 |",
+                "| --- | --- | --- | --- | --- |",
+            ]
+        )
+        for row in renjiu.get("picks") or []:
+            lines.append(
+                f"| {row['slot']} | {row['league']} | {row['match']} | {row['selection_text']} | {row['risk_index']} |"
+            )
+    else:
+        lines.append(f"- 任九预算方案不可生成: {renjiu.get('reason') or '数据不足'}。")
+
+    lines.append("")
+    if fourteen.get("available"):
+        lines.append(
+            f"- 14场最小硬闸门方案: `{fourteen.get('ticket_lines')}注 / {fourteen.get('cost'):.0f}元`。"
+        )
+    else:
+        lines.append(
+            f"- 14场预算方案不可执行: {fourteen.get('reason') or '数据不足'}"
+            + (
+                f"，硬闸门最低成本 `{fourteen.get('cost'):.0f}元`。"
+                if isinstance(fourteen.get("cost"), (int, float))
+                else "。"
+            )
+        )
+    lines.append("")
+    return "\n".join(lines)
+
+
 def _render_issue_section(report: Dict[str, Any]) -> str:
     issue = report["issue"]
     generated_at = report["generated_at"]
     notice_url = report["notice_url"]
     rows = [
+        f'<a id="issue-{issue}"></a>',
+        "",
         f"## 第{issue}期",
         "",
         f"- 生成时间: `{generated_at}`",
@@ -616,7 +829,7 @@ def _render_issue_section(report: Dict[str, Any]) -> str:
         f"- 失败: `{report['error_count']}`",
         f"- 阻断: `{report['blocked_count']}`",
         "",
-        "| 场次 | 联赛 | 对阵 | 日期 | 模式 | 预测 | 概率 | 比分 | 大小球 | 备注 | 处理建议 |",
+        "| 场次 | 联赛 | 对阵 | 日期 | 模式 | 预测 | 概率 | 比分/比分桶 | 大小球 | 备注 | 处理建议 |",
         "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
     for item in report["predictions"]:
@@ -627,6 +840,35 @@ def _render_issue_section(report: Dict[str, Any]) -> str:
             )
             continue
         result = item["result"]
+        if result.get("prediction_blocked"):
+            reason = str(result.get("blocked_reason") or "missing_real_market_line").replace("|", "/")
+            gaps = (result.get("market_quality_gate") or {}).get("missing_markets")
+            if gaps is None:
+                gaps = result.get("missing_markets")
+            if gaps is None:
+                gaps = _fourteen_real_market_gaps(result)
+            if gaps:
+                ou = "待补真实盘口"
+                advice = "暂停预测，重新抓全真实盘口"
+            elif "identity" in reason or "fixture" in reason:
+                ou = "未发布"
+                advice = "核对MatchID、主客顺序、开球时间与比赛状态"
+            elif "manifest" in reason or "consumption" in reason or "feature" in reason:
+                ou = "未发布"
+                advice = "完成模型与实际推理包资格核验"
+            else:
+                ou = "未发布"
+                advice = "按阻断原因修复后复查"
+            details = sorted(set(str(error) for name in (
+                "manifest_gate", "inference_consumption_gate", "feature_snapshot")
+                for error in ((result.get(name) or {}).get("errors") or [])))
+            note = "预测阻断: " + reason
+            if details:
+                note += "; " + "; ".join(details).replace("|", "/")
+            rows.append(
+                f"| {item['slot']} | {item['league_name']} | {match_label} | {item['match_date']} | {item['mode']} | 阻断 | - | - | {ou} | {note} | {advice} |"
+            )
+            continue
         prediction = str(result.get("prediction") or "数据不完整")
         confidence = float(result.get("confidence") or 0.0)
         rows.append(
@@ -647,7 +889,77 @@ def _render_issue_section(report: Dict[str, Any]) -> str:
         )
     rows.append("")
     rows.append(_render_detailed_analysis(report))
+    rows.append(_render_pool_portfolios(report))
     return "\n".join(rows)
+
+
+_ISSUE_BLOCK_PATTERN = re.compile(
+    r"<!-- ctzc14:start:(?P<issue>\d+) -->.*?<!-- ctzc14:end:(?P=issue) -->",
+    flags=re.S,
+)
+
+
+def _normalize_issue_block(issue: str, block: str) -> str:
+    anchor = f'<a id="issue-{issue}"></a>'
+    if anchor not in block:
+        start_marker = f"<!-- ctzc14:start:{issue} -->"
+        block = block.replace(start_marker, f"{start_marker}\n{anchor}\n", 1)
+    back_link = "[返回期号索引](#issue-index)"
+    if back_link not in block:
+        end_marker = f"<!-- ctzc14:end:{issue} -->"
+        block = block.replace(end_marker, f"{back_link}\n\n{end_marker}", 1)
+    return block.strip()
+
+
+def _issue_index_row(issue: str, block: str) -> str:
+    def extract(pattern: str, default: str = "-") -> str:
+        match = re.search(pattern, block)
+        return match.group(1).strip() if match else default
+
+    generated_at = extract(r"- 生成时间: `([^`]+)`")
+    match_count = extract(r"- 预测场次: `(\d+)`", "0")
+    success_count = extract(r"- 成功: `(\d+)`", "0")
+    blocked_count = extract(r"- 阻断: `(\d+)`", "0")
+    error_count = extract(r"- 失败: `(\d+)`", "0")
+    dates = sorted(set(re.findall(r"\|\s*\d+\s*\|[^|\n]*\|[^|\n]*\|\s*(\d{4}-\d{2}-\d{2})\s*\|", block)))
+    match_dates = "、".join(dates) if dates else "-"
+    status = "完整" if blocked_count == "0" and error_count == "0" else "需复核"
+    return (
+        f"| [第{issue}期](#issue-{issue}) | {match_dates} | {generated_at} | "
+        f"{match_count} | {success_count} | {blocked_count} | {error_count} | {status} |"
+    )
+
+
+def _organize_issue_markdown(content: str, issue: str, section: str) -> str:
+    blocks = {
+        match.group("issue"): _normalize_issue_block(match.group("issue"), match.group(0))
+        for match in _ISSUE_BLOCK_PATTERN.finditer(content)
+    }
+    blocks[str(issue)] = _normalize_issue_block(str(issue), section)
+    ordered_issues = sorted(blocks, key=lambda value: int(value), reverse=True)
+    latest_issue = ordered_issues[0]
+    lines = [
+        "# 14场赛事预测",
+        "",
+        "> 该文件用于独立记录传统足彩 14 场期次预测，不写入五大联赛 `teams_*.md`。",
+        "",
+        '<a id="issue-index"></a>',
+        "",
+        "## 期号索引",
+        "",
+        f"- 已归档 `{len(ordered_issues)}` 期，最新一期：[第{latest_issue}期](#issue-{latest_issue})。",
+        "- 点击期号可直接跳转；正文按期号从新到旧排列。",
+        "",
+        "| 期号 | 比赛日期 | 生成时间 | 场次 | 成功 | 阻断 | 失败 | 状态 |",
+        "| --- | --- | --- | ---: | ---: | ---: | ---: | --- |",
+    ]
+    lines.extend(_issue_index_row(item, blocks[item]) for item in ordered_issues)
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("\n\n".join(blocks[item] for item in ordered_issues))
+    lines.append("")
+    return "\n".join(lines)
 
 
 def write_issue_markdown(report: Dict[str, Any], base_dir: str, output_path: str = "") -> str:
@@ -656,44 +968,113 @@ def write_issue_markdown(report: Dict[str, Any], base_dir: str, output_path: str
     start_marker = f"<!-- ctzc14:start:{report['issue']} -->"
     end_marker = f"<!-- ctzc14:end:{report['issue']} -->"
     section = f"{start_marker}\n{_render_issue_section(report)}\n{end_marker}\n"
-    if path.exists():
-        content = path.read_text(encoding="utf-8")
-    else:
-        content = "# 14场赛事预测\n\n> 该文件用于独立记录传统足彩 14 场期次预测，不写入五大联赛 `teams_*.md`。\n\n"
-    block_pattern = re.compile(
-        rf"{re.escape(start_marker)}.*?{re.escape(end_marker)}\n?",
-        flags=re.S,
-    )
-    if block_pattern.search(content):
-        content = block_pattern.sub(section, content, count=1)
-    else:
-        if not content.endswith("\n"):
-            content += "\n"
-        content += "\n" + section
+    content = path.read_text(encoding="utf-8") if path.exists() else ""
+    content = _organize_issue_markdown(content, str(report["issue"]), section)
     path.write_text(content, encoding="utf-8")
     return str(path)
+
+
+def load_issue_matches(
+    *,
+    base_dir: str,
+    issue: str,
+    source: str = "sfc",
+    notice_url: str = "",
+    okooo_driver: str = "local-chrome",
+    chrome_port: int = 9222,
+    force_refresh: bool = False,
+) -> Dict[str, Any]:
+    """加载指定期次的14场固定场次。
+
+    source="sfc"（默认，推荐）：直接从澳客14场胜负彩专页 m.okooo.com/sfc/ 逐行提取
+    期号/联赛/对阵/日期/时间/固定 MatchID，作为唯一真源。专页每行就是体彩官方钦定的
+    场次，携带稳定 MatchID，无需按联赛名在热门页导航，从根本杜绝"乱跳到美洲杯"。
+
+    source="notice"：回退到旧的体彩公告解析（不含 MatchID，需按联赛名补缓存）。
+    """
+    resolved_source = (source or "sfc").strip().lower()
+    if resolved_source == "notice":
+        payload = parse_issue_notice(issue, notice_url=notice_url)
+        payload["source"] = "notice"
+        payload["warnings"] = []
+        return payload
+
+    sfc = None if force_refresh else _load_sfc_issue_cache(base_dir, issue)
+    if not sfc:
+        from okooo_fetch_sfc_issue import fetch_sfc_issue
+
+        sfc = fetch_sfc_issue(
+            base_dir=base_dir,
+            expected_issue=str(issue or "").strip().replace("第", "").replace("期", ""),
+            chrome_port=chrome_port,
+            allow_fixture_cache_fallback=not force_refresh,
+        )
+    expected = str(issue or "").strip().replace("第", "").replace("期", "")
+    if expected and sfc.get("issue") != expected:
+        raise RuntimeError(f"sfc_issue_identity_mismatch: expected={expected}, actual={sfc.get('issue')}")
+    if force_refresh and sfc.get("fixture_cache_fallback"):
+        raise RuntimeError("sfc_fresh_fixture_table_required")
+    matches = [
+        {
+            "issue": sfc.get("issue"),
+            "slot": m.get("slot"),
+            "league_name": m.get("league_name"),
+            "home_team": m.get("home_team"),
+            "away_team": m.get("away_team"),
+            "match_date": m.get("match_date"),
+            "match_time": m.get("match_time"),
+            "match_id": m.get("match_id"),
+            "raw_text": m.get("raw_text", ""),
+            "sfc_current_odds": _parse_sfc_1x2_odds(m.get("raw_text", "")),
+        }
+        for m in sfc.get("matches", [])
+    ]
+    return {
+        "issue": sfc.get("issue"),
+        "notice_url": sfc.get("source_url"),
+        "source": "sfc",
+        "match_count": len(matches),
+        "matches": matches,
+        "warnings": sfc.get("warnings", []),
+    }
 
 
 def analyze_issue(
     *,
     base_dir: str,
     issue: str,
+    source: str = "sfc",
     notice_url: str = "",
     output_path: str = "",
     force_refresh_odds: bool = True,
     okooo_driver: str = "local-chrome",
     okooo_headed: bool = False,
+    chrome_port: int = 9222,
     write_output: bool = True,
 ) -> Dict[str, Any]:
-    issue_payload = parse_issue_notice(issue, notice_url=notice_url)
+    issue_payload = load_issue_matches(
+        base_dir=base_dir,
+        issue=issue,
+        source=source,
+        notice_url=notice_url,
+        okooo_driver=okooo_driver,
+        chrome_port=chrome_port,
+        force_refresh=force_refresh_odds,
+    )
     predictor = DomainPredictor(base_dir=base_dir)
 
-    unique_pairs = {(item["league_name"], item["match_date"]) for item in issue_payload["matches"]}
-    for league_name, match_date in sorted(unique_pairs):
-        try:
-            _ensure_schedule_cache(base_dir, league_name, match_date)
-        except (OSError, subprocess.SubprocessError, URLError):
-            continue
+    # source="sfc" 时每场已带固定 MatchID，直接用 MatchID 抓盘，无需按联赛名补缓存。
+    # 仅当缺少 MatchID（notice 回退路径）时才走旧的联赛名赛程补缓存。
+    needs_schedule_cache = [
+        item for item in issue_payload["matches"] if not str(item.get("match_id") or "").strip()
+    ]
+    if needs_schedule_cache:
+        unique_pairs = {(item["league_name"], item["match_date"]) for item in needs_schedule_cache}
+        for league_name, match_date in sorted(unique_pairs):
+            try:
+                _ensure_schedule_cache(base_dir, league_name, match_date)
+            except (OSError, subprocess.SubprocessError, URLError):
+                continue
 
     predictions: List[Dict[str, Any]] = []
     success_count = 0
@@ -702,18 +1083,30 @@ def analyze_issue(
 
     for match in issue_payload["matches"]:
         mode_info = _resolve_mode(match["league_name"])
+        match_id = str(match.get("match_id") or "").strip()
         try:
             if mode_info["mode"] == "formal":
+                sfc_current_odds = match.get("sfc_current_odds") if isinstance(match.get("sfc_current_odds"), dict) else {}
+                current_odds = dict(sfc_current_odds) if sfc_current_odds else None
+                if current_odds is not None:
+                    current_odds["match_id"] = match_id
                 result = predictor.predict_match(
                     home_team=match["home_team"],
                     away_team=match["away_team"],
                     league_code=mode_info["league_code"],
                     match_date=match["match_date"],
-                    match_time="",
-                    match_id="",
+                    match_time=match.get("match_time", ""),
+                    match_id=match_id,
+                    current_odds=current_odds,
                     force_refresh_odds=force_refresh_odds,
                     okooo_driver=okooo_driver,
                     okooo_headed=okooo_headed,
+                    analysis_context={
+                        "okooo_league_name_override": match.get("league_name", ""),
+                        "sfc_issue": issue_payload["issue"],
+                        "sfc_slot": match["slot"],
+                        "sfc_market_fallback": bool(current_odds),
+                    },
                     persist=False,
                 )
             else:
@@ -724,14 +1117,41 @@ def analyze_issue(
                     home_team=match["home_team"],
                     away_team=match["away_team"],
                     match_date=match["match_date"],
-                    match_time="",
-                    match_id="",
+                    match_time=match.get("match_time", ""),
+                    match_id=match_id,
                     okooo_driver=okooo_driver,
                     okooo_headed=okooo_headed,
                 )
             result["issue"] = issue_payload["issue"]
             result["issue_slot"] = match["slot"]
             result["issue_mode"] = mode_info["mode"]
+            result["match_id"] = result.get("match_id") or match_id
+            if match.get("sfc_current_odds"):
+                result["sfc_market_fallback"] = {
+                    "available": True,
+                    "source": "sfc_issue_1x2",
+                    "raw_text": match.get("raw_text", ""),
+                }
+            result = _enforce_fourteen_real_market_gate(result)
+            apply_selection_policy(result)
+            apply_betting_decision(result, base_dir=base_dir)
+            result["important_upset_alert"] = build_important_upset_alert(result)
+            from domain.publication import validate_for_publication
+            validate_for_publication(result)
+            _ensure_actuary_persona(result)
+            if not result.get("prediction_blocked") and write_output:
+                result["external_match_id"] = str(result.get("external_match_id") or match_id).strip()
+                result["storage_mode"] = "runtime_only"
+                result["archive_only"] = True
+                predictor.persist_archive_only_prediction(
+                    result,
+                    mode_info["league_code"],
+                    cache_params={
+                        "issue": issue_payload["issue"],
+                        "slot": match["slot"],
+                        "match_id": match_id,
+                    },
+                )
             predictions.append({**match, "mode": mode_info["mode"], "result": result})
             if result.get("prediction_blocked"):
                 blocked_count += 1
@@ -739,23 +1159,38 @@ def analyze_issue(
                 success_count += 1
         except Exception as exc:
             error_count += 1
+            # 异常场也必须带精算师角色：构造最小结果并统一兜底 persona，保证「所有比赛都带角色」。
+            error_result = _ensure_actuary_persona(
+                {
+                    "issue": issue_payload["issue"],
+                    "issue_slot": match["slot"],
+                    "issue_mode": mode_info["mode"],
+                    "match_id": match_id,
+                    "prediction_blocked": True,
+                    "blocked_reason": f"prediction_error: {exc}",
+                }
+            )
             predictions.append(
                 {
                     **match,
                     "mode": mode_info["mode"],
                     "error": str(exc),
+                    "result": error_result,
                 }
             )
 
     report = {
         "issue": issue_payload["issue"],
-        "notice_url": issue_payload["notice_url"],
+        "notice_url": issue_payload.get("notice_url", ""),
+        "source": issue_payload.get("source", source),
+        "warnings": issue_payload.get("warnings", []),
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "match_count": len(issue_payload["matches"]),
         "success_count": success_count,
         "blocked_count": blocked_count,
         "error_count": error_count,
         "predictions": predictions,
+        "pool_portfolios": build_pool_portfolios(predictions),
         "output_path": "",
     }
     if write_output:
@@ -767,21 +1202,25 @@ def analyze_issue_as_json(
     *,
     base_dir: str,
     issue: str,
+    source: str = "sfc",
     notice_url: str = "",
     output_path: str = "",
     force_refresh_odds: bool = True,
     okooo_driver: str = "local-chrome",
     okooo_headed: bool = False,
+    chrome_port: int = 9222,
     write_output: bool = True,
 ) -> Dict[str, Any]:
     report = analyze_issue(
         base_dir=base_dir,
         issue=issue,
+        source=source,
         notice_url=notice_url,
         output_path=output_path,
         force_refresh_odds=force_refresh_odds,
         okooo_driver=okooo_driver,
         okooo_headed=okooo_headed,
+        chrome_port=chrome_port,
         write_output=write_output,
     )
     return json.loads(json.dumps(report, ensure_ascii=False))

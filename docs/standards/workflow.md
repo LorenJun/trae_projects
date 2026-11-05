@@ -1,30 +1,36 @@
 ---
 document_title: "工作流程规范"
-version: "1.4.0"
-last_updated: "2026-05-13"
+version: "1.5.0"
+last_updated: "2026-10-18"
 ---
 
 # 工作流程规范
+
+定时预测统一执行当前正式 CLI，实际 launchd、浏览器、开球排序/拦截及更新验收见
+[调度现状](../../europe_leagues/docs/SCHEDULER_CURRENT.md)。
+nightly 全局按开球时间预测，随后分联赛发送；每次执行和重试前复查开球。
+模型修复与影子候选边界以 [当前流程](../../europe_leagues/docs/PREDICTION_FLOW_CURRENT.md) 为准。
 
 > 当前正式流程  
 > 1. `prediction_system.py` 是发现入口，真实命令实现位于 `europe_leagues/app/cli.py`  
 > 2. `prediction_system.py collect-data` 或赛程抓取定位 `match_id`  
 > 3. `prediction_system.py predict-match` 执行增强预测，并自动接入 RAG 记忆层、历史盘口一致性与临场建议层（足彩 14 场用 `predict-fourteen-issue`）  
-> 4. 只有 SoT 联赛（五大联赛 + 世界杯）才走完整写回 `europe_leagues/<league>/teams_*.md` + `MEMORY.md` + RAG + 归档；其余一切赛事（欧战/杯赛/友谊赛等）走 `archive_only`——仅归档 + 赛果同步，不写 MEMORY/RAG/teams md  
-> 5. 赛后优先用 `prediction_system.py save-result`、`auto-sync-results`、`result-sync-daemon` 或 `sync-pending-results-review` 回填；结果闭环会统一刷新 archive / MEMORY / RAG / review-learning  
-> 6. `prediction_system.py accuracy --refresh --json` 仍可作为显式重建入口，但正常赛果闭环后准确率会自动同步刷新  
+> 4. 正式结论必须通过欧赔终盘、亚值终盘、大小球终盘三盘质量门；任一缺失即 `blocked_shadow_prediction`，禁止持久化
+> 5. 只有 SoT 联赛（五大联赛 + 世界杯）才走完整写回 `europe_leagues/<league>/teams_*.md` + `MEMORY.md` + RAG + 归档；其余一切赛事（欧战/杯赛/友谊赛等）走 `archive_only`——仅归档 + 赛果同步，不写 MEMORY/RAG/teams md
+> 6. 赛后优先用 `prediction_system.py save-result`、`auto-sync-results`、`result-sync-daemon` 或 `sync-pending-results-review` 回填；结果闭环会统一刷新 archive / MEMORY / RAG / review-learning
+> 7. `prediction_system.py accuracy --refresh --json` 仍可作为显式重建入口，但正常赛果闭环后准确率会自动同步刷新
 > 可审计编排入口：`prediction_system.py harness-run --pipeline ... --json`  
 > 关键检查项：`over_under.line`、`line_source`、`over_under.market.final`、`retrieved_memory_explanation`、`realtime.context_applied.live_outcome_adjustment.historical_market_alignment`、`retrieved_memory.summary.live_market_followup`、`live_betting_advice`
 
 本规范定义当前项目正式使用的足球预测工作流。所有流程说明都应与以下口径保持一致：
 
-- 五大联赛以 `europe_leagues/<league>/teams_2025-26.md` 为 SoT；欧战/杯赛走 `archive_only`，仅归档 + 赛果同步，不写 `MEMORY.md`/RAG/teams md
+- 五大联赛以 `europe_leagues/<league>/teams_2026-27.md` 为 SoT；欧战/杯赛走 `archive_only`，仅归档 + 赛果同步，不写 `MEMORY.md`/RAG/teams md
 - `europa_league`、`champions_league`、`conference_league` 已纳入正式 `competition config`，可直接走 `predict-match` / `harness-run`
 - 先通过赛程或 `collect-data` 定位 `match_id`
 - 再由预测主流程刷新实时快照
 - 预测主流程会自动调用 `HybridRAGService`
 - 大小球优先从 `亚值` 页面内 `大小球` tab 抓取
-- 最终预测检查 `over_under.line`、`line_source`、`over_under.market.final`、`retrieved_memory_explanation`、`historical_market_alignment`、`live_market_followup`、`live_betting_advice`
+- 最终预测检查 `market_quality_gate`、`over_under.line`、`line_source`、`over_under.market.final`、`retrieved_memory_explanation`、`historical_market_alignment`、`live_market_followup`、`live_betting_advice`
 - 正式 CLI 通过 `prediction_system.py` 发现入口进入，真实命令实现以 `europe_leagues/app/cli.py` 为准
 - 历史 RAG 记忆回填使用 `prediction_system.py sync-memory-rag`
 - 赛后结果闭环优先使用 `save-result`、`auto-sync-results`、`result-sync-daemon`、`sync-pending-results-review`
@@ -42,6 +48,8 @@ Step 4: 刷新实时快照（欧赔/亚值/大小球/凯利）
         ↓
 Step 4.5: 自动补 EWMA form、缺失大小球，按需注入 team_context
         ↓
+Step 4.75: 校验欧赔、亚值、大小球终盘；缺失则阻断并只保留影子审计
+        ↓
 Step 5: RAG 检索相似比赛、盘口样本与爆冷案例
         ↓
 Step 5.5: 历史盘口一致性校正与临场建议生成
@@ -52,7 +60,7 @@ Step 7: 赔率分析
         ↓
 Step 8: 综合预测并输出最终结论
         ↓
-Step 9: 需要落盘时按比赛类型写回 teams_2025-26.md 或 MEMORY.md / runtime archive
+Step 9: 需要落盘时按比赛类型写回 teams_2026-27.md 或 MEMORY.md / runtime archive
         ↓
 Step 10: 比赛结束后单场或批量回填赛果
         ↓
@@ -84,12 +92,12 @@ Step 11: 结果闭环自动刷新胜负 / 比分 / 大小球准确率、记忆�
 
 ### 必守规则
 
-- 正式写回遵守二元边界：SoT 联赛完整写回 `teams_2025-26.md` + MEMORY + RAG + 归档；非 SoT 赛事走 `archive_only`，仅归档 + 赛果同步
+- 正式写回遵守二元边界：SoT 联赛完整写回 `teams_2026-27.md` + MEMORY + RAG + 归档；非 SoT 赛事走 `archive_only`，仅归档 + 赛果同步
 - 优先调用 `prediction_system.py` 的非交互子命令，并统一附带 `--json`
 - 除非用户明确要求只读查询，否则涉及预测、回填、统计的任务都应按既定步骤执行，不得跳步
 - 历史目录、示例模板、旧版 `predictions/` 和 `reports/` 只可参考，不可作为主流程输出目标
-- 缺少实时依赖时可以降级，但必须在输出中标注“降级/模拟数据”，不可混淆为真实临场数据
-- 若缺少真实大小球盘口，必须返回 `missing_real_line` 或“待补真实盘口”，不得回退成 `default_2.5`
+- 辅助情报缺失可以显式降级；三盘缺失或访问验证受阻必须阻断正式预测，禁止模拟盘口替代
+- 欧赔终盘、亚值终盘、大小球终盘任一缺失时必须返回 `missing_full_real_market:<缺失市场>`，仅保留 `blocked_shadow_prediction` 供审计，不得形成或持久化正式结论
 - `MatchID` 是当前预测、MEMORY、SoT 备注与历史盘口轨迹回溯的统一主键；新预测记录必须显式保留
 - RAG 不是泛召回解释层，而是“赛果方向优先 -> 大小球方向/变化二次筛选 -> 高频比分与临场建议”
 - 只有当 `1X2` 赔率接近且大小球变化接近时，才允许使用历史 `match_id` 盘口轨迹增强权重或输出临场投注建议
@@ -117,8 +125,8 @@ Step 11: 结果闭环自动刷新胜负 / 比分 / 大小球准确率、记忆�
 2. 数据采集：必须优先确认联赛、日期、球队、可选时间，并尽量获取 match_id。
 3. 赛前预测：必须经过“确认比赛 -> 抓赛程/拿 match_id -> 刷新实时快照 -> RAG 检索 -> 分析 -> 生成预测 -> 按比赛类型写回（如需要）”。
 4. 赛果回填：必须经过“确认比赛 -> 校验比分 -> save-result/auto-sync-results/result-sync-daemon/批量回填 -> 校验结果闭环已刷新”；仅在需要显式重建统计时再执行 accuracy --refresh。
-5. 准确率统计：直接读取 `teams_2025-26.md`、`MEMORY.md` 与运行时统计结果，不依赖旧模板文件。
-6. 若准备创建新的预测 markdown、结果 markdown 或临时主流程文件，视为偏航，立即停止并改回 `teams_2025-26.md` 或 `MEMORY.md` 的既有链路。
+5. 准确率统计：直接读取 `teams_2026-27.md`、`MEMORY.md` 与运行时统计结果，不依赖旧模板文件。
+6. 若准备创建新的预测 markdown、结果 markdown 或临时主流程文件，视为偏航，立即停止并改回 `teams_2026-27.md` 或 `MEMORY.md` 的既有链路。
 7. 若数据不足，先说明缺口，再执行 collect-data 或降级方案，不允许跳过采集直接输出确定性结论。
 8. 若任务需要可审计的阶段化结果，优先使用 `prediction_system.py harness-run --pipeline ... --json`。
 9. 查身份与职责边界时，优先阅读 `agents/football_actuary_persona.md`、`agent.md` 与本文件。
@@ -130,8 +138,8 @@ Step 11: 结果闭环自动刷新胜负 / 比分 / 大小球准确率、记忆�
 |------|------|------|
 | 环境检查 | `python3 prediction_system.py health-check --json` | 否 |
 | 数据采集 | `python3 prediction_system.py collect-data ... --json` | 否 |
-| 单场预测 | `python3 prediction_system.py predict-match ... --json` | 仅 SoT 联赛 |
-| 足彩 14 场预测 | `python3 prediction_system.py predict-fourteen-issue --issue ... --json` | 仅 SoT 联赛 |
+| 单场预测 | `python3 prediction_system.py predict-match ... --json` | SoT 完整写回；非 SoT 仅归档和赛果登记 |
+| 足彩 14 场预测 | `python3 prediction_system.py predict-fourteen-issue --issue ... --json` | 默认仅写整期 Markdown；逐场固定 `persist=False` |
 | Harness 单场编排 | `python3 prediction_system.py harness-run --pipeline match_prediction ... --json` | 否 |
 | 赛果回填 | `python3 prediction_system.py save-result ... --json` | 是 |
 | 批量赛果回填 | `python3 prediction_system.py auto-sync-results --json` / `sync-pending-results-review --days-back ... --limit ... --json` | 是 |
@@ -238,7 +246,7 @@ python3 europe_leagues/okooo_save_snapshot.py \
 
 当前正式预测流程会在 `EnhancedPredictor.predict_match()` 内自动尝试：
 
-- 根据 `teams_2025-26.md` 回填 `home_form/away_form` 的 EWMA 近况
+- 根据 `teams_2026-27.md` 回填 `home_form/away_form` 的 EWMA 近况
 - 若实时快照缺少真实大小球盘口线/水位，则自动补抓
 - best-effort 注入 `analysis_context['team_context']`
 
@@ -310,8 +318,9 @@ python3 europe_leagues/okooo_save_snapshot.py \
 
 若任务要求落盘，只写既有正式链路：
 
-- 五大联赛：`europe_leagues/<league>/teams_2025-26.md`
-- 欧战/杯赛：`MEMORY.md`、`prediction_archive.json`、`prediction_memory_odds_samples.json`
+- 五大联赛：`europe_leagues/<league>/teams_2026-27.md` + `MEMORY.md` + RAG + archive
+- 世界杯：`europe_leagues/world_cup/teams_2026.md` + `MEMORY.md` + RAG + archive
+- 欧战/杯赛等非 SoT：仅 `prediction_archive.json` + `result_sync_registry.json`
 
 禁止作为主流程目标的旧位置：
 
@@ -410,14 +419,14 @@ python3 prediction_system.py accuracy --refresh --json
 - 检查是否真的进入 `handicap.php`
 - 检查是否成功点开 `大小球` tab
 - 检查是否被风控拦截
-- 若仍失败，必须保留 `missing_real_line` / “待补真实盘口” 标记，不得伪造默认盘口线
+- 若仍失败，必须由三盘质量门阻断，只保留 `blocked_shadow_prediction`，不得伪造默认盘口线
 
 ### 3. 结果写回位置错误
 
-若发现流程试图写入旧目录，应立即停止并改回：
+若发现流程试图写入旧目录，应立即停止并按比赛类型改回：
 
-- `europe_leagues/<league>/teams_2025-26.md`
-- `MEMORY.md`
+- SoT：对应 `teams_*.md` + `MEMORY.md` + RAG + archive
+- 非 SoT：`archive_only`
 
 ## 最佳实践
 

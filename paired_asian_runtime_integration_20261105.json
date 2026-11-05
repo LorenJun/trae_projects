@@ -1,0 +1,343 @@
+{
+  "status": "PASS_REAL_SOURCE_AND_CUTOFF_CHECKS",
+  "qualified_matches": 175,
+  "paired_asian_matches": 80,
+  "usable_movement_matches": 79,
+  "independent_decimal_settlements_checked": 250,
+  "real_snapshot_hashes_checked": 175,
+  "signals_in_readonly_historical_inputs": {
+    "receiving_side_watch": 27,
+    "flat_shorten_medium_water": 9,
+    "movement_observation": 63,
+    "movement_unavailable": 10,
+    "retreat_drift_lower_watch": 15,
+    "deepen_shorten_high_water": 8,
+    "deepen_shorten_low_water": 3
+  },
+  "maximum_prior_pattern_matches": 1,
+  "prior_match_cutoff_checks": 2,
+  "probability_changes": 0,
+  "examples": [
+    {
+      "match_id": "1317618",
+      "league": "eliteserien",
+      "date": "2026-07-12",
+      "company": "Pinnacle",
+      "price": "5.33",
+      "signal": "receiving_side_watch",
+      "history_matches": 0,
+      "lines": [
+        "对子赔率：参考观察，暂不调权",
+        "主胜 @1.55：同赛事赛前 0 场 / 邻价对照 0 场",
+        "客胜 @5.33：同赛事赛前 0 场 / 邻价对照 0 场",
+        "对子应对：仅展示参考；样本或稳定性未达标时维持原概率；按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；按当前联赛与具体盘线复核，不套用跨联赛通用真支持规则",
+        "欧亚联动：Pinnacle 客队@5.33 / 受让1.5球：下盘可凭平局或小负打出，弱方未赢不等于下盘输盘",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；此联动观察不迁移胜平负概率",
+        "欧亚联动：伟德 主队@1.55 / 让1球：固定盘口降赔中水，历史联赛差异明显",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按当前联赛与具体盘线复核，不套用跨联赛通用真支持规则；此联动观察不迁移胜平负概率"
+      ]
+    },
+    {
+      "match_id": "1317618",
+      "league": "eliteserien",
+      "date": "2026-07-12",
+      "company": "伟德",
+      "price": "1.55",
+      "signal": "flat_shorten_medium_water",
+      "history_matches": 0,
+      "lines": [
+        "对子赔率：参考观察，暂不调权",
+        "主胜 @1.55：同赛事赛前 0 场 / 邻价对照 0 场",
+        "客胜 @5.33：同赛事赛前 0 场 / 邻价对照 0 场",
+        "对子应对：仅展示参考；样本或稳定性未达标时维持原概率；按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；按当前联赛与具体盘线复核，不套用跨联赛通用真支持规则",
+        "欧亚联动：Pinnacle 客队@5.33 / 受让1.5球：下盘可凭平局或小负打出，弱方未赢不等于下盘输盘",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；此联动观察不迁移胜平负概率",
+        "欧亚联动：伟德 主队@1.55 / 让1球：固定盘口降赔中水，历史联赛差异明显",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按当前联赛与具体盘线复核，不套用跨联赛通用真支持规则；此联动观察不迁移胜平负概率"
+      ]
+    },
+    {
+      "match_id": "1328495",
+      "league": "ligue_1",
+      "date": "2026-08-22",
+      "company": "伟德",
+      "price": "4.33",
+      "signal": "receiving_side_watch",
+      "history_matches": 0,
+      "lines": [
+        "对子赔率：参考观察，暂不调权",
+        "主胜 @1.77：同赛事赛前 0 场 / 邻价对照 0 场",
+        "客胜 @4.33：同赛事赛前 0 场 / 邻价对照 0 场",
+        "对子应对：仅展示参考；样本或稳定性未达标时维持原概率；按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜",
+        "欧亚联动：伟德 客队@4.33 / 受让0.75球：下盘可凭平局或小负打出，弱方未赢不等于下盘输盘",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；此联动观察不迁移胜平负概率"
+      ]
+    },
+    {
+      "match_id": "1335481",
+      "league": "la_liga",
+      "date": "2026-08-23",
+      "company": "Bet365",
+      "price": "4.33",
+      "signal": "receiving_side_watch",
+      "history_matches": 0,
+      "lines": [
+        "对子赔率：参考观察，暂不调权",
+        "主胜 @1.77：同赛事赛前 1 场 / 邻价对照 4 场",
+        "客胜 @4.33：同赛事赛前 0 场 / 邻价对照 1 场",
+        "对子应对：仅展示参考；样本或稳定性未达标时维持原概率；按具体盘口与同联赛历史复核；按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜",
+        "欧亚联动：皇冠 主队@1.77 / 让0.75球：同公司对子欧赔与亚盘联动观察",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按具体盘口与同联赛历史复核；此联动观察不迁移胜平负概率",
+        "欧亚联动：Bet365 客队@4.33 / 受让0.75球：下盘可凭平局或小负打出，弱方未赢不等于下盘输盘",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；此联动观察不迁移胜平负概率"
+      ]
+    },
+    {
+      "match_id": "1328496",
+      "league": "ligue_1",
+      "date": "2026-08-23",
+      "company": "皇冠",
+      "price": "3.55",
+      "signal": "receiving_side_watch",
+      "history_matches": 0,
+      "lines": [
+        "对子赔率：参考观察，暂不调权",
+        "主胜 @2.22：同赛事赛前 0 场 / 邻价对照 0 场",
+        "客胜 @3.55：同赛事赛前 0 场 / 邻价对照 1 场",
+        "客胜 @3.66：同赛事赛前 0 场 / 邻价对照 1 场",
+        "对子应对：仅展示参考；样本或稳定性未达标时维持原概率；按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜",
+        "欧亚联动：皇冠 客队@3.55 / 受让0.25球：下盘可凭平局或小负打出，弱方未赢不等于下盘输盘",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；此联动观察不迁移胜平负概率"
+      ]
+    },
+    {
+      "match_id": "1335487",
+      "league": "la_liga",
+      "date": "2026-08-25",
+      "company": "伟德",
+      "price": "4.33",
+      "signal": "receiving_side_watch",
+      "history_matches": 0,
+      "lines": [
+        "对子赔率：参考观察，暂不调权",
+        "主胜 @1.88：同赛事赛前 0 场 / 邻价对照 6 场",
+        "平局 @3.55：同赛事赛前 4 场 / 邻价对照 3 场",
+        "客胜 @4.33：同赛事赛前 1 场 / 邻价对照 1 场",
+        "客胜 @4.66：同赛事赛前 0 场 / 邻价对照 3 场",
+        "对子应对：仅展示参考；样本或稳定性未达标时维持原概率；按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；减少上盘单注暴露，结合平局概率与阵容核查下盘保护；不据此直接改选对手胜",
+        "欧亚联动：伟德 客队@4.33 / 受让0.5球：下盘可凭平局或小负打出，弱方未赢不等于下盘输盘",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；此联动观察不迁移胜平负概率",
+        "欧亚联动：Bet365 客队@4.33 / 受让0.5球：上盘升赔退盘；退盘后降水不能单独视为恢复支持",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：减少上盘单注暴露，结合平局概率与阵容核查下盘保护；不据此直接改选对手胜；此联动观察不迁移胜平负概率"
+      ]
+    },
+    {
+      "match_id": "1335487",
+      "league": "la_liga",
+      "date": "2026-08-25",
+      "company": "Bet365",
+      "price": "4.33",
+      "signal": "retreat_drift_lower_watch",
+      "history_matches": 0,
+      "lines": [
+        "对子赔率：参考观察，暂不调权",
+        "主胜 @1.88：同赛事赛前 0 场 / 邻价对照 6 场",
+        "平局 @3.55：同赛事赛前 4 场 / 邻价对照 3 场",
+        "客胜 @4.33：同赛事赛前 1 场 / 邻价对照 1 场",
+        "客胜 @4.66：同赛事赛前 0 场 / 邻价对照 3 场",
+        "对子应对：仅展示参考；样本或稳定性未达标时维持原概率；按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；减少上盘单注暴露，结合平局概率与阵容核查下盘保护；不据此直接改选对手胜",
+        "欧亚联动：伟德 客队@4.33 / 受让0.5球：下盘可凭平局或小负打出，弱方未赢不等于下盘输盘",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：按受让线拆注评估全赢、半赢与走水，分别考虑防平和直接防对手胜；此联动观察不迁移胜平负概率",
+        "欧亚联动：Bet365 客队@4.33 / 受让0.5球：上盘升赔退盘；退盘后降水不能单独视为恢复支持",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：减少上盘单注暴露，结合平局概率与阵容核查下盘保护；不据此直接改选对手胜；此联动观察不迁移胜平负概率"
+      ]
+    },
+    {
+      "match_id": "1346374",
+      "league": "la_liga",
+      "date": "2026-08-28",
+      "company": "利记",
+      "price": "4.33",
+      "signal": "deepen_shorten_high_water",
+      "history_matches": 0,
+      "lines": [
+        "对子赔率：参考观察，暂不调权",
+        "主胜 @1.88：同赛事赛前 1 场 / 邻价对照 6 场",
+        "平局 @3.33：同赛事赛前 1 场 / 邻价对照 10 场",
+        "客胜 @4.33：同赛事赛前 2 场 / 邻价对照 1 场",
+        "对子应对：仅展示参考；样本或稳定性未达标时维持原概率；区分主客胜与亚洲赢盘，检查净胜球门槛，避免把低胜赔当上盘稳胆",
+        "欧亚联动：利记 客队@4.33 / 受让1球：上盘降赔升盘但仍高水，警惕热门小胜不穿盘",
+        "同联赛/公司/盘线/变动赛前历史 0 场（同对子价位 0 场）：上盘 0/0/0/0/0；下盘 0/0/0/0/0（全赢/半赢/走水/半输/全输）",
+        "上下盘应对：区分主客胜与亚洲赢盘，检查净胜球门槛，避免把低胜赔当上盘稳胆；此联动观察不迁移胜平负概率"
+      ]
+    }
+  ],
+  "history_generated_at": "2026-11-05T16:38:37.655699+08:00",
+  "scope": "read_only_actual_saved_inputs_not_accuracy_backtest",
+  "regression": "stopped_superseded_by_user_direct_weighting_request",
+  "superseded_by": "paired_direct_weights_20261105.json",
+  "current_weighting_mode": "direct_shrunk_prior_v2",
+  "source_layout_check": {
+    "status": "PASS",
+    "sources": 1076,
+    "formal_commands": 42,
+    "registered_entries": 18
+  },
+  "runtime_cleanup": {
+    "cache_directories_removed": 8,
+    "bytecode_files_removed": 86
+  },
+  "automatic_delivery": {
+    "checked_at": "2026-11-05T16:42:34.570423+08:00",
+    "status": "READY",
+    "production_qualified": false,
+    "leagues": {
+      "bundesliga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "cc5665e1fcd9fce775acd55f2e4f8e15b22fe5e1f50985e38664a2c629a86f41",
+          "payload_hash": "5fa65d722c95fbbcc04deb33339e45d10443e588fcd3afa3aa49f099153b45cd"
+        },
+        "effective_at": "2026-11-05T16:40:08.481039+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "c2e1781fb45bac073c51694020388253b30f531a58dc89009c024feee41528a8",
+            "payload_hash": "a244f85beaa8a37ed4e89ed37fbb8b0f3024e8cdc7963342a0bae35d16ca6a1c"
+          },
+          "score_route": {
+            "record_id": "76b309b08e21e8a9b07bbfb5dc43c694868b5842eddc6195ce9c56e066e73b5b",
+            "payload_hash": "a14d1d7a1c9548de4c6b4b16621cb1cc997b013db1374a0c337aaa0d61024c03"
+          },
+          "totals_route": {
+            "record_id": "ba13c03eb705c7b8bd9294f9fffe290da56665e013741f6caa64fbcfb172bb91",
+            "payload_hash": "b9de6000e5ae87812c6f453039c04cf65b5edc45a0dd0f312c41187182fd54d1"
+          },
+          "clean_shot_route": null
+        }
+      },
+      "la_liga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "bc3c8404ce847dcb742837e6b375eeb0cc1376297e8cc3435aabd1dc38ae0da3",
+          "payload_hash": "e0ee5911f6776fcbc2735f45645d48bc70dc856b9d2c2a345161a818e258942d"
+        },
+        "effective_at": "2026-11-05T16:40:08.481039+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "a4a8068e97fb13ea450e5db77ba648693486dc6248a8cba015a8e6809bb3fc5a",
+            "payload_hash": "1e2aa47e180edaf18aadd6806379f70acbe0a1202e8f536c08bb8ff58a5f5f42"
+          },
+          "score_route": {
+            "record_id": "4065b4532757e4caec4e0c2300d9ddbee161b7a404c61a2ee9a2cf0cb1033689",
+            "payload_hash": "9ae607eef6474e58663e821f1ed15a4aff85b8318254b199e91f9f7f8f4c2b56"
+          },
+          "totals_route": {
+            "record_id": "a76f80d7c9375a00c7367de77d9736253575373440700241c4988e9013c9ce77",
+            "payload_hash": "917c995c4aa3b8eabc1950510ecd60f02ac443f84763fe2145be4fe3feec4882"
+          },
+          "clean_shot_route": null
+        }
+      },
+      "serie_a": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "0f253fdc495b99cc313d7c3c0da46f8402dfa5a6b3d86f6153b952661bd7f5fa",
+          "payload_hash": "4f496ab83431c41b422383be0c72b6f208cbb4b8be2e6b1daba1b788eb0abce1"
+        },
+        "effective_at": "2026-11-05T16:40:08.481039+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "b5984b40b15341c1cf9d0259d7166294e9f9ef07cfc8e9f81da86a234d516d3a",
+            "payload_hash": "9f7a030f665e1e95ca75bb0708a53448f4288aa76f9eaffcd63562c53c9a559e"
+          },
+          "score_route": {
+            "record_id": "a41214cab52e243ebaf040597306aac27bb05f052eee537ba046f9a327de04ba",
+            "payload_hash": "d46ce9576a1866d5326ace206f8d90ed26ec6ca4a92ccc433d4d179952c41e3c"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        }
+      },
+      "ligue_1": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "8975cdb5a2c5391ee51e5e2706aa1cdc4f88276264f682ef9f54f9fee12e4782",
+          "payload_hash": "fa10f169f80ce7f51710722ff5452a0b798d7c57fe01624bac4ec878bb829d01"
+        },
+        "effective_at": "2026-11-05T16:40:08.481039+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "47e1507aa4828ba5fcdef5e76d8a3dd661056e28cd3ee95e46690c696f559993",
+            "payload_hash": "04844af5621a279a83f03dbada4181d3bb70ca825203ef728cd1fcd6db31fafe"
+          },
+          "score_route": {
+            "record_id": "d2d1b13227a8958c646906eaa0c7f3f026e8414815f25012ecccf44b85085ab2",
+            "payload_hash": "ce68638d85df54b7ec69c57866d2564255c5b3d48da80dc673c59f61e99547c4"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        }
+      },
+      "premier_league": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "8c9a1b39dabf55e6420c55c5e721bf2bd9883dd64505729853be1190696c7e3a",
+          "payload_hash": "882c863e0295a594ca6e8273d3bb65423083e85f2db02fa9d57471858164bd5d"
+        },
+        "effective_at": "2026-11-05T16:40:08.481039+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "845d9fd166959062fb4edf92a444063708bbadad61ad867ae2ce76d642b87539",
+            "payload_hash": "e5fb1b2a3453a2e2fa1e5fd7141b5c1d49b8ffc0145672b1fad3ec013009b218"
+          },
+          "score_route": {
+            "record_id": "ccef0a0762a6664a2c0bc63353e0d2867a4bb7022dd2e3de809b43dfbcf1a9ca",
+            "payload_hash": "f2bc7510e7d62bbe8a860e2af5a1aa47ed60ce27bcd10317a0f5d041a66e1d4d"
+          },
+          "totals_route": null,
+          "clean_shot_route": {
+            "record_id": "944c9feefcd74f00fae7418070ebc7e9396f1917daa3431d45338b0b3aa33316",
+            "payload_hash": "48c2d7a7a2feb07037c09306d73716d99be5a68cadd01a48b13344a2a65b3651"
+          }
+        }
+      }
+    }
+  },
+  "targeted_tests": {
+    "status": "PASS",
+    "tests": 165
+  },
+  "research_join_parity": {
+    "status": "PASS_RESEARCH_JOIN_PARITY",
+    "counts": {
+      "matched": 1436,
+      "direction_review": 5,
+      "excluded_by_stricter_company_or_source_conflict": 155
+    },
+    "source_snapshots": 859,
+    "mismatches": [],
+    "scope": "source_parser_parity_only_not_training_or_accuracy"
+  }
+}

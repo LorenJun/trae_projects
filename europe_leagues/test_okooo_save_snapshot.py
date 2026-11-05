@@ -1,4 +1,5 @@
 import json
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -29,7 +30,26 @@ from okooo_save_snapshot import (
     _snapshot_has_usable_odds,
     _team_aliases,
     _time_tokens,
+    _totals_needs_refetch,
+    _write_failed_refresh_snapshot,
 )
+
+
+class FailedRefreshSnapshotTest(unittest.TestCase):
+    def test_failed_refresh_returns_failure_evidence_without_replacing_old_odds(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            previous = Path(tmp) / "existing.json"
+            historical = '{"captured_at":"2026-10-24T18:00:00","欧赔":{"final":{"home":1.4}}}'
+            previous.write_text(historical)
+            failure = {"match_id": "1336370", "captured_at": "2026-10-24T20:00:00",
+                       "欧赔": {"blocked": True, "verification_required": True, "error": "ttl_circuit_open"}}
+            path = _write_failed_refresh_snapshot(failure, previous, Path(tmp) / "failed" / "1336370.json")
+            returned = json.loads(path.read_text())
+            self.assertNotEqual(path, previous)
+            self.assertEqual(previous.read_text(), historical)
+            self.assertEqual(returned["captured_at"], "2026-10-24T20:00:00")
+            self.assertTrue(returned["欧赔"]["verification_required"])
+            self.assertFalse(_snapshot_has_usable_odds(returned))
 
 
 class _DummyBrowser:
@@ -50,6 +70,17 @@ class _SequencedBrowser:
         return self._responses.pop(0)
 
 
+class _IdentityBrowser(_DummyBrowser):
+    """返回独立页面身份，而非把请求字段自动回填为源证据。"""
+    def __init__(self, source_url, headings=()):
+        self.source_url = source_url
+        self.headings = list(headings)
+
+    def eval_json(self, _expr):
+        return {"clicked": True, "u": self.source_url, "url": self.source_url,
+                "headings": self.headings}
+
+
 class _DummyRetryClient:
     def __init__(self, profile):
         self.mobile_profile = profile
@@ -59,6 +90,34 @@ class _DummyRetryClient:
 
 
 class OkoooSaveSnapshotTest(unittest.TestCase):
+    def test_schedule_identity_accepts_own_cache_parameters_only(self):
+        from okooo_mobile_access import cache_busted_okooo_url
+        from okooo_save_snapshot import _certify_schedule_candidate
+        url = cache_busted_okooo_url("https://m.okooo.com/saishi/44-2026-10/")
+        candidate = {"match_id": "1338937", "schedule_row": {
+            "text": "2026-10-31 比勒菲尔德 01:30 不伦瑞克",
+            "href": "/match/history.php?MatchID=1338937"}}
+        result = _certify_schedule_candidate(_IdentityBrowser(url), candidate,
+            "德乙", "比勒菲尔德", "不伦瑞克", "2026-10-31", "01:30", {})
+        self.assertTrue(result["identity_verified"])
+        for bad_url in (url + "&leagueid=18", url.replace("/44-", "/18-"),
+                        url.replace("2026-10/", "2026-11/"),
+                        url.replace("m.okooo.com", "example.com"), url + "#wrong"):
+            with self.subTest(url=bad_url), self.assertRaisesRegex(RuntimeError, "source_league"):
+                _certify_schedule_candidate(_IdentityBrowser(bad_url), candidate,
+                    "德乙", "比勒菲尔德", "不伦瑞克", "2026-10-31", "01:30", {})
+
+    def test_lightweight_league_urls_bind_current_competitions(self):
+        for league, league_id in (("英冠", 18), ("德乙", 44), ("法乙", 182), ("葡超", 238)):
+            self.assertEqual(_mobile_league_url(league), f"https://m.okooo.com/saishi/{league_id}/")
+
+    def test_reverse_alias_binding_is_league_scoped_and_unambiguous(self):
+        aliases = {"ligue_2": {"波城": ["波城F"]},
+                   "ligue_1": {"其他球队": ["波城F"]}}
+        self.assertEqual(set(_team_aliases(aliases, "法乙", "波城F")), {"波城", "波城F"})
+        aliases["ligue_2"]["另一球队"] = ["波城F"]
+        self.assertEqual(_team_aliases(aliases, "法乙", "波城F"), ["波城F"])
+
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.base_dir = Path(self.temp_dir.name)
@@ -192,7 +251,8 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
 
     def test_extract_all_markets_from_hub_preserves_asian_when_odds_blocked(self):
         asian = {"found": True, "parsed": True, "average_row": {"home": "0.90"}}
-        totals = {"found": True, "parsed": True, "line": "2.5"}
+        totals = {"found": True, "parsed": True,
+                  "final": {"line": 2.5, "over": 1.9, "under": 1.9}}
 
         with patch("okooo_save_snapshot._open_ready", return_value="ok"), patch(
             "okooo_save_snapshot._click_visible_text", return_value={"clicked": True}
@@ -217,7 +277,8 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
 
     def test_extract_all_markets_from_hub_retries_ouzhi_then_recovers(self):
         asian = {"found": True, "parsed": True}
-        totals = {"found": True, "parsed": True}
+        totals = {"found": True, "parsed": True,
+                  "final": {"line": 2.5, "over": 1.9, "under": 1.9}}
         europe = {"found": True, "parsed": True, "company_mode": "multi_company_consensus"}
         kelly = {"found": True, "parsed": True}
 
@@ -447,6 +508,7 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
 
     def test_mobile_league_url_supports_non_major_leagues(self):
         self.assertEqual(_mobile_league_url("世界杯"), "https://m.okooo.com/saishi/16/")
+        self.assertEqual(_mobile_league_url("欧国联"), "https://m.okooo.com/saishi/2589/")
         self.assertEqual(_mobile_league_url("瑞超"), "https://m.okooo.com/saishi/40/")
         self.assertEqual(_mobile_league_url("挪超"), "https://m.okooo.com/saishi/20/")
         self.assertEqual(_mobile_league_url("芬超"), "https://m.okooo.com/saishi/41/")
@@ -610,14 +672,14 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
         self.assertEqual(result.get("_source"), "online_match_finder")
 
     def test_find_match_id_for_friendly_prefers_schedule_page_before_online_search(self):
-        browser = _DummyBrowser()
+        browser = _IdentityBrowser("https://m.okooo.com/saishi/851/")
         row_result = {
             "count": 1,
             "rows": [
                 {
                     "mid": "7721606",
                     "href": "https://m.okooo.com/match/history.php?MatchID=7721606",
-                    "text": "06-06 比利时 21:00 突尼斯",
+                    "text": "2026-06-06 比利时 21:00 突尼斯",
                     "score": 28.0,
                 }
             ],
@@ -647,20 +709,22 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
         mock_online.assert_not_called()
 
     def test_find_match_id_for_friendly_falls_back_to_schedule_cache_when_online_misses(self):
-        browser = _DummyBrowser()
+        browser = _IdentityBrowser("https://m.okooo.com/saishi/851/", ["友谊赛"])
         cached = {
             "match_id": "7721607",
             "schedule_row": {
                 "mid": "7721607",
                 "href": "https://m.okooo.com/match/history.php?MatchID=7721607",
-                "text": "葡萄牙 vs 智利",
+                "text": "2026-06-06 葡萄牙 21:00 智利",
             },
             "_source": "daily_schedule_cache",
         }
 
         with patch("okooo_save_snapshot._find_match_id_via_online_search", return_value={}) as mock_online, patch(
             "okooo_save_snapshot._find_rows_fuzzy", return_value={}
-        ) as mock_fuzzy, patch("okooo_save_snapshot._find_rows_in_date_section", return_value={}), patch(
+        ) as mock_fuzzy, patch("okooo_save_snapshot.time.sleep", return_value=None), patch(
+            "okooo_save_snapshot._find_rows_in_date_section", return_value={}
+        ), patch(
             "okooo_save_snapshot._mobile_league_url", return_value=None
         ), patch("okooo_save_snapshot._find_match_id_from_schedule_cache", return_value=cached) as mock_cache:
             result = _find_match_id(
@@ -676,7 +740,7 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
 
         self.assertEqual(result["match_id"], "7721607")
         self.assertEqual(result.get("_source"), "daily_schedule_cache")
-        mock_online.assert_called()
+        mock_online.assert_not_called()
         self.assertGreaterEqual(mock_fuzzy.call_count, 1)
         mock_cache.assert_called_once()
 
@@ -1112,15 +1176,21 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
 
         self.assertEqual(Path(result[0]).name, "比利时vs突尼斯.json")
         self.assertEqual(result[1]["match_id"], "7721606")
+        self.assertEqual(calls[0][0], sys.executable)
         self.assertIn("--league", calls[0])
         self.assertIn("友谊赛", calls[0])
 
-    def test_find_match_id_strict_identity_skips_schedule_cache_fallback(self):
+    def test_find_match_id_strict_identity_uses_cache_but_skips_online(self):
+        """严格身份允许查本日缓存；不把相邻日或宽松搜索当作本日身份。"""
         browser = _DummyBrowser()
         with patch("okooo_save_snapshot._find_rows_fuzzy", return_value={"count": 0, "rows": []}), patch(
             "okooo_save_snapshot._find_rows_anywhere_on_current_page",
             return_value={"count": 0, "rows": []},
-        ), patch("okooo_save_snapshot._find_match_id_from_schedule_cache") as mock_cache, patch(
+        ), patch(
+            "okooo_save_snapshot._find_match_id_from_schedule_cache", return_value={}
+        ) as mock_cache, patch(
+            "okooo_save_snapshot._find_match_id_via_online_search", return_value={}
+        ) as mock_online, patch(
             "okooo_save_snapshot.time.sleep", return_value=None
         ), patch(
             "okooo_save_snapshot._mobile_league_url",
@@ -1138,7 +1208,44 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
                     strict_identity=True,
                 )
 
-        mock_cache.assert_not_called()
+        mock_cache.assert_called_once()
+        _, cache_kwargs = mock_cache.call_args
+        self.assertEqual(cache_kwargs["candidate_dates"], ["2026-05-16"])
+        mock_online.assert_not_called()
+
+    def test_find_match_id_strict_identity_returns_cache_hit(self):
+        """缓存候选也必须取得同日、同时间及主客顺序的独立源证据。"""
+        browser = _IdentityBrowser("https://m.okooo.com/soccer/league/England-PremierLeague-2025-2026/")
+        with patch("okooo_save_snapshot._find_rows_fuzzy", return_value={"count": 0, "rows": []}), patch(
+            "okooo_save_snapshot._find_rows_anywhere_on_current_page",
+            return_value={"count": 0, "rows": []},
+        ), patch(
+            "okooo_save_snapshot._find_match_id_from_schedule_cache",
+            return_value={"match_id": "1328081", "schedule_row": {
+                "text": "2026-05-16 阿斯顿维拉 00:00 利物浦",
+                "href": "https://m.okooo.com/match/history.php?MatchID=1328081",
+            }},
+        ), patch(
+            "okooo_save_snapshot._find_match_id_via_online_search", return_value={}
+        ) as mock_online, patch(
+            "okooo_save_snapshot.time.sleep", return_value=None
+        ), patch(
+            "okooo_save_snapshot._mobile_league_url",
+            return_value="https://m.okooo.com/soccer/league/England-PremierLeague-2025-2026/",
+        ):
+            result = _find_match_id(
+                browser,
+                league="英超",
+                team1="阿斯顿维拉",
+                team2="利物浦",
+                date_hint="2026-05-16",
+                time_hint="00:00",
+                alias_table={},
+                strict_identity=True,
+            )
+
+        self.assertEqual(result.get("match_id"), "1328081")
+        mock_online.assert_not_called()
 
 
 class SnapshotUsableOddsGuardTest(unittest.TestCase):
@@ -1185,6 +1292,39 @@ class SnapshotUsableOddsGuardTest(unittest.TestCase):
 
     def test_snapshot_has_usable_odds_false_on_empty_payload(self):
         self.assertFalse(_snapshot_has_usable_odds({}))
+
+
+class TotalsNeedsRefetchTest(unittest.TestCase):
+    """大小球抓取失败自动重抓的判定：抓串到亚盘/parsed=False 必须触发重抓。"""
+
+    def test_refetch_when_landed_on_asian_handicap(self):
+        # 点「大小球」tab 没切成功，parser 停在亚盘视图，读到「平/半」让球水位。
+        stray = {
+            "found": True,
+            "parsed": False,
+            "text": "平均指数 1.97平/半1.84 2.09平/半1.84",
+            "tds": ["平均指数", "1.97平/半1.84", "2.09平/半1.84", ""],
+            "_flow": "hub_nav_yazhi_inner",
+        }
+        self.assertTrue(_totals_needs_refetch(stray))
+
+    def test_refetch_when_parsed_false_or_not_found(self):
+        self.assertTrue(_totals_needs_refetch({"found": True, "parsed": False}))
+        self.assertTrue(_totals_needs_refetch({"found": False}))
+        self.assertTrue(_totals_needs_refetch(None))
+
+    def test_no_refetch_when_real_ou_line_present(self):
+        good = {
+            "found": True,
+            "parsed": True,
+            "final": {"over": 0.53, "line": 2.5, "under": 0.47},
+            "_flow": "hub_nav_yazhi_inner",
+        }
+        self.assertFalse(_totals_needs_refetch(good))
+
+    def test_no_refetch_on_verification_wall(self):
+        # 验证墙/熔断交给验证重入与熔断流程，不在此重抓，避免无谓再撞墙。
+        self.assertFalse(_totals_needs_refetch({"blocked": True, "_flow": "hub_nav_yazhi_inner"}))
 
 
 if __name__ == "__main__":

@@ -25,12 +25,13 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 import okooo_save_snapshot as oss
+from runtime.browser import resolve_chrome_path
 from runtime.okooo_access import _BREAKER_FILE_NAME, _runtime_file
 
 BASE = oss._default_data_root() / "out_of_sample" / "world_cup_2022"
 MANIFEST = BASE / "manifest.json"
 ODDS_DIR = BASE / "odds"
-CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME_PATH = resolve_chrome_path()
 BASE_DIR = str(oss._default_data_root().parent)
 
 

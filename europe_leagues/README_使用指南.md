@@ -3,18 +3,25 @@
 > ## 速读摘要（TL;DR）
 > 读不全也能上手——看完这段即可跑通主流程。
 >
-> - **定位**：本文是 **CLI-first 执行手册**（产品边界看 [`docs/PRD_足球预测系统_2026.md`](docs/PRD_足球预测系统_2026.md)，总览看 [`README.md`](README.md)）。
+> - **定位**：本文是 **CLI-first 执行手册**（当前全链路真相见 [`docs/PREDICTION_FLOW_CURRENT.md`](docs/PREDICTION_FLOW_CURRENT.md)，产品边界见 [`docs/PRD_足球预测系统_2026.md`](docs/PRD_足球预测系统_2026.md)）。
 > - **两条铁律**：`prediction_system.py` 只是兼容/发现入口；真正的命令与 JSON 输出 **以 `app/cli.py` 为准**。
-> - **标准工作流（7 步）**：`collect-data`（取赛程+match_id）→ `predict-match`（预测）→ 查盘口与 RAG → 仅 SoT 联赛写回，其余只输出 → `save-result`/`auto-sync-results`（赛后回填）→ `sync-pending-results-review`（批次复盘）→ 需要时 `accuracy --refresh`。
-> - **唯一预测命令**：所有单场预测一律用 `predict-match`。只有 SoT-backed 正式联赛（五大联赛 + 世界杯）会写回 teams md / `MEMORY.md` / RAG；其余一切赛事（杯赛、欧战、友谊赛等）只输出预测结果，自动跳过写回（无需 `--no-write`）。足彩 14 场用 `predict-fourteen-issue`。
+> - **标准工作流（7 步）**：`collect-data`（取赛程+match_id）→ `predict-match`（预测）→ 检查三盘质量门与 RAG → SoT 完整写回/非 SoT `archive_only` → `save-result`/`auto-sync-results`（赛后回填）→ `sync-pending-results-review`（批次复盘）→ 需要时 `accuracy --refresh`。
+> - **唯一单场预测命令**：所有单场预测一律用 `predict-match`。SoT-backed 正式联赛（五大联赛 + 世界杯）完整写回；其余赛事走 `archive_only`，仍会归档并登记赛果同步。足彩 14 场用 `predict-fourteen-issue`，逐场不持久化，只按需写整期 Markdown。
+> - **正式三盘质量门**：欧赔终盘、亚值终盘、大小球终盘缺一不可；阻断后仅保留 `blocked_shadow_prediction` 审计影子，禁止落盘。
 > - **盘口补抓**：欧赔缺失时用 `okooo_save_snapshot.py --odds-only` 单独补抓，细节见 [`ODDS_FETCH_GUIDE.md`](ODDS_FETCH_GUIDE.md)。
 > - **撞验证墙怎么办（固定 IP 单机）**：抗封三道防线默认全开（全局频控闸 + 随机抖动 + stealth 指纹屏蔽），频繁撞墙时调大 `--min-request-interval`（默认 2.5s）放慢节奏，而不是换模型/换 UA。详见 [`ODDS_FETCH_GUIDE.md`](ODDS_FETCH_GUIDE.md)。
 > - **`apply-reanalysis` 是高级维护流**，不是每次赛后必跑。
-> - **找其他文档**：先看导航路由页 [`docs/INDEX.md`](docs/INDEX.md)。
+> - **联赛策略状态（2026-09-26）**：五大联赛均启用独立 v2 画像；西甲保留 `false-draw suppression`，法甲启用 cutoff-safe Top1 校准，意甲 O/U 保持中性，德甲保持高方差窄规则。
+> - **找其他文档**：先看导航路由页 [`docs/INDEX.md`](docs/INDEX.md)；五大联赛市场模型总览与当前最终状态总表见 [`docs/five_leagues_market_model_overview.md`](docs/five_leagues_market_model_overview.md)；比分模板新 schema 的最终适用性结论与联赛解耦骨架当前状态见 [`docs/score_template_schema_applicability.md`](docs/score_template_schema_applicability.md)；五大联赛联立线路改造当前进度、当前最佳停点与下一步动作见 [`docs/league_strategy_rollout_status.md`](docs/league_strategy_rollout_status.md)；当前西甲 live 规则说明与各联赛画像见 [`docs/league_model_profiles_guide.md`](docs/league_model_profiles_guide.md)；英超 / 西甲 / 德甲 / 法甲 / 意甲专项市场文档分别见 [`docs/premier_league_market_model.md`](docs/premier_league_market_model.md)、[`docs/la_liga_market_model.md`](docs/la_liga_market_model.md)、[`docs/bundesliga_market_model.md`](docs/bundesliga_market_model.md)、[`docs/ligue_1_market_model.md`](docs/ligue_1_market_model.md)、[`docs/serie_a_fullseason_market_model.md`](docs/serie_a_fullseason_market_model.md)。
 >
 > 详细内容见下文分节。
 
 本指南面向当前 `europe_leagues/` 正式应用目录，默认以 CLI-first 方式执行。
+
+定时运维与2026-10-18更新见 [调度现状](docs/SCHEDULER_CURRENT.md)：
+nightly 周末18:00/工作日20:00，截止下一次北京时间06:00，全局按开球时间预测；
+临场每10分钟检查赛前50–60分钟窗口。每次执行/重试前检查未开赛，
+强制刷新三盘，显式使用本机 `local-chrome`，单次超时360秒。
 
 ## 先记住两条原则
 
@@ -28,7 +35,7 @@
 1. 用 `collect-data` 获取赛程、`match_id` 与上下文
 2. 用 `predict-match` 执行预测（足彩 14 场用 `predict-fourteen-issue`）
 3. 检查真实盘口与 RAG 相关输出
-4. 根据比赛类型决定是否写回（仅 SoT 联赛写回，其余只输出）
+4. 检查 `market_quality_gate`，再按比赛类型执行完整写回或 `archive_only`
 5. 赛后使用 `save-result` / `auto-sync-results` / `result-sync-daemon` 回填
 6. 需要批次复盘时使用 `sync-pending-results-review`
 7. 需要显式重建时再执行 `accuracy --refresh`
@@ -37,7 +44,7 @@
 
 ## 比赛类型与写回边界（二元）
 
-写回边界已收敛为二元：**只有 SoT-backed 正式联赛写回，其余一律只输出预测结果。**
+写回边界已收敛为二元：**SoT-backed 正式联赛完整写回；其余赛事走 `archive_only`。**
 
 ### SoT-backed（唯一允许写回）
 
@@ -52,7 +59,7 @@
 
 写回位置：
 
-- 五大联赛：`<league>/teams_2025-26.md`
+- 五大联赛：`<league>/teams_{season}.md`（当前默认 `teams_2026-27.md`，可由 `SEASON` 覆盖）
 - 世界杯：`world_cup/teams_2026.md`
 
 判定逻辑见 `app/cli.py` 的 `SOT_BACKED_LEAGUE_CODES` 与 `is_sot_backed_league()`。
@@ -103,7 +110,7 @@ cd /Users/bytedance/trae_projects/europe_leagues
 python3 prediction_system.py predict-fourteen-issue --issue 26082 --json
 ```
 
-`predict-fourteen-issue` 复用完整 `predict-match` 链路逐场预测，写回边界同样遵循「仅 SoT 联赛写回」规则；如只想查看结果不触发任何写回，可加 `--no-write`。
+`predict-fourteen-issue` 的逐场调用固定 `persist=False`，不会写 teams md、MEMORY、RAG 或单场 archive；默认只追加整期 Markdown 报告，`--no-write` 仅关闭该报告写出。
 
 ### 5. Harness 审计链路
 
@@ -137,7 +144,7 @@ python3 prediction_system.py result-sync-daemon --json
 cd /Users/bytedance/trae_projects/europe_leagues
 python3 prediction_system.py sync-pending-results-review --days-back 30 --limit 20 --review-sample-limit 8 --json
 python3 prediction_system.py accuracy --refresh --json
-python3 prediction_system.py build-season-master-review --season 2025-26 --recent-days 7 --days-back 30 --limit 50 --rag-limit 300 --json
+python3 prediction_system.py build-season-master-review --season 2026-27 --recent-days 7 --days-back 30 --limit 50 --rag-limit 300 --json
 ```
 
 ### 7.1 高级维护流：Replay / Reanalysis Apply
@@ -185,6 +192,8 @@ python3 prediction_system.py refresh-repo-docs --json
 - `retrieved_memory.summary.live_market_followup`
 - `live_betting_advice`
 - `runtime_profile`
+- `market_quality_gate`
+- `blocked_shadow_prediction`（仅阻断时存在，不是正式结论）
 
 ## 澳客访问与快照口径
 
@@ -284,11 +293,15 @@ OKOOO_BROWSER_E2E=1 python3 -m unittest test_okooo_browser
 - 准确率刷新
 - RAG / 记忆样本 / review-learning 相关衍生更新
 
-对于 replay apply 维护流，`apply-reanalysis` 会把选中的 replay 预测显式写回正式统计数据源；对 SoT-backed 联赛，这一步会同时更新 prediction archive 与 `<league>/teams_2025-26.md` 备注中的预测片段。这里更新的是预测备注，不会去篡改比分列或正式赛果列。
+对于 replay apply 维护流，`apply-reanalysis` 会把选中的 replay 预测显式写回正式统计数据源；对 SoT-backed 联赛，这一步会同时更新 prediction archive 与当前 `<league>/teams_{season}.md` 备注中的预测片段。这里更新的是预测备注，不会去篡改比分列或正式赛果列。
 
 ## 官方准确率与 replay 准确率
 
-`accuracy` 主统计中的 `overall` / `by_league` 代表正式记录口径；`reanalysis_report` 代表当前模型 replay 口径。前者回答“系统正式留下的预测表现如何”，后者回答“当前模型重放历史比赛时会如何表现”。两者并存是设计行为，不会因为存在 `reanalysis_results*.json` 就自动互相覆盖；只有显式执行 `apply-reanalysis` 后，选中的 replay 结果才会写回正式统计数据源。
+`accuracy` 默认读取 `runtime/latest_accuracy_source.json` 指定的最新完整 CLI 复算，
+校验代码、输入和原始证据；缺少指针、待完成或指纹失配时阻断。
+历史混合版本统计须显式使用 `accuracy --historical`。
+赛后重抓统计标为 `postmatch_refetch_research`，不能代替赛前实战认证。
+`reanalysis_report` 和 `apply-reanalysis` 不会切换这个最新统计入口。
 
 ## 什么时候需要底层 Python 调试
 
@@ -314,7 +327,7 @@ OKOOO_BROWSER_E2E=1 python3 -m unittest test_okooo_browser
 
 ### 3. 把欧战当成五大联赛 SoT 写回
 
-错误。欧战 / 杯赛默认走 `archive_only` 路径（仅归档 + 赛果同步 + 准确率），不写五大联赛 `teams_2025-26.md`、不写 `MEMORY.md`、不进 RAG。
+错误。欧战 / 杯赛默认走 `archive_only` 路径（仅归档 + 赛果同步 + 准确率），不写五大联赛 `teams_{season}.md`、不写 `MEMORY.md`、不进 RAG。
 
 ### 4. 直接改旧模板目录当正式输出
 
@@ -335,6 +348,13 @@ OKOOO_BROWSER_E2E=1 python3 -m unittest test_okooo_browser
 - `README.md`
 - `ODDS_FETCH_GUIDE.md`
 - `docs/INDEX.md`
+- `docs/PREDICTION_FLOW_CURRENT.md`
+- `docs/five_leagues_market_model_overview.md`
+- `docs/premier_league_market_model.md`
+- `docs/la_liga_market_model.md`
+- `docs/bundesliga_market_model.md`
+- `docs/ligue_1_market_model.md`
+- `docs/serie_a_fullseason_market_model.md`
 - `docs/PRD_足球预测系统_2026.md`
 - `docs/upset_warning_guide.md`
 

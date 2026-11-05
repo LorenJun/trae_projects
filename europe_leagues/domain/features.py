@@ -1,6 +1,7 @@
 """模块说明：负责特征补强、EWMA 近况学习与 analysis_context 预处理。"""
 
 from __future__ import annotations
+from storage.frozen_inputs import open
 
 import json
 import os
@@ -66,6 +67,19 @@ def auto_enrich_team_context_if_enabled(
         return
 
     diag: Dict[str, Any] = {'attempted': True, 'ok': False, 'provider': 'sofascore'}
+    as_of_date = str(analysis_context.get('as_of_date') or '').strip()[:10]
+    if as_of_date:
+        # Sofascore exposes the current recent-match window, not a historical
+        # point-in-time snapshot. Using it during replay makes the same match
+        # depend on run order/time and leaks post-match information.
+        diag.update({
+            'attempted': False,
+            'skipped': 'historical_replay_requires_frozen_team_context',
+            'as_of_date': as_of_date,
+        })
+        realtime_context_applied['team_context'] = diag
+        return
+
     try:
         alias_map = load_team_alias_map(base_dir)
         home_aliases = aliases_for_team(alias_map, league_code, home_team)
@@ -304,37 +318,28 @@ class TeamEWMALearning:
     def _teams_md_path(self, league_code: str) -> str:
         return self.teams_store.path_for_league(league_code)
 
-    def _iter_finished_team_matches(
+    def _previous_season_teams_md_path(self, league_code: str) -> Optional[str]:
+        try:
+            return self.teams_store.previous_season_path_for_league(league_code)
+        except Exception:
+            return None
+
+    def _parse_finished_from_path(
         self,
-        league_code: str,
+        path: str,
         team_name: str,
-        before_date: str,
-        max_matches: int = 12,
+        cutoff: datetime,
     ) -> List[Dict[str, Any]]:
-        cache_params = {
-            'league': league_code,
-            'team': team_name,
-            'before_date': before_date,
-            'max_matches': max_matches,
-        }
-        cached = self.cache.get('team_finished_matches', cache_params, ttl_hours=12)
-        if cached:
-            return cached
-
-        path = self._teams_md_path(league_code)
-        if not os.path.exists(path):
+        """从单个 teams md 文件解析某队 cutoff 之前的已完赛记录。"""
+        if not path or not os.path.exists(path):
             return []
-        cutoff = self._safe_date(before_date)
-        if not cutoff:
-            return []
-
-        rows: List[Dict[str, Any]] = []
         try:
             with open(path, 'r', encoding='utf-8') as f:
                 lines = f.read().splitlines()
         except Exception:
             return []
 
+        rows: List[Dict[str, Any]] = []
         for line in lines:
             if not line.startswith('| 20'):
                 continue
@@ -363,6 +368,41 @@ class TeamEWMALearning:
                 'points': self._points_for_result(team_goals, opp_goals),
                 'score': score,
             })
+        return rows
+
+    def _iter_finished_team_matches(
+        self,
+        league_code: str,
+        team_name: str,
+        before_date: str,
+        max_matches: int = 12,
+    ) -> List[Dict[str, Any]]:
+        cache_params = {
+            'league': league_code,
+            'team': team_name,
+            'before_date': before_date,
+            'max_matches': max_matches,
+        }
+        cached = self.cache.get('team_finished_matches', cache_params, ttl_hours=12)
+        if cached:
+            return cached
+
+        cutoff = self._safe_date(before_date)
+        if not cutoff:
+            return []
+
+        # 先读当前赛季；赛季初已完赛过少（不足 max_matches）时跨赛季回溯上赛季补足，
+        # 让德甲/法甲等新赛季开赛不久的联赛也能拿到足够近期战绩驱动 recent_form。
+        rows = self._parse_finished_from_path(self._teams_md_path(league_code), team_name, cutoff)
+        if len(rows) < max_matches:
+            prev_path = self._previous_season_teams_md_path(league_code)
+            if prev_path:
+                seen = {row['date'] + '|' + row['score'] + '|' + row['opponent'] for row in rows}
+                for row in self._parse_finished_from_path(prev_path, team_name, cutoff):
+                    key = row['date'] + '|' + row['score'] + '|' + row['opponent']
+                    if key not in seen:
+                        seen.add(key)
+                        rows.append(row)
 
         rows.sort(key=lambda row: row['date'], reverse=True)
         rows = rows[:max_matches]
@@ -378,6 +418,7 @@ class TeamEWMALearning:
         n10: int = 10,
     ) -> Dict[str, Any]:
         cache_params = {
+            'feature_version': 'chronological_ewma_v2',
             'league': league_code,
             'team': team_name,
             'match_date': match_date,
@@ -420,10 +461,10 @@ class TeamEWMALearning:
                 'n10': min(n10, len(rows)),
             },
             'ewma': {
-                'points_5': round(float(self._ewma(points[:min(n5, len(points))], alpha_5)), 3) if points else None,
-                'points_10': round(float(self._ewma(points[:min(n10, len(points))], alpha_10)), 3) if points else None,
-                'gf_5': round(float(self._ewma(goals_for[:min(n5, len(goals_for))], alpha_5)), 3) if goals_for else None,
-                'ga_5': round(float(self._ewma(goals_against[:min(n5, len(goals_against))], alpha_5)), 3) if goals_against else None,
+                'points_5': round(float(self._ewma(list(reversed(points[:min(n5, len(points))])), alpha_5)), 3) if points else None,
+                'points_10': round(float(self._ewma(list(reversed(points[:min(n10, len(points))])), alpha_10)), 3) if points else None,
+                'gf_5': round(float(self._ewma(list(reversed(goals_for[:min(n5, len(goals_for))])), alpha_5)), 3) if goals_for else None,
+                'ga_5': round(float(self._ewma(list(reversed(goals_against[:min(n5, len(goals_against))])), alpha_5)), 3) if goals_against else None,
             },
             'rates': {
                 'win_rate_5': round(win_rate(5), 3),
@@ -444,6 +485,19 @@ class TeamEWMALearning:
                 }
                 for row in rows[:5]
             ],
+            'feature_version': 'chronological_ewma_v2',
+            'history_cutoff_exclusive': match_date,
+            'venue_recent': {
+                venue: {
+                    'sample_size': len(selected),
+                    'gf': round(sum(row['team_goals'] for row in selected) / len(selected), 3) if selected else None,
+                    'ga': round(sum(row['opp_goals'] for row in selected) / len(selected), 3) if selected else None,
+                }
+                for venue, selected in (
+                    ('home', [row for row in rows if row['is_home']][:5]),
+                    ('away', [row for row in rows if not row['is_home']][:5]),
+                )
+            },
         }
         ewma_pts_5 = feature['ewma']['points_5']
         feature['form_scale'] = derive_form_from_recent(ewma_pts_5 if ewma_pts_5 is not None else 1, 1)

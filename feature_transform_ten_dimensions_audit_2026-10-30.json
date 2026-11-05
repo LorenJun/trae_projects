@@ -1,0 +1,87 @@
+{
+  "checks": [
+    {
+      "feature": "home_xg_for_mean",
+      "unit": "expected_goals_per_match",
+      "value": 2.2,
+      "expected": 2.2,
+      "sample_count": 2,
+      "passed": true
+    },
+    {
+      "feature": "home_xg_against_mean",
+      "unit": "expected_goals_per_match",
+      "value": 0.7,
+      "expected": 0.7,
+      "sample_count": 2,
+      "passed": true
+    },
+    {
+      "feature": "home_goals_for_mean",
+      "unit": "goals_per_match",
+      "value": 2.5,
+      "expected": 2.5,
+      "sample_count": 2,
+      "passed": true
+    },
+    {
+      "feature": "home_goals_against_mean",
+      "unit": "goals_per_match",
+      "value": 0.5,
+      "expected": 0.5,
+      "sample_count": 2,
+      "passed": true
+    },
+    {
+      "feature": "home_sample_count",
+      "unit": "matches",
+      "value": 2,
+      "expected": 2,
+      "sample_count": 2,
+      "passed": true
+    },
+    {
+      "feature": "away_xg_for_mean",
+      "unit": "expected_goals_per_match",
+      "value": 0.7,
+      "expected": 0.7,
+      "sample_count": 2,
+      "passed": true
+    },
+    {
+      "feature": "away_xg_against_mean",
+      "unit": "expected_goals_per_match",
+      "value": 2.2,
+      "expected": 2.2,
+      "sample_count": 2,
+      "passed": true
+    },
+    {
+      "feature": "away_goals_for_mean",
+      "unit": "goals_per_match",
+      "value": 0.5,
+      "expected": 0.5,
+      "sample_count": 2,
+      "passed": true
+    },
+    {
+      "feature": "away_goals_against_mean",
+      "unit": "goals_per_match",
+      "value": 2.5,
+      "expected": 2.5,
+      "sample_count": 2,
+      "passed": true
+    },
+    {
+      "feature": "away_sample_count",
+      "unit": "matches",
+      "value": 2,
+      "expected": 2,
+      "sample_count": 2,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "production_writes": 0,
+  "scope": "isolated_explicit_frozen_sample_queue"
+}

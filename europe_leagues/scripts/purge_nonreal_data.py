@@ -65,15 +65,19 @@ def _build_truth_index(base_dir: Path) -> Tuple[Dict[str, Set[Tuple[str, str, st
     schedule_index: Dict[str, Set[Tuple[str, str, str]]] = defaultdict(set)
     team_sets: Dict[str, Set[str]] = defaultdict(set)
     for league in FIVE_LEAGUES:
-        text = (base_dir / league / "teams_2025-26.md").read_text(encoding="utf-8")
-        for match in TEAM_TABLE_RE.finditer(text):
-            team_sets[league].add(_norm_name(alias_map, league, match.group(1)))
-        for match in SCHEDULE_ROW_RE.finditer(text):
-            match_date = match.group(1).strip()
-            home_team = _norm_name(alias_map, league, match.group(3))
-            away_team = _norm_name(alias_map, league, match.group(5))
-            if match_date and home_team and away_team:
-                schedule_index[league].add((match_date, home_team, away_team))
+        # Purge scans historical runtime data, so every checked-in season is a
+        # valid SoT. Restricting this to one hard-coded season can classify an
+        # entire newer (or older) season as non-real and delete valid samples.
+        for teams_path in sorted((base_dir / league).glob("teams_*.md")):
+            text = teams_path.read_text(encoding="utf-8")
+            for match in TEAM_TABLE_RE.finditer(text):
+                team_sets[league].add(_norm_name(alias_map, league, match.group(1)))
+            for match in SCHEDULE_ROW_RE.finditer(text):
+                match_date = match.group(1).strip()
+                home_team = _norm_name(alias_map, league, match.group(3))
+                away_team = _norm_name(alias_map, league, match.group(5))
+                if match_date and home_team and away_team:
+                    schedule_index[league].add((match_date, home_team, away_team))
     return schedule_index, team_sets
 
 
@@ -196,7 +200,8 @@ def _scan_archive(
 
 
 def _purge_archive(archive_path: Path, bad_ids: Set[str]) -> int:
-    archive = _load_json(archive_path, {})
+    from storage._jsonio import read_snapshot, commit_snapshot
+    archive = read_snapshot(archive_path)
     if not isinstance(archive, dict):
         return 0
     removed = 0
@@ -204,7 +209,7 @@ def _purge_archive(archive_path: Path, bad_ids: Set[str]) -> int:
         if bad_id in archive:
             del archive[bad_id]
             removed += 1
-    _write_json(archive_path, archive)
+    commit_snapshot(archive_path, archive)
     return removed
 
 
@@ -251,7 +256,8 @@ def _scan_registry(
 
 
 def _purge_registry(registry_path: Path, bad_ids: Set[str]) -> int:
-    registry = _load_json(registry_path, {})
+    from storage._jsonio import read_snapshot, commit_snapshot
+    registry = read_snapshot(registry_path)
     if not isinstance(registry, dict):
         return 0
     removed = 0
@@ -259,7 +265,7 @@ def _purge_registry(registry_path: Path, bad_ids: Set[str]) -> int:
         if bad_id in registry:
             del registry[bad_id]
             removed += 1
-    _write_json(registry_path, registry)
+    commit_snapshot(registry_path, registry)
     return removed
 
 

@@ -1,0 +1,77 @@
+{
+  "scope": "published_team_xg_distribution_raw_reparse_audit_separate",
+  "complete": 3950,
+  "leagues": {
+    "premier_league": {
+      "matches": 849,
+      "quantiles": {
+        "min": 0.04,
+        "p25": 0.82,
+        "p50": 1.3050000000000002,
+        "p75": 1.86,
+        "p95": 2.9414999999999987,
+        "max": 5.63
+      },
+      "zero_xg_event_ids": [],
+      "invalid_values": 0
+    },
+    "bundesliga": {
+      "matches": 683,
+      "quantiles": {
+        "min": 0.0,
+        "p25": 0.89,
+        "p50": 1.37,
+        "p75": 2.04,
+        "p95": 3.3175,
+        "max": 6.02
+      },
+      "zero_xg_event_ids": [
+        "4534571"
+      ],
+      "invalid_values": 0
+    },
+    "la_liga": {
+      "matches": 868,
+      "quantiles": {
+        "min": 0.0,
+        "p25": 0.73,
+        "p50": 1.17,
+        "p75": 1.83,
+        "p95": 2.8725,
+        "max": 6.74
+      },
+      "zero_xg_event_ids": [
+        "4507005"
+      ],
+      "invalid_values": 0
+    },
+    "ligue_1": {
+      "matches": 692,
+      "quantiles": {
+        "min": 0.03,
+        "p25": 0.8,
+        "p50": 1.315,
+        "p75": 1.99,
+        "p95": 3.278499999999999,
+        "max": 6.43
+      },
+      "zero_xg_event_ids": [],
+      "invalid_values": 0
+    },
+    "serie_a": {
+      "matches": 858,
+      "quantiles": {
+        "min": 0.0,
+        "p25": 0.68,
+        "p50": 1.15,
+        "p75": 1.73,
+        "p95": 2.7025,
+        "max": 5.44
+      },
+      "zero_xg_event_ids": [
+        "4803390"
+      ],
+      "invalid_values": 0
+    }
+  }
+}
