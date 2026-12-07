@@ -5,15 +5,9 @@ extractor (_extract_all_markets_with_fallback) to pull 欧赔/亚值/大小球/�
 from okooo's history.php hub. Results are written one JSON per match under
 out_of_sample/world_cup_2022/odds/ and progress is resumable.
 
-Anti-verification strategy (device-pool rotation + breaker cooldown):
-  okooo guards a fixed IP with a slider wall scored on behaviour + burst rate.
-  The module already rotates a 500-profile / 5-device-pool fingerprint on every
-  request and does one cross-pool re-entry. The remaining stall is the 600s
-  per-match verification breaker: once a wall trips, further attempts short
-  circuit as ttl_circuit_open. So we work in ROUNDS — each round only retries
-  matches that still lack usable odds, first CLEARING their breaker so a fresh
-  device-pool profile gets a clean attempt, with a cooldown between rounds to
-  let the IP behaviour score relax.
+Access policy: rounds may retry ordinary incomplete extraction, but a website
+challenge/denial pauses the entire local collector. Active breakers are never
+cleared to force another attempt; only expired match entries may be pruned.
 """
 from __future__ import annotations
 
@@ -26,7 +20,7 @@ from typing import Any, Dict, List
 
 import okooo_save_snapshot as oss
 from runtime.browser import resolve_chrome_path
-from runtime.okooo_access import _BREAKER_FILE_NAME, _runtime_file
+from runtime.okooo_access import assert_okooo_access_allowed, prune_expired_okooo_breakers
 
 BASE = oss._default_data_root() / "out_of_sample" / "world_cup_2022"
 MANIFEST = BASE / "manifest.json"
@@ -40,27 +34,8 @@ def _has_usable(payload: Dict[str, Any]) -> bool:
 
 
 def _clear_breaker_for(match_ids: List[str]) -> int:
-    """Remove any open verification-breaker entries for the given match ids so a
-    fresh device-pool retry is not short-circuited by ttl_circuit_open."""
-    path = _runtime_file(BASE_DIR, _BREAKER_FILE_NAME)
-    if not path.exists():
-        return 0
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return 0
-    if not isinstance(data, dict):
-        return 0
-    wanted = set(str(m) for m in match_ids)
-    removed = 0
-    for key in list(data.keys()):
-        mid = str(key).split("::", 1)[0]
-        if mid in wanted:
-            data.pop(key, None)
-            removed += 1
-    if removed:
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    return removed
+    """Compatibility name: prune expired entries only."""
+    return prune_expired_okooo_breakers(BASE_DIR, match_ids)
 
 
 def _pending(matches: List[Dict[str, Any]], force: bool) -> List[Dict[str, Any]]:
@@ -92,10 +67,11 @@ def _fetch_one(m: Dict[str, Any], port: int) -> bool:
     try:
         all_markets = oss._run_with_verification_reentry(
             lambda cf, sp: oss._extract_all_markets_with_fallback(
-                mid, history_url, cf, sp, base_dir=BASE_DIR, odds_fresh_session_recovery=True
+                mid, history_url, cf, sp, base_dir=BASE_DIR, odds_fresh_session_recovery=False
             ),
             client_factory,
             session_prefix,
+            enabled=False,
         )
     except Exception as exc:
         all_markets = {"_error": str(exc)[:300]}
@@ -151,6 +127,7 @@ def main() -> None:
     port = int(meta.get("port") or args.chrome_port)
 
     for rnd in range(1, args.rounds + 1):
+        assert_okooo_access_allowed(BASE_DIR)
         pending = _pending(matches, force=args.force and rnd == 1)
         if args.limit:
             pending = pending[: args.limit]
@@ -161,6 +138,7 @@ def main() -> None:
         print(f"[round {rnd}/{args.rounds}] pending={len(pending)} breaker_cleared={cleared}")
         got = 0
         for i, m in enumerate(pending, start=1):
+            assert_okooo_access_allowed(BASE_DIR)
             mid = str(m.get("match_id"))
             ok = _fetch_one(m, port)
             got += int(ok)

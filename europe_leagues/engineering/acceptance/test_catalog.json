@@ -1,0 +1,2711 @@
+{
+  "schema_version": "engineering_test_catalog_v1",
+  "observed_at": "2026-11-25",
+  "revised_at": "2026-11-26",
+  "application_dir": "/Users/bytedance/trae_projects/europe_leagues",
+  "status": "DESIGNED_NOT_EXECUTED",
+  "revision_note": "2026-11-26 项目内工程运行器（app/harness engineering_agents、test_engineering_agents、config 模板）已删除，规范改为宿主（TRAE）直接按 engineering/ 角色与契约协作；本目录同步移除该测试模块及调度组中的运行器来源，模块数 165 改为 164。其余 164 个模块散列保持删除前原值。目录仍是计划清单，不自动继承任何全量通过结论。",
+  "inventory_source_sha256": "9fa109deae5c3bceeaf3693af30bdcd9f5dbbc072c02937c413b4e8518366c29",
+  "test_module_count": 164,
+  "test_inventory": [
+    {
+      "path": "europe_leagues/test_accuracy_metrics.py",
+      "module": "test_accuracy_metrics",
+      "sha256": "50cb0d5461126e4058a22e887716b6d1e63d1f381db1ba44529ced069cfeaaee",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_actuarial_calibration.py",
+      "module": "test_actuarial_calibration",
+      "sha256": "63d011d4ff948dba4208f242905324a90a8948dc1e2c73bbd78a4863c424bfa6",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_adjustment_ledger.py",
+      "module": "test_adjustment_ledger",
+      "sha256": "27a5bc204c3f8be654506f482f99c91cfd0cddb86a3f8067ea1fea800b0a99bf",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_algorithm_fixes.py",
+      "module": "test_algorithm_fixes",
+      "sha256": "656b03568bbf8eba1e965854d3810871b6e7e5c09cac3de79e10993e1b292520",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_audit_model_optimization.py",
+      "module": "test_audit_model_optimization",
+      "sha256": "d261f7ddda50eeae9eaffb16fa949cb7c976e00a72d7448c60d539a02a91a5f5",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_betting_decision.py",
+      "module": "test_betting_decision",
+      "sha256": "ad19d8560ead5db9cad4d74833a5869f63798cb17b8d6d66135b397e01a84a49",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_betting_walk_forward.py",
+      "module": "test_betting_walk_forward",
+      "sha256": "ac8b558852c5a37c42b26a32d5472eccfadd48452f32bc122d1cca7601acf9e9",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_build_accuracy_dashboard.py",
+      "module": "test_build_accuracy_dashboard",
+      "sha256": "db930ae7317ffb74550651fef682055d615e82e9bbd8b95e8135ec0c82ecf569",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_build_league_daily_html.py",
+      "module": "test_build_league_daily_html",
+      "sha256": "9fd8b561e7a7b5c49e4d83b56a28626e1a7ffa95185d9e2d1e1f0e098fe47f51",
+      "areas": [
+        "publication"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_bundesliga_strategy.py",
+      "module": "test_bundesliga_strategy",
+      "sha256": "c3d30dec8ed6d7f1803309da8130b61049bc63bccf1dcc9b15311c5eaffc908b",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_candidate_backup.py",
+      "module": "test_candidate_backup",
+      "sha256": "e6bf0da1fb08c202dc76b0772e1b8677941881140185da06af40454387ff2e14",
+      "areas": [
+        "storage"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_candidate_calendar_boundary.py",
+      "module": "test_candidate_calendar_boundary",
+      "sha256": "8e22e8be5c5acfaa039411d20669ad954ad4eeda9eef7559b227387ad230fa1e",
+      "areas": [
+        "time",
+        "storage"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_candidate_commands.py",
+      "module": "test_candidate_commands",
+      "sha256": "6adfcad3442c33533e643728f8ed77a6bf479b6920d977ebc008a16dc3a6993e",
+      "areas": [
+        "entry"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_candidate_evaluation.py",
+      "module": "test_candidate_evaluation",
+      "sha256": "7aaf1fcfb50bcfae302f4af5fc3d041fd698a8fe220909590c9251523b9c32cd",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_candidate_fingerprint_io.py",
+      "module": "test_candidate_fingerprint_io",
+      "sha256": "8ea5d1b6cdd99881a12ab25c965c4bf50d9aaa7b91c977505f60fa86b8e0e5c7",
+      "areas": [
+        "storage"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_candidate_import_bindings.py",
+      "module": "test_candidate_import_bindings",
+      "sha256": "f0a2556084d004337d29922887fccc901513ae54b145e5f3b20ad3774eb38244",
+      "areas": [
+        "entry"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_causal_ratings.py",
+      "module": "test_causal_ratings",
+      "sha256": "ee470e43bb8940b0d98e60954eba1e5a694fdcb048dccc653d7497dabad053c2",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_cli_persistence.py",
+      "module": "test_cli_persistence",
+      "sha256": "6a5f21825b7d6360e3b0925d8f6ee3606d59bc5a80374bf08e74cbb2d5c2df25",
+      "areas": [
+        "entry"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_club_fallback_strength.py",
+      "module": "test_club_fallback_strength",
+      "sha256": "244cf4b679eb6b1ee59a56907846b75150214ddc9159982078edbfe9480219cc",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_code_version.py",
+      "module": "test_code_version",
+      "sha256": "c20c81c77daaa2ba28705a659bb08057d41b10144f33fa7b4c9ab88db9f4df78",
+      "areas": [
+        "scheduler"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_competition_registry.py",
+      "module": "test_competition_registry",
+      "sha256": "1eeda87fb243aa14d61275177f47447dcc6386564d28c95c528a047755a9f8a5",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_convergence.py",
+      "module": "test_convergence",
+      "sha256": "52bfde6770cb38e2ce50ec1752cbd74820b79c138db3d6359f9fc677ef13441d",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_daily_auto_predict.py",
+      "module": "test_daily_auto_predict",
+      "sha256": "ef635a115168ed8637fe4c9dd2f5d587a9ee91abdb55bdcfb646218db531fe3a",
+      "areas": [
+        "scheduler"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_data_collector.py",
+      "module": "test_data_collector",
+      "sha256": "e715f20242ee5f70ec9980dae7d600edbd64ab40c5938656e5a293f2f6443c36",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_decision_integration.py",
+      "module": "test_decision_integration",
+      "sha256": "dbe344a7ed43991a7a526a35ec1460acd48aef16fd733a395c6c2880bf3461b6",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_direction_market_training.py",
+      "module": "test_direction_market_training",
+      "sha256": "0d763c670635c718bed700a9a471c2030e7ebdfe9126a9c99951046303be25f6",
+      "areas": [
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_draw_classifier.py",
+      "module": "test_draw_classifier",
+      "sha256": "ceaaa55a38824bd573d92ef0bd5989ad993fc8db3adc79beea5a01d134c089c3",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_draw_early_season.py",
+      "module": "test_draw_early_season",
+      "sha256": "5e89b82d95e1ba167c2deaccc9ba627e2d8b7860f7acf55447a74fd3297aafa6",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_draw_joint_model.py",
+      "module": "test_draw_joint_model",
+      "sha256": "64fbbb5345c6e67931154336a3a3f317119b0dbcc3b6889027124a20a93a629c",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_draw_market_model.py",
+      "module": "test_draw_market_model",
+      "sha256": "3ae18a5d72f6d869316832a6d52676d5f42f2eb67e8cc421d149899c5556d03f",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_draw_pipeline_repairs.py",
+      "module": "test_draw_pipeline_repairs",
+      "sha256": "f01ac67ab8650de999a07c23d68ae1096a492b6bf5b0eaf963a29db5d23e3649",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_draw_recall_boundaries.py",
+      "module": "test_draw_recall_boundaries",
+      "sha256": "c65b3141922beb0646d71676260917c86f4702fa18cd1ed7b04770501526a681",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_draw_state_fusion_repair.py",
+      "module": "test_draw_state_fusion_repair",
+      "sha256": "dd7622026ad8a1cd51ec7f8ce95dcf150e1cd994e489d26968df64413f8d5e08",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_epl_ou_market_validation.py",
+      "module": "test_epl_ou_market_validation",
+      "sha256": "b63ea8f0d9bac2ec2c4338d4efa9fcf6804492cbc274197401ca84856d0fcebb",
+      "areas": [
+        "joint"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_euro_upset_similarity.py",
+      "module": "test_euro_upset_similarity",
+      "sha256": "a6ef140aadf6aec97e895d93bc98fd6b3118b69e4cbf9a36f90909512f814d6f",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_favorite_anomaly.py",
+      "module": "test_favorite_anomaly",
+      "sha256": "b6787ff42edab22643b245a09417cd8539b638ef56a533468f17299932ce1537",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_favorite_knowledge.py",
+      "module": "test_favorite_knowledge",
+      "sha256": "87abf74e5a41e794258f5f7dcccf89189d640ba2d757562f40fc3b6d43cd1ef7",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_feature_dependency_edges.py",
+      "module": "test_feature_dependency_edges",
+      "sha256": "1cbe3d4d3d1af8c3351fbf6d055ed4a2c6ad4309e8b392ad99209b8aa86a8c6d",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_feature_transform_qualification.py",
+      "module": "test_feature_transform_qualification",
+      "sha256": "ae61dfd0ce7fe0be3d61abfc5226dba5f579bf202c8c30b18792cdfdc2683000",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_feishu_card.py",
+      "module": "test_feishu_card",
+      "sha256": "57e0bca66a2f87cfa73d3a43e3297f49e4a6d6b70f1553e50ee22d8328e90e74",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_feishu_image_sender.py",
+      "module": "test_feishu_image_sender",
+      "sha256": "3dddc82c163ac8bdb1723541749043eef35c09ff5c216abbf8d702112698997a",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_fixture_alias_identity.py",
+      "module": "test_fixture_alias_identity",
+      "sha256": "479c7bdf246d458a0cb417ff80a78e6bf258f0439cfc67bab7aba7259590d0f2",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_flow_recovery_integrity.py",
+      "module": "test_flow_recovery_integrity",
+      "sha256": "68532ebae50bb5b748f8485f23aeaa29e9e7d9ae522be3467cfd95dc46a0765b",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_football_pool.py",
+      "module": "test_football_pool",
+      "sha256": "5bc3903a0fb5c00a654c74d372332542c9e2eb2886158dec4ebba43e1767fda3",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_force_refresh_defaults.py",
+      "module": "test_force_refresh_defaults",
+      "sha256": "111dd606e408c4b30aedff7a7553f545d19db06dbdc9d40eb2a3b16c8a50b215",
+      "areas": [
+        "entry"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_format_score_ou_note.py",
+      "module": "test_format_score_ou_note",
+      "sha256": "c3b1a906383865f59dba3197fb65e960cb6a0244b146eed46db840090f1e0f2a",
+      "areas": [
+        "joint",
+        "publication"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_fotmob_history.py",
+      "module": "test_fotmob_history",
+      "sha256": "9b953686c0ac34742b565424ba7e5b06fa5f32a66e8af3e89342b073f624d497",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_fourteen_issue_markdown.py",
+      "module": "test_fourteen_issue_markdown",
+      "sha256": "a02943be86f1bfed880eaad86969d6ac90b736d5b9fca8eab6065d38f235ec8b",
+      "areas": [
+        "fourteen",
+        "publication"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_fourteen_market_trial.py",
+      "module": "test_fourteen_market_trial",
+      "sha256": "0c2951aae398914509802b6ccbb396e2da84cc82abd32cf05446a9f801ed06d4",
+      "areas": [
+        "fourteen"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_freeze_scoring.py",
+      "module": "test_freeze_scoring",
+      "sha256": "cc1580da9031685f61b6ca4813127f3e5fc33839b441ed4bcca36615956468d8",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_frozen_inputs.py",
+      "module": "test_frozen_inputs",
+      "sha256": "a5405e84dc9158a07c0ba2a7cea5f4f78c465411b624dd33836f0b32a323c379",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_fusion_learning.py",
+      "module": "test_fusion_learning",
+      "sha256": "168f5cf59a68e3f6411d4d87ce19529840a1e4956c414b82a86fedbf2e0917d7",
+      "areas": [
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_goal_distribution_generation.py",
+      "module": "test_goal_distribution_generation",
+      "sha256": "57f99059cc1204df4b3777730f1471e66084a2da43946532453a098a40880b2d",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_group_stakes.py",
+      "module": "test_group_stakes",
+      "sha256": "123228f181df1b2ea422d2d7156fc8e283915b45346b7dcc4b6f09465413db72",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_historical_native.py",
+      "module": "test_historical_native",
+      "sha256": "b639f028b2f868ab6966ae027cd1530087dd9eb8c496a051c21db77521d415d6",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_increment_audit.py",
+      "module": "test_increment_audit",
+      "sha256": "b51490478a0a4db82f6de9f53168c39001a38675fb0b7efda722a177a2a27c28",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_inference_consumption.py",
+      "module": "test_inference_consumption",
+      "sha256": "b96287728a0649972cbe9f849e2d6fc05ae74ff01796144ef568430c543c2a5b",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_inference_score_tail_restore.py",
+      "module": "test_inference_score_tail_restore",
+      "sha256": "8e7efb1fc897bcc919255606617186c38dad0ee3a9ae2aa6bbd286aa5b0e845a",
+      "areas": [
+        "joint"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_input_objects.py",
+      "module": "test_input_objects",
+      "sha256": "f969782212ddfc524aeba6c6fbc5b32ea93b5e2a3d8862bbb9beec118e479c1e",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_international_return.py",
+      "module": "test_international_return",
+      "sha256": "6764ed8375e6ad5a3e206c7158dcc62cae0513db0a549b214ec263d99e1d610a",
+      "areas": [
+        "national"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_json_io.py",
+      "module": "test_json_io",
+      "sha256": "6b0ba11a3459fe3993d777106358391a22adcb47ac4c45ec190ac3ff760c109a",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_la_liga_strategy.py",
+      "module": "test_la_liga_strategy",
+      "sha256": "0414c51083a4ad93eaa7d475530d64ba4df8dcf85faf5184e1ca1ecccbeac210",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_league_clean_shot_runtime.py",
+      "module": "test_league_clean_shot_runtime",
+      "sha256": "8ab94fc0b2e0e4758ef41943bcff7a5f71cb01a46f82436bdf227edd8d9d983a",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_league_feature_population.py",
+      "module": "test_league_feature_population",
+      "sha256": "eb4e715b0ddbaf6fa093d24ecb9a97f43c82bce1d87631dffc3873d0f7518505",
+      "areas": [
+        "model",
+        "maintenance"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_league_optimization_integrity.py",
+      "module": "test_league_optimization_integrity",
+      "sha256": "2cf440e21a8af17e8ff90a45b7b32a6096cfb5e924ba115ff9eaea32301fba79",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_league_totals_water.py",
+      "module": "test_league_totals_water",
+      "sha256": "b0682f76db6d3827626b298e94dd3c7a299ac828de5d21450979f0ea9793d9d8",
+      "areas": [
+        "joint"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_lightweight_memory_prediction.py",
+      "module": "test_lightweight_memory_prediction",
+      "sha256": "45b9c96e92af9e53e3fbd11e977bde835ec4a035b1fef675ac92916443d5cc40",
+      "areas": [
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_lightweight_score_projection.py",
+      "module": "test_lightweight_score_projection",
+      "sha256": "e3c5ecaee45ed1f2d0c3e9ad53953ea50c30ea1a413dc55cbd4f3e559e32a091",
+      "areas": [
+        "joint"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_ligue1_player_assets.py",
+      "module": "test_ligue1_player_assets",
+      "sha256": "80614769e777306c267fd96575ce419d6fd7e7ac73f1db11b7ec9091ba38d3f5",
+      "areas": [
+        "maintenance"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_ligue_1_strategy.py",
+      "module": "test_ligue_1_strategy",
+      "sha256": "72a632477530b808f2685a27a94693f66f603c747c9af776fbb5c7279d4e451f",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_lineup_lambda_adjustment.py",
+      "module": "test_lineup_lambda_adjustment",
+      "sha256": "b5af95f1b9b2cd98227b6f7d48439609de9612133951ee64e20bd850cdc956e8",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_live_refresh_service.py",
+      "module": "test_live_refresh_service",
+      "sha256": "4d8df8d87795719f265e7a97b53b0c7fd8db3571e5d789ecee9d34e9849225f8",
+      "areas": [
+        "repair"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_loop_controller.py",
+      "module": "test_loop_controller",
+      "sha256": "12d1e4551183a122436c7cfd06f60e9de0c2884c8a02cf00e0ca7fe16570264d",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_maintenance_safety.py",
+      "module": "test_maintenance_safety",
+      "sha256": "a1e98fd4ac36231bd15d659254e1e0fd8eb7109fe46aca0df08319018c57ef21",
+      "areas": [
+        "maintenance"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_manifest_acceptance.py",
+      "module": "test_manifest_acceptance",
+      "sha256": "141649ca4ca8102e087c62a80e263130afdf0f7753209a4a6184fbef4c199572",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_capture_native.py",
+      "module": "test_market_capture_native",
+      "sha256": "b143ff9c813fda9ac14803bc60afdcfe7bddef992f2154ca1e6fbf0cedde9ebd",
+      "areas": [
+        "acquisition",
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_change_integrity.py",
+      "module": "test_market_change_integrity",
+      "sha256": "13d178c8404e1810a4174cb197d792f8d75a84c7d1c6ac391af91680952cab22",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_devig.py",
+      "module": "test_market_devig",
+      "sha256": "7d2ecca5570fbaf112bf7f0624c814853485912d54483c24c6895f773257fa79",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_evidence_gates.py",
+      "module": "test_market_evidence_gates",
+      "sha256": "3d21717b665c724e0ce71c8e0f6bb16972f810752a8782f35e636205fe51c32c",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_fusion.py",
+      "module": "test_market_fusion",
+      "sha256": "f960c19c1e9b5fb6590ff270e34e017c6a9d1fa70e1d998842fd6e018e0f432a",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_policy.py",
+      "module": "test_market_policy",
+      "sha256": "5f7263ad8725528966cf85dc438f7c5c837046846caf3f257dd631b9699eaf85",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_process.py",
+      "module": "test_market_process",
+      "sha256": "62446079fc14c11424dafead9c72b329a8882c77364106c83aaecea9c3185d92",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_repair_budget.py",
+      "module": "test_market_repair_budget",
+      "sha256": "52dc347fd6612f29fbdd5b7060fc02915673100e17e90d5c19a4a01431bd61f6",
+      "areas": [
+        "repair"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_review_snapshot.py",
+      "module": "test_market_review_snapshot",
+      "sha256": "28cf6f8ef12829941fc0e197a6afb8f24cf469fe73bb25e8fd2086ba2c25954a",
+      "areas": [
+        "acquisition"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_market_snapshot_lookup.py",
+      "module": "test_market_snapshot_lookup",
+      "sha256": "17d2d4cdc4ac93185d40f0e80ec7b82cb9bfc37c630f7c2b3a34d616accd7227",
+      "areas": [
+        "acquisition"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_match_intelligence_new_season_profile.py",
+      "module": "test_match_intelligence_new_season_profile",
+      "sha256": "76d5b9112cba6efddc3e4836efd43e0175c4e02a78a9e2fa0b34ae62deaba794",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_memory_transactions.py",
+      "module": "test_memory_transactions",
+      "sha256": "d5a5f21ae91edbaa1da832a3c1074a700cdd0d7f8624b912765d5421cc83f51b",
+      "areas": [
+        "storage"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_missing_feature_contract.py",
+      "module": "test_missing_feature_contract",
+      "sha256": "997234dbd6af5d4c71e483d67d49f21484d69d794c04c23c9057e240d2389740",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_model_validation.py",
+      "module": "test_model_validation",
+      "sha256": "1541f3e2e9106209708de067f00623d30cb4004b2e647d58bc04470ed0463a27",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_national_fallback_strength.py",
+      "module": "test_national_fallback_strength",
+      "sha256": "f6fa85652bf2f0aa722e0a9c9c5514d57351f2fb26b527b0ab0ea2f518afc617",
+      "areas": [
+        "model",
+        "national"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_native_fixture_helpers.py",
+      "module": "test_native_fixture_helpers",
+      "sha256": "7e9a2c190424b6a00e8a0fc345394c47f5606347895a9db9cb43fccc110588a9",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_native_inference.py",
+      "module": "test_native_inference",
+      "sha256": "b3de40430408ee73a85b6cca2b16c29822fe630d2c28cd52eb0a97789160c09a",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_native_leaf_qualification.py",
+      "module": "test_native_leaf_qualification",
+      "sha256": "c282b47aca68c656294b5f105c53e12625fad553578d1a345e707d3eb544cef2",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_native_source_backup.py",
+      "module": "test_native_source_backup",
+      "sha256": "77d73ed2f8abf528435a25c6de7e58ee224b3edbe3ba5e9498894250c2804ca6",
+      "areas": [
+        "acquisition",
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_native_source_facts.py",
+      "module": "test_native_source_facts",
+      "sha256": "f7c3b94b8fcd22546ca4bc22d645dea779d1f7acbf62d42a900ffb0c1f05afcd",
+      "areas": [
+        "acquisition",
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_nightly_recovery.py",
+      "module": "test_nightly_recovery",
+      "sha256": "07d8defcbb14534c8289f5f930a8e309df1da719ad75bde474f817a13b1b84f2",
+      "areas": [
+        "scheduler"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_nightly_validation.py",
+      "module": "test_nightly_validation",
+      "sha256": "dab5214bbfd6456a4e0f5a9f97cf7b2181d6a8893b25403534f9a219705c2410",
+      "areas": [
+        "scheduler"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_okooo_browser.py",
+      "module": "test_okooo_browser",
+      "sha256": "9322455b2757de84e45fd7b9b0feafe5f1fdb6867ffcf2ffdddff119a5d42790",
+      "areas": [
+        "acquisition"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_okooo_fetch_daily_schedule.py",
+      "module": "test_okooo_fetch_daily_schedule",
+      "sha256": "1e49e45161a7ef8e8fe9345343856baa77ddeb95ad2436417518387ec92d7518",
+      "areas": [
+        "acquisition",
+        "results"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_okooo_injury_channel.py",
+      "module": "test_okooo_injury_channel",
+      "sha256": "f2bf999400c22825ac803344496ffea8447de21613e28ff5380590746700039b",
+      "areas": [
+        "acquisition"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_okooo_mobile_access.py",
+      "module": "test_okooo_mobile_access",
+      "sha256": "877c96318ca4e6cb20206823b7ea5f6ac615846a5bfb36a9b1dba46f25440988",
+      "areas": [
+        "acquisition"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_okooo_native_qualification.py",
+      "module": "test_okooo_native_qualification",
+      "sha256": "52c87732851010ff801272da1faab9bb9fca8f5fdb4dac932de0d2154e12c8ab",
+      "areas": [
+        "acquisition",
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_okooo_save_snapshot.py",
+      "module": "test_okooo_save_snapshot",
+      "sha256": "3a79a5943a297aaf8431370959a34c7dca5ac4130212f4443ea2ac3cb489ced1",
+      "areas": [
+        "acquisition"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_ou_final_decision.py",
+      "module": "test_ou_final_decision",
+      "sha256": "c241e42d9534676dcbc55a36d60b02b20f665182c072c0d2c908a2b56811d375",
+      "areas": [
+        "joint"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_ou_goal_calibration.py",
+      "module": "test_ou_goal_calibration",
+      "sha256": "795c5413cb0bec0c967ea6efd764d9fa3b1c3ff4fb0a85c5a00d65d4b54d77ba",
+      "areas": [
+        "joint"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_outcome_calibration.py",
+      "module": "test_outcome_calibration",
+      "sha256": "f9e957ee52338bf576dd92d1f6a75a549c33a6e9e8f6e41f1274a4b36ae66615",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_p1_regressions.py",
+      "module": "test_p1_regressions",
+      "sha256": "b3ef68fd60a5cb1bf1568179a556679b369e515c59884b879ed474bec4a82184",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_paired_odds.py",
+      "module": "test_paired_odds",
+      "sha256": "0199d8b9b04bb34879c6cbd67b09aa31bb3105104dcc5994d8c85388e9137111",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_posterior_invariants.py",
+      "module": "test_posterior_invariants",
+      "sha256": "be570c659ec0266833ec622eca00ff81edea0321614e775a0405f0884484b06b",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_predict_match_e2e.py",
+      "module": "test_predict_match_e2e",
+      "sha256": "fb990b94acbe06fc6bedede5a89cb4f2aefe5663035cd5502c337ced5f9f79ca",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_prediction_evidence.py",
+      "module": "test_prediction_evidence",
+      "sha256": "e939bcec847e9a2653fc5e022b253002915e8a2364f385641800f101b50ac802",
+      "areas": [
+        "time"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_prediction_persistence.py",
+      "module": "test_prediction_persistence",
+      "sha256": "c916994cc08171374aabc7eb593fe2e06e098bdd22e88c2384b0812df09b735c",
+      "areas": [
+        "storage"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_prematch_context.py",
+      "module": "test_prematch_context",
+      "sha256": "960159e519c4322745ff115ec415972cd1318773b56d60170d8ccd7a1bcfa6cf",
+      "areas": [
+        "national"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_prematch_freeze.py",
+      "module": "test_prematch_freeze",
+      "sha256": "a45eca65ec787b6d6087179757aea27f06d533953ce2d012929d1e8bb36922bd",
+      "areas": [
+        "national"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_prematch_increment.py",
+      "module": "test_prematch_increment",
+      "sha256": "7c56de548e553d1bcd821927870a60f92c4d51a5803e58f2a4ca0de7fe68eae7",
+      "areas": [
+        "national"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_prematch_pilot.py",
+      "module": "test_prematch_pilot",
+      "sha256": "6775888c8cf2664f30f6778b7f4e9c88ecffc931c700e4f1f036a077be79786b",
+      "areas": [
+        "repair",
+        "national"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_prospective_validation.py",
+      "module": "test_prospective_validation",
+      "sha256": "917e2704e5c288af789c46965db3fbf95e163314d8364440fadc26cefda30a75",
+      "areas": [
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_publication_boundary.py",
+      "module": "test_publication_boundary",
+      "sha256": "f6401459fb762a09434b4d6727880565b6e7ef19cf4d796f8d74360da425af78",
+      "areas": [
+        "publication"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_purge_nonreal_data.py",
+      "module": "test_purge_nonreal_data",
+      "sha256": "e856c98e394075649a0dabde2e7360e4c0592f57b86ab8e3c10be3a9a7ca91d2",
+      "areas": [
+        "maintenance"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_quarantined_evidence.py",
+      "module": "test_quarantined_evidence",
+      "sha256": "067e22eadb12e173b637e32f11886a63841f18e17d8850f569e007537c35fc8c",
+      "areas": [
+        "time"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_rag_store.py",
+      "module": "test_rag_store",
+      "sha256": "d198c92f55e3f3ad4805611ce9bfed7fe0547b0fecb0d0e2278d82676dc58fc9",
+      "areas": [
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_rating_service.py",
+      "module": "test_rating_service",
+      "sha256": "3fee6f6a9ff23f6a0ff8fd06f4c5f8b8581eac793b22c5602f84ed1422fca43c",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_refresh_repo_docs.py",
+      "module": "test_refresh_repo_docs",
+      "sha256": "19beaaedb6217605739f163b9cf158e1c7a397d9b21168e2b41dfeaa3df599c2",
+      "areas": [
+        "maintenance"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_repair_shadow_source_conflicts.py",
+      "module": "test_repair_shadow_source_conflicts",
+      "sha256": "7833f9beb113fef4a83b043ea82a9c99cea393aaff356ff506739a8702553fc9",
+      "areas": [
+        "maintenance"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_research_draw_models.py",
+      "module": "test_research_draw_models",
+      "sha256": "244c5635f35a8a3ba2abe562abb35291d89afa78afb84054cd29e6c1ea4644d6",
+      "areas": [
+        "risk",
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_research_dynamic_strength.py",
+      "module": "test_research_dynamic_strength",
+      "sha256": "8028e680d73e7563c6f33524d662d435d31213129e5552a1005efb14ce61ffe5",
+      "areas": [
+        "model",
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_research_walkforward.py",
+      "module": "test_research_walkforward",
+      "sha256": "7674f3fa7cee3fe94b4d49276d283eaaf260e52d1b44b8463a490d0582cec557",
+      "areas": [
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_result_manager.py",
+      "module": "test_result_manager",
+      "sha256": "79fbc3b9724498f0b85192e0bdf6ebf390d8220ccb712748d6a7bfc49ce377ca",
+      "areas": [
+        "results"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_result_sync.py",
+      "module": "test_result_sync",
+      "sha256": "df54afe79d93719da0cbff7d33f1afc70f4e9e7059290a4757bb6d8daae1c93b",
+      "areas": [
+        "results"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_review_bias_snapshot.py",
+      "module": "test_review_bias_snapshot",
+      "sha256": "9dbed1fed10b52e2a864a9223fa4e4932a9f71f89129906b8d2c1bc88afce226",
+      "areas": [
+        "acquisition",
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_review_learning_adjustment.py",
+      "module": "test_review_learning_adjustment",
+      "sha256": "51cd77fa0766f68cc53c97ad7c30499d9db2268e16a411be39f42f77db780367",
+      "areas": [
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_review_learning_freshness.py",
+      "module": "test_review_learning_freshness",
+      "sha256": "f09b7b2f117e10fa79e9535a35aa17ab70787464f912abbb554eefb8b0e39295",
+      "areas": [
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_score_bucket.py",
+      "module": "test_score_bucket",
+      "sha256": "8866469466587e4bc63cf5d8509ee1b90937933c5275e695b9957b65b4fa9355",
+      "areas": [
+        "joint"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_score_projection_direction.py",
+      "module": "test_score_projection_direction",
+      "sha256": "7dec38a746aa08cd2c83e6c44a53780b4ac546ea396bc02e1374293c658ac0eb",
+      "areas": [
+        "joint"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_season_review_builder.py",
+      "module": "test_season_review_builder",
+      "sha256": "4a61c6701871f79e7c95b12cf5cc405c8dd3fc865681256207afe4c0e49ccedc",
+      "areas": [
+        "results"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_selection_diagnostics.py",
+      "module": "test_selection_diagnostics",
+      "sha256": "9d0fcf363f8d26df46b3d0f9202a95c03b7a3d3048d348657410677511db68a2",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_selection_policy.py",
+      "module": "test_selection_policy",
+      "sha256": "ea039186df398ae20490353b76f436a8bf6000862f31c07304bf6fd2ab37e5b0",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_selection_solver.py",
+      "module": "test_selection_solver",
+      "sha256": "ee5531b2bf67cc4df830c50d5e6c922ea81d351fa9e820f8bd345915aae098a7",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_selective_prediction_prereg.py",
+      "module": "test_selective_prediction_prereg",
+      "sha256": "915de7343f218ee2a3b31e2cc4ec78447dafd256e32637228e5e2029c38b576b",
+      "areas": [
+        "risk"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_serie_a_strategy.py",
+      "module": "test_serie_a_strategy",
+      "sha256": "35b26e53b5789b1b1e63464afe7581e16f2d2e4bcb5c9c307b6bd886eafd9cce",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_shadow_store.py",
+      "module": "test_shadow_store",
+      "sha256": "3bff3877de548f6d4d85c026ed86d2e5599544f3caca4a08e0cfa6f5cb78fd9f",
+      "areas": [
+        "storage"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_snapshot_league_code_binding.py",
+      "module": "test_snapshot_league_code_binding",
+      "sha256": "af10252549b1c1a6b366ef6e9ea57e22789c85a1252b27d05b5709f100d26ab1",
+      "areas": [
+        "acquisition"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_sot_runtime.py",
+      "module": "test_sot_runtime",
+      "sha256": "9c801a8e7b6c59674e1fe3752ca7cd54a5a49e03b7f2bbed75dc2fc73d67c6d3",
+      "areas": [
+        "storage"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_sot_store.py",
+      "module": "test_sot_store",
+      "sha256": "0d0aaef804debb549a5549fb9cf047758ceebd0fe432408c0296ea89801fe1d0",
+      "areas": [
+        "storage"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_team_alias_symbol_normalization.py",
+      "module": "test_team_alias_symbol_normalization",
+      "sha256": "edfa3c6ace10abd697711c033709224c7ec3b60143a8f8805caff0fb55c2e83b",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_team_strength_temporal.py",
+      "module": "test_team_strength_temporal",
+      "sha256": "b61f73dd3abb66b8dfe99cc55101f4967e9d0b1e7a1c70965c7ac61c8936763b",
+      "areas": [
+        "time",
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_temporal_market_integrity.py",
+      "module": "test_temporal_market_integrity",
+      "sha256": "d4bc5ea7ec760e2df007329cdae0852b3513732a73ab7c964f7913eee7d7f942",
+      "areas": [
+        "time"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_totals_experience.py",
+      "module": "test_totals_experience",
+      "sha256": "a76291990b34d2103cec66c74ea07880f694880812a4b7e7d17f16b8d31ce46f",
+      "areas": [
+        "joint"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_training_install_boundary.py",
+      "module": "test_training_install_boundary",
+      "sha256": "bde8b696151f102766d4c4a7483e56b9ce19ba63f2afcfa462dc814e3ecd186b",
+      "areas": [
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_trial_review_learning.py",
+      "module": "test_trial_review_learning",
+      "sha256": "066e879ea77695827c9e01388548185c4287e8620ffc64561e181573a1c7378a",
+      "areas": [
+        "learning",
+        "fourteen"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_update_five_leagues_schedule_times.py",
+      "module": "test_update_five_leagues_schedule_times",
+      "sha256": "8d52b57cf1be9dc9b741a8336ff26b8ff265efa0ddd9b212b7a79db7e8462ab0",
+      "areas": [
+        "results"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_upset_tail_coverage.py",
+      "module": "test_upset_tail_coverage",
+      "sha256": "5071f4db144466e172a190285bc5a54bd0d08dfd26a95b1900c6520583091680",
+      "areas": [
+        "risk",
+        "learning"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_v2_capture_statistics.py",
+      "module": "test_v2_capture_statistics",
+      "sha256": "a6cd64cb67cea097a28f5bd4b5c5a01d9c1dcc7fa3874dc25d53b967b8fe76b6",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_v2_contracts.py",
+      "module": "test_v2_contracts",
+      "sha256": "dc977e22032a23de0011473633488e2c1d13ea3aa57a722fd4f33824022c1469",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_v2_delivery_operations.py",
+      "module": "test_v2_delivery_operations",
+      "sha256": "cbc18e679033f89b9a74d503312d397199717d1de46206609079f9b9bfd0f479",
+      "areas": [
+        "publication"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_v2_external_delivery.py",
+      "module": "test_v2_external_delivery",
+      "sha256": "c2ab229ba7d7fa62441225851545c8c782a6bfd557657fbed34218e17b7909ec",
+      "areas": [
+        "publication"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_v2_lifecycle.py",
+      "module": "test_v2_lifecycle",
+      "sha256": "df4218ed59c6da90dbdc670472abf9622f5c4d867301d9154df481511d4bbf81",
+      "areas": [
+        "storage"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_v2_production_evidence.py",
+      "module": "test_v2_production_evidence",
+      "sha256": "fa354a3610d512bd45ec4eb7abc163699cf0108be17b9d9f9945b0601f8eab0a",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_v2_runtime_integration.py",
+      "module": "test_v2_runtime_integration",
+      "sha256": "ef0a58961cc967129b3e62926eee079ea9be458dae08defd52f22d49f132582f",
+      "areas": [
+        "crosscut"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_v2_source_capture.py",
+      "module": "test_v2_source_capture",
+      "sha256": "71e577032e3acb7add187a8abaacbfd074a5e79c1b6d5494fe2c8548274ec119",
+      "areas": [
+        "acquisition"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_water_data_contract.py",
+      "module": "test_water_data_contract",
+      "sha256": "c93fe45f53f845b44c1dc4331b8a01034bd0acab9f166a7aa32c3f07cb041686",
+      "areas": [
+        "model"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_world_cup_schedule_writeback.py",
+      "module": "test_world_cup_schedule_writeback",
+      "sha256": "3c083d2b821672f645053e688780c687310d44fc5f3fbe932f0ff4666a1a95ff",
+      "areas": [
+        "results"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_xg_fixture_conflicts.py",
+      "module": "test_xg_fixture_conflicts",
+      "sha256": "a033778f29e68ac21c61bdefb7930350b0cf432331a225195420893a9df7f3bd",
+      "areas": [
+        "time"
+      ]
+    },
+    {
+      "path": "europe_leagues/test_xg_lineage.py",
+      "module": "test_xg_lineage",
+      "sha256": "0cd0fb4be581e5e95ff38a511ad2b74e86e9a35bbbe292433a36962a550908a5",
+      "areas": [
+        "learning"
+      ]
+    }
+  ],
+  "formal_commands": [
+    {
+      "command": "list-leagues",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "predict-match",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "predict-fourteen-issue",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "collect-data",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "pending-results",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "save-result",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "auto-sync-results",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "result-sync-daemon",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "accuracy",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "replay-latest-accuracy",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "research-native-walkforward",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "train-direction-models",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "connect-direction-models",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "direction-model-status",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "enable-league-market-model",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "league-market-model-status",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "enable-league-score-model",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "league-score-model-status",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "enable-league-totals-model",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "league-totals-model-status",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "enable-league-clean-shot-model",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "league-clean-shot-model-status",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "enable-automatic-candidate-delivery",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "automatic-candidate-delivery-status",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "refresh-paired-odds-history",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "paired-odds-status",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "repair-direction-markets",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "apply-reanalysis",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "rag-replay-eval",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "sync-pending-results-review",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "sync-trial-reviews",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "build-season-master-review",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "refresh-repo-docs",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "purge-nonreal-data",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "rag-rebuild",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "rag-diagnose",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "sync-memory-rag",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "health-check",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "migrate-archive",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "setup-openclaw",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "harness-list",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "harness-run",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    },
+    {
+      "command": "candidate-evaluate",
+      "status": "NOT_RUN",
+      "required_checks": [
+        "帮助与参数解析",
+        "任务相关实际行为",
+        "有副作用操作仅隔离或按已有授权实测"
+      ]
+    }
+  ],
+  "areas": [
+    {
+      "id": "entry",
+      "title": "正式入口与路由",
+      "source_paths": [
+        "europe_leagues/app/cli.py",
+        "europe_leagues/prediction_system.py",
+        "europe_leagues/app/api_server.py"
+      ],
+      "test_modules": [
+        "test_candidate_commands",
+        "test_candidate_import_bindings",
+        "test_cli_persistence",
+        "test_force_refresh_defaults"
+      ],
+      "required_scenarios": [
+        {
+          "id": "entry-01",
+          "behavior": "正式/兼容CLI参数和JSON一致",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "entry-02",
+          "behavior": "未知命令/缺参/非法联赛拒绝",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "entry-03",
+          "behavior": "API路由与赛季/联赛别名",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "acquisition",
+      "title": "真实盘口与原生采集",
+      "source_paths": [
+        "europe_leagues/collectors/okooo.py",
+        "europe_leagues/okooo_save_snapshot.py"
+      ],
+      "test_modules": [
+        "test_market_capture_native",
+        "test_market_review_snapshot",
+        "test_market_snapshot_lookup",
+        "test_native_source_backup",
+        "test_native_source_facts",
+        "test_okooo_browser",
+        "test_okooo_fetch_daily_schedule",
+        "test_okooo_injury_channel",
+        "test_okooo_mobile_access",
+        "test_okooo_native_qualification",
+        "test_okooo_save_snapshot",
+        "test_review_bias_snapshot",
+        "test_snapshot_league_code_binding",
+        "test_v2_source_capture"
+      ],
+      "required_scenarios": [
+        {
+          "id": "acquisition-01",
+          "behavior": "三盘正常采集且原文可验证",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "acquisition-02",
+          "behavior": "验证码/HTTP拒绝停止，禁止缓存冒充最新",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "acquisition-03",
+          "behavior": "错配身份/原文损坏/初终盘冲突拒绝",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "repair",
+      "title": "共享预算与补盘Loop",
+      "source_paths": [
+        "europe_leagues/storage/market_repair_budget.py",
+        "europe_leagues/domain/prematch_pilot.py"
+      ],
+      "test_modules": [
+        "test_live_refresh_service",
+        "test_market_repair_budget",
+        "test_prematch_pilot"
+      ],
+      "required_scenarios": [
+        {
+          "id": "repair-01",
+          "behavior": "缺哪盘补哪盘，已成功盘及真实时间不变",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "repair-02",
+          "behavior": "整包2次、各盘1次，跨槽/重启截止不重置",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "repair-03",
+          "behavior": "并发不重复且不熔断持有者",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "repair-04",
+          "behavior": "真实强制终止仍消耗名额",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "repair-05",
+          "behavior": "120秒补盘/开球前60秒停止",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "time",
+      "title": "时间与身份门",
+      "source_paths": [
+        "europe_leagues/domain/prediction_evidence.py",
+        "europe_leagues/domain/market_quality.py"
+      ],
+      "test_modules": [
+        "test_candidate_calendar_boundary",
+        "test_prediction_evidence",
+        "test_quarantined_evidence",
+        "test_team_strength_temporal",
+        "test_temporal_market_integrity",
+        "test_xg_fixture_conflicts"
+      ],
+      "required_scenarios": [
+        {
+          "id": "time-01",
+          "behavior": "采集≤决策<开球，生成时间另校验",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "time-02",
+          "behavior": "旧/未来/缺失真实时间拒绝且不补造",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "time-03",
+          "behavior": "隔离身份不得训练/回放/发布",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "storage",
+      "title": "SQLite、冻结、事务与导出",
+      "source_paths": [
+        "europe_leagues/storage/sot_store.py",
+        "europe_leagues/storage/sot_persistence.py"
+      ],
+      "test_modules": [
+        "test_candidate_backup",
+        "test_candidate_calendar_boundary",
+        "test_candidate_fingerprint_io",
+        "test_memory_transactions",
+        "test_prediction_persistence",
+        "test_shadow_store",
+        "test_sot_runtime",
+        "test_sot_store",
+        "test_v2_lifecycle"
+      ],
+      "required_scenarios": [
+        {
+          "id": "storage-01",
+          "behavior": "主模式SQLite有效状态与metadata一致",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "storage-02",
+          "behavior": "冻结/追加版本/并发冲突/回滚/幂等",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "storage-03",
+          "behavior": "同事务导出水位和outbox一致",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "storage-04",
+          "behavior": "JSON旁路写入拒绝，当前视图无旧比分",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "results",
+      "title": "赛程、赛果与撤销",
+      "source_paths": [
+        "europe_leagues/result_manager.py",
+        "europe_leagues/runtime/result_sync.py"
+      ],
+      "test_modules": [
+        "test_okooo_fetch_daily_schedule",
+        "test_result_manager",
+        "test_result_sync",
+        "test_season_review_builder",
+        "test_update_five_leagues_schedule_times",
+        "test_world_cup_schedule_writeback"
+      ],
+      "required_scenarios": [
+        {
+          "id": "results-01",
+          "behavior": "日期时区/延期/取消/改期正确",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "results-02",
+          "behavior": "赛果更正撤销后当前视图清空",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "results-03",
+          "behavior": "旧completed不复活，身份匹配并冲突检测",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "model",
+      "title": "分联赛模型与资格",
+      "source_paths": [
+        "europe_leagues/enhanced_prediction_workflow.py",
+        "europe_leagues/domain/model_manifest.py"
+      ],
+      "test_modules": [
+        "test_causal_ratings",
+        "test_club_fallback_strength",
+        "test_feature_dependency_edges",
+        "test_feature_transform_qualification",
+        "test_historical_native",
+        "test_league_feature_population",
+        "test_manifest_acceptance",
+        "test_market_capture_native",
+        "test_market_devig",
+        "test_market_fusion",
+        "test_missing_feature_contract",
+        "test_national_fallback_strength",
+        "test_native_fixture_helpers",
+        "test_native_inference",
+        "test_native_leaf_qualification",
+        "test_native_source_backup",
+        "test_native_source_facts",
+        "test_okooo_native_qualification",
+        "test_outcome_calibration",
+        "test_posterior_invariants",
+        "test_rating_service",
+        "test_research_dynamic_strength",
+        "test_team_strength_temporal",
+        "test_water_data_contract"
+      ],
+      "required_scenarios": [
+        {
+          "id": "model-01",
+          "behavior": "五联赛独立路由和必需特征",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "model-02",
+          "behavior": "清单/资格拒绝无合格证据的模型",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "model-03",
+          "behavior": "概率和为1、有限值及确定性复算",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "joint",
+      "title": "比分、大小球与结算",
+      "source_paths": [
+        "europe_leagues/docs/LEAGUE_SCORE_RUNTIME.md",
+        "europe_leagues/docs/LEAGUE_TOTALS_RUNTIME.md"
+      ],
+      "test_modules": [
+        "test_epl_ou_market_validation",
+        "test_format_score_ou_note",
+        "test_inference_score_tail_restore",
+        "test_league_totals_water",
+        "test_lightweight_score_projection",
+        "test_ou_final_decision",
+        "test_ou_goal_calibration",
+        "test_score_bucket",
+        "test_score_projection_direction",
+        "test_totals_experience"
+      ],
+      "required_scenarios": [
+        {
+          "id": "joint-01",
+          "behavior": "比分/WDL/大小球联合契约",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "joint-02",
+          "behavior": "全局排序、尾部、盘口拆注结算",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "joint-03",
+          "behavior": "亚盘赢盘概率不替代WDL",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "risk",
+      "title": "冷门、防平与出手",
+      "source_paths": [
+        "europe_leagues/domain/selection_decision.py",
+        "europe_leagues/config/betting_policy.json"
+      ],
+      "test_modules": [
+        "test_draw_classifier",
+        "test_draw_early_season",
+        "test_draw_joint_model",
+        "test_draw_market_model",
+        "test_draw_pipeline_repairs",
+        "test_draw_recall_boundaries",
+        "test_draw_state_fusion_repair",
+        "test_euro_upset_similarity",
+        "test_market_policy",
+        "test_paired_odds",
+        "test_research_draw_models",
+        "test_selection_diagnostics",
+        "test_selection_policy",
+        "test_selection_solver",
+        "test_selective_prediction_prereg",
+        "test_upset_tail_coverage"
+      ],
+      "required_scenarios": [
+        {
+          "id": "risk-01",
+          "behavior": "风险保护、禁止单胆及未知项显性",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "risk-02",
+          "behavior": "出手/候选/生产资格分别展示",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "risk-03",
+          "behavior": "金额按真实注数计价，缩水不宣称联合全保",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "national",
+      "title": "国家队与临场",
+      "source_paths": [
+        "europe_leagues/domain/international_return.py",
+        "europe_leagues/domain/prematch_information.py"
+      ],
+      "test_modules": [
+        "test_international_return",
+        "test_national_fallback_strength",
+        "test_prematch_context",
+        "test_prematch_freeze",
+        "test_prematch_increment",
+        "test_prematch_pilot"
+      ],
+      "required_scenarios": [
+        {
+          "id": "national-01",
+          "behavior": "确认首发不与预测首发混淆",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "national-02",
+          "behavior": "真实分钟与旅途未知分别展示",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "national-03",
+          "behavior": "默认补盘不自动激活显式风险试点",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "learning",
+      "title": "训练、回放、RAG和缓存",
+      "source_paths": [
+        "europe_leagues/docs/PREDICTION_FLOW_CURRENT.md"
+      ],
+      "test_modules": [
+        "test_direction_market_training",
+        "test_fusion_learning",
+        "test_lightweight_memory_prediction",
+        "test_prospective_validation",
+        "test_rag_store",
+        "test_research_draw_models",
+        "test_research_dynamic_strength",
+        "test_research_walkforward",
+        "test_review_bias_snapshot",
+        "test_review_learning_adjustment",
+        "test_review_learning_freshness",
+        "test_training_install_boundary",
+        "test_trial_review_learning",
+        "test_upset_tail_coverage",
+        "test_xg_lineage"
+      ],
+      "required_scenarios": [
+        {
+          "id": "learning-01",
+          "behavior": "严格比赛日前cutoff及真实入库时间",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "learning-02",
+          "behavior": "缓存按语义新鲜度，构建并发变更拒绝",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "learning-03",
+          "behavior": "前瞻验证与离线研究资格分开",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "fourteen",
+      "title": "14场、任9与试运行",
+      "source_paths": [
+        "europe_leagues/domain/fourteen_issue_prediction.py",
+        "europe_leagues/docs/FOURTEEN_MARKET_TRIAL.md"
+      ],
+      "test_modules": [
+        "test_fourteen_issue_markdown",
+        "test_fourteen_market_trial",
+        "test_trial_review_learning"
+      ],
+      "required_scenarios": [
+        {
+          "id": "fourteen-01",
+          "behavior": "期号及独立简称证据，错误期号拒绝",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "fourteen-02",
+          "behavior": "逐场强刷及正式/轻量/试运行写边界",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "fourteen-03",
+          "behavior": "三盘全量/预算64元与128元/复式与缩水分别核验",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "scheduler",
+      "title": "调度、租约与恢复",
+      "source_paths": [
+        "europe_leagues/daily_auto_predict.py",
+        "europe_leagues/runtime/nightly_recovery.py"
+      ],
+      "test_modules": [
+        "test_code_version",
+        "test_daily_auto_predict",
+        "test_nightly_recovery",
+        "test_nightly_validation"
+      ],
+      "required_scenarios": [
+        {
+          "id": "scheduler-01",
+          "behavior": "固定夜间窗口及临场时间槽边界",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "scheduler-02",
+          "behavior": "WAIT不误判失败，租约恢复和共享重试预算",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "scheduler-03",
+          "behavior": "改期取消/优先级/受控源码重启/共享锁",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "publication",
+      "title": "发布与多渠道",
+      "source_paths": [
+        "europe_leagues/domain/publication.py",
+        "europe_leagues/domain/publisher.py"
+      ],
+      "test_modules": [
+        "test_build_league_daily_html",
+        "test_format_score_ou_note",
+        "test_fourteen_issue_markdown",
+        "test_publication_boundary",
+        "test_v2_delivery_operations",
+        "test_v2_external_delivery"
+      ],
+      "required_scenarios": [
+        {
+          "id": "publication-01",
+          "behavior": "CLI/网页/报告/卡片同一冻结回执",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "publication-02",
+          "behavior": "阻断无概率及其派生建议",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "publication-03",
+          "behavior": "ACCEPTED/UNKNOWN不重复发，权限边界明确",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "maintenance",
+      "title": "维护、资产与文档",
+      "source_paths": [
+        "europe_leagues/scripts/check_source_layout.py",
+        "europe_leagues/scripts/check_project_consistency.py"
+      ],
+      "test_modules": [
+        "test_league_feature_population",
+        "test_ligue1_player_assets",
+        "test_maintenance_safety",
+        "test_purge_nonreal_data",
+        "test_refresh_repo_docs",
+        "test_repair_shadow_source_conflicts"
+      ],
+      "required_scenarios": [
+        {
+          "id": "maintenance-01",
+          "behavior": "合法维护入口与资产完整性",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "maintenance-02",
+          "behavior": "源码归属/文档链接/CLI参数/保留证据散列",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        },
+        {
+          "id": "maintenance-03",
+          "behavior": "只清理本任务临时产物",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    },
+    {
+      "id": "crosscut",
+      "title": "剩余基础与跨模块回归",
+      "source_paths": [
+        "europe_leagues/docs/source_inventory.json"
+      ],
+      "test_modules": [
+        "test_accuracy_metrics",
+        "test_actuarial_calibration",
+        "test_adjustment_ledger",
+        "test_algorithm_fixes",
+        "test_audit_model_optimization",
+        "test_betting_decision",
+        "test_betting_walk_forward",
+        "test_build_accuracy_dashboard",
+        "test_bundesliga_strategy",
+        "test_candidate_evaluation",
+        "test_competition_registry",
+        "test_convergence",
+        "test_data_collector",
+        "test_decision_integration",
+        "test_favorite_anomaly",
+        "test_favorite_knowledge",
+        "test_feishu_card",
+        "test_feishu_image_sender",
+        "test_fixture_alias_identity",
+        "test_flow_recovery_integrity",
+        "test_football_pool",
+        "test_fotmob_history",
+        "test_freeze_scoring",
+        "test_frozen_inputs",
+        "test_goal_distribution_generation",
+        "test_group_stakes",
+        "test_increment_audit",
+        "test_inference_consumption",
+        "test_input_objects",
+        "test_json_io",
+        "test_la_liga_strategy",
+        "test_league_clean_shot_runtime",
+        "test_league_optimization_integrity",
+        "test_ligue_1_strategy",
+        "test_lineup_lambda_adjustment",
+        "test_loop_controller",
+        "test_market_change_integrity",
+        "test_market_evidence_gates",
+        "test_market_process",
+        "test_match_intelligence_new_season_profile",
+        "test_model_validation",
+        "test_p1_regressions",
+        "test_predict_match_e2e",
+        "test_serie_a_strategy",
+        "test_team_alias_symbol_normalization",
+        "test_v2_capture_statistics",
+        "test_v2_contracts",
+        "test_v2_production_evidence",
+        "test_v2_runtime_integration"
+      ],
+      "required_scenarios": [
+        {
+          "id": "crosscut-01",
+          "behavior": "QA逐模块解释与需求的关系；保留全量发现，禁止静默遗漏",
+          "status": "NOT_RUN",
+          "evidence_ids": []
+        }
+      ],
+      "requires_task_specific_case_mapping": true
+    }
+  ],
+  "configuration_checks": [
+    {
+      "path": "europe_leagues/config/betting_policy.json",
+      "sha256": "ab09be1e39c23295194bf870435f666bd525ea3aa379f1c61f7d75b9a01d85fb",
+      "top_level_keys": [
+        "default",
+        "leagues",
+        "policy_id",
+        "policy_version"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/draw_market_model.json",
+      "sha256": "c4647e1bdc0bf0a3c18b795290d613f097f769b1afbbe5b66aafe6c06ca1d4e4",
+      "top_level_keys": [
+        "adaptive_pace_version",
+        "adjustment_leagues",
+        "application_note",
+        "authorization",
+        "available_from",
+        "enabled",
+        "joint_model_enabled",
+        "leagues",
+        "mode",
+        "training_sha256"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/draw_market_training_2026-27.json",
+      "sha256": "6a3ab141c21735ccc0488450f7ed31c5e9b27cf7c385cfc05c5d5f3259cdc937",
+      "top_level_keys": [
+        "adaptive_pace_version",
+        "available_from",
+        "exclusions",
+        "feature_profiles",
+        "history_note",
+        "history_version",
+        "rank_feature_profiles",
+        "rows",
+        "rows_sha256",
+        "schema",
+        "source"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/favorite_confidence_seed_2026.json",
+      "sha256": "f5b61f5dbd77c1010411bb6ddf1affc3eb0dabc7386c46575010e4cb3bff28f2",
+      "top_level_keys": [
+        "rows",
+        "schema_version",
+        "source"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/league_model_profiles.json",
+      "sha256": "2b363e1b37c865f8ba0180c17f3f53ef4ca1388b6a167e356224819a58770434",
+      "top_level_keys": [
+        "bundesliga",
+        "champions_league",
+        "default",
+        "international",
+        "la_liga",
+        "ligue_1",
+        "premier_league",
+        "serie_a",
+        "uefa_nations_league",
+        "world_cup"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/loop_policy.json",
+      "sha256": "7c05926c65e2820971876b1bb7f2267034895e2bcaaad4673d4004e92bb6b521",
+      "top_level_keys": [
+        "convergence",
+        "observability",
+        "safety_gates"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/market_policy.json",
+      "sha256": "f0ef40c9c73b5765a533aa6ffdcb4ef9cb70b5557b3304bdbd6c0d12ef4002bb",
+      "top_level_keys": [
+        "bundesliga",
+        "default",
+        "la_liga",
+        "ligue_1",
+        "premier_league",
+        "serie_a"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/prediction_policy.json",
+      "sha256": "f573e8a77b665316a2ab7eb2beaf08327e98cb35b26e968a89dd2425c20479c2",
+      "top_level_keys": [
+        "handicap_depth_confidence",
+        "over_under"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/review_bias_config.json",
+      "sha256": "452c41ee25767e2e6b59f2dac5f74800f680ceffa7ce44ba90988c8270110f7a",
+      "top_level_keys": [
+        "outcome",
+        "over_under",
+        "score",
+        "total_goals"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/scheduler_policy.json",
+      "sha256": "108670c30b53579ab4899f0db863e8714261a00209cacf20298eae507e2b1e99",
+      "top_level_keys": [
+        "default_webhook",
+        "delivery_reserve_seconds",
+        "keep_prediction_html",
+        "leagues",
+        "nightly_cutoff_hour",
+        "nightly_left_grace_minutes",
+        "predict_retries",
+        "predict_retry_backoff_seconds",
+        "predict_timeout_seconds",
+        "prematch_information_horizon_minutes",
+        "prematch_information_min_minutes",
+        "prematch_max_minutes",
+        "prematch_min_minutes",
+        "prematch_retry_polls",
+        "prematch_state_ttl_days",
+        "send_summary_card",
+        "summary_card_on_healthy"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/source_layout.json",
+      "sha256": "315d0946c03aeb90cedf7c5ede83d43e4629064702a346ca63a5789a14400ab5",
+      "top_level_keys": [
+        "compatibility_shims",
+        "excluded_directories",
+        "external_references",
+        "owners",
+        "package_owners",
+        "registered_entries",
+        "repository_support",
+        "retired_entries",
+        "root_groups",
+        "runtime_contract",
+        "scheduler_wrappers",
+        "schema_version",
+        "scope",
+        "script_groups",
+        "source_directories",
+        "test_data_files"
+      ],
+      "required_checks": [
+        "有效加载值与默认值",
+        "合法覆盖与非法配置行为",
+        "任务前后散列和隔离性"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/storage/sot_persistence.py",
+      "runtime_state": "运行时SoT状态及数据库metadata",
+      "required_checks": [
+        "按当前有效状态核验sqlite_primary/machine_sot",
+        "禁止用历史shadow状态替代现状"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/storage/market_repair_budget.py",
+      "observed_default": {
+        "full_refresh_attempts": 2,
+        "repair_attempts_per_missing_market": 1,
+        "repair_deadline_seconds": 120,
+        "kickoff_reserve_seconds": 60
+      },
+      "required_checks": [
+        "源码与有效策略一致",
+        "持久化与并发/重启/截止反例"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/config/scheduler_policy.json",
+      "required_checks": [
+        "SCHED_*覆盖有效值/非法值",
+        "50-60分钟临场窗口",
+        "360秒子进程期限与60秒交付余量",
+        "同场同检查点的跨槽共享预算",
+        "北京/UTC同一瞬间与夏令时"
+      ],
+      "status": "NOT_RUN"
+    },
+    {
+      "path": "europe_leagues/app/cli.py",
+      "required_checks": [
+        "--no-write与各联赛写回边界",
+        "--prematch-pilot显式风险开关",
+        "--market-repair-budget-id手動恢复",
+        "OKOOO_BROWSER_E2E真实环境开关与隔离测试"
+      ],
+      "status": "NOT_RUN"
+    }
+  ],
+  "live_cases": [
+    {
+      "id": "live-native-capture",
+      "behavior": "真实供应商三盘及身份时间证据",
+      "required": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "live-natural-repair",
+      "behavior": "自然缺盘补抓而非人工删盘",
+      "required": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "live-message-delivery",
+      "behavior": "按用户已有授权核验实际渠道交付回执",
+      "required": false,
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "live-prospective-model",
+      "behavior": "真实新赛季前瞻滚动效果验收",
+      "required": false,
+      "status": "NOT_RUN"
+    }
+  ],
+  "rules": [
+    "目录不是执行证明，G1按任务确定必需项并映射实际用例",
+    "全量发现不能按目录旧快照过滤",
+    "必需在线场景不能以Mock替代",
+    "新增/删除测试、入口、配置均需审查记录"
+  ],
+  "current_offline_regression_evidence": "../history/engineering_agents_host_regression_20261125.json"
+}

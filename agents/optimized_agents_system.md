@@ -11,11 +11,16 @@
 
 - 数据采集：`prediction_system.py collect-data --json`
 - 单场预测：`prediction_system.py predict-match --json`
-- 足彩 14 场预测：`prediction_system.py predict-fourteen-issue --issue <期号> --json`
+- 足彩14场预测：`prediction_system.py predict-fourteen-issue --issue <期号> --issue-source sfc --json`
 - Harness 编排：`prediction_system.py harness-run --pipeline match_prediction --json`
 - 单场回填：`prediction_system.py save-result --json`
 - 批量回填：`prediction_system.py auto-sync-results --json` / `sync-pending-results-review --days-back ... --limit ... --json`
 - 准确率统计：`prediction_system.py accuracy --refresh --json`（显式重建）
+
+当前状态、模型资格与最新产物见 [项目状态](../europe_leagues/docs/PROJECT_STATE_CURRENT.md)。
+14场授权试运行显式使用 `--issue-market-trial`，仅写本期Markdown/JSON与冻结证据；
+默认无窗口强制刷新，恢复旧批次不等于最新采集，见
+[14场契约](../europe_leagues/docs/FOURTEEN_MARKET_TRIAL.md)。
 
 ---
 

@@ -10,12 +10,15 @@ import gzip
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from domain.market_quality import assess_full_real_market
+from runtime.processes import run_owned
+from domain.prediction_evidence import BEIJING, parse_time
 
 LEAGUE_CN = dict(zip(
     ("premier_league", "la_liga", "serie_a", "bundesliga", "ligue_1"),
@@ -40,9 +43,13 @@ def audit(path, record):
     gate = assess_full_real_market(payload)
     identity = (
         str(payload.get("match_id")) == str(record["external_match_id"])
+        and (payload.get("league_code") == record["league"]
+             or (not payload.get("league_code") and payload.get("league") == LEAGUE_CN[record["league"]]))
         and payload.get("match_date") == record["date"]
         and payload.get("home_team") == record["home"]
-        and payload.get("away_team") == record["away"])
+        and payload.get("away_team") == record["away"]
+        and (not record.get("match_time") or not payload.get("match_time")
+             or payload["match_time"] == record["match_time"]))
     return {
         "status": "verification_required" if verification(payload) else
                   "identity_mismatch" if not identity else
@@ -51,6 +58,8 @@ def audit(path, record):
         "captured_at": payload.get("captured_at"),
         "market_quality_gate": gate, "request_metadata_matches": identity,
         "independent_identity_verified": bool(payload.get("identity_verified")),
+        "captured_kickoff_time_available": bool(payload.get("match_time")),
+        "historical_research_only": True,
         "prematch_training_eligible": False,
     }
 
@@ -61,7 +70,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--seed-manifest", type=Path)
     parser.add_argument("--timeout", type=int, default=300)
+    parser.add_argument("--limit", type=int, help="Bound attempted captures, preserving the full fixed denominator")
+    parser.add_argument("--audit-only", action="store_true", help="Revalidate preserved research files without new requests")
     args = parser.parse_args()
+    if args.limit is not None and args.limit < 1:
+        raise ValueError("capture_limit_must_be_positive")
     args.inputs = args.inputs.resolve()
     args.output = args.output.resolve()
     inputs_hash = sha(args.inputs)
@@ -115,43 +128,69 @@ def main():
                     raise ValueError("Seed raw snapshot changed")
                 item.update(audit(path, r), seeded_from=str(args.seed_manifest.resolve()))
     save()
+    if args.audit_only:
+        manifest["stop_reason"] = "audit_only_no_new_requests"
+        save()
+        print(json.dumps(manifest["counts"], ensure_ascii=False), flush=True)
+        return
+    attempted = 0
     for item in sorted(records, key=lambda i: (i["record"]["date"], i["record"]["match_id"])):
         if item["status"] == "complete":
             continue
+        if args.limit is not None and attempted >= args.limit:
+            manifest["stop_reason"] = "bounded_capture_limit"
+            save()
+            break
+        attempted += 1
         r = item["record"]
         directory = raw / str(r["external_match_id"])
-        bootstrap = (
-            "import sys;sys.path.insert(0,sys.argv.pop(1));"
-            "import okooo_save_snapshot as s;s.OUZHI_RETRY_WAITS=[];"
-            "s._run_with_verification_reentry=lambda runner,cf,sp:runner(cf,sp);"
-            "native_popen=s.subprocess.Popen;"
-            "s.subprocess.Popen=lambda cmd,*a,**kw:native_popen("
-            "cmd+['--disable-crashpad-for-testing'] "
-            "if isinstance(cmd,list) and 'Chrome' in cmd[0] else cmd,*a,**kw);"
-            "s.main()")
         cmd = [
-            sys.executable, "-B", "-c", bootstrap, str(ROOT),
+            sys.executable, "-B", str(ROOT / "okooo_save_snapshot.py"),
             "--driver", "local-chrome", "--league", LEAGUE_CN[r["league"]],
             "--team1", r["home"], "--team2", r["away"],
             "--date", r["date"], "--time", r.get("match_time", ""),
             "--match-id", str(r["external_match_id"]), "--out-dir", str(directory),
             "--no-league-subdir", "--no-odds-fresh-session"]
-        item["command"] = cmd[5:]
+        item["command"] = cmd[3:]
         print("FETCH", r["external_match_id"], r["date"], r["home"], r["away"], flush=True)
-        before = set(directory.glob("*.json"))
+        before = {p: (sha(p), p.stat().st_mtime_ns) for p in directory.glob("*.json")}
+        started = datetime.now(BEIJING)
+        item["attempted_at"] = started.isoformat()
         try:
-            result = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
-                                    timeout=args.timeout)
+            result = run_owned(cmd, cwd=ROOT, capture_output=True, text=True, timeout=args.timeout)
             item["returncode"] = result.returncode
             item["stderr_excerpt"] = result.stderr[-2000:]
             item["stdout_excerpt"] = result.stdout[-1500:]
+            item["owned_cleanup"] = result.owned_cleanup
         except subprocess.TimeoutExpired:
             item.update(status="fetch_failed", error="fetch_timeout")
-        created = sorted(set(directory.glob("*.json")) - before)
-        if created:
-            item.update(audit(created[-1], r))
+        changed = [p for p in directory.glob("*.json")
+                   if before.get(p) != (sha(p), p.stat().st_mtime_ns)]
+        fresh = []
+        for path in changed:
+            try:
+                captured = parse_time(json.loads(path.read_text()).get("captured_at"))
+                if captured and started <= captured <= datetime.now(BEIJING):
+                    fresh.append(path)
+            except (ValueError, OSError):
+                item["error"] = "fresh_snapshot_parse_failed"
+        if fresh:
+            item.update(audit(max(fresh, key=lambda p: p.stat().st_mtime_ns), r))
+        elif re.search(r"verification_required|access_blocked|访问验证|滑块|验证码|"
+                       r"site_access_blocked|http[_ :=-]*(401|403|429)",
+                       item.get("stdout_excerpt", "") + item.get("stderr_excerpt", ""), re.I):
+            item.update(status="verification_required", error="access_or_verification_blocked")
         else:
-            item.update(status="fetch_failed", error="no_fresh_snapshot_returned")
+            item.update(status="fetch_failed",
+                        error=item.get("error", "no_verified_fresh_snapshot_returned"))
+        if item["status"] != "complete":
+            item["failure_investigation"] = {
+                "match_identity": {"requested": r, "status": "current_native_page_unverified"},
+                "event_status_or_page_change": "requires_source_page_review",
+                "schedule_change": "requires_current_schedule_comparison",
+                "ui_and_market_capture": "see_stdout_stderr_and_market_quality_gate",
+                "confirmed_cause": item.get("error", item["status"]),
+                "retry_count": 0, "data_absence_claimed": False}
         save()
         print("RESULT", r["external_match_id"], item["status"], manifest["counts"], flush=True)
         if item["status"] == "verification_required":

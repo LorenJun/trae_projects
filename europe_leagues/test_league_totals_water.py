@@ -80,8 +80,14 @@ class TestTrialDelivery(unittest.TestCase):
             "recipe": "baseline"}}
         self.snapshot = {"match_id": "isolated-test", "home_team": "A", "away_team": "B",
             "captured_at": (self.clock - timedelta(seconds=5)).isoformat(),
-            "大小球": {"companies": [{"company": "A",
+            "欧赔": {"final": {"home": 2.4, "draw": 3.2, "away": 3.2}},
+            "亚值": {"final": {"handicap_value": -.25, "home_water": .9,
+                              "away_water": .95, "format": "hong_kong"}},
+            "大小球": {"final": {"line": 2.5, "over": 1.9, "under": 1.9, "format": "decimal"},
+                "companies": [{"company": "A",
                 "final": {"line": 2.5, "over": 1.9, "under": 1.9, "format": "decimal"}}]}}
+        from domain.market_quality import assess_full_real_market
+        self.assertTrue(assess_full_real_market(self.snapshot)["passed"])
         auth = self.records.append("league_trial_delivery_route", self.league, {
             "schema": trial.SCHEMA, "league": self.league, "direction_route": self.route,
             "score_route": self.score_route, "totals_route": None, "authorized": True,
@@ -161,7 +167,7 @@ class TestTrialDelivery(unittest.TestCase):
         text = str(detailed_match_elements(public, 1, 1, object, base_dir=self.root))
         self.assertIn("候选自动试运行", text)
         self.assertIn("比分绝对概率", text)
-        with patch.object(scheduler, "BASE_DIR", self.root), patch.object(scheduler.subprocess, "run",
+        with patch.object(scheduler, "BASE_DIR", self.root), patch.object(scheduler, "run_owned",
                 return_value=SimpleNamespace(stdout=json.dumps({"success": True, "data": public}),
                                              stderr="", returncode=0)):
             result = scheduler._predict_once({"home_team": "A", "away_team": "B",

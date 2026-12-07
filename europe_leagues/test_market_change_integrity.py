@@ -33,6 +33,7 @@ const element = (text) => ({
 const rows = texts.map(element);
 const document = {
   body:element(texts.join('\\n')), title:'',
+  documentElement:{outerHTML:'<html><body>' + texts.join('\\n') + '</body></html>'},
   querySelectorAll(selector){return selector==='tr' ? rows : [];},
   querySelector(){return null;},
 };

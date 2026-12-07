@@ -7,7 +7,8 @@ Purpose:
 - This is a repo-maintainer sync helper, not a runtime skill auto-update hook.
 
 Design notes:
-- Default behavior is "quick": do NOT sync results and do NOT rebuild RAG (no network / no data mutation).
+- Default behavior is "quick": skip result synchronization and RAG rebuilding.
+  Generated review documents are still rewritten.
 - Users can enable full refresh explicitly.
 - Skill lifecycle management should stay outside SKILL.md and outside the agent task context.
 """
@@ -32,14 +33,16 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from runtime.paths import current_season
+from runtime.processes import run_owned
 
 
 def _run(cmd: list[str], *, cwd: Path) -> Dict[str, Any]:
-    proc = subprocess.run(
+    proc = run_owned(
         cmd,
         cwd=str(cwd),
         capture_output=True,
         text=True,
+        timeout=900,
     )
     return {
         "cmd": cmd,
@@ -129,6 +132,7 @@ def refresh_repo_docs(
         "skill_docs": None,
         "season_review": None,
         "tests": None,
+        "consistency": None,
     }
 
     if update_skill_docs:
@@ -167,9 +171,17 @@ def refresh_repo_docs(
             "stderr_tail": test_exec["stderr"][-4000:],
         }
 
+    consistency_exec = _run(
+        [sys.executable, "-B", "scripts/check_project_consistency.py"], cwd=repo_root)
+    result["consistency"] = {
+        "returncode": consistency_exec["returncode"],
+        "stdout_tail": consistency_exec["stdout"][-4000:],
+        "stderr_tail": consistency_exec["stderr"][-4000:],
+    }
     result["success"] = bool(
-        result["season_review"]["returncode"] == 0 and (not run_tests or result["tests"]["returncode"] == 0)
-    )
+        result["season_review"]["returncode"] == 0
+        and (not run_tests or result["tests"]["returncode"] == 0)
+        and result["consistency"]["returncode"] == 0)
     return result
 
 

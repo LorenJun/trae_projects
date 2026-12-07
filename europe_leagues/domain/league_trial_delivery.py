@@ -14,6 +14,7 @@ SCHEMA = "automatic_league_candidate_delivery_v1"
 
 
 def enable(base_dir):
+    from domain.paired_odds_trial import joint_policy
     clock = datetime.now(BEIJING).isoformat()
     repository = RevisionRepository(base_dir)
     routes = {}
@@ -34,8 +35,16 @@ def enable(base_dir):
                 "dependencies": {str(path): score.sha(path) for path in (
                     Path(__file__), Path(__file__).with_name("paired_odds.py"),
                     Path(__file__).with_name("paired_asian.py"),
+                    Path(__file__).with_name("paired_two_step.py"),
+                    Path(__file__).with_name("totals_experience.py"),
+                    Path(__file__).with_name("league_clean_shot_runtime.py"),
+                    Path(__file__).with_name("market_water.py"),
+                    Path(__file__).with_name("actuarial_calibration.py"),
+                    Path(base_dir) / "scripts/research/research_league_totals_water.py",
+                    Path(base_dir) / "scripts/research/research_joint_score_totals.py",
                     Path(__file__).with_name("paired_odds_trial.py"))},
                 "paired_odds_enabled": True,
+                "joint_projection_policy": joint_policy(clock),
                 "authorized": True, "production_qualified": False,
                 "authorization": "user_2026_11_03_enable_automatic_predictions"}
         routes[league] = score.reference(repository.append(
@@ -144,10 +153,13 @@ def project(base_dir, result, *, now=None):
     if auth.get("paired_odds_enabled"):
         from domain.paired_odds_trial import replay
         probabilities, projected, ou, paired_diag = replay(
-            base_dir, refs, probabilities, inputs, target, score_package, projected, ou)
+            base_dir, refs, probabilities, inputs, target, score_package, projected, ou,
+            joint_projection_policy=auth.get("joint_projection_policy"))
     p = dict(zip(("home_win", "draw", "away_win"), probabilities))
     # Other leagues retain their selected score model's totals mean without a water adjustment.
     if ou is None:
+        if auth.get("joint_projection_policy"):
+            raise ValueError("trial_current_joint_totals_missing")
         from domain.actuarial_calibration import totals_distribution, quoted_totals
         line = calculated["features"]["direction_features"][19]
         mean = sum(projected["goal_intensities"].values())

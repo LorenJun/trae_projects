@@ -15,6 +15,7 @@ import os
 import sys
 from typing import List, Dict, Any, Optional
 from datetime import datetime
+from pathlib import Path
 
 # 导入增强版卡片构建器
 from feishu_enhanced_cards import FeishuEnhancedSender, FeishuEnhancedCardBuilder
@@ -51,12 +52,13 @@ def run_prediction(match_id: str, home_team: str, away_team: str,
     import subprocess
     
     cmd = [
-        'python3', 'prediction_system.py', 'predict-match',
+        sys.executable, 'prediction_system.py', 'predict-match',
         '--home-team', home_team,
         '--away-team', away_team,
         '--league', league,
         '--date', match_date,
         '--match-id', match_id,
+        '--no-feishu',
         '--json'
     ]
     
@@ -66,7 +68,7 @@ def run_prediction(match_id: str, home_team: str, away_team: str,
             capture_output=True,
             text=True,
             timeout=120,
-            cwd='/Users/bytedance/trae_projects/europe_leagues'
+            cwd=Path(__file__).resolve().parent
         )
         
         if result.returncode != 0:

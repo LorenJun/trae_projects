@@ -71,6 +71,9 @@ def build_report(archive_path, before_date):
     report["v2_schedule_coverage"] = full_schedule_coverage(
         ROOT, archive, before_date=before_date, as_of=report["generated_at"])
     report["legacy_evaluation_mode"] = "POSTHOC_EXPLORATION"
+    from domain.live_validation import build_report as live_report
+    report["live_rolling_validation"] = live_report(
+        ROOT, before_date=before_date, as_of=report["generated_at"])
     from domain.operational_evidence import operational_report
     from storage.revisions import RevisionRepository
     report["operational_evidence"] = operational_report(RevisionRepository(ROOT))
@@ -100,6 +103,10 @@ def render(report):
                     f"{item['confirmed_score']}|{item['missing_score']}|{item['unpredicted']}|"
                     f"{item['v2_unqualified_fixtures']}|")
     body += ["", "旧认证仅作事后描述，不等同2.0 LIVE_FROZEN；缺赛果需按身份、状态、校时、页面四项核验。", ""]
+    live = report.get("live_rolling_validation") or {}
+    body += ["", f"真实冻结滚动监测：{live.get('status', '未生成')}；"
+             f"可评估已结算样本 {live.get('eligible_settled_samples', 0)}。"
+             "内部候选、盘口试运行与正式LIVE_FROZEN分账；样本不足不证明模型提升。", ""]
     for fixture in coverage.get("missing_results", []):
         body.append(f"- 待核验：{fixture['league']} {fixture['match_date']} {fixture['match_time']} "
                     f"{fixture['home_team']} vs {fixture['away_team']}，MatchID "

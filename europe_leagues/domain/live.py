@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from datetime import datetime
+import subprocess
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from collectors.okooo import build_okooo_driver_chain
@@ -14,8 +15,11 @@ from collectors.okooo import refresh_snapshot as refresh_okooo_snapshot
 from collectors.okooo import snapshot_matches_request
 from runtime.debug_events import emit_local_debug_event
 from domain.features import auto_enrich_team_context_if_enabled
-from domain.market_quality import assess_full_real_market
+from domain.market_quality import assess_full_real_market, market_access_requires_verification
 from domain.odds import auto_fetch_okooo_totals_if_needed
+from runtime.okooo_access import OkoooAccessBlocked, assert_okooo_access_allowed
+from storage.market_repair_budget import MarketRepairLimit
+from storage.sot_persistence import SotPersistenceFacade
 
 
 class LiveRefreshService:
@@ -60,6 +64,7 @@ class LiveRefreshService:
         self.base_dir = base_dir
         self.league_config = league_config
         self.team_ewma_learning = team_ewma_learning
+        self.report_refresh_receipt = None
 
     @staticmethod
     def to_float(value: Any) -> Optional[float]:
@@ -238,6 +243,7 @@ class LiveRefreshService:
         match_id: str,
         league_name_override: str = '',
         sfc_identity: bool = False,
+        repair_budget=None,
     ) -> Optional[Dict[str, Any]]:
         if (
             not force_refresh_odds
@@ -265,6 +271,9 @@ class LiveRefreshService:
 
         for driver in drivers:
             try:
+                assert_okooo_access_allowed(self.base_dir)
+                if repair_budget:
+                    repair_budget.claim("refresh")
                 refreshed = refresh_okooo_snapshot(
                     self.base_dir,
                     league_code,
@@ -289,6 +298,9 @@ class LiveRefreshService:
                     realtime['okooo']['errors'].append({
                         'driver': driver, 'error': 'sfc_schedule_identity_mismatch',
                         'requested_match_id': mid, 'identity_proof': payload.get('identity_proof')})
+                    if repair_budget:
+                        repair_budget.stop("pilot_market_identity_conflict")
+                        break
                     continue
                 if not snapshot_matches_request(
                     payload,
@@ -306,6 +318,9 @@ class LiveRefreshService:
                             'payload_away_team': str(payload.get('away_team') or payload.get('team2') or ''),
                         }
                     )
+                    if repair_budget:
+                        repair_budget.stop("pilot_market_identity_conflict")
+                        break
                     continue
                 existing_match_id = str((current_odds or {}).get('match_id') or realtime['okooo'].get('match_id') or '').strip()
                 payload_match_id = str(payload.get('match_id') or '').strip()
@@ -324,6 +339,9 @@ class LiveRefreshService:
                             'snapshot_path': path or '',
                         }
                     )
+                    if repair_budget:
+                        repair_budget.stop("pilot_market_identity_conflict")
+                        break
                     continue
                 realtime['okooo']['snapshot_path'] = path or ''
                 realtime['okooo']['match_id'] = str(payload.get('match_id') or mid or '')
@@ -331,8 +349,7 @@ class LiveRefreshService:
                 quality = assess_full_real_market(payload)
                 blocked = [
                     key for key in ('欧赔', '亚值', '大小球')
-                    if isinstance(payload.get(key), dict)
-                    and (payload[key].get('blocked') or payload[key].get('verification_required'))
+                    if market_access_requires_verification(payload.get(key))
                 ]
                 state = realtime['okooo']
                 state['captured_at'] = payload.get('captured_at')
@@ -368,8 +385,36 @@ class LiveRefreshService:
                 merged = extract_okooo_current_odds(payload)
                 merged['snapshot_path'] = str(path or '')
                 return merged
+            except (OkoooAccessBlocked, MarketRepairLimit) as exc:
+                reason = "okooo_site_access_blocked" if isinstance(exc, OkoooAccessBlocked) else str(exc)
+                realtime["okooo"].update(refreshed=False, retryable=False, refresh_status=reason,
+                                         local_collection_stop=reason)
+                error = {"driver": driver, "error": reason}
+                if isinstance(exc, OkoooAccessBlocked):
+                    error["access_block"] = exc.state
+                realtime["okooo"]["errors"].append(error)
+                break
+            except subprocess.TimeoutExpired as exc:
+                # Keep transport timeouts separate from local deadline/identity
+                # stops. Command text includes --strict-identity and must never
+                # decide classification through a substring match.
+                realtime["okooo"].update(refreshed=False, retryable=True,
+                                         refresh_status="capture_timeout")
+                realtime["okooo"]["errors"].append({
+                    "driver": driver, "error": "capture_timeout",
+                    "error_type": type(exc).__name__, "timeout": exc.timeout,
+                    "owned_cleanup": getattr(exc, "owned_cleanup", {})})
+                break
             except Exception as exc:
                 realtime['okooo']['errors'].append({'driver': driver, 'error': str(exc)})
+                if repair_budget and any(k in str(exc) for k in (
+                        "budget", "deadline", "kickoff", "identity", "verification",
+                        "access_blocked", "repair_in_progress")):
+                    if str(exc) != "pilot_market_repair_in_progress":
+                        repair_budget.stop(str(exc))
+                    realtime["okooo"].update(refreshed=False, retryable=False,
+                                             refresh_status=str(exc))
+                    break
         return current_odds
 
     def ensure_totals_if_needed(
@@ -443,9 +488,43 @@ class LiveRefreshService:
             effective_analysis_context['as_of_date'] = effective_match_date
         league_name_override = str(effective_analysis_context.get('okooo_league_name_override') or '').strip()
         realtime = self.build_realtime(match_id, okooo_driver, okooo_headed)
+        report_receipt = effective_analysis_context.get("report_refresh_receipt")
+        if report_receipt and not force_refresh_odds:
+            from storage.revisions import digest
+            request = [league_code, effective_match_date, home_team, away_team,
+                       str(match_id or ""), match_time]
+            valid = (
+                isinstance(report_receipt, dict)
+                and report_receipt == self.report_refresh_receipt
+                and report_receipt.get("request") == request
+                and report_receipt.get("odds_hash") == digest(current_odds)
+                and assess_full_real_market(current_odds)["passed"]
+            )
+            if valid:
+                realtime["okooo"].update(
+                    attempted=True, refreshed=True, refresh_status="complete",
+                    captured_at=report_receipt["captured_at"],
+                    snapshot_path=report_receipt["snapshot_path"],
+                    match_id=report_receipt["match_id"],
+                    evidence_record=report_receipt.get("evidence_record"),
+                )
+            else:
+                effective_analysis_context["report_refresh_failed"] = True
         if effective_analysis_context.get('report_refresh_failed'):
             realtime['okooo'].update(attempted=True, refreshed=False, refresh_status='fetch_failed')
             realtime['okooo']['errors'].append('report_live_refresh_failed')
+            realtime['sot_capture'] = SotPersistenceFacade(self.base_dir).record_capture(
+                payload={},
+                match_id=str(match_id or ''),
+                external_match_id=str(match_id or ''),
+                league_code=league_code,
+                match_date=effective_match_date,
+                match_time=match_time,
+                home_team=home_team,
+                away_team=away_team,
+                realtime=realtime,
+                capture_status='report_refresh_failed',
+            )
             return {'match_date': effective_match_date, 'analysis_context': effective_analysis_context,
                     'current_odds': {}, 'realtime': realtime, 'cache_params': {}}
 
@@ -466,35 +545,118 @@ class LiveRefreshService:
             away_team=away_team,
             match_date=effective_match_date,
         )
-        current_odds = self.refresh_live_snapshot(
-            league_code=league_code,
-            home_team=home_team,
-            away_team=away_team,
-            match_date=effective_match_date,
-            current_odds=current_odds,
-            realtime=realtime,
-            force_refresh_odds=force_refresh_odds,
-            okooo_driver=okooo_driver,
-            okooo_headed=okooo_headed,
-            match_time=match_time,
-            match_id=str(realtime.get('okooo', {}).get('match_id') or match_id or ''),
-            league_name_override=league_name_override,
-            sfc_identity=bool(effective_analysis_context.get('sfc_issue')),
+        repair_budget = None
+        resumed_capture = None
+        repair_error = ""
+        use_repair_loop = bool(force_refresh_odds and os.environ.get("OKOOO_REFRESH_LIVE", "1") != "0")
+        if use_repair_loop:
+            from storage.market_repair_budget import MarketRepairBudget
+            try:
+                repair_budget = MarketRepairBudget(self.base_dir, {
+                    "league": league_code, "home_team": home_team, "away_team": away_team,
+                    "match_date": effective_match_date, "match_time": match_time,
+                    "match_id": str(match_id or ""),
+                    "kickoff": f"{effective_match_date}T{match_time}:00+08:00",
+                }, run_id=effective_analysis_context.get("market_repair_budget_id")
+                    or os.environ.get("PREDICT_MARKET_BUDGET_ID"))
+                resumed_capture = repair_budget.completed_capture()
+                if resumed_capture is None:
+                    repair_budget.check()
+                effective_analysis_context["market_repair_budget_id"] = repair_budget.run_id
+            except (ValueError, OSError, RuntimeError) as exc:
+                repair_error = str(exc)
+                if repair_budget:
+                    repair_budget.stop(repair_error)
+        if resumed_capture is not None:
+            current_odds, acquired_realtime = resumed_capture
+            realtime.update(acquired_realtime)
+            realtime["okooo"]["resumed_completed_capture"] = True
+            from runtime.prediction_progress import stage
+            stage("market_capture_resumed", budget_id=repair_budget.run_id)
+        elif repair_error:
+            realtime["okooo"].update(attempted=True, refreshed=False, retryable=False,
+                                     refresh_status=repair_error)
+            realtime["okooo"]["errors"].append({"error": repair_error})
+        else:
+            current_odds = self.refresh_live_snapshot(
+                league_code=league_code,
+                home_team=home_team,
+                away_team=away_team,
+                match_date=effective_match_date,
+                current_odds=current_odds,
+                realtime=realtime,
+                force_refresh_odds=force_refresh_odds,
+                okooo_driver=okooo_driver,
+                okooo_headed=okooo_headed,
+                match_time=match_time,
+                match_id=str(realtime.get('okooo', {}).get('match_id') or match_id or ''),
+                league_name_override=league_name_override,
+                sfc_identity=bool(effective_analysis_context.get('sfc_issue')),
+                repair_budget=repair_budget,
+            )
+        if resumed_capture is not None:
+            effective_analysis_context["prematch_pilot_market"] = realtime.get("prematch_pilot")
+        elif use_repair_loop or effective_analysis_context.get("prematch_pilot") is True:
+            from domain.prematch_pilot import run_market_pilot
+            try:
+                local_stop = repair_error or realtime["okooo"].get("local_collection_stop")
+                if local_stop:
+                    state = repair_budget.state() if repair_budget else {}
+                    pilot = {"status": local_stop, "attempts": state.get("attempts", {}),
+                             "error": local_stop,
+                             "budget_id": repair_budget.run_id if repair_budget else ""}
+                else:
+                    current_odds, pilot = run_market_pilot(
+                        self.base_dir, current_odds, realtime,
+                        kickoff=f"{effective_match_date}T{match_time}:00+08:00",
+                        budget=repair_budget)
+            except (ImportError, ValueError, OSError, RuntimeError) as exc:
+                pilot = {"status": "pilot_failed", "error": str(exc),
+                         "production_qualified": False}
+            realtime["prematch_pilot"] = pilot
+            effective_analysis_context["prematch_pilot_market"] = pilot
+            if pilot["status"] != "complete":
+                # Continue through the original bottom quality gate, including refresh.
+                realtime["okooo"].update(refreshed=False, refresh_status=pilot["status"])
+                realtime["okooo"]["retryable"] = pilot["status"] == "pilot_initial_refresh_failed"
+                realtime["okooo"]["errors"].append({"error": pilot.get("error", pilot["status"])})
+            else:
+                realtime["okooo"].update(refresh_status="complete", missing_markets=[], retryable=False)
+        else:
+            current_odds = self.ensure_totals_if_needed(
+                league_code=league_code,
+                match_date=effective_match_date,
+                home_team=home_team,
+                away_team=away_team,
+                current_odds=current_odds,
+                analysis_context=effective_analysis_context,
+                realtime=realtime,
+                force_refresh_odds=force_refresh_odds,
+                okooo_driver=okooo_driver,
+                okooo_headed=okooo_headed,
+                match_time=match_time,
+                diag_key='okooo_totals_fetch',
+                league_name_override=league_name_override,
+            )
+        resolved_external_match_id = str(
+            realtime.get('okooo', {}).get('match_id') or match_id or ''
         )
-        current_odds = self.ensure_totals_if_needed(
+        capture_status = str(
+            realtime.get('okooo', {}).get('refresh_status') or 'prepared'
+        )
+        if repair_budget and resumed_capture is None:
+            repair_budget.save_completed_capture(current_odds, realtime)
+        realtime['sot_capture'] = SotPersistenceFacade(self.base_dir).record_capture(
+            payload=current_odds if isinstance(current_odds, dict) else {},
+            match_id=str(match_id or resolved_external_match_id),
+            external_match_id=resolved_external_match_id,
             league_code=league_code,
             match_date=effective_match_date,
+            match_time=match_time,
             home_team=home_team,
             away_team=away_team,
-            current_odds=current_odds,
-            analysis_context=effective_analysis_context,
             realtime=realtime,
-            force_refresh_odds=force_refresh_odds,
-            okooo_driver=okooo_driver,
-            okooo_headed=okooo_headed,
-            match_time=match_time,
-            diag_key='okooo_totals_fetch',
-            league_name_override=league_name_override,
+            capture_status=capture_status,
         )
         auto_enrich_team_context_if_enabled(
             base_dir=self.base_dir,
@@ -557,6 +719,7 @@ class LiveRefreshService:
         match_time: str = '',
         match_id: str = '',
     ) -> Optional[Dict[str, Any]]:
+        self.report_refresh_receipt = None
         if os.environ.get('OKOOO_REFRESH_LIVE', '1') == '0' or not home_team or not away_team:
             return current_odds
         if prefer_existing and self._has_market_content(current_odds):
@@ -566,6 +729,7 @@ class LiveRefreshService:
             resolved_match_id = str(current_odds.get('match_id') or '')
         for driver in build_okooo_driver_chain(okooo_driver):
             try:
+                started = datetime.now(timezone.utc)
                 refreshed = refresh_okooo_snapshot(
                     self.base_dir,
                     league_code,
@@ -588,7 +752,23 @@ class LiveRefreshService:
                     match_date=match_date,
                 ):
                     continue
-                return extract_okooo_current_odds(payload)
+                odds = extract_okooo_current_odds(payload)
+                from domain.prediction_evidence import parse_time
+                from storage.revisions import digest
+                captured = parse_time(payload.get("captured_at"))
+                payload_id = str(payload.get("match_id") or "")
+                if (captured and started <= captured <= datetime.now(timezone.utc)
+                        and payload_id and (not resolved_match_id or payload_id == resolved_match_id)
+                        and assess_full_real_market(payload)["passed"]):
+                    # Kept by this service instance: callers cannot certify arbitrary cached odds.
+                    self.report_refresh_receipt = {
+                        "request": [league_code, match_date, home_team, away_team,
+                                    str(match_id or ""), match_time],
+                        "odds_hash": digest(odds), "captured_at": payload["captured_at"],
+                        "snapshot_path": str(_path or ""), "match_id": payload_id,
+                        "evidence_record": payload.get("evidence_record"),
+                    }
+                return odds
             except Exception:
                 continue
         return None

@@ -2,24 +2,11 @@
 
 from __future__ import annotations
 import math
-import re
-from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional, Tuple
-from domain.draw_risk import assess_draw_risk
-from domain.odds import (
-    classify_handicap_depth_bucket,
-    normalize_handicap_quarter_bucket,
-    format_handicap_bucket_label,
-)
 from domain.market_review import build_market_review_snapshot
-from domain.review_bias import ReviewBiasService
-from domain.review_learning import PredictionReviewLearningService
-from domain.league_strategies import LeagueStrategyRegistry
 from domain.league_strategies.types import (
     OutcomeAdjustmentContext,
     OutcomeAdjustmentPlanResult,
-    ScoreRerankContext,
-    ScoreRerankResult,
 )
 
 
@@ -46,6 +33,225 @@ class _ReviewAdjustMixin:
             (observed * (1.0 - observed) + z2 / (4.0 * sample_count)) / sample_count
         )
         return max(0.0, (centre - margin) / denominator)
+
+    @staticmethod
+    def _merge_review_shifts(
+        top_key: str,
+        block: Dict[str, Any],
+        shifts: Tuple[float, float, float],
+        *,
+        draw_key: str = 'recommended_draw_shift',
+        upset_key: str = 'recommended_upset_shift',
+    ) -> Tuple[float, float, float]:
+        """合并历史/配置下限，始终按入口首选确定冷门的接收方向。"""
+        draw_shift, away_shift, home_shift = shifts
+        draw_shift = max(draw_shift, float(block.get(draw_key) or 0.0))
+        if top_key == 'home_win':
+            away_shift = max(away_shift, float(block.get(upset_key) or 0.0))
+        elif top_key == 'away_win':
+            home_shift = max(home_shift, float(block.get(upset_key) or 0.0))
+        return draw_shift, away_shift, home_shift
+
+    def _review_movement_qualification(
+        self, matched: Dict[str, Any],
+    ) -> Tuple[int, Dict[str, Any], float, float, bool, bool]:
+        """概率调整与方向改判分别审核；不在本阶段执行任何概率迁移。"""
+        sample_count = int(matched.get('sample_count') or 0) if matched else 0
+        posterior = matched.get('posterior_rates') if isinstance(matched.get('posterior_rates'), dict) else {}
+        wilson = matched.get('wilson_lower_bounds') if isinstance(matched.get('wilson_lower_bounds'), dict) else {}
+        miss_rate = float(
+            posterior.get('miss_rate')
+            if posterior.get('miss_rate') is not None
+            else matched.get('miss_rate') or 0.0
+        ) if matched else 0.0
+        miss_wilson = float(
+            wilson.get('miss_rate')
+            if wilson.get('miss_rate') is not None
+            else self._review_wilson_lower(
+                int(matched.get('miss_count') or round(miss_rate * sample_count)),
+                sample_count,
+            )
+        ) if matched else 0.0
+        qualified = bool(
+            matched and sample_count >= 5 and miss_rate >= 0.45
+            and matched.get('allow_probability_adjustment', True)
+        )
+        flip_qualified = bool(
+            matched and sample_count >= 8 and miss_wilson >= 0.45
+            and matched.get('allow_direction_flip', True)
+        )
+        return sample_count, wilson, miss_rate, miss_wilson, qualified, flip_qualified
+
+    def _transfer_review_probability(
+        self, adjusted: Dict[str, float], source: str, target: str, amount: float,
+    ) -> Dict[str, float]:
+        """调用者保留各联赛的触发、限幅和信号；这里只统一迁移及归一化。"""
+        adjusted[source] = max(0.0, float(adjusted.get(source, 0.0)) - amount)
+        adjusted[target] = float(adjusted.get(target, 0.0)) + amount
+        return self._normalize_prob_triplet(adjusted)
+
+    def _apply_favorite_fragility(
+        self, *,
+        top_key: str, top_prob: float, top_lead: float, runner_up: float,
+        league_code: Optional[str], context: Dict[str, Any],
+        outcome_bias: Dict[str, Any], motivation_bias_cfg: Dict[str, Any],
+        supports_upset: bool, pressure_side: str, favored_side: str, risk_score: float,
+        handicap_mismatch: Dict[str, Any], shifts: Tuple[float, float, float],
+        signals: List[str], home_bias_gate: Dict[str, Any],
+    ) -> Tuple[float, float, float]:
+        """共用热门证据与迁移计算，保留主客触发条件的不对称性。"""
+        if top_key not in {'home_win', 'away_win'}:
+            return shifts
+        home_favorite = top_key == 'home_win'
+        section = 'fragile_home_favorite' if home_favorite else 'fragile_away_favorite'
+        cfg = outcome_bias.get(section) if isinstance(outcome_bias.get(section), dict) else {}
+        if not cfg.get('enabled', True):
+            return shifts
+        opposite = 'away' if home_favorite else 'home'
+        pressure_signal = f'{opposite}_motivation_pressure'
+        evidence: List[str] = []
+        euro_support_buckets = {
+            str(item).strip() for item in (cfg.get('euro_support_buckets') or []) if str(item).strip()
+        }
+        if top_lead <= float(cfg.get('lead_max') or 0.12):
+            evidence.append('limited_probability_edge')
+        if context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'}:
+            evidence.append('shallow_market')
+        if str(context.get('euro_support_bucket') or '').strip() in euro_support_buckets:
+            evidence.append('fragile_euro_support')
+        if supports_upset and pressure_side == opposite and risk_score >= float(motivation_bias_cfg.get('min_score') or 8.0):
+            evidence.append(pressure_signal)
+        elif (
+            home_favorite and league_code == 'serie_a' and supports_upset
+            and favored_side == 'away' and pressure_side == 'home'
+            and risk_score >= max(12.0, float(motivation_bias_cfg.get('min_score') or 8.0))
+            and top_prob <= 0.4 and top_lead <= 0.07
+            and context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'}
+            and str(context.get('euro_support_bucket') or '').strip() in {'soft_support', 'fragile_support', 'market_opposes', 'unknown'}
+        ):
+            evidence.append(pressure_signal)
+        if handicap_mismatch.get('mismatch_detected') and (
+            home_favorite or str(handicap_mismatch.get('weak_side') or '').strip() == 'home'
+        ):
+            evidence.append('handicap_strength_mismatch')
+        if runner_up >= max(0.24, top_prob - 0.06):
+            evidence.append('runner_up_close')
+        pressure_evidence = {pressure_signal, 'handicap_strength_mismatch'}
+        # 主队热门保留接近概率触发；客队热门必须有真正指向主队的方向证据。
+        if home_favorite:
+            pressure_evidence.add('runner_up_close')
+        if len(evidence) < int(cfg.get('min_evidence') or 2) or not any(item in pressure_evidence for item in evidence):
+            return shifts
+        draw_shift, away_shift, home_shift = shifts
+        side_shift = away_shift if home_favorite else home_shift
+        base_side_shift = float(cfg.get('upset_shift' if home_favorite else 'home_shift') or 0.022)
+        strong_side_shift = float(cfg.get('strong_away_shift' if home_favorite else 'strong_home_shift') or base_side_shift)
+        draw_shift = max(draw_shift, float(cfg.get('draw_shift_floor') or 0.008), float(cfg.get('draw_shift') or 0.012))
+        side_shift = max(side_shift, base_side_shift)
+        if pressure_signal in evidence:
+            side_shift = max(side_shift, strong_side_shift, side_shift + float(cfg.get('motivation_bonus') or 0.0))
+        if 'handicap_strength_mismatch' in evidence:
+            side_shift = max(side_shift, side_shift + float(cfg.get('mismatch_bonus') or 0.0))
+        max_draw_ratio = float(cfg.get('max_draw_ratio_vs_away' if home_favorite else 'max_draw_ratio_vs_home') or 0.58)
+        if side_shift > 0 and draw_shift > side_shift * max_draw_ratio:
+            draw_shift = side_shift * max_draw_ratio
+        signals.append(f"review-fragile-{'home' if home_favorite else 'away'}-favorite-correction")
+        if home_favorite:
+            home_bias_gate['qualified'] = True
+            for item in evidence:
+                if item not in home_bias_gate['evidence']:
+                    home_bias_gate['evidence'].append(item)
+            away_shift = side_shift
+        else:
+            home_shift = side_shift
+        return draw_shift, away_shift, home_shift
+
+    @staticmethod
+    def _apply_laliga_pre_draw_lifts(
+        *, league_code: Optional[str], strategy_owned: bool, top_key: str,
+        probabilities: Dict[str, float], top_prob: float, top_lead: float,
+        context: Dict[str, Any], supports_upset: bool, goal_pressure: str,
+        model_draw_attribution: Dict[str, Any], shifts: Tuple[float, float, float],
+        signals: List[str],
+    ) -> float:
+        """旧西甲回执的四种平局提升；按原顺序合并，不替代策略所有者。"""
+        draw_shift, away_shift, home_shift = shifts
+        other_side_key = 'away_win' if top_key == 'home_win' else 'home_win' if top_key == 'away_win' else ''
+        other_side_prob = float(probabilities.get(other_side_key, 0.0)) if other_side_key else 0.0
+        draw_prob = float(probabilities.get('draw', 0.0))
+        depth = context.get('handicap_depth_bucket')
+        euro_support = str(context.get('euro_support_bucket') or '').strip()
+        eligible = bool(
+            not strategy_owned and top_key in {'home_win', 'away_win'}
+            and league_code == 'la_liga' and not supports_upset
+            and str(context.get('strength_gap_bucket') or '').strip() == 'balanced'
+            and depth in {'level_ball', 'level_shallow', 'level_medium'}
+            and euro_support in {'strong_support', 'soft_support', 'draw_guarded', 'market_opposes'}
+            and goal_pressure in {'under', 'balanced', ''}
+        )
+        near_lift = bool(eligible and (
+            (depth in {'level_ball', 'level_shallow'} and draw_prob >= 0.32
+             and other_side_prob >= 0.30 and top_prob <= 0.37 and top_lead <= 0.05)
+            or (depth == 'level_medium' and draw_prob >= 0.31
+                and other_side_prob >= 0.28 and top_prob <= 0.38 and top_lead <= 0.03)
+        ))
+        if near_lift:
+            lift = min(
+                0.05 if depth in {'level_ball', 'level_shallow'} else 0.03,
+                max(0.0, top_lead + 0.0012), max(0.0, top_prob - 0.02),
+            )
+            if lift > 0:
+                draw_shift = max(draw_shift, lift)
+                signals.append('review-league-la-liga-near-draw-lift')
+        competing_side_shift = away_shift if top_key == 'home_win' else home_shift if top_key == 'away_win' else 0.0
+        medium_lift = bool(eligible and not near_lift and (
+            (depth == 'level_shallow' and draw_prob >= 0.29 and other_side_prob >= 0.29
+             and top_prob <= (0.41 if euro_support == 'market_opposes' else 0.375)
+             and top_lead <= (0.09 if euro_support == 'market_opposes' else 0.06))
+            or (depth == 'level_medium' and draw_prob >= 0.30
+                and other_side_prob >= 0.27 and top_prob <= 0.395 and top_lead <= 0.06)
+        ))
+        if medium_lift:
+            lift = min(
+                0.06 if depth == 'level_shallow' else 0.04,
+                max(
+                    0.018 if depth == 'level_shallow' else 0.014,
+                    max(0.0, top_lead + 0.0012),
+                    max(0.0, competing_side_shift + max(0.0, other_side_prob - draw_prob) + 0.0008),
+                ),
+                max(0.0, top_prob - 0.02),
+            )
+            if lift > 0:
+                draw_shift = max(draw_shift, lift)
+                signals.append('review-league-la-liga-medium-gap-draw-lift')
+        weakest_draw_source = str(model_draw_attribution.get('weakest_draw_source') or '').strip()
+        values = [
+            float(model_draw_attribution.get(key) or 0.0) if model_draw_attribution.get(key) not in (None, '') else 0.0
+            for key in ('weakest_draw_value', 'market_draw', 'model_only_draw', 'fusion_final_draw')
+        ]
+        weakest_draw_value, market_draw_support, model_only_draw_support, fusion_final_draw_support = values
+        if (
+            eligible and depth in {'level_shallow', 'level_medium'} and draw_prob >= 0.28
+            and top_lead <= 0.08 and weakest_draw_source in {'elo', 'glicko'}
+            and weakest_draw_value <= 0.19 and market_draw_support >= 0.27
+            and model_only_draw_support >= 0.19 and market_draw_support - fusion_final_draw_support >= 0.005
+            and model_only_draw_support - weakest_draw_value >= 0.04
+        ):
+            lift = min(0.032, max(0.012, top_lead + 0.001), max(0.0, top_prob - 0.02))
+            if lift > 0:
+                draw_shift = max(draw_shift, lift)
+                signals.append('review-league-la-liga-source-aware-draw-lift')
+        if (
+            eligible and top_key == 'home_win' and depth in {'level_ball', 'level_medium'}
+            and euro_support in {'strong_support', 'soft_support', 'draw_guarded'}
+            and draw_prob >= (0.29 if depth == 'level_ball' else 0.3)
+            and float(probabilities.get('away_win', 0.0)) >= (0.24 if depth == 'level_ball' else 0.27)
+            and top_prob <= (0.39 if depth == 'level_ball' else 0.38)
+            and top_lead <= (0.03 if depth == 'level_ball' else 0.035)
+        ):
+            draw_shift = max(draw_shift, 0.008 if depth == 'level_ball' else 0.006)
+            signals.append('review-league-la-liga-micro-gap-draw-lift')
+        return draw_shift
 
     def apply_review_outcome_adjustment(
         self,
@@ -145,53 +351,23 @@ class _ReviewAdjustMixin:
             away_shift = max(away_shift, self._outcome_shift_value(away_upset_bias_cfg, 'upset_shift'))
             signals.append('review-away-upset-correction')
         if matched_stratified:
-            draw_shift = max(draw_shift, float(matched_stratified.get('recommended_draw_shift') or 0.0))
-            if top_key == 'home_win':
-                away_shift = max(away_shift, float(matched_stratified.get('recommended_upset_shift') or 0.0))
-            elif top_key == 'away_win':
-                home_shift = max(home_shift, float(matched_stratified.get('recommended_upset_shift') or 0.0))
+            draw_shift, away_shift, home_shift = self._merge_review_shifts(
+                top_key, matched_stratified, (draw_shift, away_shift, home_shift),
+            )
             if float(matched_stratified.get('recommended_draw_shift') or 0.0) > 0 or float(matched_stratified.get('recommended_upset_shift') or 0.0) > 0:
                 signals.append('review-stratified-handicap-strength-correction')
         if matched_three_layer:
-            draw_shift = max(draw_shift, float(matched_three_layer.get('recommended_draw_shift') or 0.0))
-            if top_key == 'home_win':
-                away_shift = max(away_shift, float(matched_three_layer.get('recommended_upset_shift') or 0.0))
-            elif top_key == 'away_win':
-                home_shift = max(home_shift, float(matched_three_layer.get('recommended_upset_shift') or 0.0))
-        movement_sample_count = int(matched_market_movement.get('sample_count') or 0) if matched_market_movement else 0
-        movement_posterior = matched_market_movement.get('posterior_rates') if isinstance(matched_market_movement.get('posterior_rates'), dict) else {}
-        movement_wilson = matched_market_movement.get('wilson_lower_bounds') if isinstance(matched_market_movement.get('wilson_lower_bounds'), dict) else {}
-        movement_miss_rate = float(
-            movement_posterior.get('miss_rate')
-            if movement_posterior.get('miss_rate') is not None
-            else matched_market_movement.get('miss_rate') or 0.0
-        ) if matched_market_movement else 0.0
-        movement_miss_wilson = float(
-            movement_wilson.get('miss_rate')
-            if movement_wilson.get('miss_rate') is not None
-            else self._review_wilson_lower(
-                int(matched_market_movement.get('miss_count') or round(movement_miss_rate * movement_sample_count)),
-                movement_sample_count,
+            draw_shift, away_shift, home_shift = self._merge_review_shifts(
+                top_key, matched_three_layer, (draw_shift, away_shift, home_shift),
             )
-        ) if matched_market_movement else 0.0
-        market_movement_qualified = bool(
-            matched_market_movement
-            and movement_sample_count >= 5
-            and movement_miss_rate >= 0.45
-            and matched_market_movement.get('allow_probability_adjustment', True)
-        )
-        market_movement_flip_qualified = bool(
-            matched_market_movement
-            and movement_sample_count >= 8
-            and movement_miss_wilson >= 0.45
-            and matched_market_movement.get('allow_direction_flip', True)
-        )
+        (
+            movement_sample_count, movement_wilson, movement_miss_rate,
+            movement_miss_wilson, market_movement_qualified, market_movement_flip_qualified,
+        ) = self._review_movement_qualification(matched_market_movement)
         if market_movement_qualified:
-            draw_shift = max(draw_shift, float(matched_market_movement.get('recommended_draw_shift') or 0.0))
-            if top_key == 'home_win':
-                away_shift = max(away_shift, float(matched_market_movement.get('recommended_upset_shift') or 0.0))
-            elif top_key == 'away_win':
-                home_shift = max(home_shift, float(matched_market_movement.get('recommended_upset_shift') or 0.0))
+            draw_shift, away_shift, home_shift = self._merge_review_shifts(
+                top_key, matched_market_movement, (draw_shift, away_shift, home_shift),
+            )
             if (
                 float(matched_market_movement.get('recommended_draw_shift') or 0.0) > 0
                 or float(matched_market_movement.get('recommended_upset_shift') or 0.0) > 0
@@ -202,11 +378,10 @@ class _ReviewAdjustMixin:
         for floor in (matched_floor, matched_three_layer_floor):
             if not floor:
                 continue
-            draw_shift = max(draw_shift, float(floor.get('draw_shift') or 0.0))
-            if top_key == 'home_win':
-                away_shift = max(away_shift, float(floor.get('upset_shift') or 0.0))
-            elif top_key == 'away_win':
-                home_shift = max(home_shift, float(floor.get('upset_shift') or 0.0))
+            draw_shift, away_shift, home_shift = self._merge_review_shifts(
+                top_key, floor, (draw_shift, away_shift, home_shift),
+                draw_key='draw_shift', upset_key='upset_shift',
+            )
             if float(floor.get('draw_shift') or 0.0) > 0 or float(floor.get('upset_shift') or 0.0) > 0:
                 signals.append('review-bias-config-floor')
         scenario_name = context.get('scenario_name')
@@ -263,102 +438,14 @@ class _ReviewAdjustMixin:
                 signals.append('review-motivation-risk-correction')
         fragile_home_cfg = outcome_bias.get('fragile_home_favorite') if isinstance(outcome_bias.get('fragile_home_favorite'), dict) else {}
         handicap_mismatch = upset_potential.get('handicap_strength_mismatch') if isinstance(upset_potential, dict) and isinstance(upset_potential.get('handicap_strength_mismatch'), dict) else {}
-        if fragile_home_cfg.get('enabled', True) and top_key == 'home_win':
-            evidence: List[str] = []
-            lead_max = float(fragile_home_cfg.get('lead_max') or 0.12)
-            euro_support_buckets = {
-                str(item).strip()
-                for item in (fragile_home_cfg.get('euro_support_buckets') or [])
-                if str(item).strip()
-            }
-            if top_lead <= lead_max:
-                evidence.append('limited_probability_edge')
-            if context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'}:
-                evidence.append('shallow_market')
-            if str(context.get('euro_support_bucket') or '').strip() in euro_support_buckets:
-                evidence.append('fragile_euro_support')
-            if supports_upset and pressure_side == 'away' and risk_score >= float(motivation_bias_cfg.get('min_score') or 8.0):
-                evidence.append('away_motivation_pressure')
-            elif (
-                league_code == 'serie_a'
-                and supports_upset
-                and favored_side == 'away'
-                and pressure_side == 'home'
-                and risk_score >= max(12.0, float(motivation_bias_cfg.get('min_score') or 8.0))
-                and top_prob <= 0.4
-                and top_lead <= 0.07
-                and context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'}
-                and str(context.get('euro_support_bucket') or '').strip() in {'soft_support', 'fragile_support', 'market_opposes', 'unknown'}
-            ):
-                evidence.append('away_motivation_pressure')
-            if handicap_mismatch.get('mismatch_detected'):
-                evidence.append('handicap_strength_mismatch')
-            if runner_up >= max(0.24, top_prob - 0.06):
-                evidence.append('runner_up_close')
-            pressure_evidence = {'away_motivation_pressure', 'handicap_strength_mismatch', 'runner_up_close'}
-            if len(evidence) >= int(fragile_home_cfg.get('min_evidence') or 2) and any(item in pressure_evidence for item in evidence):
-                base_draw_shift = float(fragile_home_cfg.get('draw_shift') or 0.012)
-                base_away_shift = float(fragile_home_cfg.get('upset_shift') or 0.022)
-                strong_away_shift = float(fragile_home_cfg.get('strong_away_shift') or base_away_shift)
-                draw_shift = max(draw_shift, float(fragile_home_cfg.get('draw_shift_floor') or 0.008), base_draw_shift)
-                away_shift = max(away_shift, base_away_shift)
-                if 'away_motivation_pressure' in evidence:
-                    away_shift = max(away_shift, strong_away_shift, away_shift + float(fragile_home_cfg.get('motivation_bonus') or 0.0))
-                if 'handicap_strength_mismatch' in evidence:
-                    away_shift = max(away_shift, away_shift + float(fragile_home_cfg.get('mismatch_bonus') or 0.0))
-                max_draw_ratio = float(fragile_home_cfg.get('max_draw_ratio_vs_away') or 0.58)
-                if away_shift > 0 and draw_shift > away_shift * max_draw_ratio:
-                    draw_shift = away_shift * max_draw_ratio
-                signals.append('review-fragile-home-favorite-correction')
-                home_bias_gate['qualified'] = True
-                for item in evidence:
-                    if item not in home_bias_gate['evidence']:
-                        home_bias_gate['evidence'].append(item)
-        # 对称版：脆弱客队热门。预测客胜(top=away_win)但实力-盘口错配指向主队(弱队)不败/平局
-        # 时，把概率从客胜平移到平局/主胜——让冷门预警方向进入最终胜平负权重。
-        fragile_away_cfg = outcome_bias.get('fragile_away_favorite') if isinstance(outcome_bias.get('fragile_away_favorite'), dict) else {}
-        if fragile_away_cfg.get('enabled', True) and top_key == 'away_win':
-            away_fav_evidence: List[str] = []
-            away_lead_max = float(fragile_away_cfg.get('lead_max') or 0.12)
-            away_euro_support_buckets = {
-                str(item).strip()
-                for item in (fragile_away_cfg.get('euro_support_buckets') or [])
-                if str(item).strip()
-            }
-            mismatch_points_home = (
-                bool(handicap_mismatch.get('mismatch_detected'))
-                and str(handicap_mismatch.get('weak_side') or '').strip() == 'home'
-            )
-            if top_lead <= away_lead_max:
-                away_fav_evidence.append('limited_probability_edge')
-            if context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'}:
-                away_fav_evidence.append('shallow_market')
-            if str(context.get('euro_support_bucket') or '').strip() in away_euro_support_buckets:
-                away_fav_evidence.append('fragile_euro_support')
-            if supports_upset and pressure_side == 'home' and risk_score >= float(motivation_bias_cfg.get('min_score') or 8.0):
-                away_fav_evidence.append('home_motivation_pressure')
-            if mismatch_points_home:
-                away_fav_evidence.append('handicap_strength_mismatch')
-            if runner_up >= max(0.24, top_prob - 0.06):
-                away_fav_evidence.append('runner_up_close')
-            # 方向触发集只含"错配指向主队/主队动机承压"这类真正的方向信号；
-            # runner_up_close/limited_probability_edge 仅作辅助上下文，不单独触发，
-            # 避免纯接近盘（无冷门方向）被误修正。
-            away_pressure_evidence = {'home_motivation_pressure', 'handicap_strength_mismatch'}
-            if len(away_fav_evidence) >= int(fragile_away_cfg.get('min_evidence') or 2) and any(item in away_pressure_evidence for item in away_fav_evidence):
-                base_draw_shift = float(fragile_away_cfg.get('draw_shift') or 0.012)
-                base_home_shift = float(fragile_away_cfg.get('home_shift') or 0.022)
-                strong_home_shift = float(fragile_away_cfg.get('strong_home_shift') or base_home_shift)
-                draw_shift = max(draw_shift, float(fragile_away_cfg.get('draw_shift_floor') or 0.008), base_draw_shift)
-                home_shift = max(home_shift, base_home_shift)
-                if 'home_motivation_pressure' in away_fav_evidence:
-                    home_shift = max(home_shift, strong_home_shift, home_shift + float(fragile_away_cfg.get('motivation_bonus') or 0.0))
-                if 'handicap_strength_mismatch' in away_fav_evidence:
-                    home_shift = max(home_shift, home_shift + float(fragile_away_cfg.get('mismatch_bonus') or 0.0))
-                max_draw_ratio_home = float(fragile_away_cfg.get('max_draw_ratio_vs_home') or 0.58)
-                if home_shift > 0 and draw_shift > home_shift * max_draw_ratio_home:
-                    draw_shift = home_shift * max_draw_ratio_home
-                signals.append('review-fragile-away-favorite-correction')
+        draw_shift, away_shift, home_shift = self._apply_favorite_fragility(
+            top_key=top_key, top_prob=top_prob, top_lead=top_lead, runner_up=runner_up,
+            league_code=league_code, context=context, outcome_bias=outcome_bias,
+            motivation_bias_cfg=motivation_bias_cfg, supports_upset=supports_upset,
+            pressure_side=pressure_side, favored_side=favored_side, risk_score=risk_score,
+            handicap_mismatch=handicap_mismatch, shifts=(draw_shift, away_shift, home_shift),
+            signals=signals, home_bias_gate=home_bias_gate,
+        )
         narrow_away_cfg = fragile_home_cfg.get('narrow_away_bump') if isinstance(fragile_home_cfg.get('narrow_away_bump'), dict) else {}
         target_buckets = {str(item).strip() for item in (narrow_away_cfg.get('target_buckets') or []) if str(item).strip()}
         blocked_euro_support = {
@@ -405,11 +492,6 @@ class _ReviewAdjustMixin:
                 signals.append('review-premier-level-ball-conflict-cap')
 
         premier_home_draw_relief = outcome_bias.get('home_draw_relief') if isinstance(outcome_bias.get('home_draw_relief'), dict) else {}
-        premier_follow_through_cfg = (
-            premier_home_draw_relief.get('follow_through')
-            if isinstance(premier_home_draw_relief.get('follow_through'), dict)
-            else {}
-        )
         model_draw_attribution = match_intelligence.get('model_draw_attribution') if isinstance(match_intelligence, dict) and isinstance(match_intelligence.get('model_draw_attribution'), dict) else {}
         ou_market_signal = self.extract_over_under_market_signal(current_odds) if isinstance(current_odds, dict) else {'available': False}
         ou_signal_names = {
@@ -541,143 +623,13 @@ class _ReviewAdjustMixin:
         projected_home_guard_top_key = projected_home_guard_ranked[0][0] if projected_home_guard_ranked else ''
         projected_home_guard_runner_up = float(projected_home_guard_ranked[1][1] if len(projected_home_guard_ranked) > 1 else 0.0)
         projected_home_guard_top_lead = float(projected_home_guard_ranked[0][1] if projected_home_guard_ranked else 0.0) - projected_home_guard_runner_up
-        other_side_key = 'away_win' if top_key == 'home_win' else 'home_win' if top_key == 'away_win' else ''
-        other_side_prob = float(probabilities.get(other_side_key, 0.0)) if other_side_key else 0.0
-        draw_prob = float(probabilities.get('draw', 0.0))
-        la_liga_near_draw_lift = bool(
-            not la_liga_strategy_owned
-            and
-            top_key in {'home_win', 'away_win'}
-            and league_code == 'la_liga'
-            and not supports_upset
-            and str(context.get('strength_gap_bucket') or '').strip() == 'balanced'
-            and context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow', 'level_medium'}
-            and str(context.get('euro_support_bucket') or '').strip() in {'strong_support', 'soft_support', 'draw_guarded', 'market_opposes'}
-            and goal_pressure in {'under', 'balanced', ''}
-            and (
-                (
-                    context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'}
-                    and draw_prob >= 0.32
-                    and other_side_prob >= 0.30
-                    and top_prob <= 0.37
-                    and top_lead <= 0.05
-                )
-                or (
-                    context.get('handicap_depth_bucket') == 'level_medium'
-                    and draw_prob >= 0.31
-                    and other_side_prob >= 0.28
-                    and top_prob <= 0.38
-                    and top_lead <= 0.03
-                )
-            )
+        draw_shift = self._apply_laliga_pre_draw_lifts(
+            league_code=league_code, strategy_owned=la_liga_strategy_owned, top_key=top_key,
+            probabilities=probabilities, top_prob=top_prob, top_lead=top_lead, context=context,
+            supports_upset=supports_upset, goal_pressure=goal_pressure,
+            model_draw_attribution=model_draw_attribution, shifts=(draw_shift, away_shift, home_shift),
+            signals=signals,
         )
-        if la_liga_near_draw_lift:
-            la_liga_pre_draw_shift = min(
-                0.05 if context.get('handicap_depth_bucket') in {'level_ball', 'level_shallow'} else 0.03,
-                max(0.0, top_lead + 0.0012),
-                max(0.0, top_prob - 0.02),
-            )
-            if la_liga_pre_draw_shift > 0:
-                draw_shift = max(draw_shift, la_liga_pre_draw_shift)
-                signals.append('review-league-la-liga-near-draw-lift')
-        competing_side_shift = away_shift if top_key == 'home_win' else home_shift if top_key == 'away_win' else 0.0
-        la_liga_medium_gap_draw_lift = bool(
-            not la_liga_strategy_owned
-            and
-            not la_liga_near_draw_lift
-            and top_key in {'home_win', 'away_win'}
-            and league_code == 'la_liga'
-            and not supports_upset
-            and str(context.get('strength_gap_bucket') or '').strip() == 'balanced'
-            and context.get('handicap_depth_bucket') in {'level_shallow', 'level_medium'}
-            and str(context.get('euro_support_bucket') or '').strip() in {'strong_support', 'soft_support', 'draw_guarded', 'market_opposes'}
-            and goal_pressure in {'under', 'balanced', ''}
-            and (
-                (
-                    context.get('handicap_depth_bucket') == 'level_shallow'
-                    and float(probabilities.get('draw', 0.0)) >= 0.29
-                    and other_side_prob >= 0.29
-                    and top_prob <= (
-                        0.41 if str(context.get('euro_support_bucket') or '').strip() == 'market_opposes' else 0.375
-                    )
-                    and top_lead <= (
-                        0.09 if str(context.get('euro_support_bucket') or '').strip() == 'market_opposes' else 0.06
-                    )
-                )
-                or (
-                    context.get('handicap_depth_bucket') == 'level_medium'
-                    and float(probabilities.get('draw', 0.0)) >= 0.30
-                    and other_side_prob >= 0.27
-                    and top_prob <= 0.395
-                    and top_lead <= 0.06
-                )
-            )
-        )
-        if la_liga_medium_gap_draw_lift:
-            la_liga_pre_draw_shift = min(
-                0.06 if context.get('handicap_depth_bucket') == 'level_shallow' else 0.04,
-                max(
-                    0.018 if context.get('handicap_depth_bucket') == 'level_shallow' else 0.014,
-                    max(0.0, top_lead + 0.0012),
-                    max(0.0, competing_side_shift + max(0.0, other_side_prob - float(probabilities.get('draw', 0.0))) + 0.0008),
-                ),
-                max(0.0, top_prob - 0.02),
-            )
-            if la_liga_pre_draw_shift > 0:
-                draw_shift = max(draw_shift, la_liga_pre_draw_shift)
-                signals.append('review-league-la-liga-medium-gap-draw-lift')
-        weakest_draw_source = str(model_draw_attribution.get('weakest_draw_source') or '').strip()
-        weakest_draw_value = float(model_draw_attribution.get('weakest_draw_value') or 0.0) if model_draw_attribution.get('weakest_draw_value') not in (None, '') else 0.0
-        market_draw_support = float(model_draw_attribution.get('market_draw') or 0.0) if model_draw_attribution.get('market_draw') not in (None, '') else 0.0
-        model_only_draw_support = float(model_draw_attribution.get('model_only_draw') or 0.0) if model_draw_attribution.get('model_only_draw') not in (None, '') else 0.0
-        fusion_final_draw_support = float(model_draw_attribution.get('fusion_final_draw') or 0.0) if model_draw_attribution.get('fusion_final_draw') not in (None, '') else 0.0
-        la_liga_source_aware_draw_lift = bool(
-            not la_liga_strategy_owned
-            and
-            top_key in {'home_win', 'away_win'}
-            and league_code == 'la_liga'
-            and not supports_upset
-            and str(context.get('strength_gap_bucket') or '').strip() == 'balanced'
-            and context.get('handicap_depth_bucket') in {'level_shallow', 'level_medium'}
-            and str(context.get('euro_support_bucket') or '').strip() in {'strong_support', 'soft_support', 'draw_guarded', 'market_opposes'}
-            and goal_pressure in {'under', 'balanced', ''}
-            and float(probabilities.get('draw', 0.0)) >= 0.28
-            and top_lead <= 0.08
-            and weakest_draw_source in {'elo', 'glicko'}
-            and weakest_draw_value <= 0.19
-            and market_draw_support >= 0.27
-            and model_only_draw_support >= 0.19
-            and market_draw_support - fusion_final_draw_support >= 0.005
-            and model_only_draw_support - weakest_draw_value >= 0.04
-        )
-        if la_liga_source_aware_draw_lift:
-            la_liga_source_draw_shift = min(
-                0.032,
-                max(0.012, top_lead + 0.001),
-                max(0.0, top_prob - 0.02),
-            )
-            if la_liga_source_draw_shift > 0:
-                draw_shift = max(draw_shift, la_liga_source_draw_shift)
-                signals.append('review-league-la-liga-source-aware-draw-lift')
-        la_liga_micro_gap_draw_lift = bool(
-            not la_liga_strategy_owned
-            and
-            top_key == 'home_win'
-            and league_code == 'la_liga'
-            and not supports_upset
-            and str(context.get('strength_gap_bucket') or '').strip() == 'balanced'
-            and context.get('handicap_depth_bucket') in {'level_ball', 'level_medium'}
-            and str(context.get('euro_support_bucket') or '').strip() in {'strong_support', 'soft_support', 'draw_guarded'}
-            and goal_pressure in {'under', 'balanced', ''}
-            and float(probabilities.get('draw', 0.0)) >= (0.29 if context.get('handicap_depth_bucket') == 'level_ball' else 0.3)
-            and float(probabilities.get('away_win', 0.0)) >= (0.24 if context.get('handicap_depth_bucket') == 'level_ball' else 0.27)
-            and top_prob <= (0.39 if context.get('handicap_depth_bucket') == 'level_ball' else 0.38)
-            and top_lead <= (0.03 if context.get('handicap_depth_bucket') == 'level_ball' else 0.035)
-        )
-        if la_liga_micro_gap_draw_lift:
-            la_liga_pre_draw_shift = 0.008 if context.get('handicap_depth_bucket') == 'level_ball' else 0.006
-            draw_shift = max(draw_shift, la_liga_pre_draw_shift)
-            signals.append('review-league-la-liga-micro-gap-draw-lift')
         serie_a_home_draw_guard_near_tie_case = bool(
             top_key == 'home_win'
             and league_code == 'serie_a'
@@ -771,9 +723,7 @@ class _ReviewAdjustMixin:
                 draw_retention_trim_max if draw_retention_trim_max > 0 else (0.018 if la_liga_low_tempo_draw_retention else 0.02),
             )
             if draw_retention_trim > 0:
-                adjusted['home_win'] = max(0.0, float(adjusted.get('home_win', 0.0)) - draw_retention_trim)
-                adjusted['draw'] = float(adjusted.get('draw', 0.0)) + draw_retention_trim
-                adjusted = self._normalize_prob_triplet(adjusted)
+                adjusted = self._transfer_review_probability(adjusted, 'home_win', 'draw', draw_retention_trim)
                 if la_liga_low_tempo_draw_retention:
                     signals.append('review-league-la-liga-low-tempo-draw-retention')
                 if la_liga_medium_home_draw_retention:
@@ -819,9 +769,7 @@ class _ReviewAdjustMixin:
                 max(0.0, float(adjusted.get('home_win', 0.0)) - 0.02),
             )
             if ligue_home_edge_trim > 0:
-                adjusted['home_win'] = max(0.0, float(adjusted.get('home_win', 0.0)) - ligue_home_edge_trim)
-                adjusted['away_win'] = float(adjusted.get('away_win', 0.0)) + ligue_home_edge_trim
-                adjusted = self._normalize_prob_triplet(adjusted)
+                adjusted = self._transfer_review_probability(adjusted, 'home_win', 'away_win', ligue_home_edge_trim)
                 away_shift = max(away_shift, 0.03)
                 signals.append('review-league-ligue1-home-edge-trim')
                 ligue_home_edge_pivot_case = bool(
@@ -844,9 +792,7 @@ class _ReviewAdjustMixin:
                         max(0.0, float(adjusted.get('draw', 0.0)) - 0.02),
                     )
                     if draw_to_away_trim > 0:
-                        adjusted['draw'] = max(0.0, float(adjusted.get('draw', 0.0)) - draw_to_away_trim)
-                        adjusted['away_win'] = float(adjusted.get('away_win', 0.0)) + draw_to_away_trim
-                        adjusted = self._normalize_prob_triplet(adjusted)
+                        adjusted = self._transfer_review_probability(adjusted, 'draw', 'away_win', draw_to_away_trim)
                     ligue_follow_through_trim = min(
                         0.028,
                         max(
@@ -858,9 +804,7 @@ class _ReviewAdjustMixin:
                         max(0.0, float(adjusted.get('home_win', 0.0)) - 0.02),
                     )
                     if ligue_follow_through_trim > 0:
-                        adjusted['home_win'] = max(0.0, float(adjusted.get('home_win', 0.0)) - ligue_follow_through_trim)
-                        adjusted['away_win'] = float(adjusted.get('away_win', 0.0)) + ligue_follow_through_trim
-                        adjusted = self._normalize_prob_triplet(adjusted)
+                        adjusted = self._transfer_review_probability(adjusted, 'home_win', 'away_win', ligue_follow_through_trim)
                         away_shift = max(away_shift, 0.056)
         blocked_goal_pressures = {
             str(item).strip()
@@ -914,9 +858,7 @@ class _ReviewAdjustMixin:
                 max(relief_shift * 0.66, abs(float(adjusted.get('draw', 0.0)) - float(adjusted.get(favored_draw_side, 0.0))) * 0.9),
             )
             if draw_to_away_relief > 0:
-                adjusted['draw'] = max(0.0, float(adjusted.get('draw', 0.0)) - draw_to_away_relief)
-                adjusted[favored_draw_side] = float(adjusted.get(favored_draw_side, 0.0)) + draw_to_away_relief
-                adjusted = self._normalize_prob_triplet(adjusted)
+                adjusted = self._transfer_review_probability(adjusted, 'draw', favored_draw_side, draw_to_away_relief)
                 signals.append('review-league-la-liga-draw-to-side-relief')
                 if favored_draw_side == 'home_win':
                     home_shift = max(home_shift, relief_shift)
@@ -1000,9 +942,7 @@ class _ReviewAdjustMixin:
                         draw_to_away_relief = 0.0
                         signals.append('review-league-serie-a-soft-draw-away-blocked-home-top')
                 if draw_to_away_relief > 0:
-                    adjusted['draw'] = max(0.0, float(adjusted.get('draw', 0.0)) - draw_to_away_relief)
-                    adjusted['away_win'] = float(adjusted.get('away_win', 0.0)) + draw_to_away_relief
-                    adjusted = self._normalize_prob_triplet(adjusted)
+                    adjusted = self._transfer_review_probability(adjusted, 'draw', 'away_win', draw_to_away_relief)
                     away_shift = max(away_shift, float(serie_a_draw_relief.get('shift') or 0.046))
                     signals.append('review-league-serie-a-draw-to-away-relief')
                     if serie_a_soft_draw_away_case:
@@ -1045,9 +985,7 @@ class _ReviewAdjustMixin:
                 max(0.0, float(adjusted.get('draw', 0.0)) - 0.02),
             )
             if draw_to_away_trim > 0:
-                adjusted['draw'] = max(0.0, float(adjusted.get('draw', 0.0)) - draw_to_away_trim)
-                adjusted['away_win'] = float(adjusted.get('away_win', 0.0)) + draw_to_away_trim
-                adjusted = self._normalize_prob_triplet(adjusted)
+                adjusted = self._transfer_review_probability(adjusted, 'draw', 'away_win', draw_to_away_trim)
                 signals.append('review-narrow-away-near-tie-trim')
                 if follow_through_active:
                     signals.append('review-league-premier-away-follow-through')
@@ -1079,9 +1017,7 @@ class _ReviewAdjustMixin:
                 max(0.0, source_value - 0.02),
             )
             if home_to_draw > 0:
-                adjusted[source_key] = max(0.0, source_value - home_to_draw)
-                adjusted['draw'] = float(adjusted.get('draw', 0.0)) + home_to_draw
-                adjusted = self._normalize_prob_triplet(adjusted)
+                adjusted = self._transfer_review_probability(adjusted, source_key, 'draw', home_to_draw)
                 draw_shift = max(draw_shift, home_to_draw)
                 signals.append('review-league-premier-home-stable-draw-rebound')
         bundesliga_away_market_home_rebound = bool(
@@ -1108,9 +1044,7 @@ class _ReviewAdjustMixin:
                 max(0.0, float(adjusted.get('away_win', 0.0)) - 0.02),
             )
             if away_to_home > 0:
-                adjusted['away_win'] = max(0.0, float(adjusted.get('away_win', 0.0)) - away_to_home)
-                adjusted['home_win'] = float(adjusted.get('home_win', 0.0)) + away_to_home
-                adjusted = self._normalize_prob_triplet(adjusted)
+                adjusted = self._transfer_review_probability(adjusted, 'away_win', 'home_win', away_to_home)
                 home_shift = max(home_shift, away_to_home)
             signals.append('review-league-bundesliga-away-market-home-rebound')
         skip_tie_force = bool(plan.get('suppress_tie_force')) if league_code == 'premier_league' else False

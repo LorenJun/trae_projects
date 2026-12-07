@@ -13,6 +13,10 @@
 随后 `domain/league_clean_shot_runtime.py` 生成独立联合回执。交付时
 `domain/league_trial_delivery.py` 重读授权、原方向、原比分和清洗联合回执，
 离线复算后统一投影到胜平负、比分及大小球。公共对象、网页与卡片共用该结果。
+当前交付还顺序执行欧亚配对/两档经验与分联赛大小球经验；
+联合策略`v2`复现清洗矩阵后继续在它上面调权，不能用新方向另建比分形状。
+清洗回执是上游基线，最终显示消费完整交付投影，见
+[自动交付契约](LEAGUE_TOTALS_RUNTIME.md#可复用接线校验)。
 
 五项特征固定为 `np_attack_edge`、`np_defense_edge`、`np_total_ratio`、
 `eleven_total_ratio`、`tied_fraction`。原研究的岭回归、20场最低训练量、

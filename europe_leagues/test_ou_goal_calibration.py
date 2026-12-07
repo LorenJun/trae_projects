@@ -11,6 +11,16 @@ from models import PoissonModel
 
 
 class TestOUGoalCalibration(unittest.TestCase):
+    def test_legacy_market_inverse_preserves_quarter_line_split_stakes(self):
+        from domain.inference_rules.over_under import _implied_total_from_ou_line
+        from domain.actuarial_calibration import totals_distribution
+        for line, expected in ((2.25, 2.4175804566), (2.75, 2.9081937033)):
+            mean = _implied_total_from_ou_line(line, .5, .5)
+            self.assertAlmostEqual(mean, expected, places=8)
+            self.assertAlmostEqual(totals_distribution(mean, line)["over"]["nonpush_stake_share"], .5)
+        for line in (float("nan"), float("inf"), 2.3):
+            self.assertIsNone(_implied_total_from_ou_line(line, .5, .5))
+
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)

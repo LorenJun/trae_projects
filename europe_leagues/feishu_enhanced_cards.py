@@ -8,7 +8,6 @@ import json
 import requests
 import os
 from typing import Dict, List, Optional, Any, Tuple
-from datetime import datetime
 from dataclasses import dataclass
 from feishu_prediction_layout import _match_elements, risk_order
 
@@ -98,12 +97,16 @@ class FeishuEnhancedCardBuilder:
         """构建增强版预测卡片"""
         from domain.publication import delivery_prediction
         matches = [delivery_prediction(match, base_dir=base_dir, channel="feishu_card") for match in matches]
+        return cls._render_verified_prediction_card(match_date, league_name, matches)
+
+    @classmethod
+    def _render_verified_prediction_card(cls, match_date, league_name, matches):
+        """仅排版Publisher已验证的公共对象；网络发送前仍须再次核验。"""
         matches = sorted(matches, key=risk_order, reverse=True)
         elements = []
         
         # 1. 头部统计概览
         elements.append(cls._build_header_stats(matches))
-        elements.append(cls._build_divider())
         
         # 2. 每场比赛的详细卡片
         for idx, match in enumerate(matches, 1):
@@ -111,8 +114,8 @@ class FeishuEnhancedCardBuilder:
             elements.extend(match_elements)
         
         # 3. 底部信息
-        elements.append(cls._build_divider())
-        elements.append(cls._build_footer())
+        elements.append(cls._build_footer(candidate=any(
+            m.get("candidate_delivery_status") == "complete" for m in matches)))
         
         return {
             "config": {
@@ -172,21 +175,14 @@ class FeishuEnhancedCardBuilder:
         return _match_elements(match, idx, total, cls)
     
     @classmethod
-    def _build_divider(cls) -> Dict:
-        """构建分隔线"""
-        return {
-            "tag": "hr",
-            "padding": "16px 0"
-        }
-    
-    @classmethod
-    def _build_footer(cls) -> Dict:
+    def _build_footer(cls, *, candidate=False) -> Dict:
         """构建底部信息"""
         return {
             "tag": "div",
             "text": {
                 "tag": "lark_md",
-                "content": f"0客胜 · 1平局 · 3主胜；风险指数为评分。\n盘口、风险依据与预测/采集时间详见配套网页。\n排版：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')}"
+                "content": "3主胜 · 1平局 · 0客胜；风险为评分。\n详细盘口、模型及采集时间见配套网页。"
+                + ("候选试运行未完成生产验收。" if candidate else "")
             },
             "padding": "12px 0 0 0"
         }
@@ -208,7 +204,6 @@ class FeishuEnhancedCardBuilder:
         prediction = match.get('prediction', '')
         
         result_icon = "✅" if prediction_correct else "❌"
-        result_color = cls.COLORS['success'] if prediction_correct else cls.COLORS['danger']
         result_text = "预测正确" if prediction_correct else "预测错误"
         
         elements = [
@@ -216,7 +211,7 @@ class FeishuEnhancedCardBuilder:
                 "tag": "div",
                 "text": {
                     "tag": "lark_md",
-                    "content": f"### {home_team} {actual_score} {away_team}"
+                    "content": f"**{home_team} {actual_score} {away_team}**"
                 },
                 "padding": "12px 0"
             },
@@ -273,11 +268,10 @@ class FeishuEnhancedCardBuilder:
                 "tag": "div",
                 "text": {
                     "tag": "lark_md",
-                    "content": f"**📅 {match_date} 共 {len(matches)} 场比赛**"
+                    "content": f"{match_date} · 北京时间 · {len(matches)}场"
                 },
                 "padding": "12px 0"
-            },
-            cls._build_divider()
+            }
         ]
         
         for idx, match in enumerate(matches, 1):
@@ -297,7 +291,7 @@ class FeishuEnhancedCardBuilder:
         return {
             "config": {"wide_screen_mode": True},
             "header": {
-                "title": {"tag": "plain_text", "content": f"📋 {league_name} 今日赛程"},
+                "title": {"tag": "plain_text", "content": f"{league_name} · 今日赛程"},
                 "template": "blue"
             },
             "elements": elements

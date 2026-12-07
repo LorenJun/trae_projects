@@ -16,6 +16,7 @@ import math
 from typing import Any, Dict, List, Optional
 
 from runtime.memory_samples import prediction_memory_samples_path
+from domain.prediction_evidence import historical_eligibility
 
 # 判定"高平赔 + 大让球"相似盘的默认门槛
 DEFAULT_DRAW_ODDS_FLOOR = 4.0
@@ -80,6 +81,9 @@ def _completed_samples(
         return []
     for record in league_records:
         if not isinstance(record, dict):
+            continue
+        eligible, _ = historical_eligibility(record)
+        if not eligible:
             continue
         try:
             sample_day = date.fromisoformat(str(record.get('match_date') or '')[:10])

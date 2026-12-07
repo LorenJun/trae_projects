@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from runtime.code_version import require_current_code, verified_prediction
+
 from domain.betting_decision import apply_betting_decision
 from domain.adjustment_ledger import AdjustmentLedger
 from domain.constants import SOT_BACKED_LEAGUE_CODES
@@ -481,6 +483,8 @@ def _build_over_under(snapshot: Dict[str, Any]) -> Dict[str, Any]:
         "under": normalized["away_win"],
         "probability_semantics": "price_implied_weight",
         "calibrated": False,
+        "ou_neutral": abs(normalized["home_win"] - normalized["away_win"]) <= 1e-12,
+        "neutral_reason": "equal_price_weights" if abs(over - under) <= 1e-12 else "",
         "line_source": "snapshot_final",
         "market": {"final": {"over": over, "under": under, "line": line}},
     }
@@ -868,6 +872,7 @@ def build_lightweight_prediction_result(
     match_id: str = "",
     base_dir: str = "",
     defer_publication: bool = False,
+    issue_market_trial: bool = False,
 ) -> Dict[str, Any]:
     from datetime import datetime
     from storage.archive import PredictionArchiveStore
@@ -963,30 +968,61 @@ def build_lightweight_prediction_result(
         if not entry["accepted"]:
             paired_diagnostic["reason"] = entry["reason"]
             paired_diagnostic["strategy"] = "账本未接受调权，维持原概率与保护策略"
+    from domain.trial_review_learning import evaluate as evaluate_review, bounded_prior_shift
+    review_probabilities, review_diagnostic = evaluate_review(
+        base_dir or str(Path(__file__).resolve().parents[1]), probabilities,
+        league_code=league_code, league_name=league_name, match_date=match_date,
+        as_of_time=paired_as_of, match_id=match_id, enabled=issue_market_trial)
+    if review_diagnostic["applied"]:
+        before_review_draw = probabilities["draw"]
+        before_review_home = probabilities["home_win"]
+        probabilities, entry = ledger.apply(
+            stage="trial_review_draw", candidate=review_probabilities,
+            source_group="prior_day_verified_trial_result", allow_flip=False,
+            evidence=[r["record_id"] for r in review_diagnostic["case_references"]])
+        entries.append(entry)
+        review_diagnostic["adjustment_ledger"] = entry
+        review_diagnostic["actual_draw_shift"] = probabilities["draw"] - before_review_draw
+        review_diagnostic["actual_home_shift"] = probabilities["home_win"] - before_review_home
     label_probs = _label_probs(probabilities)
     prediction = max(label_probs.items(), key=lambda item: item[1])[0]
     confidence = float(label_probs.get(prediction) or 0.0)
 
     over_under = _build_over_under(snapshot)
+    raw_over_price_weight = over_under.get("over")
+    if review_diagnostic["applied"] and over_under.get("available"):
+        original = over_under["over"]
+        adjusted = original + bounded_prior_shift(
+            original, review_diagnostic["requested_over_weight_shift"], minimum=.05, maximum=.95)
+        review_diagnostic.update(raw_over_price_weight=original, adjusted_over_stake_weight=adjusted,
+                                 actual_over_weight_shift=adjusted - original)
+        over_under.update(
+            over=adjusted, under=1 - adjusted,
+            market_price_weights={"over": original, "under": 1 - original},
+            probability_semantics="review_adjusted_stake_weight",
+            review_learning=review_diagnostic)
+    if issue_market_trial:
+        from domain.trial_validation import apply_totals_observation_gate
+        apply_totals_observation_gate(over_under)
     ou_line = over_under.get("line") if over_under.get("available") else None
     over_prob = over_under.get("over") if over_under.get("available") else None
-    under_prob = over_under.get("under") if over_under.get("available") else None
-    handicap_value = _safe_float(asian_final.get("handicap_value"))
-    home_water = _safe_float(asian_final.get("home_water"))
-    away_water = _safe_float(asian_final.get("away_water"))
     risk = _build_risk_summary(snapshot, probabilities)
-    top_scores, score_rerank_guard = _pick_top_scores(
-        prediction,
-        probabilities=probabilities,
-        handicap_value=handicap_value,
-        home_water=home_water,
-        away_water=away_water,
-        ou_line=_safe_float(ou_line),
-        over_prob=_safe_float(over_prob),
-        under_prob=_safe_float(under_prob),
-        risk_summary=risk,
-        include_diag=True,
-    )
+    from domain.lightweight_score_projection import SCHEMA, project_lightweight_scores, score_protection
+    try:
+        score_projection = project_lightweight_scores(
+            probabilities, ou_line, over_prob, league_code=league_code,
+            pace_mixture=(review_diagnostic.get("calibration") or {}).get("pace_mixture", 0.0))
+        if review_diagnostic["applied"]:
+            score_projection["review_learning"] = review_diagnostic
+            score_projection["totals_fit"]["raw_target_over_price_weight"] = (
+                review_diagnostic["raw_over_price_weight"])
+        top_scores = [list(item) for item in score_projection["global_top3"]]
+        score_status = "complete"
+    except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
+        # A score fit failure must be visible, never filled with old templates.
+        score_projection = {"schema": SCHEMA, "error": str(exc),
+                            "calibrated": False, "production_qualified": False}
+        top_scores, score_status = [], "unavailable"
     league_code = _league_code_from_name(league_name, league_code)
     is_sot_backed = league_code in SOT_BACKED_LEAGUE_CODES
 
@@ -1009,10 +1045,12 @@ def build_lightweight_prediction_result(
         "final_probabilities": probabilities,
         "all_probabilities": label_probs,
         "top_scores": top_scores,
-        "score_probability_semantics": "heuristic_rank_only",
+        "score_probability_semantics": score_projection["schema"],
+        "score_projection": score_projection,
+        "score_projection_status": score_status,
         "predicted_scores": [item[0] for item in top_scores],
         "over_under": over_under,
-        "score_rerank_guard": score_rerank_guard,
+        "score_rerank_guard": {"applied": False, "reason": "global_joint_distribution"},
         "market_snapshot": {
             **{key: snapshot[key] for key in (
                 "captured_at", "identity_verified", "match_id", "home_team", "away_team",
@@ -1026,6 +1064,7 @@ def build_lightweight_prediction_result(
         "squad_context": squad_context,
         "value_divergence": {"factors": value_factors},
         "paired_odds_adjustment": paired_diagnostic,
+        "review_learning": review_diagnostic,
         "lightweight_adjustment_audit": {
             "schema_version": 1, "cutoff_exclusive": match_date, "baseline": market_baseline,
             "entries": entries, "final": probabilities,
@@ -1039,7 +1078,32 @@ def build_lightweight_prediction_result(
         ),
         "runtime_profile": _build_lightweight_runtime_profile(),
     }
+    if issue_market_trial:
+        from domain.selection_policy import POST_REVIEW_TRIAL_PROFILE
+        result.update(issue_mode="market_trial", production_qualified=False,
+                      selection_risk_profile=POST_REVIEW_TRIAL_PROFILE)
+        from domain.trial_validation import freeze_validation_variants
+        if score_status == "complete":
+            try:
+                result["trial_validation"] = freeze_validation_variants(
+                    market_baseline, raw_over_price_weight, probabilities, score_projection,
+                    league_code=league_code, line=ou_line)
+            except (ValueError, TypeError, KeyError, ArithmeticError) as exc:
+                # Shadow failure cannot replace or invalidate the main projection.
+                result["trial_validation"] = {
+                    "status": "unavailable", "reason": str(exc),
+                    "production_qualified": False, "validated_improvement": False}
+        if review_diagnostic["applied"]:
+            result["retrieved_memory_explanation"] = (
+                f"同赛事前日已核验复盘{review_diagnostic['eligible_count']}场参与有界候选调整；"
+                "主胜/平局共享迁移上限0.5个百分点、大小球权重上限2个百分点；"
+                "比分节奏混合按样本收缩；尚未证明准确率提升。"
+                + review_diagnostic["strategy"])
+    from domain.favorite_anomaly import lightweight_observation
+    result["favorite_data_anomaly"] = lightweight_observation(base_dir, result)
     apply_selection_policy(result)
+    result["score_protection"] = (score_protection(score_projection, result["selection_policy"])
+                                  if score_status == "complete" else {})
     result["important_upset_alert"] = build_important_upset_alert(result)
     from domain.publication import complete_risk_review
     complete_risk_review(result, base_dir=base_dir or None, defer_publication=defer_publication)
@@ -1166,6 +1230,7 @@ def capture_okooo_snapshot(
     return snapshot
 
 
+@verified_prediction
 def predict_lightweight_match(
     *,
     base_dir: str,
@@ -1190,6 +1255,7 @@ def predict_lightweight_match(
         okooo_driver=okooo_driver,
         okooo_headed=okooo_headed,
     )
+    require_current_code("lightweight:before_inference")
     return build_lightweight_prediction_result(
         snapshot=snapshot,
         league_name=league_name,

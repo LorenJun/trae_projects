@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import random
+import os
 import uuid
 from dataclasses import dataclass
 from time import time
@@ -135,6 +136,10 @@ def _build_ios_profiles() -> list[OkoooMobileProfile]:
 
 
 OKOOO_MOBILE_PROFILES = _build_profiles()
+OKOOO_CACHE_QUERY_KEYS = frozenset(
+    key for profile in OKOOO_MOBILE_PROFILES
+    for key in (profile.cache_key, profile.ts_key, profile.nonce_key)
+)
 
 
 def is_okooo_mobile_url(url: str) -> bool:
@@ -142,10 +147,18 @@ def is_okooo_mobile_url(url: str) -> bool:
 
 
 def random_mobile_profile() -> OkoooMobileProfile:
+    requested = os.environ.get("OKOOO_MOBILE_PROFILE_ID", "").strip()
+    if requested:
+        for profile in OKOOO_MOBILE_PROFILES:
+            if profile.profile_id == requested:
+                return profile
+        raise ValueError(f"okooo_mobile_profile_unknown: {requested}")
     return random.choice(OKOOO_MOBILE_PROFILES)
 
 
 def fresh_mobile_profile(current: OkoooMobileProfile | None = None) -> OkoooMobileProfile:
+    if os.environ.get("OKOOO_MOBILE_PROFILE_ID", "").strip():
+        return random_mobile_profile()
     if current is None:
         return random_mobile_profile()
     # Pool is iPhone-only, so the biggest fingerprint jump after a verification
@@ -167,6 +180,30 @@ def fresh_mobile_profile(current: OkoooMobileProfile | None = None) -> OkoooMobi
 
 def available_mobile_profiles() -> tuple[OkoooMobileProfile, ...]:
     return OKOOO_MOBILE_PROFILES
+
+
+def mobile_pool_summary() -> dict[str, object]:
+    """Describe the actual shared pool; metadata is not evidence of access success."""
+    profiles = available_mobile_profiles()
+    return {
+        "schema": "okooo_shared_mobile_pool_v1",
+        "profile_count": len(profiles),
+        "device_pool_count": len({profile.device_pool_id for profile in profiles}),
+        "family": "iPhone Safari",
+    }
+
+
+def mobile_profile_metadata(profile: OkoooMobileProfile | None) -> dict[str, object]:
+    if not isinstance(profile, OkoooMobileProfile):
+        return {}
+    return {
+        "profile_id": profile.profile_id,
+        "device_pool_id": profile.device_pool_id,
+        "device_name": profile.device_name,
+        "user_agent": profile.user_agent,
+        "viewport": dict(profile.viewport),
+        "device_scale_factor": profile.device_scale_factor,
+    }
 
 
 def _resolve_profile(profile: OkoooMobileProfile | None = None) -> OkoooMobileProfile:

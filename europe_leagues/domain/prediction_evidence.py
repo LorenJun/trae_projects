@@ -7,6 +7,49 @@ from domain.totals_settlement import totals_pick, settle_totals
 
 OUTCOMES = ("home_win", "draw", "away_win")
 WINNERS = ("home", "draw", "away")
+
+
+def historical_eligibility(record):
+    """Return a single fail-closed decision for every historical-data consumer."""
+    if not isinstance(record, dict):
+        return False, "invalid_record"
+    full_prediction = (
+        record.get("full_prediction")
+        if isinstance(record.get("full_prediction"), dict)
+        else {}
+    )
+    for candidate in (record, full_prediction):
+        if str(candidate.get("historical_eligibility") or "").strip() == "quarantined":
+            return False, str(
+                candidate.get("historical_quarantine_reason")
+                or candidate.get("market_quarantine_reason")
+                or candidate.get("result_quarantine_reason")
+                or "historical_quarantine"
+            )
+        if str(candidate.get("prediction_storage_status") or "").strip() == "blocked_shadow_prediction":
+            return False, "blocked_shadow_prediction"
+        if str(candidate.get("market_quality_status") or "").strip() == "incomplete_three_market":
+            return False, "incomplete_three_market"
+        if str(candidate.get("market_identity_status") or "").strip() == "quarantined":
+            return False, str(
+                candidate.get("market_quarantine_reason")
+                or "market_identity_quarantined"
+            )
+        if str(candidate.get("status") or "").strip() in {"mismatch", "quarantined"}:
+            return False, "quarantined_result"
+        if str(candidate.get("identity_repair_status") or "").strip() == "quarantined_missing_identity":
+            missing = str(candidate.get("identity_quarantine_reason") or "")
+            if (
+                not missing
+                or (
+                    "external_match_id" in missing
+                    and "teams_match_id" in missing
+                )
+            ):
+                return False, "quarantined_missing_identity"
+    return True, "eligible"
+
+
 def prematch_status(version):
     if not isinstance(version, dict) or version.get("evidence_schema") != 1:
         return "unverified_legacy"
@@ -69,7 +112,12 @@ def probabilities(value):
 
 def certified_prediction(entry, *, before_date=None):
     """Return only the frozen, time-verified prediction, never mutable replay fields."""
-    if not isinstance(entry, dict) or entry.get("identity_conflicts"):
+    if not isinstance(entry, dict):
+        return None, "identity_conflict"
+    eligible, reason = historical_eligibility(entry)
+    if not eligible:
+        return None, reason
+    if entry.get("identity_conflicts"):
         return None, "identity_conflict"
     version = entry.get("prematch_prediction") or {}
     status = prematch_status(version)

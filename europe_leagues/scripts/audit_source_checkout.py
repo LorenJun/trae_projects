@@ -13,22 +13,10 @@ import time
 import venv
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from runtime.processes import run_owned
 SKIP = {".okooo-scraper", ".venv", "venv_browser", "node_modules", "__pycache__"}
 SUFFIXES = {".py", ".md", ".json", ".csv", ".sh", ".txt", ".html"}
-TEST_RUNNER = """
-import json, time, unittest
-started = time.monotonic()
-suite = unittest.defaultTestLoader.discover(".", pattern="test_*.py")
-result = unittest.TextTestRunner(verbosity=1).run(suite)
-print(json.dumps({
-    "tests": result.testsRun, "failures": len(result.failures),
-    "errors": len(result.errors), "skipped": len(result.skipped),
-    "seconds": round(time.monotonic() - started, 3),
-    "failure_names": [test.id() for test, _ in result.failures],
-    "error_names": [test.id() for test, _ in result.errors],
-}))
-raise SystemExit(not result.wasSuccessful())
-"""
 
 
 def copy_checkout(destination):
@@ -64,7 +52,7 @@ def copy_checkout(destination):
     return application
 
 
-def verify(output, *, install_core=False, run_tests=True):
+def verify(output, *, install_core=False, run_tests=True, regression_timeout=3600):
     output = Path(output).resolve()
     if output.exists():
         raise ValueError("verification_output_already_exists")
@@ -95,12 +83,15 @@ def verify(output, *, install_core=False, run_tests=True):
                 ("api_module", [str(interpreter), "-B", "-m", "app.api_server", "--help"]),
             ])
             if run_tests:
-                commands.append(("regression", [str(interpreter), "-B", "-c", TEST_RUNNER]))
+                commands.append(("regression", [str(interpreter), "-B", "scripts/run_regression.py",
+                                               "--timeout", str(regression_timeout),
+                                               "--output", str(output / "regression.json")]))
             for name, command in commands:
                 started = time.monotonic()
                 with (output / (name + ".log")).open("w", encoding="utf-8") as log:
-                    result = subprocess.run(command, cwd=application, env=environment,
-                                            stdout=log, stderr=subprocess.STDOUT, timeout=900)
+                    result = run_owned(command, cwd=application, env=environment,
+                                       stdout=log, stderr=subprocess.STDOUT,
+                                       timeout=regression_timeout + 120 if name == "regression" else 900)
                 step = {"step": name, "returncode": result.returncode,
                         "seconds": round(time.monotonic() - started, 3)}
                 report["steps"].append(step)
@@ -127,8 +118,11 @@ def main():
     parser.add_argument("--output", type=Path, required=True, help="新的持久验证证据目录")
     parser.add_argument("--install-core", action="store_true", help="安装锁定核心依赖，不复用共享 venv")
     parser.add_argument("--entries-only", action="store_true", help="仅核对结构和帮助入口")
+    parser.add_argument("--regression-timeout", type=float, default=3600,
+                        help="全量回归内层期限；外层额外预留120秒清理时间")
     args = parser.parse_args()
-    report = verify(args.output, install_core=args.install_core, run_tests=not args.entries_only)
+    report = verify(args.output, install_core=args.install_core, run_tests=not args.entries_only,
+                    regression_timeout=args.regression_timeout)
     print(json.dumps({"status": report["status"], "output": str(args.output)}, ensure_ascii=False))
     return 0 if report["status"] == "PASS" else 1
 

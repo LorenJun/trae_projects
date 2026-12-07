@@ -5,6 +5,7 @@ from uuid import uuid4
 
 from runtime.evidence_clock import BEIJING, parse_time
 from storage.revisions import RevisionRepository, RevisionConflict, digest
+from runtime.code_version import SourceChanged
 
 
 class RunDAG:
@@ -90,6 +91,9 @@ class RunDAG:
             output = function(run["inputs"], idempotency_key=run_id + ":" + node)
             digest(output)
             status = "SUCCEEDED"
+        except SourceChanged:
+            self.cancel(run_id, reason="code_version_changed")
+            raise
         except Exception as exc:
             error = type(exc).__name__
             retryable = isinstance(exc, (TimeoutError, ConnectionError))

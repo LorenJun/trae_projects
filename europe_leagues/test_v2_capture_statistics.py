@@ -203,3 +203,138 @@ class CaptureStatisticsTest(unittest.TestCase):
             proposed="| 2030-01-02 | 20:00 | A | - | B | |\n", source_matches=[source])
         self.assertEqual(outcome[0]["reason"], "source_time_or_identity_unverified")
         self.assertEqual(self.records.list_records("provider_mapping"), [])
+
+    def test_historical_refetch_checks_league_and_kickoff_fields(self):
+        from scripts.refetch_accuracy_cohort import audit
+        snapshot, _ = self.source_payload()
+        snapshot.update(match_id="123", league_code="la_liga", match_date="2026-09-01",
+                        match_time="20:00", home_team="A", away_team="B")
+        path = self.root / "snapshot.json"
+        path.write_text(json.dumps(snapshot))
+        record = {"external_match_id": "123", "league": "la_liga", "date": "2026-09-01",
+                  "match_time": "20:00", "home": "A", "away": "B"}
+        self.assertTrue(audit(path, record)["request_metadata_matches"])
+        self.assertEqual(audit(path, {**record, "league": "premier_league"})["status"], "identity_mismatch")
+        self.assertEqual(audit(path, {**record, "match_time": "21:00"})["status"], "identity_mismatch")
+        snapshot.pop("league_code")
+        snapshot.update(league="西甲", match_time="")
+        path.write_text(json.dumps(snapshot))
+        historical = audit(path, record)
+        self.assertTrue(historical["request_metadata_matches"])
+        self.assertFalse(historical["captured_kickoff_time_available"])
+        self.assertTrue(historical["historical_research_only"])
+        self.assertFalse(historical["prematch_training_eligible"])
+
+    def test_refetch_rechecks_overwritten_file_and_keeps_full_denominator(self):
+        import gzip
+        from scripts.refetch_accuracy_cohort import main
+        snapshot, _ = self.source_payload()
+        snapshot.update(match_id="123", league_code="la_liga", match_date="2026-09-01",
+                        match_time="20:00", home_team="A", away_team="B")
+        record = {"match_id": "target", "external_match_id": "123", "league": "la_liga",
+                  "date": "2026-09-01", "match_time": "20:00", "home": "A", "away": "B",
+                  "source": "absent.json"}
+        inputs = self.root / "inputs.gz"
+        with gzip.open(inputs, "wt") as stream:
+            json.dump({"jobs": [{"record": record}, {"record": {**record, "match_id": "later",
+                       "external_match_id": "124", "date": "2026-09-02"}}]}, stream)
+        output = self.root / "refetch"
+        directory = output / "raw/123"
+        directory.mkdir(parents=True)
+        raw = directory / "same.json"
+        partial = deepcopy(snapshot)
+        partial.pop("大小球")
+        raw.write_text(json.dumps(partial))
+        def capture(command, **options):
+            self.assertIn("okooo_save_snapshot.py", command[2])
+            self.assertTrue(options["capture_output"])
+            fresh = {**snapshot, "captured_at": datetime.now(BEIJING).isoformat()}
+            raw.write_text(json.dumps(fresh))
+            return SimpleNamespace(returncode=0, stdout="", stderr="", owned_cleanup={"status": "complete"})
+        with patch("sys.argv", ["refetch", "--inputs", str(inputs), "--output", str(output), "--limit", "1"]), \
+             patch("scripts.refetch_accuracy_cohort.run_owned", side_effect=capture) as runner:
+            main()
+        runner.assert_called_once()
+        manifest = json.loads((output / "fetch_manifest.json").read_text())
+        self.assertEqual(manifest["target_count"], 2)
+        self.assertEqual(manifest["counts"], {"complete": 1, "pending": 1})
+
+    def test_refetch_access_block_without_snapshot_stops_batch(self):
+        import gzip
+        from scripts.refetch_accuracy_cohort import main
+        record = {"match_id": "target", "external_match_id": "123", "league": "la_liga",
+                  "date": "2026-09-01", "home": "A", "away": "B", "source": "absent.json"}
+        inputs, output = self.root / "inputs.gz", self.root / "refetch"
+        with gzip.open(inputs, "wt") as stream:
+            json.dump({"jobs": [{"record": record}, {"record": {**record, "match_id": "later",
+                       "external_match_id": "124", "date": "2026-09-02"}}]}, stream)
+        blocked = SimpleNamespace(returncode=1, stdout="", stderr="verification_required",
+                                  owned_cleanup={"status": "complete"})
+        with patch("sys.argv", ["refetch", "--inputs", str(inputs), "--output", str(output)]), \
+             patch("scripts.refetch_accuracy_cohort.run_owned", return_value=blocked) as runner:
+            main()
+        runner.assert_called_once()
+        manifest = json.loads((output / "fetch_manifest.json").read_text())
+        self.assertEqual(manifest["counts"], {"verification_required": 1, "pending": 1})
+        self.assertEqual(manifest["stop_reason"], "human_verification_required")
+
+    def test_accuracy_status_uses_manifest_counts_and_rejects_conflict(self):
+        from runtime.latest_accuracy import source_status
+        project = self.root / "project"
+        (project / "runtime").mkdir(parents=True)
+        pointer = {"status": "pending", "season": "2026-27", "reason": "waiting",
+                   "fetch_manifest": "manifest.json"}
+        (project / "runtime/latest_accuracy_source.json").write_text(json.dumps(pointer))
+        manifest = {"target_count": 2, "matches": [{"status": "complete"}, {"status": "pending"}],
+                    "counts": {"complete": 1, "pending": 1}, "updated_at": "2026-10-28T20:00:00",
+                    "evaluation_mode": "postmatch_refetch_research"}
+        path = self.root / "manifest.json"
+        path.write_text(json.dumps(manifest))
+        result = source_status(project)["historical_refetch"]
+        self.assertEqual(result["counts"], manifest["counts"])
+        self.assertFalse(result["current_v2_acceptance_evidence"])
+        manifest["counts"]["pending"] = 2
+        path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "denominator_conflict"):
+            source_status(project)
+
+    def test_draw_cover_is_separate_from_direction_hit(self):
+        from domain.nightly_validation import miss_diagnostics
+        rows = [{"status": "scored", "prediction": "主胜", "actual": "1-1",
+                 "direction_hits": 0, "top3_score_hits": 1},
+                {"status": "scored", "prediction": "平局", "actual": "2-0",
+                 "direction_hits": 0, "top3_score_hits": 0}, {"status": "waiting_result"}]
+        result = miss_diagnostics(rows)
+        self.assertEqual(result["direction_miss_n"], 2)
+        self.assertEqual(result["draw_miss_n"], 1)
+        self.assertEqual(result["draw_miss_top3_covered_n"], 1)
+        self.assertEqual(result["false_draw_n"], 1)
+        self.assertEqual(result["draw_recall"], 0)
+        self.assertEqual(result["missing_or_waiting_n"], 1)
+        self.assertFalse(result["direction_adjustment_authorized"])
+
+    def test_current_validation_separates_old_authorization_and_target_day(self):
+        from scripts.research.research_current_prediction_chain import validation_status
+        self.records.append("candidate_night_preregistration", "night", {})
+        row = {"league": "la_liga", "match_id": "old", "match_date": "2020-01-01",
+               "status": "scored", "prediction": "主胜", "actual": "1-1",
+               "direction_hits": 0, "first_score_hits": 0, "top3_score_hits": 1,
+               "draw_protection_hit": 1, "source": {"id": "old-freeze"},
+               "joint_policy_schema": "legacy_absent",
+               "candidate_trial_refs": {"authorization": {"record_id": "old"}}}
+        today = {**row, "match_id": "current", "match_date": datetime.now(BEIJING).date().isoformat(),
+                 "candidate_trial_refs": {"authorization": {"record_id": "new"}},
+                 "joint_policy_schema": "current_joint_score_totals_v2"}
+        frozen = {"night": "night", "schedule_n": 2, "prediction_n": 2, "scored_n": 2,
+                  "status_counts": {"scored": 2}, "rows": [row, today]}
+        health = {"leagues": {"la_liga": {"authorization": {"record_id": "new"},
+                                         "delivery_ready": True}}}
+        with patch("domain.nightly_validation.review", return_value=frozen), \
+             patch("domain.nightly_validation.coverage", return_value={}), \
+             patch("domain.prematch_increment.report", return_value={}), \
+             patch("runtime.latest_accuracy.source_status", return_value={"status": "pending"}):
+            result = validation_status(self.root, health, self.records)
+        self.assertEqual(result["current_by_league"]["la_liga"]["scored_n"], 0)
+        self.assertEqual(result["candidate_cohorts"]["la_liga:old:legacy_absent"]["metrics"]["n"], 1)
+        self.assertFalse(result["candidate_cohorts"]["la_liga:old:legacy_absent"]["current_authorization"])
+        self.assertEqual(result["exclusions"]["target_day_or_future"], 1)

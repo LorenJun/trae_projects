@@ -157,11 +157,8 @@ def _resolve_as_of_date(as_of_date: Optional[object] = None) -> date:
 
 
 def _load_prediction_archive(base_dir: str) -> Dict[str, Any]:
-    path = Path(base_dir) / ".okooo-scraper" / "runtime" / "prediction_archive.json"
-    if not path.exists():
-        return {}
-    payload = _safe_json_load(path)
-    return payload if isinstance(payload, dict) else {}
+    from storage.archive import PredictionArchiveStore
+    return PredictionArchiveStore(base_dir).load()
 
 
 def _match_key(case: Dict[str, Any]) -> Tuple[str, str, str, str]:
@@ -211,8 +208,11 @@ def _match_lookup_keys(case: Dict[str, Any]) -> List[str]:
 def _build_archive_lookup(base_dir: str) -> Dict[str, Dict[str, Any]]:
     archive = _load_prediction_archive(base_dir)
     lookup: Dict[str, Dict[str, Any]] = {}
+    from domain.prediction_evidence import historical_eligibility
     for archive_key, entry in archive.items():
         if not isinstance(entry, dict):
+            continue
+        if not historical_eligibility(entry)[0]:
             continue
         full_prediction = entry.get("full_prediction") if isinstance(entry.get("full_prediction"), dict) else {}
         sample = {
@@ -1054,5 +1054,3 @@ def summarize_recent_five_leagues_cases(
             score_ou_three_layer_review["ou_overall"],
         ),
     }
-
-

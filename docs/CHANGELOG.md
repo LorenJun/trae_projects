@@ -2,7 +2,7 @@
 title: 仓库变更日志
 owner: trae_projects
 version: v1
-last_updated: 2026-10-18
+last_updated: 2026-11-11
 ---
 
 # CHANGELOG
@@ -15,6 +15,43 @@ last_updated: 2026-10-18
 - 文档：仓库根与 `europe_leagues/` 下相关 `md`
 
 ---
+
+## 2026-11-11 SQLite machine SoT 正式切换
+
+- 按当前代码整体重构 `europe_leagues/docs/ARCHITECTURE.md`，统一入口、正式单场
+  时序、多级发布门、SQLite schema v5 状态机、事务/outbox、证据隔离、赛果闭环、
+  nightly/prematch/14 场调度及故障语义；清除 teams Markdown 仍为事实源的旧口径。
+- 新增 SQLite schema v5 存储层与 `SotPersistenceFacade`，统一记录原始采集、
+  三盘质量、冻结预测、赛果、审计事件和 outbox；在线采集、阻断预测、正式预测及
+  赛果写入均已接线。
+- 完成历史迁移、候选重建、硬门核验、正式切换、自动回滚与重新切换演练。
+  当前状态为 `sqlite_primary`、`machine_sot=true`，正式库为
+  `.okooo-scraper/runtime/prediction_sot.sqlite3`。
+- 最终核验：`quick_check=ok`、外键错误 0、1438/1438 来源记录、
+  674/674 归档键、非赛果字段差异 0、赛果冲突 0、非冻结预测 0；
+  670 项差异均为经核验赛果补全。
+- 286 项历史质量缺口继续显式隔离（问题记录数，不是比赛数）；保留原始证据，
+  禁止进入训练、回放、RAG 调权、正式准确率和预测结论。只有补齐可独立核验的
+  真实来源证据并重过全部质量门及切换硬门后，才允许解除单项隔离。
+- 修复 facade 在无状态临时目录中提前创建 runtime 路径的问题。最终全量回归
+  2250 项通过、0 失败、0 错误、1 跳过，用时 699.649 秒。
+- JSON/Markdown 调整为证据、兼容写回与回滚导出；正式主读由 SQLite 归档视图提供。
+  迁移详情见
+  [`prediction_database_sot_migration_execution_20261111.md`](../prediction_database_sot_migration_execution_20261111.md)。
+
+---
+
+## 2026-11-06 单场身份与临场出卡兼容修复
+
+- 新赛事身份登记后按真实完成时点复读，后续消费沿用 `checked_at`；
+  历史查询和开球后的登记继续阻断。采集失败向调度器保留真实原因。
+- 两个自动预测wrapper默认固定已验证的 `iphone_13_17_6` 配置。
+- FotMob意甲赛程接受已核实的同站、联赛55、同赛季 `serie-a` → `serie`
+  规范化，分别留存请求与最终URL；原文身份、HTTP、时间和散列继续核验。
+- 只追加兼容依赖版本和既有自动候选交付授权；模型参数、训练截止、
+  旧冻结原文不变，五联赛交付健康检查恢复 `READY`。
+- nightly补跑四场，意甲独立重新抓取并补发，合计五场卡及五张截图获飞书接口接受。
+  最终回归及临场窗口见 [修复报告](../single_match_identity_repair_20261106.md)。
 
 ## 2026-10-18 定时预测与当前文档同步
 

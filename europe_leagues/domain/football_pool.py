@@ -7,6 +7,7 @@ from math import isfinite, log, prod
 from typing import Any, Dict, Iterable, List
 
 from domain.selection_policy import LABEL_TO_CODE, _probabilities, required_protection, build_selection_policy, build_tail_audit
+from domain.selection_solver import SelectionConstraints, enumerate_selections
 
 SCHEMA_VERSION = "2026-10-24.v2"
 GRADE_BONUS = {"S": 12.0, "A": 8.0, "B": 3.0, "C": 0.0, "D": -8.0}
@@ -23,22 +24,34 @@ def _policy_row(item: Dict[str, Any]) -> Dict[str, Any]:
     gate = result.get("market_quality_gate")
     if isinstance(gate, dict) and gate.get("passed") is not True:
         return {}
+    from domain.selection_decision import verified
+    try:
+        recorded = verified(result)
+    except (ValueError, TypeError):
+        return {}
+    if recorded:
+        from domain.market_quality import assess_full_real_market
+        if (recorded["scope"] != "formal" or result.get("production_qualified") is False
+                or not assess_full_real_market(result.get("market_snapshot") or {})["passed"]):
+            return {}
     probabilities = _probabilities(result)
     result = {**result, "league_name": item.get("league_name") or result.get("league_name")}
-    current = build_selection_policy(result) if probabilities else {}
+    current = recorded["policy"] if recorded else build_selection_policy(result) if probabilities else {}
     selections.extend(current.get("selection_codes", []))
     primary = str(current.get("primary") or policy.get("primary") or result.get("prediction") or "")
     ranked = sorted(probabilities, key=probabilities.get, reverse=True)
     secondary = str(policy.get("secondary") or (ranked[1] if len(ranked) > 1 else "平局"))
-    selections.extend(
-        LABEL_TO_CODE[label] for label in required_protection(result, primary, secondary)
-        if label in LABEL_TO_CODE
-    )
-    forbid_single = bool(policy.get("forbid_single") or policy.get("single_allowed") is False or alert.get("forbid_single"))
-    if probabilities and forbid_single:
+    if not recorded:
+        selections.extend(
+            LABEL_TO_CODE[label] for label in required_protection(result, primary, secondary)
+            if label in LABEL_TO_CODE)
+    forbid_single = bool(policy.get("forbid_single") or policy.get("single_allowed") is False
+                         or (not recorded and alert.get("forbid_single")))
+    if probabilities and forbid_single and not recorded:
         selections.append(LABEL_TO_CODE[secondary])
     selections.extend(str(code) for code in policy.get("required_cover_codes", []) if str(code) in {"3", "1", "0"})
-    selections.extend(str(code) for code in alert.get("required_cover_codes", []) if str(code) in {"3", "1", "0"})
+    if not recorded:
+        selections.extend(str(code) for code in alert.get("required_cover_codes", []) if str(code) in {"3", "1", "0"})
     selections = list(dict.fromkeys(selections))
     risk = max(int(policy.get("risk_index") or 0), int(current.get("risk_index") or 0))
     top_probability = float(current.get("top_probability") or policy.get("top_probability") or result.get("confidence") or 0.0)
@@ -63,8 +76,12 @@ def _policy_row(item: Dict[str, Any]) -> Dict[str, Any]:
         "required_cover_codes": list(selections),
         "forbid_single": forbid_single or len(selections) > 1,
         "probabilities": {LABEL_TO_CODE[label]: value for label, value in probabilities.items()},
-        "tail_audit": build_tail_audit(result, [label for label, code in LABEL_TO_CODE.items() if code in selections]),
+        "tail_audit": policy.get("tail_audit") or {} if recorded else build_tail_audit(
+            result, [label for label, code in LABEL_TO_CODE.items() if code in selections]),
         "score": round(score, 4),
+        "decision_consumption": "verified_record" if recorded else "legacy_explicit_rebuild",
+        "decision_sha256": recorded["sha256"] if recorded else None,
+        "decision_rebuild_reason": None if recorded else "legacy_record_without_selection_decision",
     }
 
 
@@ -74,25 +91,28 @@ def _selection_options(row: Dict[str, Any]) -> List[Dict[str, Any]]:
     if not probabilities:
         return [{**row, "objective": row["score"] / 100.0, "coverage_probability": None}]
     options = []
-    for size in range(len(required), 4):
-        for codes in combinations(("3", "1", "0"), size):
-            if not required.issubset(codes):
-                continue
-            coverage = sum(probabilities[code] for code in codes)
-            options.append({
-                **row, "selections": list(codes), "selection_text": "/".join(codes),
-                "selection_count": size, "coverage_probability": round(coverage, 6),
-                "omitted_probabilities": {code: p for code, p in probabilities.items() if code not in codes},
+    legal = enumerate_selections(SelectionConstraints(
+        minimum_count=max(1, len(required)),
+        mandatory_labels=tuple(label for label, code in LABEL_TO_CODE.items() if code in required),
+        ranking=tuple(LABEL_TO_CODE),
+    ))
+    for labels in legal.get("candidates", []):
+        codes = [LABEL_TO_CODE[label] for label in labels]
+        coverage = sum(probabilities[code] for code in codes)
+        options.append({
+            **row, "selections": codes, "selection_text": "/".join(codes),
+            "selection_count": len(codes), "coverage_probability": round(coverage, 6),
+            "omitted_probabilities": {code: p for code, p in probabilities.items() if code not in codes},
+            "remaining_probability": round(1 - coverage, 6),
+            "tail_audit": {
+                **row["tail_audit"],
                 "remaining_probability": round(1 - coverage, 6),
-                "tail_audit": {
-                    **row["tail_audit"],
-                    "remaining_probability": round(1 - coverage, 6),
-                    "omitted_probabilities": {
-                        label: probabilities[code] for label, code in LABEL_TO_CODE.items() if code not in codes
-                    },
+                "omitted_probabilities": {
+                    label: probabilities[code] for label, code in LABEL_TO_CODE.items() if code not in codes
                 },
-                "objective": log(max(coverage, 1e-12)) - row["risk_index"] * 0.0035,
-            })
+            },
+            "objective": log(max(coverage, 1e-12)) - row["risk_index"] * 0.0035,
+        })
     return options
 
 

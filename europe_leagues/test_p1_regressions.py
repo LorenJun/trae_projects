@@ -15,6 +15,64 @@ from result_manager import ResultManager
 import okooo_save_snapshot as snapshot
 
 
+class InferenceChainRegressionTest(unittest.TestCase):
+    def test_xga_support_uses_opponent_conceded_goals(self):
+        from types import SimpleNamespace
+        from domain.inference_rules.xg import _detect_xg_overheat
+        context = SimpleNamespace(
+            XG_OVERHEAT_ENABLED=True, XG_OVERHEAT_LEAGUES={"premier_league"},
+            XG_OVERHEAT_RECENT_N=6, XG_OVERHEAT_MARGIN_THRESHOLD=.3,
+            _norm_xg_team=lambda team: team,
+            _recent_xg_means=lambda rows, *args, **kwargs: rows,
+            postprocess_service=SimpleNamespace(rank_outcomes=lambda p: [("主胜", .6)]))
+        for home_xga, away_xga, margin, applied in ((.5, 2, .75, True), (2, .5, -.75, False)):
+            context._load_team_xg = lambda league: {"Home": (1, home_xga), "Away": (1, away_xga)}
+            result = _detect_xg_overheat(context, "premier_league", "Home", "Away",
+                                        "2026-11-05", {"home_win": .6, "draw": .25, "away_win": .15})
+            self.assertEqual(result["xg_margin"], margin)
+            self.assertEqual(result["applied"], applied)
+
+    def test_world_cup_excludes_target_day_future_and_invalid_dates(self):
+        from enhanced_prediction_workflow import EnhancedPredictor
+        markdown = ("### 小组赛第1轮\n"
+                    "| 2026-06-11 | 20:00 | Home | 0-2 | Prior | - |\n"
+                    "| 2026-06-18 | 20:00 | Home | 5-0 | Target | - |\n"
+                    "| 2026-06-24 | 20:00 | Home | 4-0 | Future | - |\n"
+                    "| invalid | 20:00 | Home | 4-0 | Unknown | - |\n")
+        result = EnhancedPredictor._extract_world_cup_group_form(markdown, "Home", "2026-06-18")
+        self.assertEqual(result["played"], 1)
+        self.assertEqual(result["losses"], 1)
+        self.assertEqual(result["gf"], 0)
+        self.assertFalse(EnhancedPredictor._extract_world_cup_group_form(markdown, "Home", "invalid")["available"])
+
+    def test_memory_review_counts_nonpush_stakes_and_excludes_neutral(self):
+        from app.cli import _build_memory_review_summary
+        entries = []
+        for line, score in (("大球 2.75", "2-1"), ("大球 2.25", "1-1"), ("中性 大球 2.5", "2-1")):
+            entries.append("- [premier_league|probe] 2026-11-04 20:00 Home vs Away\n"
+                           f"  预测: 主胜 (60%) | 比分: 2-1 | 大小球: {line}\n"
+                           f"  赛果: 主胜 {score}\n")
+        result = _build_memory_review_summary(entries)
+        self.assertEqual([item["ou_status"] for item in result["parsed_entries"]], ["半赢", "半输", "缺失"])
+        self.assertEqual(result["ou_hits"], .5)
+        self.assertEqual(result["ou_candidates"], 1)
+        self.assertIn("走水份额 1", result["markdown"])
+
+    def test_harness_preserves_blocked_artifact_and_stops_dependents(self):
+        from harness.core import HarnessPipeline, PipelineStage
+        downstream = Mock(return_value={})
+        result = HarnessPipeline("probe", "predict", "test", [
+            PipelineStage("predict", "prediction", lambda context: {
+                "prediction_blocked": True, "blocked_reason": "missing_totals",
+                "persisted": {"enabled": False}}, artifact_key="predict"),
+            PipelineStage("delivery", "delivery", downstream)]).execute({})
+        self.assertFalse(result["success"])
+        self.assertEqual(result["status"], "blocked")
+        self.assertEqual(result["stages"][0]["error"], "missing_totals")
+        self.assertFalse(result["artifacts"]["predict"]["persisted"]["enabled"])
+        downstream.assert_not_called()
+
+
 class P1ResultTest(unittest.TestCase):
     def setUp(self):
         self.tmp = TemporaryDirectory()
@@ -46,6 +104,22 @@ class P1ResultTest(unittest.TestCase):
         self.assertEqual(result["actual_score"], "2-0")
         self.assertEqual(result["actual_winner"], "home")
         self.assertIn("| Alpha | 2-0 | Beta |", self.path.read_text())
+
+    def test_concurrent_score_updates_preserve_both_matches(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self.path.write_text(self.path.read_text() +
+                             "| 2026-10-29 | 22:00 | Gamma | - | Delta | - |\n")
+        managers = [ResultManager(base_dir=str(self.root)) for _ in range(2)]
+        def update(args):
+            manager, home, away, hg, ag = args
+            return manager._update_teams_row_score_by_team_names(
+                home, away, hg, ag, league="la_liga", date_override="2026-10-29")
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            list(pool.map(update, [(managers[0], "Alpha", "Beta", 2, 0),
+                                   (managers[1], "Gamma", "Delta", 1, 3)]))
+        text = self.path.read_text()
+        self.assertIn("| Alpha | 2-0 | Beta |", text)
+        self.assertIn("| Gamma | 1-3 | Delta |", text)
 
     def test_reanalysis_protected_archive_does_not_change_teams(self):
         mid = self.manager._match_id_for_teams_row("la_liga", "2026-10-29", "Alpha", "Beta")
@@ -156,8 +230,10 @@ class P1CollectorTest(unittest.TestCase):
                 self.assertTrue(meta["started_by_script"])
                 self.assertEqual(meta["port"], 43123)
                 self.assertIn("--remote-debugging-port=0", launch.call_args.args[0])
-                register.call_args.args[0]()
-                proc.kill.assert_called_once()
+                self.assertTrue(launch.call_args.kwargs["start_new_session"])
+                with patch.object(snapshot, "stop_owned_process") as stop:
+                    register.call_args.args[0]()
+                    stop.assert_called_once_with(proc)
 
     def test_first_owner_cleanup_cannot_kill_second_collectors_browser(self):
         with TemporaryDirectory() as scratch:
@@ -175,11 +251,12 @@ class P1CollectorTest(unittest.TestCase):
                 a = snapshot._ensure_local_chrome(9222, "/isolated/chrome", "ignored")
                 b = snapshot._ensure_local_chrome(9222, "/isolated/chrome", "ignored")
                 self.assertNotEqual(a["port"], b["port"])
-                cleanup.call_args_list[0].args[0]()
-                processes[0].kill.assert_called_once()
-                processes[1].kill.assert_not_called()
-                self.assertTrue(profiles[1].exists())
-                cleanup.call_args_list[1].args[0]()
+                with patch.object(snapshot, "stop_owned_process") as stop:
+                    cleanup.call_args_list[0].args[0]()
+                    stop.assert_called_once_with(processes[0])
+                    self.assertTrue(profiles[1].exists())
+                    cleanup.call_args_list[1].args[0]()
+                    self.assertEqual(stop.call_count, 2)
 
     def test_one_scheduled_batch_reuses_owned_browser_and_closes_on_exception(self):
         with TemporaryDirectory() as scratch:
@@ -191,7 +268,8 @@ class P1CollectorTest(unittest.TestCase):
             with patch.object(snapshot.tempfile, "mkdtemp", return_value=str(profile)), \
                     patch.object(snapshot.subprocess, "Popen", return_value=process) as launch, \
                     patch.object(snapshot, "_wait_for_chrome_debug_port", return_value=True), \
-                    patch.object(snapshot.atexit, "register"), patch.object(snapshot.atexit, "unregister"):
+                    patch.object(snapshot.atexit, "register"), patch.object(snapshot.atexit, "unregister"), \
+                    patch.object(snapshot, "stop_owned_process") as stop:
                 with self.assertRaisesRegex(ValueError, "injected"):
                     with snapshot.local_chrome_batch():
                         a = snapshot._ensure_local_chrome(9222, "/isolated/chrome", "ignored")
@@ -200,7 +278,7 @@ class P1CollectorTest(unittest.TestCase):
                         launch.assert_called_once()
                         process.kill.assert_not_called()
                         raise ValueError("injected")
-                process.kill.assert_called_once()
+                stop.assert_called_once_with(process)
                 self.assertFalse(profile.exists())
                 self.assertIsNone(snapshot._CHROME_BATCH.get())
 

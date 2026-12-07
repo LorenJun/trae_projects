@@ -1,4 +1,6 @@
 import json
+from contextlib import ExitStack
+from copy import deepcopy
 import sys
 import tempfile
 import unittest
@@ -24,6 +26,7 @@ from okooo_save_snapshot import (
     _normalize_okooo_league_name,
     _page_blocked_now,
     _pick_preferred_europe_result,
+    _pull_odds_leg,
     _run_with_retries,
     _run_with_verification_reentry,
     _select_best_schedule_row,
@@ -36,6 +39,285 @@ from okooo_save_snapshot import (
 
 
 class FailedRefreshSnapshotTest(unittest.TestCase):
+    def test_complete_markets_are_saved_before_lineup_timeout(self):
+        from okooo_save_snapshot import main
+        from test_market_process import fixture
+        source = fixture()
+        bundle = {target: source[key] for target, key in (
+            ("europe", "欧赔"), ("asian", "亚值"), ("totals", "大小球"))}
+        found = {"match_id": "123", "identity_verified": True, "schedule_row": {
+            "href": "https://m.okooo.com/match/history.php?MatchID=123", "text": "22:00"}}
+        with tempfile.TemporaryDirectory() as root, ExitStack() as stack:
+            receipt = Path(root) / "request.json"
+            stack.enter_context(patch.object(sys, "argv", [
+                "snapshot", "--league", "意甲", "--team1", "Home", "--team2", "Away",
+                "--date", "2099-11-07", "--driver", "browser-use", "--out-dir", root,
+                "--capture-result", str(receipt)]))
+            stack.enter_context(patch("okooo_save_snapshot._find_match_id", return_value=found))
+            stack.enter_context(patch("okooo_save_snapshot.BrowserUse"))
+            stack.enter_context(patch("okooo_save_snapshot._run_with_verification_reentry",
+                                      return_value=bundle))
+            def slow_lineup(*_args):
+                saved = json.loads(receipt.read_text())
+                self.assertEqual(saved["欧赔"], source["欧赔"])
+                self.assertEqual(saved["亚值"], source["亚值"])
+                self.assertEqual(saved["大小球"], source["大小球"])
+                self.assertIsNone(saved["阵容"])
+                raise TimeoutError("lineup_capture_deadline")
+            lineup = stack.enter_context(patch("okooo_save_snapshot._pull_lineup_leg",
+                                               side_effect=slow_lineup))
+            stack.enter_context(patch("domain.evidence_records.record_market_capture", return_value={}))
+            main()
+            result = json.loads(receipt.read_text())
+            self.assertFalse(result["阵容"]["found"])
+            self.assertEqual(result["大小球"], source["大小球"])
+            lineup.assert_called_once()
+
+    def test_optional_lineup_obeys_outer_deadline_without_opening_tab(self):
+        from okooo_save_snapshot import _capture_optional_lineup
+        from unittest.mock import Mock
+        factory = Mock(side_effect=AssertionError("no budget for optional browser"))
+        with patch("okooo_save_snapshot.time.monotonic", return_value=100), patch.dict(
+                "os.environ", {"OKOOO_CAPTURE_DEADLINE_MONOTONIC": "105"}):
+            result = _capture_optional_lineup(factory, "url", "session")
+        self.assertFalse(result["found"])
+        self.assertEqual(result["_error"], "lineup_capture_deadline")
+        factory.assert_not_called()
+
+    def test_optional_lineup_caps_transport_budget_and_closes_tab(self):
+        from okooo_save_snapshot import _capture_optional_lineup
+        from unittest.mock import Mock
+        browser = Mock()
+        def pull(bu, *_args):
+            self.assertEqual(bu.check_deadline(), 30)
+            return {"found": True}
+        with patch("okooo_save_snapshot.time.monotonic", return_value=100), patch.dict(
+                "os.environ", {"OKOOO_CAPTURE_DEADLINE_MONOTONIC": "500"}), patch(
+                "okooo_save_snapshot._pull_lineup_leg", side_effect=pull):
+            result = _capture_optional_lineup(lambda _: browser, "url", "session")
+        self.assertTrue(result["found"])
+        browser.close.assert_called_once()
+
+    def timeout_capture(self, root, mutate=None):
+        import subprocess
+        from datetime import datetime, timezone
+        from test_market_process import fixture
+        def run(command, **_kwargs):
+            payload = fixture(datetime.now(timezone.utc).isoformat())
+            if mutate:
+                mutate(payload)
+            receipt = Path(command[command.index("--capture-result") + 1])
+            receipt.write_text(json.dumps(payload))
+            raise subprocess.TimeoutExpired(command, 1)
+        with patch("okooo_live_snapshot.run_owned", side_effect=run):
+            return refresh_snapshot(root, "serie_a", "Home", "Away", "2099-11-07",
+                                    match_id="123", strict_identity=True)
+
+    def test_timeout_recovers_only_this_invocations_complete_markets(self):
+        with tempfile.TemporaryDirectory() as root:
+            path, payload = self.timeout_capture(root)
+            self.assertEqual(payload["capture_recovery"]["status"], "complete_markets_after_timeout")
+            self.assertEqual(json.loads(Path(path).read_text())["match_id"], "123")
+            self.assertTrue(payload["evidence_record"]["record_id"])
+            self.assertEqual(list(Path(root).rglob("capture_result_*")), [])
+
+    def test_owned_collector_kill_preserves_saved_markets_and_reaps_process(self):
+        from test_market_process import fixture
+        with tempfile.TemporaryDirectory() as root:
+            # A real owned child saves its result, then hangs in optional work.
+            script = Path(root) / "okooo_save_snapshot.py"
+            script.write_text(
+                "import json,sys,time\nfrom datetime import datetime,timezone\n"
+                f"payload=json.loads({json.dumps(fixture())!r})\n"
+                "payload['captured_at']=datetime.now(timezone.utc).isoformat()\n"
+                "path=sys.argv[sys.argv.index('--capture-result')+1]\n"
+                "with open(path,'w') as out: json.dump(payload,out)\n"
+                "time.sleep(20)\n")
+            with patch("okooo_live_snapshot.remaining_seconds", return_value=1):
+                path, payload = refresh_snapshot(root, "serie_a", "Home", "Away", "2099-11-07",
+                                                 match_id="123", strict_identity=True)
+            self.assertTrue(Path(path).is_file())
+            self.assertEqual(payload["capture_recovery"]["owned_cleanup"]["status"], "complete")
+            self.assertTrue(payload["capture_recovery"]["owned_cleanup"]["parent_reaped"])
+
+    def test_timeout_rejects_wrong_stale_future_unverified_or_missing_markets(self):
+        import subprocess
+        from datetime import datetime, timedelta, timezone
+        mutations = [
+            lambda p: p.update(match_id="999"),
+            lambda p: p.update(home_team="Other"),
+            lambda p: p.update(match_date="2099-11-08"),
+            lambda p: p.update(identity_verified=False),
+            lambda p: p.update(captured_at=(datetime.now(timezone.utc)-timedelta(minutes=1)).isoformat()),
+            lambda p: p.update(captured_at=(datetime.now(timezone.utc)+timedelta(minutes=1)).isoformat()),
+            lambda p: p.pop("大小球"),
+            lambda p: p["欧赔"].update(verification_required=True),
+            lambda p: p.update(凯利={"verification_required": True}),
+        ]
+        for index, mutate in enumerate(mutations):
+            with self.subTest(index=index), tempfile.TemporaryDirectory() as root:
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    self.timeout_capture(root, mutate)
+                self.assertEqual(list(Path(root).rglob("capture_result_*")), [])
+                self.assertEqual(list(Path(root).rglob("recovered_capture_*")), [])
+
+    def test_timeout_does_not_reuse_prior_stable_snapshot(self):
+        import subprocess
+        from test_market_process import fixture
+        with tempfile.TemporaryDirectory() as root:
+            stable = Path(root) / ".okooo-scraper/snapshots/serie_a/HomevsAway.json"
+            stable.parent.mkdir(parents=True)
+            stable.write_text(json.dumps(fixture()))
+            with patch("okooo_live_snapshot.run_owned",
+                       side_effect=subprocess.TimeoutExpired(["--strict-identity"], 1)):
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    refresh_snapshot(root, "serie_a", "Home", "Away", "2099-11-07",
+                                     match_id="123", strict_identity=True)
+            self.assertEqual(json.loads(stable.read_text())["match_id"], "123")
+
+    def odds_candidates(self, payloads, documents):
+        with ExitStack() as stack:
+            for name, value in (("_open_ready", ""), ("_click_visible_text", {"clicked": True}),
+                                ("_current_url", "https://m.okooo.com/match/odds.php?MatchID=1"),
+                                ("_page_blocked_now", False), ("_parse_kelly_on_current_page", {"found": True})):
+                stack.enter_context(patch("okooo_save_snapshot." + name, return_value=value))
+            stack.enter_context(patch("okooo_save_snapshot.time.sleep"))
+            parser = stack.enter_context(patch("okooo_save_snapshot._parse_europe_on_current_page",
+                                               side_effect=deepcopy(payloads)))
+            capture = stack.enter_context(patch("okooo_save_snapshot._capture_current_quote_on_current_page",
+                                                side_effect=deepcopy(documents)))
+            result = _pull_odds_leg(_DummyBrowser(), "https://m.okooo.com/match/history.php?MatchID=1", 0)
+        self.assertEqual(parser.call_count, len(payloads))
+        self.assertEqual(capture.call_count, len(documents))
+        return result
+
+    def candidate(self, price, mode="single_company"):
+        return {"found": True, "parsed": True, "company_mode": mode,
+                "companies": [{"company": "Bet365", "final": {"home": price}}],
+                "consensus": {"company_count": 1, "filtered_company_count": 1},
+                "final": {"home": price}}
+
+    def document(self, price, second):
+        return {"status": 200, "from_cache": False, "body": f"raw home={price}",
+                "observed_dom": f"DOM home={price}", "raw_sha256": f"raw-{second}",
+                "observed_dom_sha256": f"dom-{second}",
+                "observation_url": f"https://m.okooo.com/match/odds.php?MatchID=1&t={second}",
+                "first_seen_at": f"2026-12-03T20:00:0{second}+08:00"}
+
+    def test_odds_equal_quality_keeps_quote_and_its_own_evidence_together(self):
+        docs = [self.document(2., 1), self.document(2.5, 2)]
+        result = self.odds_candidates([self.candidate(2.), self.candidate(2.5)], docs)["europe"]
+        self.assertEqual(result["final"]["home"], 2.)
+        self.assertEqual(result["current_quote_document"], docs[0])
+        self.assertEqual(result["url"], docs[0]["observation_url"])
+
+    def test_odds_higher_quality_old_candidate_does_not_take_latest_document(self):
+        docs = [self.document(2., 1), self.document(2.5, 2)]
+        result = self.odds_candidates(
+            [self.candidate(2., "multi_company_consensus"), self.candidate(2.5)], docs)["europe"]
+        self.assertEqual(result["company_mode"], "multi_company_consensus")
+        self.assertEqual(result["current_quote_document"], docs[0])
+
+    def test_odds_third_parse_success_has_third_evidence(self):
+        docs = [self.document(0., 1), self.document(0., 2), self.document(2.5, 3)]
+        result = self.odds_candidates(
+            [{"found": False}, {"found": False}, self.candidate(2.5)], docs)["europe"]
+        self.assertEqual(result["final"]["home"], 2.5)
+        self.assertEqual(result["current_quote_document"], docs[2])
+
+    def test_current_verification_or_capture_failure_cannot_be_hidden_by_old_candidate(self):
+        for failure in ({"verification_required": True}, {"access_blocked": True}):
+            with self.subTest(failure=failure):
+                doc = dict(self.document(2.5, 2), **failure)
+                result = self.odds_candidates(
+                    [self.candidate(2., "multi_company_consensus"), self.candidate(2.5)],
+                    [self.document(2., 1), doc])
+                self.assertTrue(result["europe"]["blocked"])
+                self.assertEqual(result["europe"]["current_quote_document"], doc)
+                self.assertTrue(result["kelly"]["blocked"])
+
+    def test_dom_change_after_europe_parse_blocks_candidate(self):
+        candidate = self.candidate(2.)
+        candidate["_quote_parse_evidence"] = {
+            "html": "old DOM", "url": self.document(2., 1)["observation_url"],
+            "parsed_at": "2026-12-03T12:00:01Z"}
+        result = self.odds_candidates([candidate], [self.document(2.5, 2)])
+        self.assertTrue(result["europe"]["blocked"])
+        self.assertEqual(result["europe"]["current_quote_document"]["error"],
+                         "current_quote_parse_dom_changed")
+        self.assertFalse(result["europe"]["verification_required"])
+
+    def test_warm_home_success_runs_once_in_same_session(self):
+        from unittest.mock import Mock
+        from okooo_save_snapshot import _warm_up_session
+        browser = Mock()
+        with patch("okooo_save_snapshot.time.sleep"):
+            self.assertEqual(_warm_up_session(browser)["status"], "complete")
+            self.assertEqual(_warm_up_session(browser)["status"], "already_warmed")
+        browser.open.assert_called_once_with("https://m.okooo.com/")
+
+    def test_failed_warm_home_is_not_marked_successful(self):
+        from unittest.mock import Mock
+        from okooo_save_snapshot import _warm_up_session
+        browser = Mock()
+        browser._okooo_warmed = False
+        browser.open.side_effect = ConnectionError("navigation failed")
+        result = _warm_up_session(browser)
+        self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["error_type"], "ConnectionError")
+        self.assertFalse(browser._okooo_warmed)
+
+    def test_challenge_on_warm_page_stops_before_match_navigation(self):
+        from unittest.mock import Mock
+        from runtime.okooo_access import OkoooAccessBlocked
+        from okooo_save_snapshot import _open_ready
+        browser = Mock()
+        browser._okooo_warmed = False
+        browser.open.side_effect = OkoooAccessBlocked({"reason": "http_403", "expires_at": 9999})
+        with self.assertRaises(OkoooAccessBlocked):
+            _open_ready(browser, "https://m.okooo.com/match/history.php?MatchID=1315851")
+        browser.open.assert_called_once_with("https://m.okooo.com/")
+
+    def test_navigation_keeps_session_profile(self):
+        from unittest.mock import Mock
+        from okooo_save_snapshot import LocalChromeSession
+        with tempfile.TemporaryDirectory() as tmp:
+            browser = LocalChromeSession(12345)
+            browser.access_base_dir = tmp
+            browser.ws = Mock()
+            browser.mobile_profile = available_mobile_profiles()[0]
+            original = browser.mobile_profile
+            browser._navigate = Mock()
+            browser.eval_json = Mock(return_value={"title": "赔率", "body": "2.10 " * 10})
+            with patch("okooo_save_snapshot.time.sleep"), patch(
+                "okooo_save_snapshot.fresh_mobile_profile"
+            ) as rotate, patch.object(browser, "_apply_okooo_mobile_profile") as apply:
+                browser.open("https://m.okooo.com/match/history.php?MatchID=1315851")
+                browser.open("https://m.okooo.com/match/odds.php?MatchID=1315851")
+            rotate.assert_not_called()
+            apply.assert_not_called()
+            self.assertIs(browser.mobile_profile, original)
+
+    def test_http_403_response_opens_shared_pause_without_new_request(self):
+        from unittest.mock import Mock
+        from runtime.okooo_access import read_okooo_site_breaker
+        from okooo_save_snapshot import LocalChromeSession
+        with tempfile.TemporaryDirectory() as tmp:
+            browser = LocalChromeSession(12345)
+            browser.access_base_dir = tmp
+            browser.ws = Mock()
+            browser.ws.recv.side_effect = [
+                json.dumps({"method": "Network.responseReceived", "params": {
+                    "type": "Document", "frameId": "frame",
+                    "response": {"url": "https://m.okooo.com/sfc/", "status": 403}}}),
+                json.dumps({"id": 1, "result": {"ok": True}}),
+            ]
+            self.assertEqual(browser._cdp("Runtime.evaluate", {}), {"ok": True})
+            state = read_okooo_site_breaker(tmp)
+            self.assertEqual(state["reason"], "http_403")
+            self.assertTrue(state["open"])
+            browser.ws.send.assert_called_once()
+
     def test_failed_refresh_returns_failure_evidence_without_replacing_old_odds(self):
         with tempfile.TemporaryDirectory() as tmp:
             previous = Path(tmp) / "existing.json"
@@ -453,6 +735,7 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
 
         self.assertTrue(result["breaker_open"])
         self.assertEqual(result["error"], "ttl_circuit_open")
+        self.assertEqual(result["breaker_scope"], "match_market")
         self.assertEqual(result["_attempts"], [])
 
     def test_run_with_retries_opens_verification_breaker_on_blocked_result(self):
@@ -1060,13 +1343,13 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
                     self.stdout = stdout
                     self.stderr = ""
 
-            def fake_run(cmd, capture_output, text, timeout):
+            def fake_run(cmd, capture_output, text, timeout, env):
                 calls.append(list(cmd))
                 if "--match-id" in cmd:
                     return _Completed(f"{first_path}\n")
                 return _Completed(f"{second_path}\n")
 
-            with patch("okooo_live_snapshot.subprocess.run", side_effect=fake_run):
+            with patch("okooo_live_snapshot.run_owned", side_effect=fake_run):
                 result = refresh_snapshot(
                     str(base_dir),
                     "premier_league",
@@ -1110,11 +1393,11 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
                     self.stdout = stdout
                     self.stderr = ""
 
-            def fake_run(cmd, capture_output, text, timeout):
+            def fake_run(cmd, capture_output, text, timeout, env):
                 calls.append(list(cmd))
                 return _Completed(f"{first_path}\n")
 
-            with patch("okooo_live_snapshot.subprocess.run", side_effect=fake_run):
+            with patch("okooo_live_snapshot.run_owned", side_effect=fake_run):
                 result = refresh_snapshot(
                     str(base_dir),
                     "premier_league",
@@ -1159,11 +1442,11 @@ class OkoooSaveSnapshotTest(unittest.TestCase):
                     self.stdout = stdout
                     self.stderr = ""
 
-            def fake_run(cmd, capture_output, text, timeout):
+            def fake_run(cmd, capture_output, text, timeout, env):
                 calls.append(list(cmd))
                 return _Completed(f"{first_path}\n")
 
-            with patch("okooo_live_snapshot.subprocess.run", side_effect=fake_run):
+            with patch("okooo_live_snapshot.run_owned", side_effect=fake_run):
                 result = refresh_snapshot(
                     str(base_dir),
                     "world_cup",

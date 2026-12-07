@@ -14,7 +14,7 @@ import os
 from typing import Any, Dict, Optional
 
 from runtime.paths import get_default_paths
-from ._jsonio import atomic_write_json, safe_read_json
+from ._jsonio import atomic_write_json, safe_read_json, json_transaction
 from .frozen_inputs import snapshot_state
 
 
@@ -100,7 +100,15 @@ class RatingService:
 
         幂等保证：同一 match_id 重复回填只生效一次（避免重试/重跑导致评分重复累加）。
         """
-        data = self._data()
+        with json_transaction(self.store.path):
+            data = self.store.load()
+            return self._update_from_fresh_data(
+                data, league_code, home_team, away_team, home_goals, away_goals,
+                home_seed, away_seed, match_date, match_id)
+
+    def _update_from_fresh_data(self, data, league_code, home_team, away_team,
+                               home_goals, away_goals, home_seed, away_seed,
+                               match_date, match_id):
         league_map = data.setdefault(league_code, {})
 
         # match_id 去重：记录已处理赛事，重复则直接跳过（非幂等问题修复）

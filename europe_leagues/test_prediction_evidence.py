@@ -7,6 +7,7 @@ import unittest
 from domain.prediction_evidence import (
     build_diagnostics,
     certified_prediction,
+    historical_eligibility,
     prematch_status,
     probabilities,
 )
@@ -100,6 +101,39 @@ class TestPredictionEvidence(unittest.TestCase):
                 sample = self.sample()
                 sample["prematch_prediction"] = version
                 self.assertEqual(certified_prediction(sample), (None, "unverified_legacy"))
+
+    def test_historical_quarantine_is_a_hard_training_gate(self):
+        cases = (
+            ({"historical_eligibility": "quarantined",
+              "historical_quarantine_reason": "unknown_prediction_time"},
+             "unknown_prediction_time"),
+            ({"prediction_storage_status": "blocked_shadow_prediction"},
+             "blocked_shadow_prediction"),
+            ({"market_quality_status": "incomplete_three_market"},
+             "incomplete_three_market"),
+            ({"market_identity_status": "quarantined",
+              "market_quarantine_reason": "external_match_id_fixture_mismatch"},
+             "external_match_id_fixture_mismatch"),
+            ({"status": "quarantined"}, "quarantined_result"),
+            ({"identity_repair_status": "quarantined_missing_identity"},
+             "quarantined_missing_identity"),
+        )
+        for metadata, expected in cases:
+            with self.subTest(metadata=metadata):
+                sample = self.sample()
+                sample.update(metadata)
+                self.assertEqual(historical_eligibility(sample), (False, expected))
+                self.assertEqual(certified_prediction(sample), (None, expected))
+
+        one_stable_identity = self.sample()
+        one_stable_identity.update(
+            identity_repair_status="quarantined_missing_identity",
+            identity_quarantine_reason="missing:external_match_id",
+            teams_match_id="serie_a_20261017_A_B",
+        )
+        self.assertEqual(
+            historical_eligibility(one_stable_identity), (True, "eligible")
+        )
 
     def test_certified_prediction_gate_requires_dict_and_literal_true(self):
         for gate in (None, [], True, "passed", {}, {"passed": False},

@@ -114,7 +114,16 @@ class Publisher:
         if not gate["passed"]:
             from domain.market_quality import block_prediction
             block_prediction(source, "delivery_artifact_integrity_failed")
-        result = public_prediction(source, now=clock)
+        stored = payload.get("envelope") or {}
+        if (stored.get("selection_decision") and not source.get("prediction_blocked")
+                and source.get("publication_gate", {}).get("passed")):
+            from domain.selection_decision import verified
+            if digest(stored) != payload["semantic_hash"]:
+                raise RevisionConflict("publication_envelope_hash_conflict")
+            verified(stored)
+            result = deepcopy(stored)
+        else:
+            result = public_prediction(source, now=clock)
         result.update(prediction_id=prediction_id, publication_record_id=chosen,
                       is_current=is_current and not result["prediction_blocked"],
                       semantic_hash=payload["semantic_hash"], published_at=payload["published_at"])
@@ -153,6 +162,7 @@ class Publisher:
                       "mode": entry.get("mode")}
             if envelope.get("candidate_delivery_status") == "complete":
                 member["trial_refs"] = deepcopy(envelope["candidate_trial_refs"])
+                member["candidate_envelope"] = deepcopy(envelope)
             elif not envelope.get("prediction_blocked"):
                 member.update(prediction_id=envelope["prediction_id"], record_id=reference)
             else:
@@ -183,6 +193,10 @@ class Publisher:
                 from domain.league_trial_delivery import project
                 try:
                     envelope = project(self.base_dir, {"candidate_trial_refs": member["trial_refs"]}, now=now)
+                    if envelope is not None:
+                        from domain.selection_decision import restore_candidate
+                        envelope = restore_candidate(self.base_dir, envelope,
+                                                     member.get("candidate_envelope"))
                 except (ValueError, KeyError, TypeError, AttributeError, OSError, ImportError):
                     return None
                 if not envelope or envelope.get("candidate_delivery_status") != "complete":

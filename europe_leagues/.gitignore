@@ -34,6 +34,10 @@ feishu_credentials.sh
 runtime/prematch_sent_state.json
 runtime/upcoming_match_days.txt
 runtime/auto_predict.lock
+runtime/nightly_review.lock
+runtime/nightly_recovery.json*
+runtime/nightly_deliveries.json*
+runtime/nightly_delivery_objects/
 
 # Loop-Engineering 闭环体检单（每轮 nightly 运行期生成的 LoopReport，随运行动态变化，不入库）
 .okooo-scraper/runtime/loop_reports/

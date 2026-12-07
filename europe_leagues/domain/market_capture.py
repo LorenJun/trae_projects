@@ -8,10 +8,53 @@ from urllib.parse import parse_qsl, urlsplit
 from domain.prediction_evidence import parse_time
 
 
-def decode_current_quotes(document, *, match_id, market):
-    """复读原生表格的当前报价；展示数值不证明水位制式或结算合同。"""
-    from domain.okooo_native import _DOM
+def _page_quote(cell, market, *, initial=False):
+    """Only read the specified phase/market; a page initial has no quote timestamp."""
     from domain.odds import parse_handicap_value
+    if market == "欧赔":
+        keys = ("home", "draw", "away")
+        kinds = ("sheng", "ping", "fu") if initial else ("xinsheng", "xinping", "xinfu")
+        nodes = [[node for node in cell.nodes(tag="span") if node.attrs.get("type") == kind]
+                 for kind in kinds]
+    elif market == "亚值":
+        keys = ("home_water", "line", "away_water")
+        kinds = ("zhu", "chu", "ke") if initial else ("xinzhu", "xin", "xinke")
+        nodes = [[node for node in cell.nodes() if node.attrs.get("type") == kind]
+                 for kind in kinds]
+    else:
+        keys = ("over", "line", "under")
+        phase = "chu" if initial else "xin"
+        nodes = [cell.nodes(cls=kind) for kind in (
+            f"sort-{phase}-daqiu", f"filter-{phase}", f"sort-{phase}-xiaoqiu")]
+    if any(len(items) != 1 for items in nodes):
+        return {}, "row_invalid"
+    raw_values = [items[0].text() for items in nodes]
+    try:
+        # Native current pages can include a six-goal alternate company line.
+        # Keep this capture extension local: frozen model-side historical parsers
+        # retain their original dependency fingerprints and replay semantics.
+        native_deep_lines = {"六球": -6.0, "受让六球": 6.0, "受六球": 6.0}
+        values = [parse_handicap_value(native_deep_lines.get(value, value)) if market == "亚值" and key == "line"
+                  else float(value) for key, value in zip(keys, raw_values)]
+    except (TypeError, ValueError):
+        return {}, "value_invalid"
+    if any(value is None or not math.isfinite(value) for value in values):
+        return {}, "value_invalid"
+    if initial:
+        for key, value in zip(keys, values):
+            if key == "line":
+                if (abs(value) > 20 or abs(value * 4 - round(value * 4)) > 1e-8
+                        or (market == "大小球" and value <= 0)):
+                    return {}, "value_invalid"
+            elif value <= (1 if market == "欧赔" else 0):
+                return {}, "value_invalid"
+    return {"raw_value": raw_values, **dict(zip(keys, values))}, None
+
+
+def decode_current_quotes(document, *, match_id, market):
+    """复读同公司初/当前展示报价；不证明原生开盘时点、制式或结算合同。"""
+    from domain.okooo_native import _DOM
+    from okooo_mobile_access import OKOOO_CACHE_QUERY_KEYS
     body, dom = document.get("body"), document.get("observed_dom")
     if (not isinstance(body, str) or not isinstance(dom, str)
             or document.get("status") != 200 or document.get("from_cache") is not False
@@ -28,7 +71,7 @@ def decode_current_quotes(document, *, match_id, market):
         args = dict(query)
         if (url.scheme != "https" or url.netloc != "m.okooo.com" or url.fragment
                 or len(query) != len(args) or args.get("MatchID") != str(match_id)
-                or set(args) - {"MatchID", "from"}
+                or set(args) - ({"MatchID", "from"} | OKOOO_CACHE_QUERY_KEYS)
                 or url.path != ("/match/odds.php" if market == "欧赔" else "/match/handicap.php")):
             raise ValueError("current_market_identity_invalid")
     root = _DOM(dom).root
@@ -61,31 +104,10 @@ def decode_current_quotes(document, *, match_id, market):
             label = cells[0].text()
             if re.search(r"平均|consensus|average", label, re.I):
                 continue
-            current = cells[2]
-            if market == "欧赔":
-                keys = ("home", "draw", "away")
-                nodes = [[node for node in current.nodes(tag="span")
-                          if node.attrs.get("type") == kind]
-                         for kind in ("xinsheng", "xinping", "xinfu")]
-            elif market == "亚值":
-                keys = ("home_water", "line", "away_water")
-                nodes = [[node for node in current.nodes()
-                          if node.attrs.get("type") == kind]
-                         for kind in ("xinzhu", "xin", "xinke")]
-            else:
-                keys = ("over", "line", "under")
-                nodes = [current.nodes(cls=kind)
-                         for kind in ("sort-xin-daqiu", "filter-xin", "sort-xin-xiaoqiu")]
-            if any(len(items) != 1 for items in nodes):
-                raise ValueError("current_market_row_invalid")
-            raw_values = [items[0].text() for items in nodes]
-            try:
-                values = [parse_handicap_value(value) if market == "亚值" and key == "line"
-                          else float(value) for key, value in zip(keys, raw_values)]
-            except (TypeError, ValueError):
-                raise ValueError("current_market_value_invalid") from None
-            if any(value is None or not math.isfinite(value) for value in values):
-                raise ValueError("current_market_value_invalid")
+            current, error = _page_quote(cells[2], market)
+            if error:
+                raise ValueError("current_market_" + error)
+            initial, initial_error = _page_quote(cells[1], market, initial=True)
             identity = pid or label
             if not label or identity in seen:
                 raise ValueError("current_company_ambiguous")
@@ -93,12 +115,16 @@ def decode_current_quotes(document, *, match_id, market):
             missing = ["settlement_rules_unproven", "native_price_format_unproven"]
             if pid is None:
                 missing.append("native_company_id_unproven")
-            rows.append({"display_company": label, "provider_company_id": pid,
-                         "bookmaker": "okooo:" + pid if pid else None,
-                         "market_id": expected, "raw_value": raw_values,
-                         **dict(zip(keys, values)), "quote_at": None,
-                         "captured_at": document["first_seen_at"],
-                         "qualification_errors": missing})
+            metadata = {"display_company": label, "provider_company_id": pid,
+                        "bookmaker": "okooo:" + pid if pid else None,
+                        "market_id": expected, "quote_at": None,
+                        "captured_at": document["first_seen_at"],
+                        "qualification_errors": missing}
+            rows.append({**metadata, **current,
+                         "initial": {**deepcopy(metadata), **initial,
+                                     "source_kind": "page_display_initial"} if initial else {},
+                         "initial_status": "parsed" if initial else "missing_or_invalid",
+                         "initial_errors": ["initial_market_" + initial_error] if initial_error else []})
     if not rows:
         raise ValueError("current_market_rows_missing")
     return {"match_id": str(match_id), "market": market, "rows": rows,
@@ -112,12 +138,25 @@ def bind_current_quotes(block, *, match_id, market):
     # Even a malformed/blocked new document must invalidate these aliases.
     for key in ("first_seen", "current", "latest_as_of", "execution_company"):
         block.pop(key, None)
-    decoded = decode_current_quotes(block["current_quote_document"],
-                                    match_id=match_id, market=market)
+    block.pop("current_native_quotes", None)
+    block["companies"] = []
+    try:
+        decoded = decode_current_quotes(block["current_quote_document"],
+                                        match_id=match_id, market=market)
+    except (ValueError, TypeError, AttributeError, KeyError) as exc:
+        block.setdefault("source_final", deepcopy(block.get("final")))
+        block.setdefault("source_initial", deepcopy(block.get("initial")))
+        block.update(final={}, initial={}, blocked=True,
+                     current_quote_validation_error=str(exc))
+        raise
+    if block.pop("current_quote_validation_error", None) is not None:
+        block.pop("blocked", None)
     block["current_native_quotes"] = decoded
     block["companies"] = [
         {"company": row["bookmaker"] or row["display_company"],
-         "initial": {}, "final": {**row, "verified": False}}
+         "initial": {**row["initial"], "verified": False} if row["initial"] else {},
+         "final": {**{key: value for key, value in row.items() if key != "initial"},
+                   "verified": False}}
         for row in decoded["rows"]]
     block["company_mode"] = "multi_company_consensus"
     return decoded

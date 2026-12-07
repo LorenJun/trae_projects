@@ -15,7 +15,7 @@ from typing import Any, Dict, List
 
 import okooo_save_snapshot as oss
 from runtime.browser import resolve_chrome_path
-from runtime.okooo_access import _BREAKER_FILE_NAME, _runtime_file
+from runtime.okooo_access import assert_okooo_access_allowed, prune_expired_okooo_breakers
 
 BASE = oss._default_data_root() / "out_of_sample" / "world_cup_2022"
 ODDS_DIR = BASE / "odds"
@@ -28,24 +28,7 @@ def _found(v: Any) -> bool:
 
 
 def _clear_breaker_for(match_ids: List[str]) -> int:
-    path = _runtime_file(BASE_DIR, _BREAKER_FILE_NAME)
-    if not path.exists():
-        return 0
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except Exception:
-        return 0
-    if not isinstance(data, dict):
-        return 0
-    wanted = set(str(m) for m in match_ids)
-    removed = 0
-    for key in list(data.keys()):
-        if str(key).split("::", 1)[0] in wanted:
-            data.pop(key, None)
-            removed += 1
-    if removed:
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    return removed
+    return prune_expired_okooo_breakers(BASE_DIR, match_ids)
 
 
 def _fetch_europe(mid: str, port: int) -> Dict[str, Any]:
@@ -85,6 +68,7 @@ def main() -> None:
     port = int(meta.get("port") or args.chrome_port)
 
     for attempt in range(1, args.attempts + 1):
+        assert_okooo_access_allowed(BASE_DIR)
         targets = []
         for p in sorted(ODDS_DIR.glob("*.json")):
             d = json.loads(p.read_text(encoding="utf-8"))
@@ -96,6 +80,7 @@ def main() -> None:
         _clear_breaker_for([mid for mid, _ in targets])
         print(f"[attempt {attempt}/{args.attempts}] europe gaps={[mid for mid,_ in targets]}", flush=True)
         for mid, p in targets:
+            assert_okooo_access_allowed(BASE_DIR)
             europe = _fetch_europe(mid, port)
             ok = _found(europe)
             if ok:

@@ -14,6 +14,7 @@ from domain.market_review import build_market_review_snapshot
 from domain.review_bias import ReviewBiasService
 from domain.prediction_evidence import certified_prediction
 from domain.totals_settlement import totals_pick, settle_totals
+from storage._jsonio import atomic_write_json
 from storage.frozen_inputs import read_text, snapshot_state
 
 
@@ -192,19 +193,15 @@ class PredictionReviewLearningService:
         用于中性场（模型对低边际故意不落单边，predicted_ou.side 为空）补出倾向方向——
         低信心也仍有偏向，复盘/学习层必须给出可判定的方向，绝不弃权。
         """
-        archive_path = self.paths.runtime_dir / "prediction_archive.json"
-        if not archive_path.exists():
-            return {}
-        try:
-            archive = json.loads(read_text(archive_path, encoding="utf-8"))
-        except Exception:
-            return {}
-        if not isinstance(archive, dict):
-            return {}
+        from storage.archive import PredictionArchiveStore
+        archive = PredictionArchiveStore(self.paths.base_dir).load()
 
         lookup: Dict[str, Dict[str, Any]] = {}
+        from domain.prediction_evidence import historical_eligibility
         for archive_key, entry in archive.items():
             if not isinstance(entry, dict):
+                continue
+            if not historical_eligibility(entry)[0]:
                 continue
             full_prediction = entry.get("full_prediction") if isinstance(entry.get("full_prediction"), dict) else {}
             over_under = entry.get("over_under") if isinstance(entry.get("over_under"), dict) else {}
@@ -1265,7 +1262,7 @@ class PredictionReviewLearningService:
 
     def refresh_summary(self, *, days: int = 30, sample_limit: int = 12) -> Dict[str, Any]:
         payload = self.build_summary(days=days, sample_limit=sample_limit)
-        self.summary_path().write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+        atomic_write_json(self.summary_path(), payload)
         return payload
 
     def load_summary(

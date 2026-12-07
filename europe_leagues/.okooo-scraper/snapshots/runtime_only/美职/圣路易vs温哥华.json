@@ -1,0 +1,1510 @@
+{
+  "captured_at": "2026-10-14T20:32:12",
+  "driver": "local-chrome",
+  "chrome": {
+    "port": 9222,
+    "started_by_script": false
+  },
+  "league": "美职",
+  "event": "圣路易vs温哥华",
+  "match_id": "1324274",
+  "match_date": "2026-10-15",
+  "home_team": "圣路易",
+  "away_team": "温哥华",
+  "match_time": "",
+  "schedule": {
+    "mid": "1324274",
+    "href": "https://m.okooo.com/match/history.php?MatchID=1324274",
+    "text": "",
+    "score": null
+  },
+  "欧赔": {
+    "found": true,
+    "parsed": true,
+    "company": "9均",
+    "company_mode": "multi_company_consensus",
+    "initial": {
+      "home": 2.5748,
+      "draw": 3.6935,
+      "away": 2.3432
+    },
+    "final": {
+      "home": 2.1332,
+      "draw": 3.7581,
+      "away": 2.9181
+    },
+    "delta": {
+      "home": -0.4416,
+      "draw": 0.0646,
+      "away": 0.5749
+    },
+    "consensus": {
+      "mode": "multi_company_consensus",
+      "company_count": 27,
+      "filtered_company_count": 27,
+      "companies": [
+        "9均",
+        "10t",
+        "12m",
+        "18t",
+        "1t",
+        "澳票",
+        "必",
+        "博堂",
+        "皇",
+        "竞方",
+        "立",
+        "利",
+        "沙",
+        "威尔",
+        "伟际",
+        "香会",
+        "易博",
+        "b365",
+        "bwi",
+        "cor",
+        "DAFAB",
+        "interwet",
+        "m88",
+        "norw",
+        "sports",
+        "Sportsbe",
+        "unib"
+      ],
+      "all_companies": [
+        "9均",
+        "10t",
+        "12m",
+        "18t",
+        "1t",
+        "澳票",
+        "必",
+        "博堂",
+        "皇",
+        "竞方",
+        "立",
+        "利",
+        "沙",
+        "威尔",
+        "伟际",
+        "香会",
+        "易博",
+        "b365",
+        "bwi",
+        "cor",
+        "DAFAB",
+        "interwet",
+        "m88",
+        "norw",
+        "sports",
+        "Sportsbe",
+        "unib"
+      ],
+      "final_median": {
+        "home": 2.15,
+        "draw": 3.75,
+        "away": 2.92
+      }
+    },
+    "companies": [
+      {
+        "company": "9均",
+        "initial": {
+          "home": 2.67,
+          "draw": 3.69,
+          "away": 2.26
+        },
+        "final": {
+          "home": 2.14,
+          "draw": 3.77,
+          "away": 2.92
+        },
+        "delta": {
+          "home": -0.53,
+          "draw": 0.08,
+          "away": 0.66
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "9均 2.673.692.26 2.143.772.92 >"
+      },
+      {
+        "company": "10t",
+        "initial": {
+          "home": 2.7,
+          "draw": 3.65,
+          "away": 2.24
+        },
+        "final": {
+          "home": 2.12,
+          "draw": 3.85,
+          "away": 2.95
+        },
+        "delta": {
+          "home": -0.58,
+          "draw": 0.2,
+          "away": 0.71
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "10t 2.703.652.24 2.123.852.95 >"
+      },
+      {
+        "company": "12m",
+        "initial": {
+          "home": 2.51,
+          "draw": 3.7,
+          "away": 2.44
+        },
+        "final": {
+          "home": 2.17,
+          "draw": 3.75,
+          "away": 2.84
+        },
+        "delta": {
+          "home": -0.34,
+          "draw": 0.05,
+          "away": 0.4
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "12m 2.513.702.44 2.173.752.84 >"
+      },
+      {
+        "company": "18t",
+        "initial": {
+          "home": 2.55,
+          "draw": 3.8,
+          "away": 2.3
+        },
+        "final": {
+          "home": 2.15,
+          "draw": 3.9,
+          "away": 2.95
+        },
+        "delta": {
+          "home": -0.4,
+          "draw": 0.1,
+          "away": 0.65
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "18t 2.553.802.30 2.153.902.95 >"
+      },
+      {
+        "company": "1t",
+        "initial": {
+          "home": 2.84,
+          "draw": 3.82,
+          "away": 2.4
+        },
+        "final": {
+          "home": 2.23,
+          "draw": 3.92,
+          "away": 3.05
+        },
+        "delta": {
+          "home": -0.61,
+          "draw": 0.1,
+          "away": 0.65
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "1t 2.843.822.40 2.233.923.05 >"
+      },
+      {
+        "company": "澳票",
+        "initial": {
+          "home": 2.23,
+          "draw": 3.85,
+          "away": 2.4
+        },
+        "final": {
+          "home": 2.07,
+          "draw": 3.83,
+          "away": 2.63
+        },
+        "delta": {
+          "home": -0.16,
+          "draw": -0.02,
+          "away": 0.23
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "澳票 2.233.852.40 2.073.832.63 >"
+      },
+      {
+        "company": "必",
+        "initial": {
+          "home": 2.44,
+          "draw": 3.55,
+          "away": 2.32
+        },
+        "final": {
+          "home": 2.2,
+          "draw": 4.1,
+          "away": 3.15
+        },
+        "delta": {
+          "home": -0.24,
+          "draw": 0.55,
+          "away": 0.83
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "必 2.443.552.32 2.204.103.15 >"
+      },
+      {
+        "company": "博堂",
+        "initial": {
+          "home": 2.55,
+          "draw": 3.75,
+          "away": 2.4
+        },
+        "final": {
+          "home": 2.15,
+          "draw": 3.7,
+          "away": 2.95
+        },
+        "delta": {
+          "home": -0.4,
+          "draw": -0.05,
+          "away": 0.55
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "博堂 2.553.752.40 2.153.702.95 >"
+      },
+      {
+        "company": "皇",
+        "initial": {
+          "home": 2.5,
+          "draw": 3.85,
+          "away": 2.37
+        },
+        "final": {
+          "home": 2.14,
+          "draw": 3.75,
+          "away": 2.85
+        },
+        "delta": {
+          "home": -0.36,
+          "draw": -0.1,
+          "away": 0.48
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "皇 2.503.852.37 2.143.752.85 >"
+      },
+      {
+        "company": "竞方",
+        "initial": {
+          "home": 2.1,
+          "draw": 3.68,
+          "away": 2.62
+        },
+        "final": {
+          "home": 1.87,
+          "draw": 3.8,
+          "away": 3.02
+        },
+        "delta": {
+          "home": -0.23,
+          "draw": 0.12,
+          "away": 0.4
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "竞方 2.103.682.62 1.873.803.02 >"
+      },
+      {
+        "company": "立",
+        "initial": {
+          "home": 2.6,
+          "draw": 3.6,
+          "away": 2.2
+        },
+        "final": {
+          "home": 2.1,
+          "draw": 3.5,
+          "away": 2.87
+        },
+        "delta": {
+          "home": -0.5,
+          "draw": -0.1,
+          "away": 0.67
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "立 2.603.602.20 2.103.502.87 >"
+      },
+      {
+        "company": "利",
+        "initial": {
+          "home": 2.56,
+          "draw": 3.45,
+          "away": 2.26
+        },
+        "final": {
+          "home": 2.18,
+          "draw": 3.65,
+          "away": 2.87
+        },
+        "delta": {
+          "home": -0.38,
+          "draw": 0.2,
+          "away": 0.61
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "利 2.563.452.26 2.183.652.87 >"
+      },
+      {
+        "company": "沙",
+        "initial": {
+          "home": 2.51,
+          "draw": 3.7,
+          "away": 2.44
+        },
+        "final": {
+          "home": 2.17,
+          "draw": 3.75,
+          "away": 2.84
+        },
+        "delta": {
+          "home": -0.34,
+          "draw": 0.05,
+          "away": 0.4
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "沙 2.513.702.44 2.173.752.84 >"
+      },
+      {
+        "company": "威尔",
+        "initial": {
+          "home": 2.7,
+          "draw": 3.5,
+          "away": 2.25
+        },
+        "final": {
+          "home": 2.1,
+          "draw": 3.5,
+          "away": 2.88
+        },
+        "delta": {
+          "home": -0.6,
+          "draw": 0,
+          "away": 0.63
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "威尔 2.703.502.25 2.103.502.88 >"
+      },
+      {
+        "company": "伟际",
+        "initial": {
+          "home": 2.7,
+          "draw": 3.7,
+          "away": 2.2
+        },
+        "final": {
+          "home": 2.15,
+          "draw": 3.8,
+          "away": 2.9
+        },
+        "delta": {
+          "home": -0.55,
+          "draw": 0.1,
+          "away": 0.7
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "伟际 2.703.702.20 2.153.802.90 >"
+      },
+      {
+        "company": "香会",
+        "initial": {
+          "home": 2.17,
+          "draw": 3.6,
+          "away": 2.54
+        },
+        "final": {
+          "home": 2.05,
+          "draw": 3.65,
+          "away": 2.7
+        },
+        "delta": {
+          "home": -0.12,
+          "draw": 0.05,
+          "away": 0.16
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "香会 2.173.602.54 2.053.652.70 >"
+      },
+      {
+        "company": "易博",
+        "initial": {
+          "home": 2.5,
+          "draw": 3.6,
+          "away": 2.43
+        },
+        "final": {
+          "home": 2.15,
+          "draw": 3.8,
+          "away": 3
+        },
+        "delta": {
+          "home": -0.35,
+          "draw": 0.2,
+          "away": 0.57
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "易博 2.503.602.43 2.153.803.00 >"
+      },
+      {
+        "company": "b365",
+        "initial": {
+          "home": 2.7,
+          "draw": 3.7,
+          "away": 2.25
+        },
+        "final": {
+          "home": 2.15,
+          "draw": 3.9,
+          "away": 3
+        },
+        "delta": {
+          "home": -0.55,
+          "draw": 0.2,
+          "away": 0.75
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "b365 2.703.702.25 2.153.903.00 >"
+      },
+      {
+        "company": "bwi",
+        "initial": {
+          "home": 2.7,
+          "draw": 3.75,
+          "away": 2.3
+        },
+        "final": {
+          "home": 2.15,
+          "draw": 3.7,
+          "away": 2.95
+        },
+        "delta": {
+          "home": -0.55,
+          "draw": -0.05,
+          "away": 0.65
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "bwi 2.703.752.30 2.153.702.95 >"
+      },
+      {
+        "company": "cor",
+        "initial": {
+          "home": 2.6,
+          "draw": 3.6,
+          "away": 2.2
+        },
+        "final": {
+          "home": 2.1,
+          "draw": 3.5,
+          "away": 2.87
+        },
+        "delta": {
+          "home": -0.5,
+          "draw": -0.1,
+          "away": 0.67
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "cor 2.603.602.20 2.103.502.87 >"
+      },
+      {
+        "company": "DAFAB",
+        "initial": {
+          "home": 2.8,
+          "draw": 3.9,
+          "away": 2.34
+        },
+        "final": {
+          "home": 2.19,
+          "draw": 3.9,
+          "away": 3.05
+        },
+        "delta": {
+          "home": -0.61,
+          "draw": 0,
+          "away": 0.71
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "DAFAB 2.803.902.34 2.193.903.05 >"
+      },
+      {
+        "company": "interwet",
+        "initial": {
+          "home": 2.75,
+          "draw": 3.75,
+          "away": 2.35
+        },
+        "final": {
+          "home": 2.2,
+          "draw": 3.75,
+          "away": 2.95
+        },
+        "delta": {
+          "home": -0.55,
+          "draw": 0,
+          "away": 0.6
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "interwet 2.753.752.35 2.203.752.95 >"
+      },
+      {
+        "company": "m88",
+        "initial": {
+          "home": 2.51,
+          "draw": 3.7,
+          "away": 2.44
+        },
+        "final": {
+          "home": 2.17,
+          "draw": 3.75,
+          "away": 2.84
+        },
+        "delta": {
+          "home": -0.34,
+          "draw": 0.05,
+          "away": 0.4
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "m88 2.513.702.44 2.173.752.84 >"
+      },
+      {
+        "company": "norw",
+        "initial": {
+          "home": 2.5,
+          "draw": 3.55,
+          "away": 2.35
+        },
+        "final": {
+          "home": 2.05,
+          "draw": 3.6,
+          "away": 2.85
+        },
+        "delta": {
+          "home": -0.45,
+          "draw": 0.05,
+          "away": 0.5
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "norw 2.503.552.35 2.053.602.85 >"
+      },
+      {
+        "company": "sports",
+        "initial": {
+          "home": 2.3,
+          "draw": 3.7,
+          "away": 2.7
+        },
+        "final": {
+          "home": 2.15,
+          "draw": 3.6,
+          "away": 3
+        },
+        "delta": {
+          "home": -0.15,
+          "draw": -0.1,
+          "away": 0.3
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "sports 2.303.702.70 2.153.603.00 >"
+      },
+      {
+        "company": "Sportsbe",
+        "initial": {
+          "home": 2.65,
+          "draw": 3.9,
+          "away": 2.35
+        },
+        "final": {
+          "home": 2.15,
+          "draw": 3.9,
+          "away": 3
+        },
+        "delta": {
+          "home": -0.5,
+          "draw": 0,
+          "away": 0.65
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "Sportsbe 2.653.902.35 2.153.903.00 >"
+      },
+      {
+        "company": "unib",
+        "initial": {
+          "home": 2.8,
+          "draw": 3.7,
+          "away": 2.25
+        },
+        "final": {
+          "home": 2.12,
+          "draw": 3.8,
+          "away": 2.9
+        },
+        "delta": {
+          "home": -0.68,
+          "draw": 0.1,
+          "away": 0.65
+        },
+        "_source": "struct_table_row",
+        "_matched_line": "unib 2.803.702.25 2.123.802.90 >"
+      }
+    ],
+    "_source": "multi_company_consensus",
+    "_matched_line": "竞方 2.103.682.62 1.873.803.02 >",
+    "url": "https://m.okooo.com/match/odds.php?MatchID=1324274&from=",
+    "_flow": "hub_nav_ouzhi",
+    "_click": {
+      "clicked": true,
+      "label": "欧指",
+      "tag": "A",
+      "score": 10,
+      "candidates": 1,
+      "cls": ""
+    }
+  },
+  "亚值": {
+    "found": true,
+    "parsed": true,
+    "company": "Bet365",
+    "company_mode": "multi_company_consensus",
+    "initial": {
+      "home_water": 1.9567,
+      "handicap_text": "平手",
+      "handicap_value": 0,
+      "handicap": 0,
+      "away_water": 1.89
+    },
+    "final": {
+      "home_water": 1.8786,
+      "handicap_text": "平/半",
+      "handicap_value": -0.25,
+      "handicap": -0.25,
+      "away_water": 1.93
+    },
+    "delta": {
+      "home_water": -0.0781,
+      "handicap_value": -0.25,
+      "away_water": 0.04
+    },
+    "consensus": {
+      "mode": "multi_company_consensus",
+      "final_handicap": -0.25,
+      "final_handicap_text": "平/半",
+      "initial_handicap": 0,
+      "initial_handicap_text": "平手",
+      "final_line_count": 7,
+      "initial_line_count": 3,
+      "company_count": 11,
+      "companies": [
+        "Bet365",
+        "Bet365",
+        "皇冠",
+        "澳门彩票",
+        "利记",
+        "香港马会",
+        "10bet"
+      ],
+      "all_companies": [
+        "Bet365",
+        "Bet365",
+        "皇冠",
+        "澳门彩票",
+        "立博",
+        "立博",
+        "利记",
+        "伟德",
+        "伟德",
+        "香港马会",
+        "10bet"
+      ]
+    },
+    "companies": [
+      {
+        "company": "Bet365",
+        "initial": {
+          "home_water": 1.78,
+          "handicap_text": "受平/半",
+          "handicap_value": 0.25,
+          "handicap": 0.25,
+          "away_water": 2.03
+        },
+        "final": {
+          "home_water": 1.85,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 1.95
+        },
+        "delta": {
+          "home_water": 0.07,
+          "handicap_value": -0.5,
+          "away_water": -0.08
+        },
+        "_source": "table_row",
+        "_matched_line": "B**365 1.78受平/半2.03 1.85平/半1.95 >"
+      },
+      {
+        "company": "Bet365",
+        "initial": {
+          "home_water": 1.78,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 2.03
+        },
+        "final": {
+          "home_water": 1.85,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 1.95
+        },
+        "delta": {
+          "home_water": 0.07,
+          "handicap_value": 0,
+          "away_water": -0.08
+        },
+        "_source": "table_cells",
+        "_matched_line": "B**365 1.78受平/半2.03 1.85平/半1.95 >"
+      },
+      {
+        "company": "皇冠",
+        "initial": {
+          "home_water": 1.99,
+          "handicap_text": "平手",
+          "handicap_value": 0,
+          "handicap": 0,
+          "away_water": 1.89
+        },
+        "final": {
+          "home_water": 1.89,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 2
+        },
+        "delta": {
+          "home_water": -0.1,
+          "handicap_value": -0.25,
+          "away_water": 0.11
+        },
+        "_source": "table_row",
+        "_matched_line": "皇* 1.99平手1.89 1.89平/半2.00 >"
+      },
+      {
+        "company": "澳门彩票",
+        "initial": {
+          "home_water": 1.82,
+          "handicap_text": "平手",
+          "handicap_value": 0,
+          "handicap": 0,
+          "away_water": 1.96
+        },
+        "final": {
+          "home_water": 1.87,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 1.91
+        },
+        "delta": {
+          "home_water": 0.05,
+          "handicap_value": -0.25,
+          "away_water": -0.05
+        },
+        "_source": "table_row",
+        "_matched_line": "澳**票 1.82平手1.96 1.87平/半1.91 >"
+      },
+      {
+        "company": "立博",
+        "initial": {
+          "home_water": 1.6,
+          "handicap_text": "受半球",
+          "handicap_value": 0.5,
+          "handicap": 0.5,
+          "away_water": 2.2
+        },
+        "final": {
+          "home_water": 2.1,
+          "handicap_text": "半球",
+          "handicap_value": -0.5,
+          "handicap": -0.5,
+          "away_water": 1.67
+        },
+        "delta": {
+          "home_water": 0.5,
+          "handicap_value": -1,
+          "away_water": -0.53
+        },
+        "_source": "table_row",
+        "_matched_line": "立* 1.60受半球2.20 2.10半球1.67 >"
+      },
+      {
+        "company": "立博",
+        "initial": {
+          "home_water": 1.6,
+          "handicap_text": "半球",
+          "handicap_value": -0.5,
+          "handicap": -0.5,
+          "away_water": 2.2
+        },
+        "final": {
+          "home_water": 2.1,
+          "handicap_text": "半球",
+          "handicap_value": -0.5,
+          "handicap": -0.5,
+          "away_water": 1.67
+        },
+        "delta": {
+          "home_water": 0.5,
+          "handicap_value": 0,
+          "away_water": -0.53
+        },
+        "_source": "table_cells",
+        "_matched_line": "立* 1.60受半球2.20 2.10半球1.67 >"
+      },
+      {
+        "company": "利记",
+        "initial": {
+          "home_water": 2.06,
+          "handicap_text": "平手",
+          "handicap_value": 0,
+          "handicap": 0,
+          "away_water": 1.82
+        },
+        "final": {
+          "home_water": 1.95,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 1.95
+        },
+        "delta": {
+          "home_water": -0.11,
+          "handicap_value": -0.25,
+          "away_water": 0.13
+        },
+        "_source": "table_row",
+        "_matched_line": "利* 2.06平手1.82 1.95平/半1.95 >"
+      },
+      {
+        "company": "伟德",
+        "initial": {
+          "home_water": 1.76,
+          "handicap_text": "受平/半",
+          "handicap_value": 0.25,
+          "handicap": 0.25,
+          "away_water": 1.92
+        },
+        "final": {
+          "home_water": 2.06,
+          "handicap_text": "半球",
+          "handicap_value": -0.5,
+          "handicap": -0.5,
+          "away_water": 1.65
+        },
+        "delta": {
+          "home_water": 0.3,
+          "handicap_value": -0.75,
+          "away_water": -0.27
+        },
+        "_source": "table_row",
+        "_matched_line": "伟**际 1.76受平/半1.92 2.06半球1.65 >"
+      },
+      {
+        "company": "伟德",
+        "initial": {
+          "home_water": 1.76,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 1.92
+        },
+        "final": {
+          "home_water": 2.06,
+          "handicap_text": "半球",
+          "handicap_value": -0.5,
+          "handicap": -0.5,
+          "away_water": 1.65
+        },
+        "delta": {
+          "home_water": 0.3,
+          "handicap_value": -0.25,
+          "away_water": -0.27
+        },
+        "_source": "table_cells",
+        "_matched_line": "伟**际 1.76受平/半1.92 2.06半球1.65 >"
+      },
+      {
+        "company": "香港马会",
+        "initial": {
+          "home_water": 2.02,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 1.76
+        },
+        "final": {
+          "home_water": 1.91,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 1.85
+        },
+        "delta": {
+          "home_water": -0.11,
+          "handicap_value": 0,
+          "away_water": 0.09
+        },
+        "_source": "table_row",
+        "_matched_line": "香**会 2.02平/半1.76 1.91平/半1.85 >"
+      },
+      {
+        "company": "10bet",
+        "initial": {
+          "home_water": 1.93,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 1.8
+        },
+        "final": {
+          "home_water": 1.83,
+          "handicap_text": "平/半",
+          "handicap_value": -0.25,
+          "handicap": -0.25,
+          "away_water": 1.9
+        },
+        "delta": {
+          "home_water": -0.1,
+          "handicap_value": 0,
+          "away_water": 0.1
+        },
+        "_source": "table_row",
+        "_matched_line": "10**t 1.93平/半1.80 1.83平/半1.90 >"
+      }
+    ],
+    "_source": "multi_company_consensus",
+    "_matched_line": "澳**票 1.82平手1.96 1.87平/半1.91 >",
+    "url": "https://m.okooo.com/match/handicap.php?MatchID=1324274&from=",
+    "_flow": "hub_nav_yazhi",
+    "_click": {
+      "clicked": true,
+      "label": "亚指",
+      "tag": "A",
+      "score": 10,
+      "candidates": 1,
+      "cls": ""
+    },
+    "_expand": {
+      "before": {
+        "tr_count": 41,
+        "company_hit_count": 0,
+        "aliases": []
+      },
+      "after": {
+        "tr_count": 41,
+        "company_hit_count": 0,
+        "aliases": []
+      },
+      "expanded": false,
+      "attempts": [],
+      "candidates": [
+        {
+          "tag": "TH",
+          "text": "特征最优公司统计",
+          "cls": "section-th-pan",
+          "id": ""
+        },
+        {
+          "tag": "DIV",
+          "text": "查看更多公司数据，点这里开通欧亚数据权限 >",
+          "cls": "jsBuyShujuBtn",
+          "id": ""
+        },
+        {
+          "tag": "TH",
+          "text": "公司",
+          "cls": "",
+          "id": ""
+        },
+        {
+          "tag": "DIV",
+          "text": "全部 受半球受平/半平/半平手",
+          "cls": "filter-panel",
+          "id": ""
+        },
+        {
+          "tag": "DIV",
+          "text": "全部",
+          "cls": "item selected",
+          "id": ""
+        },
+        {
+          "tag": "DIV",
+          "text": "全部 一球半/一半球平/半平手",
+          "cls": "filter-panel",
+          "id": ""
+        },
+        {
+          "tag": "DIV",
+          "text": "全部",
+          "cls": "item selected",
+          "id": ""
+        }
+      ]
+    }
+  },
+  "大小球": {
+    "found": true,
+    "parsed": true,
+    "company": "Bet365",
+    "company_mode": "multi_company_consensus",
+    "initial": {
+      "over": 1.98,
+      "line": 3.25,
+      "under": 1.81
+    },
+    "final": {
+      "over": 1.9325,
+      "line": 3.25,
+      "under": 1.84
+    },
+    "delta": {
+      "over": -0.0475,
+      "line": 0,
+      "under": 0.03
+    },
+    "consensus": {
+      "mode": "multi_company_consensus",
+      "final_line": 3.25,
+      "initial_line": 3.25,
+      "final_line_count": 4,
+      "initial_line_count": 3,
+      "company_count": 8,
+      "companies": [
+        "Bet365",
+        "皇冠",
+        "澳门彩票",
+        "香港马会"
+      ],
+      "all_companies": [
+        "Bet365",
+        "皇冠",
+        "澳门彩票",
+        "立博",
+        "利记",
+        "伟德",
+        "香港马会",
+        "10bet"
+      ]
+    },
+    "companies": [
+      {
+        "company": "Bet365",
+        "initial": {
+          "over": 2,
+          "line": 3.25,
+          "under": 1.8
+        },
+        "final": {
+          "over": 1.95,
+          "line": 3.25,
+          "under": 1.85
+        },
+        "delta": {
+          "over": -0.05,
+          "line": 0,
+          "under": 0.05
+        },
+        "_source": "table_row",
+        "_matched_line": "B**365 2.00 3.25 1.80 1.95 3.25 1.85"
+      },
+      {
+        "company": "皇冠",
+        "initial": {
+          "over": 2.04,
+          "line": 3.25,
+          "under": 1.83
+        },
+        "final": {
+          "over": 1.95,
+          "line": 3.25,
+          "under": 1.92
+        },
+        "delta": {
+          "over": -0.09,
+          "line": 0,
+          "under": 0.09
+        },
+        "_source": "table_row",
+        "_matched_line": "皇* 2.04 3.25 1.83 1.95 3.25 1.92"
+      },
+      {
+        "company": "澳门彩票",
+        "initial": {
+          "over": 1.72,
+          "line": 3,
+          "under": 2
+        },
+        "final": {
+          "over": 1.93,
+          "line": 3.25,
+          "under": 1.79
+        },
+        "delta": {
+          "over": 0.21,
+          "line": 0.25,
+          "under": -0.21
+        },
+        "_source": "table_row",
+        "_matched_line": "澳**票 1.72 3.00 2.00 1.93 3.25 1.79"
+      },
+      {
+        "company": "立博",
+        "initial": {
+          "over": 2.15,
+          "line": 3.5,
+          "under": 1.61
+        },
+        "final": {
+          "over": 2.15,
+          "line": 3.5,
+          "under": 1.61
+        },
+        "delta": {
+          "over": 0,
+          "line": 0,
+          "under": 0
+        },
+        "_source": "table_row",
+        "_matched_line": "立* 2.15 3.50 1.61 2.15 3.50 1.61"
+      },
+      {
+        "company": "利记",
+        "initial": {
+          "over": 2.06,
+          "line": 3.25,
+          "under": 1.8
+        },
+        "final": {
+          "over": 1.76,
+          "line": 3,
+          "under": 2.13
+        },
+        "delta": {
+          "over": -0.3,
+          "line": -0.25,
+          "under": 0.33
+        },
+        "_source": "table_row",
+        "_matched_line": "利* 2.06 3.25 1.80 1.76 3.00 2.13"
+      },
+      {
+        "company": "伟德",
+        "initial": {
+          "over": 1.92,
+          "line": 3.25,
+          "under": 1.76
+        },
+        "final": {
+          "over": 1.68,
+          "line": 3,
+          "under": 2.01
+        },
+        "delta": {
+          "over": -0.24,
+          "line": -0.25,
+          "under": 0.25
+        },
+        "_source": "table_row",
+        "_matched_line": "伟**际 1.92 3.25 1.76 1.68 3.00 2.01"
+      },
+      {
+        "company": "香港马会",
+        "initial": {
+          "over": 1.9,
+          "line": 3.25,
+          "under": 1.8
+        },
+        "final": {
+          "over": 1.9,
+          "line": 3.25,
+          "under": 1.8
+        },
+        "delta": {
+          "over": 0,
+          "line": 0,
+          "under": 0
+        },
+        "_source": "table_row",
+        "_matched_line": "香**会 1.90 3.25 1.80 1.90 3.25 1.80"
+      },
+      {
+        "company": "10bet",
+        "initial": {
+          "over": 1.77,
+          "line": 3,
+          "under": 2
+        },
+        "final": {
+          "over": 1.77,
+          "line": 3,
+          "under": 2
+        },
+        "delta": {
+          "over": 0,
+          "line": 0,
+          "under": 0
+        },
+        "_source": "table_row",
+        "_matched_line": "10**t 1.77 3.00 2.00 1.77 3.00 2.00"
+      }
+    ],
+    "_source": "multi_company_consensus",
+    "_matched_line": "澳**票 1.72 3.00 2.00 1.93 3.25 1.79",
+    "url": "https://m.okooo.com/match/handicap.php?MatchID=1324274&from=",
+    "_flow": "hub_nav_yazhi_inner",
+    "_click": {
+      "clicked": true,
+      "label": "大小球",
+      "tag": "DIV",
+      "score": 9,
+      "candidates": 1,
+      "cls": "tabObj nav  selected"
+    },
+    "snapshots": [
+      {
+        "captured_at": "2026-10-14T16:15:27",
+        "line": 3.25,
+        "over": 1.9475,
+        "under": 1.8275
+      },
+      {
+        "captured_at": "2026-10-14T16:38:27",
+        "line": 3.25,
+        "over": 1.956,
+        "under": 1.838
+      },
+      {
+        "captured_at": "2026-10-14T19:41:25",
+        "line": 3.25,
+        "over": 1.9233,
+        "under": 1.8167
+      },
+      {
+        "captured_at": "2026-10-14T20:32:12",
+        "line": 3.25,
+        "over": 1.9325,
+        "under": 1.84
+      }
+    ]
+  },
+  "凯利": {
+    "found": true,
+    "initial": {
+      "home": 0.88,
+      "draw": 0.91,
+      "away": 0.88
+    },
+    "final": {
+      "home": 0.81,
+      "draw": 0.94,
+      "away": 0.96
+    },
+    "delta": {
+      "home": -0.07,
+      "draw": 0.03,
+      "away": 0.08
+    },
+    "payout_rate": 0.89,
+    "_source": "row_tds",
+    "url": "https://m.okooo.com/match/odds.php?MatchID=1324274&from=",
+    "_flow": "hub_nav_ouzhi_inner",
+    "_click": {
+      "clicked": true,
+      "label": "凯利",
+      "tag": "DIV",
+      "score": 9,
+      "candidates": 1,
+      "cls": "tabObj nav  selected"
+    }
+  },
+  "阵容": {
+    "found": true,
+    "home_squad_value_wan": 3285,
+    "away_squad_value_wan": 6125,
+    "home_injury_count": 1,
+    "home_injury_value_wan": 100,
+    "away_injury_count": 2,
+    "away_injury_value_wan": 365,
+    "home_starting_value_wan": 1970,
+    "away_starting_value_wan": 3120,
+    "home_starting_xi": [
+      {
+        "number": 1,
+        "name": "布尔基",
+        "position": "门将",
+        "value_wan": 120
+      },
+      {
+        "number": 5,
+        "name": "麦克诺顿",
+        "position": "后卫",
+        "value_wan": 100
+      },
+      {
+        "number": 14,
+        "name": "托特兰",
+        "position": "后卫",
+        "value_wan": 120
+      },
+      {
+        "number": 32,
+        "name": "加特尔",
+        "position": "后卫",
+        "value_wan": 60
+      },
+      {
+        "number": 6,
+        "name": "康拉德",
+        "position": "中场",
+        "value_wan": 200
+      },
+      {
+        "number": 8,
+        "name": "德金",
+        "position": "中场",
+        "value_wan": 180
+      },
+      {
+        "number": 21,
+        "name": "波法拉",
+        "position": "中场",
+        "value_wan": 40
+      },
+      {
+        "number": 23,
+        "name": "马坦",
+        "position": "中场",
+        "value_wan": 200
+      },
+      {
+        "number": 24,
+        "name": "埃德尔曼",
+        "position": "中场",
+        "value_wan": 200
+      },
+      {
+        "number": 9,
+        "name": "纳瓦罗",
+        "position": "前锋",
+        "value_wan": 500
+      },
+      {
+        "number": 19,
+        "name": "赫尔斯",
+        "position": "前锋",
+        "value_wan": 250
+      }
+    ],
+    "away_starting_xi": [
+      {
+        "number": 1,
+        "position": "门将",
+        "name": "高丘阳平",
+        "value_wan": 350
+      },
+      {
+        "number": 18,
+        "position": "后卫",
+        "name": "奥坎波",
+        "value_wan": 300
+      },
+      {
+        "number": 28,
+        "position": "后卫",
+        "name": "约翰逊·泰特",
+        "value_wan": 150
+      },
+      {
+        "number": 33,
+        "position": "后卫",
+        "name": "布莱克蒙",
+        "value_wan": 350
+      },
+      {
+        "number": 6,
+        "position": "中场",
+        "name": "佩索",
+        "value_wan": 80
+      },
+      {
+        "number": 8,
+        "position": "中场",
+        "name": "拉雷茲",
+        "value_wan": 120
+      },
+      {
+        "number": 11,
+        "position": "中场",
+        "name": "E.萨比",
+        "value_wan": 250
+      },
+      {
+        "number": 20,
+        "position": "中场",
+        "name": "古巴斯",
+        "value_wan": 400
+      },
+      {
+        "number": 25,
+        "position": "中场",
+        "name": "高尔德",
+        "value_wan": 500
+      },
+      {
+        "number": 24,
+        "position": "前锋",
+        "name": "怀特",
+        "value_wan": 500
+      },
+      {
+        "number": 77,
+        "position": "前锋",
+        "name": "迪亚比",
+        "value_wan": 120
+      }
+    ],
+    "home_injuries": [
+      {
+        "name": "庞培",
+        "value_wan": 100,
+        "status": "injured"
+      }
+    ],
+    "away_injuries": [
+      {
+        "name": "哈布尼",
+        "value_wan": 15,
+        "status": "injured"
+      },
+      {
+        "name": "布莱克蒙",
+        "value_wan": 350,
+        "status": "suspended"
+      }
+    ],
+    "url": "https://m.okooo.com/match/form.php?MatchID=1324274&from=",
+    "_flow": "hub_nav_zhenrong",
+    "_click": {
+      "clicked": true,
+      "label": "阵容",
+      "tag": "A",
+      "score": 10,
+      "candidates": 1,
+      "cls": ""
+    }
+  },
+  "_note": "overwrite=true: same event writes to a stable filename",
+  "_note_match_id_overwrite": "match_id=1324274: overwrote existing snapshot file"
+}

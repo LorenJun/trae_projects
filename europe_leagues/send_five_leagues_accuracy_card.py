@@ -211,40 +211,34 @@ def build_card(data: Dict[str, Any], report_matchday: Dict[str, Any], days: int,
     ou_line = ""
     if overall.get("total_ou_predictions"):
         ou_line = (
-            f"\n**🎱 大小球**：{overall.get('ou_accuracy', 0):.1f}% "
+            f"\n**大小球**：{overall.get('ou_accuracy', 0):.1f}% "
             f"({overall.get('correct_ou_predictions', 0)}/{overall.get('total_ou_predictions', 0)})"
         )
     elements.append({
         "tag": "div",
         "fields": [
-            {"is_short": True, "text": {"tag": "lark_md", "content": f"**✅ 胜负(1X2)命中**\n<font color='blue'>{ov_win}</font>"}},
-            {"is_short": True, "text": {"tag": "lark_md", "content": f"**🎯 比分命中(top1/2/3)**\n<font color='green'>{ov_score}</font>"}},
+            {"is_short": True, "text": {"tag": "lark_md", "content": f"**胜平负**\n{ov_win}"}},
+            {"is_short": True, "text": {"tag": "lark_md", "content": f"**比分Top3**\n{ov_score}"}},
         ],
         "padding": "12px 0",
         "background_style": "grey",
     })
     if ou_line:
         elements.append({"tag": "div", "text": {"tag": "lark_md", "content": ou_line.strip()}, "padding": "0 0 8px 0"})
-    elements.append({"tag": "hr"})
-
     # 逐联赛
-    elements.append({"tag": "div", "text": {"tag": "lark_md", "content": "**📈 各联赛命中率**（胜负 / 比分 top1/2/3）"}, "padding": "6px 0 0 0"})
+    league_lines = ["**联赛命中率**（胜平负 / 比分Top3）"]
     for code in FIVE_LEAGUES:
         stats = by_league.get(code, {})
         short = LEAGUE_SHORT_NAMES.get(code, code)
         total = stats.get("total_predictions", 0)
         if not total:
-            elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"**{short}**：<font color='grey'>暂无已完赛样本</font>"}, "padding": "4px 0"})
+            league_lines.append(f"**{short}**：暂无已完赛样本")
             continue
         win, score = _acc_line(stats)
-        elements.append({
-            "tag": "div",
-            "text": {"tag": "lark_md", "content": f"**{short}**　✅ {win}　🎯 {score}"},
-            "padding": "4px 0",
-        })
+        league_lines.append(f"**{short}**　{win} / {score}")
+    elements.append({"tag": "div", "text": {"tag": "lark_md", "content": "\n".join(league_lines)}})
 
     # 战报（最近一个已完赛比赛日：通常是昨晚+今晨那一轮）
-    elements.append({"tag": "hr"})
     if today_rows:
         win_hits = sum(1 for r in today_rows if r["win_hit"])
         score_hits = sum(1 for r in today_rows if r["score_hit"])
@@ -253,13 +247,12 @@ def build_card(data: Dict[str, Any], report_matchday: Dict[str, Any], days: int,
         ev_settled = [r for r in ev_rows if r.get("ou_ev_hit") is not None]
         ev_hits = sum(1 for r in ev_settled if r.get("ou_ev_hit"))
         header_content = (
-            f"**🗓️ 最近赛报（{report_date}，{len(today_rows)} 场已完赛）**\n"
-            f"胜负命中 {win_hits}/{len(today_rows)} · 比分命中(top1/2/3) {score_hits}/{len(today_rows)}"
+            f"**最近赛报 · {report_date} · {len(today_rows)}场**\n"
+            f"胜平负 {win_hits}/{len(today_rows)} · 比分Top3 {score_hits}/{len(today_rows)}"
         )
         if ev_rows:
             header_content += (
-                f"\n<font color='orange'>🐂 德甲大球EV影子 {ev_hits}/{len(ev_settled)} 命中</font>"
-                f"<font color='grey'>（只读追踪，不计入命中率）</font>"
+                f"\n德甲大球EV影子 {ev_hits}/{len(ev_settled)}（只读，不计入命中率）"
             )
         elements.append({
             "tag": "div",
@@ -282,14 +275,13 @@ def build_card(data: Dict[str, Any], report_matchday: Dict[str, Any], days: int,
                 else:
                     ev_icon = "·"
                 ev_line = (
-                    f"\n<font color='orange'>🐂 大球EV影子 edge{r['ou_ev_edge']:+.2f}@{line_txt} "
-                    f"{ev_icon}(只读)</font>"
+                    f" · 大球EV影子 edge{r['ou_ev_edge']:+.2f}@{line_txt} {ev_icon}(只读)"
                 )
             elements.append({
                 "tag": "div",
                 "text": {"tag": "lark_md", "content": (
-                    f"[{short}] {r['home_team']} {r['actual_score'] or '?'} {r['away_team']}\n"
-                    f"<font color='grey'>{win_icon}{r['predicted_winner_text']} {score_icon}预测比分 {pred_scores}</font>"
+                    f"[{short}] {r['home_team']} {r['actual_score'] or '?'} {r['away_team']} · "
+                    f"{win_icon}{r['predicted_winner_text']} · {score_icon}比分 {pred_scores}"
                     f"{ev_line}"
                 )},
                 "padding": "3px 0",
@@ -297,18 +289,17 @@ def build_card(data: Dict[str, Any], report_matchday: Dict[str, Any], days: int,
     else:
         elements.append({
             "tag": "div",
-            "text": {"tag": "lark_md", "content": f"**🗓️ 最近赛报（{report_date}）**\n<font color='grey'>近{days}天暂无五大联赛已完赛比赛</font>"},
+            "text": {"tag": "lark_md", "content": f"**最近赛报 · {report_date}**\n近{days}天暂无五大联赛已完赛比赛"},
             "padding": "6px 0",
         })
 
-    elements.append({"tag": "hr"})
     elements.append({
         "tag": "div",
         "text": {"tag": "lark_md", "content": (
-            f"💡 统计口径：最新代码全量CLI历史复算，{' 至 '.join(data.get('date_range', []))}；三盘不全不计入。\n"
+            f"统计：最新代码CLI历史复算，{' 至 '.join(data.get('date_range', []))}；三盘不全不计入。\n"
             f"{data.get('note', '历史影子证据，不代表新赛前实战收益。')}\n"
-            f"🎯 比分命中 = 实际比分命中模型 top1/top2/top3 预测比分中任意一个即算命中。\n"
-            f"🤖 {now.strftime('%Y-%m-%d %H:%M:%S')} · 仅供参考"
+            f"比分Top3：实际比分落在前三个预测比分内。\n"
+            f"生成：{now.strftime('%Y-%m-%d %H:%M')}"
         )},
         "padding": "12px 0 0 0",
     })
@@ -317,7 +308,7 @@ def build_card(data: Dict[str, Any], report_matchday: Dict[str, Any], days: int,
     return {
         "config": {"wide_screen_mode": True, "enable_forward": True},
         "header": {
-            "title": {"tag": "plain_text", "content": "📊 五大联赛预测命中率日报"},
+            "title": {"tag": "plain_text", "content": "五大联赛 · 命中率日报"},
             "subtitle": {"tag": "plain_text", "content": f"{now.strftime('%Y-%m-%d')} · 最新代码赛季复算 · 共{ov_total}场样本"},
             "template": "blue",
         },

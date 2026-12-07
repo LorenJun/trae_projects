@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 from math import isfinite
+from domain.selection_solver import SelectionConstraints, solve_selection
 
 
 SCHEMA_VERSION = "2026-10-24.v2"
@@ -31,6 +32,28 @@ HIGH_VARIANCE_LEAGUES = {
     "美职",
     "美职联",
 }
+
+POST_REVIEW_TRIAL_PROFILE = "post_review_market_trial_v1"
+LEAGUE_DRAW_COVER_SCHEMA = "league_draw_cover_20261123_v1"
+LEAGUE_DRAW_LIMITS = {"premier_league": 0.22, "ligue_1": 0.20}
+
+
+def _league_draw_limit(result: Dict[str, Any]) -> Optional[float]:
+    """Candidate risk tolerance, not an estimated draw rate or probability uplift."""
+    semantics = (result.get("selection_context") or {}).get("semantics") or {}
+    if (result.get("production_qualified") is not False
+            or semantics.get("schema") != "candidate_selection_context_v1"):
+        return None
+    return LEAGUE_DRAW_LIMITS.get(result.get("league_code"))
+
+
+def _tail_limits(result: Dict[str, Any]) -> Dict[str, float]:
+    limits = dict(TAIL_LIMITS)
+    if (result.get("selection_risk_profile") == POST_REVIEW_TRIAL_PROFILE
+            and result.get("issue_mode") == "market_trial"
+            and result.get("production_qualified") is False):
+        limits["max_omitted_outcome_probability"] = 0.20
+    return limits
 
 
 def _as_float(value: Any) -> Optional[float]:
@@ -77,6 +100,10 @@ def _asian_line(result: Dict[str, Any]) -> Optional[float]:
 
 
 def _totals_context(result: Dict[str, Any]) -> Tuple[Optional[float], Optional[float], Optional[float]]:
+    context = result.get("selection_context") or {}
+    if (context.get("semantics") or {}).get("schema") == "candidate_selection_context_v1":
+        totals = context["totals"]
+        return tuple(_as_float(totals.get(k)) for k in ("line", "over", "under"))
     over_under = result.get("over_under") if isinstance(result.get("over_under"), dict) else {}
     line = _as_float(over_under.get("line"))
     over = _as_float(over_under.get("over"))
@@ -113,6 +140,9 @@ def _draw_rate_and_short_rest(result: Dict[str, Any]) -> Tuple[Optional[float], 
         result.get("match_intelligence"),
         result.get("historical_odds_reference"),
     ]
+    context = result.get("selection_context") or {}
+    if (context.get("semantics") or {}).get("schema") == "candidate_selection_context_v1":
+        roots.append(context.get("state"))
     for root in roots:
         for block in _nested_dicts(root):
             for key in ("draw_rate", "平局率", "recent_draw_rate", "away_draw_rate"):
@@ -123,6 +153,9 @@ def _draw_rate_and_short_rest(result: Dict[str, Any]) -> Tuple[Optional[float], 
                 value = _as_float(block.get(key))
                 if value is not None and value <= 4:
                     short_rest = True
+            value = _as_float(block.get("rest_days_league_only"))
+            if root is context.get("state") and value is not None and 0 <= value <= 4:
+                short_rest = True
             if block.get("played_midweek") or block.get("fixture_congestion"):
                 short_rest = True
     return (max(draw_rates) if draw_rates else None), short_rest
@@ -200,16 +233,26 @@ def build_tail_audit(result: Dict[str, Any], selections: Iterable[str] = ()) -> 
     if len(ranked) != 3:
         return {"available": False, "schema_version": SCHEMA_VERSION}
     primary, second, _ = ranked
+    limits = _tail_limits(result)
+    omission_limit = limits["max_omitted_outcome_probability"]
     top = probabilities[primary]
     required = [primary]
     reasons: List[str] = []
+    squad = result.get("squad_context") or {}
+    trial_without_lineup = (
+        omission_limit == 0.20
+        and not (squad.get("lineup_quality") or {}).get("allowed")
+    )
+    if trial_without_lineup:
+        required.append(second)
+        reasons.append("盘口试运行缺少已确认阵容，禁止单胆，至少保护第二概率方向")
     if top < TAIL_LIMITS["single_min_probability"] - 1e-12:
         required.append(second)
         reasons.append(f"单胆遗漏概率{1 - top:.1%}超过40%，禁止单选")
     for label in ranked[1:]:
-        if probabilities[label] > TAIL_LIMITS["max_omitted_outcome_probability"] + 1e-12:
+        if probabilities[label] > omission_limit + 1e-12:
             required.append(label)
-            reasons.append(f"{label}概率{probabilities[label]:.1%}超过25%，不得遗漏")
+            reasons.append(f"{label}概率{probabilities[label]:.1%}超过{omission_limit:.0%}，不得遗漏")
     opposite = {"主胜": "客胜", "客胜": "主胜"}.get(primary)
     variance_cover = (
         opposite is not None
@@ -219,7 +262,8 @@ def build_tail_audit(result: Dict[str, Any], selections: Iterable[str] = ()) -> 
     )
     if variance_cover:
         # A modest draw may be replaced, but a draw above the omission limit stays mandatory.
-        if second == "平局" and probabilities[second] <= TAIL_LIMITS["max_omitted_outcome_probability"] + 1e-12:
+        if (not trial_without_lineup and second == "平局"
+                and probabilities[second] <= omission_limit + 1e-12):
             required = [label for label in required if label != second]
         required.append(opposite)
         reasons.insert(0, f"高波动联赛反向{opposite}{probabilities[opposite]:.1%}，保护胜负两端")
@@ -261,17 +305,30 @@ def build_tail_audit(result: Dict[str, Any], selections: Iterable[str] = ()) -> 
             market_draw = (1/prices[1])/sum(1/p for p in prices)
     except (KeyError, TypeError, ValueError):
         pass
-    market_draw_cover = primary != "平局" and market_draw is not None and market_draw > TAIL_LIMITS["max_omitted_outcome_probability"] + 1e-12
+    market_draw_cover = primary != "平局" and market_draw is not None and market_draw > omission_limit + 1e-12
     if market_draw_cover:
         required.append("平局")
-        reasons.insert(0, f"市场平局概率{market_draw:.1%}超过25%遗漏限额，必须防平")
+        reasons.insert(0, f"市场平局概率{market_draw:.1%}超过{omission_limit:.0%}遗漏限额，必须防平")
+    league_draw_limit = _league_draw_limit(result)
+    league_draw_cover = (
+        primary != "平局" and league_draw_limit is not None
+        and max(probabilities["平局"], market_draw or 0.) >= league_draw_limit - 1e-12
+    )
+    if league_draw_cover:
+        required.append("平局")
+        reasons.insert(0, f"联赛防平门：模型{probabilities['平局']:.1%}/市场{market_draw:.1%}"
+                       f"达到{league_draw_limit:.0%}风险限额，必须防平" if market_draw is not None
+                       else f"联赛防平门：模型平局{probabilities['平局']:.1%}达到"
+                       f"{league_draw_limit:.0%}风险限额，必须防平")
     required = list(dict.fromkeys(required))
     selected = set(selections or required)
     omitted = {label: p for label, p in probabilities.items() if label not in selected}
     return {
         "available": True,
         "schema_version": SCHEMA_VERSION,
-        "limits": dict(TAIL_LIMITS),
+        "limits": limits,
+        "selection_risk_profile": result.get("selection_risk_profile", "default"),
+        "unconfirmed_lineup_single_forbidden": trial_without_lineup,
         "single_remaining_probability": round(1 - top, 6),
         "remaining_probability": round(sum(omitted.values()), 6),
         "omitted_probabilities": omitted,
@@ -279,6 +336,11 @@ def build_tail_audit(result: Dict[str, Any], selections: Iterable[str] = ()) -> 
         "market_draw_probability": market_draw,
         "draw_omitted": "平局" not in selected,
         "market_draw_protection": market_draw_cover,
+        **({"league_draw_protection": league_draw_cover,
+            "league_draw_cover_policy": {
+                "schema": LEAGUE_DRAW_COVER_SCHEMA, "draw_omission_limit": league_draw_limit,
+                "probability_uplift": False, "production_qualified": False}}
+           if league_draw_limit is not None else {}),
         "mandatory_labels": required,
         "mandatory_reasons": reasons,
         "model_only_probabilities": model,
@@ -407,7 +469,8 @@ def build_selection_policy(result: Dict[str, Any]) -> Dict[str, Any]:
         secondary = opposite
         scenario = "high_variance_two_ends"
         scenario_reasons = ["高波动联赛优先保护反向胜负"]
-    elif high_scoring and primary != "平局":
+    elif (high_scoring and primary != "平局"
+          and not (_league_draw_limit(result) is not None and probability_second == "平局")):
         secondary = opposite
         scenario = "high_scoring_two_ends"
         scenario_reasons = [f"高进球线{totals_line:g}", "大球概率显著占优"]
@@ -441,7 +504,23 @@ def build_selection_policy(result: Dict[str, Any]) -> Dict[str, Any]:
     required = required_protection(result, primary, secondary)
     if top_probability < 0.45 or draw_protection:
         required.append(secondary)
-    selections = list(dict.fromkeys([*selections, *required]))
+    # Counts, hard covers and preference order remain distinct. Legacy runner-up
+    # protections stay hard until a separately accepted experiment changes them.
+    constraints = SelectionConstraints(
+        minimum_count=minimum,
+        mandatory_labels=tuple(dict.fromkeys(required)),
+        ranking=tuple(dict.fromkeys([*selections, *required, *probabilities])),
+    )
+    solved = solve_selection(constraints)
+    if solved["status"] != "complete":
+        return {
+            "schema_version": SCHEMA_VERSION, "available": False,
+            "action": "constraint_conflict", "single_allowed": False,
+            "minimum_selection_count": 0, "selections": [], "selection_codes": [],
+            "reasons": [solved["reason"]], "advice": "保护方向与预算冲突，暂停选择",
+            "selection_solver": solved,
+        }
+    selections = solved["selections"]
     minimum = max(minimum, len(selections))
     if len(selections) > 1 and action == "single_allowed":
         action = "double_required"
@@ -498,6 +577,14 @@ def build_selection_policy(result: Dict[str, Any]) -> Dict[str, Any]:
         "short_rest": short_rest,
         "favorite_overheat": overheat,
         "tail_audit": tail_audit,
+        "selection_constraints": {
+            "minimum_count": constraints.minimum_count,
+            "maximum_count": constraints.maximum_count,
+            "mandatory_labels": list(constraints.mandatory_labels),
+            "ranking": list(constraints.ranking),
+            "budget_relaxation_allowed": False,
+        },
+        "selection_solver": solved,
         "reasons": reasons[:6],
         "advice": advice,
     }

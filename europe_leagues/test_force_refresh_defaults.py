@@ -7,7 +7,7 @@ from argparse import Namespace
 from pathlib import Path
 from contextlib import redirect_stdout
 from io import StringIO
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 from app import cli
 from domain.fourteen_issue_prediction import _enforce_fourteen_real_market_gate
@@ -16,6 +16,46 @@ import send_fourteen_issue_card
 
 
 class ForceRefreshDefaultsTest(unittest.TestCase):
+    def test_sfc_warm_home_block_stops_before_issue_navigation(self):
+        from unittest.mock import Mock
+        from runtime.okooo_access import OkoooAccessBlocked
+        session = Mock()
+        session.access_request_count = 1
+        session.open.side_effect = OkoooAccessBlocked(
+            {"reason": "http_403", "details": {"url": "https://m.okooo.com/"}})
+        with tempfile.TemporaryDirectory() as tmp, patch(
+            "okooo_save_snapshot._ensure_local_chrome", return_value={"port": 43123}
+        ), patch("okooo_save_snapshot.LocalChromeSession", return_value=session), patch(
+            "okooo_fetch_sfc_issue._load_cached_sfc_issue"
+        ) as cache:
+            with self.assertRaisesRegex(RuntimeError, "sfc_access_verification_required"):
+                fetch_sfc_issue(base_dir=tmp, expected_issue="26160")
+            evidence = list((Path(tmp) / ".okooo-scraper/sfc/failures").glob("*.json"))
+            payload = json.loads(evidence[0].read_text())
+            self.assertEqual(payload["source_access"]["warm_up"]["status"], "blocked")
+            self.assertEqual(payload["attempt_count"], 1)
+            cache.assert_not_called()
+        session.open.assert_called_once_with("https://m.okooo.com/")
+        session.eval_json.assert_not_called()
+        session.close.assert_called_once()
+
+    def test_sfc_cooldown_stops_before_browser_start_and_cache_fallback(self):
+        from runtime.okooo_access import open_okooo_site_breaker
+        with tempfile.TemporaryDirectory() as tmp:
+            state = open_okooo_site_breaker(tmp, reason="http_403")
+            with patch("okooo_save_snapshot._ensure_local_chrome") as chrome, patch(
+                "okooo_fetch_sfc_issue._load_cached_sfc_issue"
+            ) as cache:
+                with self.assertRaisesRegex(RuntimeError, "sfc_access_site_cooldown"):
+                    fetch_sfc_issue(base_dir=tmp, expected_issue="26160")
+            chrome.assert_not_called()
+            cache.assert_not_called()
+            evidence = list((Path(tmp) / ".okooo-scraper/sfc/failures").glob("*.json"))
+            self.assertEqual(len(evidence), 1)
+            payload = json.loads(evidence[0].read_text())
+            self.assertEqual(payload["attempt_count"], 0)
+            self.assertEqual(payload["source_access"]["access_block"]["expires_at"], state["expires_at"])
+
     def test_sfc_requested_issue_navigation_and_rollover_rejection(self):
         from unittest.mock import Mock
         rows = [{"slot": i, "match_id": str(1000 + i), "league_name": "英冠",
@@ -34,10 +74,13 @@ class ForceRefreshDefaultsTest(unittest.TestCase):
                     result = fetch_sfc_issue(base_dir=tmp, expected_issue="26153",
                         save_cache=False, allow_fixture_cache_fallback=False)
                     self.assertEqual(result["issue"], "26153")
+                    self.assertEqual(result["source_access"]["warm_up"]["status"], "complete")
                 else:
                     with self.assertRaisesRegex(RuntimeError, "sfc_issue_identity_mismatch"):
                         fetch_sfc_issue(base_dir=tmp, expected_issue="26153", save_cache=False)
-                session.open.assert_called_once_with("https://m.okooo.com/sfc/?LotteryNo=26153")
+                self.assertEqual(session.open.call_args_list, [
+                    call("https://m.okooo.com/"),
+                    call("https://m.okooo.com/sfc/?LotteryNo=26153")])
                 session.close.assert_called_once()
 
     def test_sfc_formal_refresh_rejects_empty_table_and_cached_rollover(self):

@@ -1,4 +1,4 @@
-"""比分精度 A/B 回测：对比 λ 联合拟合大小球线（OU 锚）开关前后的比分 top1/top3 命中率与 1X2 净效果。
+"""旧世界杯方向约束比分研究：OU锚开关；不评估当前五联赛联合交付链。
 
 复用 2022 世界杯 64 场样本外盘口（与 backtest_wc2022.py 同隔离口径）。
 对每场分别在 OFF（LAMBDA_OU_ANCHOR_COST=0，等价旧行为）/ ON（当前常量）两套下跑同一预测核心，
@@ -135,14 +135,18 @@ def is_balanced(europe_block):
 def summarize(rows):
     n = len(rows)
     top1 = sum(1 for r in rows.values() if r["scores"] and r["scores"][0] == r["actual_score"])
+    top2 = sum(1 for r in rows.values() if r["actual_score"] in r["scores"][:2])
     top3 = sum(1 for r in rows.values() if r["actual_score"] in r["scores"])
     hit_1x2 = sum(1 for r in rows.values() if r["pred_1x2"] == r["act_1x2"])
     mae = sum(abs(r["exp_total"] - r["actual_total"]) for r in rows.values()) / n if n else 0.0
     bias = sum(r["exp_total"] - r["actual_total"] for r in rows.values()) / n if n else 0.0
     return {
         "n": n,
+        "scope": "legacy_wc2022_direction_constrained_scores_not_current_five_leagues",
         "score_top1": top1,
         "score_top1_pct": round(top1 / n * 100, 1) if n else 0.0,
+        "score_top2": top2,
+        "score_top2_pct": round(top2 / n * 100, 1) if n else 0.0,
         "score_top3": top3,
         "score_top3_pct": round(top3 / n * 100, 1) if n else 0.0,
         "hit_1x2": hit_1x2,
@@ -191,7 +195,7 @@ def main():
             dir_loss.append(k)
 
     print("=" * 70)
-    print("比分精度 A/B 回测（2022 世界杯 64 场样本外，OU 锚 OFF vs ON）")
+    print("旧世界杯比分研究（2022盘口，OU锚OFF/ON；不代表当前五联赛链）")
     print("=" * 70)
     header = f"{'指标':<18}{'OFF(无锚)':>14}{'ON(OU锚)':>14}{'净变化':>12}"
     print(header)
@@ -204,6 +208,7 @@ def main():
 
     print(f"{'评分场次':<18}{old_sum['n']:>14}{new_sum['n']:>14}{'':>12}")
     row("比分 top1 命中率", old_sum["score_top1_pct"], new_sum["score_top1_pct"], "%")
+    row("比分 top2 命中率", old_sum["score_top2_pct"], new_sum["score_top2_pct"], "%")
     row("比分 top3 命中率", old_sum["score_top3_pct"], new_sum["score_top3_pct"], "%")
     row("1X2 命中率", old_sum["hit_1x2_pct"], new_sum["hit_1x2_pct"], "%")
     row("总进球 MAE", old_sum["total_mae"], new_sum["total_mae"])
@@ -230,6 +235,7 @@ def main():
     print(header)
     print("-" * 70)
     row("比分 top1 命中率", old_bal["score_top1_pct"], new_bal["score_top1_pct"], "%")
+    row("比分 top2 命中率", old_bal["score_top2_pct"], new_bal["score_top2_pct"], "%")
     row("比分 top3 命中率", old_bal["score_top3_pct"], new_bal["score_top3_pct"], "%")
     row("1X2 命中率", old_bal["hit_1x2_pct"], new_bal["hit_1x2_pct"], "%")
     row("总进球 MAE", old_bal["total_mae"], new_bal["total_mae"])

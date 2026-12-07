@@ -2,6 +2,17 @@
 
 水位解析、聚合及初终盘比较统一见 [水位数据契约](docs/WATER_DATA_CONTRACT.md)。
 公司原始行必须保留，港水/小数赔率不得混合平均或直接相减。
+最新采集修复、模型资格及已完成批次见 [当前状态](docs/PROJECT_STATE_CURRENT.md)；
+默认使用独立Chrome无窗口采集，`OKOOO_CHROME_HEADLESS=0`仅用于显式人工排查。
+
+2026-11-06访问治理更新：正式Chrome链的首页、深页导航、盘口/赛程点击与页面内
+fetch共用跨进程事务节流。`OKOOO_SHARED_MIN_REQUEST_INTERVAL`默认8秒，
+实际间隔取它与调用方间隔的较大值；旧2.5秒参数不能将共享下限降到8秒以下。
+HTTP403/405/429或验证页开启全站共享冷却，`OKOOO_ACCESS_COOLDOWN_SECONDS`
+默认1800秒，SFC在启动浏览器前检查。冷却到期不是站点已解封的证明，
+验证页仍需人工处理，403仍按访问拒绝报告。同一Chrome会话内保持设备配置，
+旧批量脚本只能清理已过期的逐场熔断，不能清除仍生效的验证或全站冷却。
+原600秒逐场熔断与新增全站冷却分别记录；具体限制因素仍须网站证据确认。
 
 > ## 速读摘要（TL;DR）
 > 读不全也能抓盘——看完这段即可掌握抓取链路与解析关键点。
@@ -10,7 +21,7 @@
 > - **四盘**：欧赔 / 凯利 / 亚盘 / 大小球，走 **单会话 hub 真实导航** 一次拿回：暖首页 → `history.php` → 点 `亚指`/`欧指` 整页跳转 → 页内点 `大小球`/`凯利` tab。已移除所有深链回退。
 > - **抓取入口**：`okooo_save_snapshot.py`；只补欧赔用 `--odds-only`；可调 `--market-dwell`/`--ouzhi-retry-waits`/`--no-odds-fresh-session`。
 > - **阻断判定**：`_page_blocked_now` 带「赔率数字逃生阀」——页面已渲染 ≥6 个 `x.xx` 赔率时一律判正常、绝不判墙（曾因过宽 canvas 弱规则误判 odds.php，已删除）。
-> - **欧赔撞墙处理**：仅标记欧赔/凯利 `blocked`、保留已拿到的亚值/大小球；按 `OUZHI_RETRY_WAITS`(默认 3,5,10) 阶梯重试，仍失败则换新设备指纹 odds-only 会话单独重抓。
+> - **访问验证处理**：正式预测遇验证停止并报告具体原因；14场授权试运行关闭旧换池恢复。已取得的部分真实盘口仅作审计，三盘不齐仍阻断。
 > - **固定 IP 抗封（单机无代理）**：三道代码级防线默认生效——① 进程级全局频控闸（每次深链导航前强制最小间隔，默认 2.5s，`--min-request-interval`/`OKOOO_MIN_REQUEST_INTERVAL` 可调）；② 所有等待/退避带 ±35% 随机抖动；③ 注入 stealth 脚本屏蔽 `navigator.webdriver` 等自动化指纹。节奏由代码恒定约束，与调用方是哪个模型无关。
 > - **解析关键不变量**：
 >   - 欧赔优先 `multi_company_consensus`，`99家平均` 仅作 fallback。
@@ -43,9 +54,9 @@
 1. 先定位比赛：联赛、主客队、日期，必要时补 `match_time`
 2. 优先调用 `prediction_system.py collect-data`，或抓当天赛程获取纯数字 `external_match_id`
 3. 必要时用 `okooo_save_snapshot.py` 显式生成实时快照 JSON
-4. 预测链会优先注入已有快照；若真实盘口线缺失，会按严格身份补抓快照
+4. 最新预测强制重新采集三盘；已有快照用于审计和首见对照，不能代替本次刷新
 5. 再通过 `prediction_system.py predict-match` 或 `harness-run --pipeline match_prediction` 进入正式预测链
-5. 预测 side effects 由 `domain/persistence.py` 统一处理；赛果闭环由 `runtime/result_sync.py` 与 `result_manager.py` 统一处理
+6. 预测 side effects 由 `domain/persistence.py` 统一处理；赛果闭环由 `runtime/result_sync.py` 与 `result_manager.py` 统一处理
 
 ## 关键事实
 
@@ -59,11 +70,16 @@
   - 亚值 / 大小球：`handicap.php`
 - 大小球真实位置：`handicap.php` 页面内的 `大小球` tab；不存在独立可用的 `overunder.php` / `daxiao.php`（空页面）
 - 已移除所有深链回退 extractor 与回退编排（`_extract_odds_bundle` / `_extract_*_with_fallback` / `_extract_*_mobile_alt` / history-tab 流等），编排层 `_extract_all_markets_with_fallback` 现在只跑一次 hub，hub 没解析到的盘口按原样（`blocked` / `found:false`）返回
-- 快照目录：`.okooo-scraper/snapshots/<league>/`
+- 快照目录：`.okooo-scraper/snapshots/<league>/`及`runtime_only/<league>/`；
+  14场试运行另用 `runtime_only/trial_runs/<issue>/<run_id>/`，读取须覆盖当前分支实际返回路径
 - 赛程缓存目录：`.okooo-scraper/schedules/<league>/`
 - 默认快照 driver：`local-chrome`
 - 默认访问策略：`iPhone Safari UA + Referer: https://m.okooo.com/`
-- 公共移动设备池：`okooo_mobile_access.py` 统一维护，当前为 `500` 组 `iPhone Safari` profile，分布在多个 iPhone device pool 上，`viewport` 与 `device_scale_factor` 会随设备池变化
+- 公共移动设备池：`okooo_mobile_access.py` 统一维护多组 `iPhone Safari` profile，实际规模由 `mobile_pool_summary()` 返回，`viewport` 与 `device_scale_factor` 会随设备池变化
+- 14场SFC清单和逐场三盘共用该池；实际规模以 `mobile_pool_summary()` 为准。
+  清单 `source_access` 与快照 `mobile_access` 记录访问配置，来源页/尝试记录保留
+  `mobile_profile`，试运行结果另汇集 `capture_access`。SFC验证失败原文写入
+  `.okooo-scraper/sfc/failures/`，返回 `sfc_access_verification_required`。
 - 日赛程脚本已支持自动翻月到目标年月、按日期分组抽取整天赛程并清洗操作按钮噪声
 - 快照脚本已支持按 `日期 + 主客队 + 时间` 精确锁定目标比赛行，避免同日多场 `23:00` 误命中
 - 快照读取链路新增身份校验：只有 `match_id + 主客队 + match_date` 一致时才复用旧快照
@@ -71,16 +87,42 @@
 - 阻断页识别除了 `403/405` 文本页，也覆盖 `请进行验证 / 滑动到最右边 / 拖动滑块 / 验证码` 与 `verify iframe / 大图验证`（验证特征图，长宽 ≥200px）等图形验证页
 - **强阻断判定 `_page_blocked_now` 带「赔率数字逃生阀」**：页面若已渲染出 ≥6 个 `x.xx` 形态赔率数字，则一律判为正常页、绝不判墙。真实滑块/验证码墙不可能渲染出完整赔率表（`odds.php` 实测有 ~270 个赔率数字），这一票否决保证「解析得到的真实数据」不被误判吞掉。曾因一条过宽的 `canvas + slider/verify` 弱规则把正常 `odds.php` 误判成墙，导致欧赔/凯利长期拿不到数据，该弱规则已删除
 - **凯利解析**：识别公司名的主解析器逐行提取初终各三项指数，中位数去离群后加权聚合；遮罩公司名兜底逐 `td` 或完整行抽取，按公司去重后等权聚合，保留公司级返还率与 `_matched_line`。机构凯利是无量纲指数，不转换港水、不加本金；返还率及模型凯利仓位另存。三路相等本身不证明错误，需核对原始单元格、同公司欧赔关系与舍入精度。完整定义见 [`docs/WATER_DATA_CONTRACT.md`](docs/WATER_DATA_CONTRACT.md)。
-- hub 链路在每次整页跳转后（→`handicap.php`、→`odds.php`）以及解析完四盘后都做强阻断判定（`_page_blocked_now`），任意盘口命中验证墙都会把 `blocked` 上抛到顶层，确保熔断与换池重入正常触发，避免中途撞墙被当成「没开盘」而静默丢数据
-- 欧值(`odds.php`)若真撞墙，先做阶梯重试（`OUZHI_RETRY_WAITS`，默认 `3s → 5s → 10s`：等待后回 hub 重新点欧值再判墙）；阶梯耗尽仍撞墙且亚值/大小球已成功时，触发独立的换新设备指纹 odds-only 会话单独重抓欧赔/凯利（`--no-odds-fresh-session` 可关闭），恢复成功打 `_recovered_via: odds_fresh_session` 标记。亚值/大小球来自第一段会话，恢复段永不影响它们
-- odds.php 撞墙时只把欧赔/凯利标记 `blocked`，**保留同会话已拿到的真实亚值/大小球**，不再整轮丢弃；仅当亚值/大小球也全部失败时才把 `blocked` 上抛顶层触发熔断+换池重入
+- hub整页跳转后及解析结束均复查阻断，保留 `blocked` / `verification_required` 原因；
+  不能把访问验证、熔断或解析失败解释为没开盘
+- 采集器保留旧欧赔阶梯重试及odds-only恢复选项；14场授权试运行明确传
+  `--no-odds-fresh-session`，遇访问验证停止后续场次。旧恢复能力不构成自动绕过验证的授权
+- 已取得的真实亚盘/大小球保留审计，欧赔/凯利失败单独记录；仍需通过完整三盘门才能输出结论
 - 命中验证页时，当前入口路径会尽快返回 `verification_required` 并停止本路径连续重试；同时会打开基于 `match_id + market_family` 的 TTL breaker，并在市场页访问前执行最小间隔节流，避免持续撞验证页
 - **固定 IP 单机抗封三道防线（默认全开，无需代理）**：
-  - **进程级全局频控闸 `_global_pace_gate`**：挂在 `_open_ready` 每次深链导航前，强制两次深链之间的最小间隔（默认 `2.5s`，带抖动）。固定 IP 下「请求节奏」是被风控识别的首要信号——这道闸让下游访问频率恒定温柔，**无论上游是哪个模型/agent、并发多猛都一视同仁**，从根上消除「某些模型每次都撞墙」的节奏差异。可用 `--min-request-interval <秒>` 或 `OKOOO_MIN_REQUEST_INTERVAL` 配置
+  - **共享频控**：正式Chrome导航和触发请求的页面动作统一进入
+    `runtime/okooo_access.py::wait_for_okooo_market_slot`，事务锁串行预留访问时点，
+    默认共享下限8秒。旧 `_global_pace_gate` 的2.5秒进程内控制仅保留给调试driver，
+    不能当作跨进程或IP层的限流保证。
   - **随机抖动 `_jittered`（±35%）**：所有等待（频控闸、OUZHI 阶梯重试、文件级 throttle）都加随机抖动。固定节奏本身就是机器特征，抖动让重试节奏不可预测、更像真人
   - **stealth 指纹屏蔽 `_install_stealth_script`**：连接后用 CDP `Page.addScriptToEvaluateOnNewDocument` 在文档启动前注入脚本，屏蔽 `navigator.webdriver`、补 `window.chrome`/`navigator.languages`/permissions 等 CDP 自动化最明显的破绽，让页面读起来像正常移动 Safari。best-effort，注入失败绝不阻断抓取
   - 物理上限说明：以上是「行为+指纹」层优化，若澳客已对该 IP 做硬性日配额，只能延缓不能突破（单机无代理无法绕过 IP 级封禁）
-- 设备指纹池（`okooo_mobile_access.py`）已锁定每个 iPhone 设备的 `viewport + device_scale_factor` 一致性、仅轮换 UA 版本，`fresh_mobile_profile` 跨设备池干净轮换，避免拼出「不存在的设备组合」被识别
+- 正常新会话从设备池选择配置；同一会话内保持UA、viewport与DPR，
+  不随导航更换机型。设备池模拟配置不是实际手机或不同出口IP。
+
+## 解析完整性与失败记录
+
+同公司行保留展示初盘与当前盘，展示初盘没有来源开盘时刻时标记 `page_display_initial`，
+不能替代首次预测盘或真实开盘历史。亚盘兼容字段 `line` / `handicap_value` 统一解析，
+大小球页出现让球文字须判解析异常。页面URL、主响应/DOM散列或访问状态验证失败，
+必须清空可消费报价并传递失败原因；不能留下旧 `initial/final` 让质量门误放行。
+快照写出与读取使用同一实际路径，包含runtime-only目录；覆盖旧文件也须核对
+内容、采集时间、散列、MatchID与三盘质量门，不能只统计新增文件。
+
+抓取失败按固定顺序排查并记录：
+
+1. 核对最新比赛身份、MatchID、联赛、主客顺序和开球时间，检查旧新ID及反向对阵。
+2. 检查延期/恢复/取消和页面记录变化；未证实同场迁移关系不拼接盘口。
+3. 重新核对赛程日期、时间和时区，需纠错时通过正式SoT入口同步并保留原版本。
+4. 检查最新UI导航、标签、选择器、动态加载与真实请求，确认实际抓取市场。
+
+记录原与候选ID、原与最新时间、缺失市场、页面来源、原始错误、四项结论、处理动作、
+重试次数与复查结果。访问验证、权限/登录、熔断与沙箱拒绝单列环境阻断；
+可恢复缺失允许边界内有限重试，验证与熔断不立即重试，不用未核实旧盘补位。
 
 ## 当前访问策略
 
@@ -92,11 +134,14 @@
 - `iPhone Safari` 风格 UA
 - `Referer: https://m.okooo.com/`
 - no-cache 头
-- 每次请求都会从 `500` 组移动 profile 池中选择 profile，并优先在 fresh-pool 恢复时切到不同 `device_pool_id`
+- 正常移动页面导航从公共 profile 池选择配置，实际规模由 `mobile_pool_summary()` 返回；
+  14场试运行遇访问验证即停止，正常设备池选择不授予验证后切换设备重试的权限。
 
 如果本机浏览器能打开、脚本却访问失败，优先排查是否绕过了这套公共策略，而不是先怀疑 DNS 或系统代理。
 
 ## 推荐命令
+
+下文具体日期及MatchID是历史语法示例，实际执行替换为目标未开球赛事。
 
 ### 1. 先抓当天赛程并拿到 external_match_id
 

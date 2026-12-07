@@ -1,0 +1,126 @@
+{
+  "status": "PASS",
+  "scope": "offline",
+  "focused_returncode": 0,
+  "verification": {
+    "isolated_source_checkout": true,
+    "fresh_core_environment": false,
+    "steps": [
+      {
+        "step": "structure",
+        "returncode": 0,
+        "seconds": 9.356
+      },
+      {
+        "step": "formal_cli",
+        "returncode": 0,
+        "seconds": 1.696
+      },
+      {
+        "step": "compatibility_cli",
+        "returncode": 0,
+        "seconds": 1.767
+      },
+      {
+        "step": "api_module",
+        "returncode": 0,
+        "seconds": 1.757
+      },
+      {
+        "step": "engineering_module",
+        "returncode": 0,
+        "seconds": 1.713
+      },
+      {
+        "step": "regression",
+        "returncode": 0,
+        "seconds": 631.081
+      }
+    ],
+    "status": "PASS",
+    "temporary_checkout_removed": true
+  },
+  "regression": {
+    "tests": 2414,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "seconds": 627.467,
+    "failure_names": [],
+    "error_names": [],
+    "threads_at_suite_end": [],
+    "children_at_suite_end": [],
+    "suite_successful": true,
+    "shutdown_verified": true,
+    "worker_returncode": 0,
+    "owned_cleanup": {
+      "status": "complete",
+      "errors": [],
+      "parent_reaped": true
+    },
+    "tested_source": {
+      "sha256": "556669451e976b9d490c83d63bbacbfe23ac00ad674974401da3e0c4f66f23fb",
+      "files": 1182
+    },
+    "source_stable": true,
+    "status": "PASS"
+  },
+  "source": {
+    "sha256": "556669451e976b9d490c83d63bbacbfe23ac00ad674974401da3e0c4f66f23fb",
+    "files": 1182
+  },
+  "manifest_sha256": "0ef4f15135bc3b645b0d1912c65d34d51eb64139777368890636347523fca8ba",
+  "evidence": {
+    "actual-qa/audit.log": "2ab51663326d7abb91ee0c1da5be396c95616e7ba7e5a28494951814327ad697",
+    "actual-qa/focused.log": "895fb99d85c805aca4169a4f77cba6d497beb19b9a779f5da9c6123706e5c72a",
+    "actual-qa/full/regression.log": "dd740751263f5c977be55d6f5fb80e3645378f3b6f4b93008dd9b77a3184e944",
+    "actual-qa/full/regression.json": "9075c256852af7e37ec4b154fd417345d35317a3b6ba09f001b3817018756a05",
+    "actual-qa/full/api_module.log": "d4b79ec1d936ad405fd6de3855d508cc5ec37a7c4074ac581434490ffea109d5",
+    "actual-qa/full/structure.log": "ead32eb92cd667c95feed397ead80a630fbf12c44570e3a4ae319d5480942b9b",
+    "actual-qa/full/compatibility_cli.log": "14915cf0bf905aa4b2a3a7cccc174369deb6bee5234ab0de958f518ac99182fb",
+    "actual-qa/full/formal_cli.log": "a32d6c5b2858bb09ed1d6dd3d18c9dae3b103271b1f83c65b7f2c3e00dd97931",
+    "actual-qa/full/verification.json": "64c55e83416078ad6291edca85d6aae26b453f9dcec96b24b792d3b5301903d0",
+    "actual-qa/full/engineering_module.log": "7d2f9959e367f0c1574aaed0b0897d104c3dbeba7246487c79c6437f28c81462",
+    "actual-qa/scratch/MEMORY.md.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-qa/scratch/tmp3nlsd0hz/.okooo-scraper/runtime/elo_ratings.json": "7a4161f57bed4cd738ec78992623be81258cb5ad011e6078f4bdd83948ad3304",
+    "actual-qa/scratch/tmp3nlsd0hz/.okooo-scraper/runtime/elo_ratings.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-qa/scratch/tmp131mhucm/.okooo-scraper/runtime/elo_ratings.json": "964b2f76f751e7ceacaf1854b056e5e4fd495bc8fd58cdb2c16f4a9d38d52b88",
+    "actual-qa/scratch/tmp131mhucm/.okooo-scraper/runtime/elo_ratings.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-qa/scratch/tmpby3geyao/.okooo-scraper/runtime/elo_ratings.json": "964b2f76f751e7ceacaf1854b056e5e4fd495bc8fd58cdb2c16f4a9d38d52b88",
+    "actual-qa/scratch/tmpby3geyao/.okooo-scraper/runtime/elo_ratings.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-qa/scratch/tmpbb3b_gfh/.okooo-scraper/runtime/elo_ratings.json": "4344f9c76105e5182578b1d757c3ee075d5bce34b320ad1ab1182cf0b4008092",
+    "actual-qa/scratch/tmpbb3b_gfh/.okooo-scraper/runtime/elo_ratings.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-qa/scratch/tmpijc421x4/.okooo-scraper/runtime/elo_ratings.json": "e01f600045722598647915c5e5a4da33e106632d76c3a27e2189fc0ee0fadaed",
+    "actual-qa/scratch/tmpijc421x4/.okooo-scraper/runtime/elo_ratings.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-qa/scratch/tmp3lw31v8k/.okooo-scraper/runtime/elo_ratings.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-qa/scratch/tmpg63qbwu4/.okooo-scraper/runtime/elo_ratings.json": "48062b7292b062efc5e47404f0c58c71ee2e38b18ef7e9a1c2b5459ce5b9c6c3",
+    "actual-qa/scratch/tmpg63qbwu4/.okooo-scraper/runtime/elo_ratings.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-qa/scratch/tmp1z0bx8op/.okooo-scraper/runtime/elo_ratings.json": "e01f600045722598647915c5e5a4da33e106632d76c3a27e2189fc0ee0fadaed",
+    "actual-qa/scratch/tmp1z0bx8op/.okooo-scraper/runtime/elo_ratings.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "actual-qa/scratch/tmpe4k9vox8/.okooo-scraper/runtime/elo_ratings.json": "c29ecca45310f62f81c286d72dfb78ebc25fdaf65ea4ac8d782f3d3fc4d3c3a2",
+    "actual-qa/scratch/tmpe4k9vox8/.okooo-scraper/runtime/elo_ratings.json.lock": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "original_evidence_directory": "/private/tmp/engineering-controller-qa-final2-20261125",
+  "model_agents_executed": false,
+  "focused": {
+    "tests": 82,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "log": "actual-qa/focused.log"
+  },
+  "executor_observation": {
+    "backend": "claude",
+    "executable_found": true,
+    "authenticated": false,
+    "ready": false,
+    "model_smoke_returncode": 1,
+    "model_smoke_error": "Not logged in · Please run /login"
+  },
+  "optional_skip": {
+    "module": "test_okooo_browser",
+    "method": "test_fetch_okooo_odds_smoke",
+    "condition": "OKOOO_BROWSER_E2E != 1",
+    "scope": "optional_online_browser_smoke"
+  }
+}

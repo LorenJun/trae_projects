@@ -19,6 +19,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from datetime import timedelta
 from pathlib import Path
 from unittest import mock
@@ -63,6 +64,55 @@ def _ok_json(**data):
     return json.dumps(payload, ensure_ascii=False)
 
 
+class PrematchDeliveryWorkerTests(unittest.TestCase):
+    def test_review_does_not_lock_new_deliveries_and_cards_take_priority(self):
+        from runtime.prematch_delivery import PrematchDeliveries
+
+        first = _match(home="First")
+        second = _match(home="Second")
+        third = _match(home="Third")
+        for match in (first, second, third):
+            match["kickoff"] = dap.now_beijing() + timedelta(hours=1)
+        webhook = "https://example.invalid/hook"
+        events = []
+
+        def send_card(league, date, data, destination, **kwargs):
+            events.append(("card", data[0]["home_team"]))
+            return {"status": "ACCEPTED"}
+
+        def send_screenshot(league, date, data, destination, **kwargs):
+            events.append(("screenshot", data[0]["home_team"]))
+            return {"status": "ACCEPTED"}
+
+        with tempfile.TemporaryDirectory() as tmp, \
+                mock.patch.object(dap, "BASE_DIR", Path(tmp)), \
+                mock.patch.object(dap, "_webhook_ready", return_value=True), \
+                mock.patch.object(dap, "require_current_code"), \
+                mock.patch.object(dap, "load_prematch_state", return_value={}), \
+                mock.patch.object(dap, "save_prematch_state"), \
+                mock.patch.object(dap, "send_league_card", side_effect=send_card), \
+                mock.patch.object(dap, "build_and_send_web_screenshot", side_effect=send_screenshot):
+            queue = PrematchDeliveries(tmp)
+            for match in (first, second):
+                queue.register(match, {"home_team": match["home_team"]}, webhook)
+
+            def review():
+                events.append(("review", "start"))
+                queue.register(third, {"home_team": third["home_team"]}, webhook)
+                self.assertEqual(dap.run_prematch_deliveries(webhook, include_review=False), 0)
+                events.append(("review", "finish"))
+
+            with mock.patch.object(dap, "_review_prematch_deliveries", side_effect=review) as run_review:
+                self.assertEqual(dap.run_prematch_deliveries(webhook), 0)
+            run_review.assert_called_once()
+            self.assertFalse(queue.pending(webhook))
+        self.assertEqual(events, [
+            ("card", "First"), ("card", "Second"), ("screenshot", "First"),
+            ("screenshot", "Second"), ("review", "start"), ("card", "Third"),
+            ("screenshot", "Third"), ("review", "finish"),
+        ])
+
+
 class AutoPredictLockTest(unittest.TestCase):
     _PROBE = """
 import fcntl
@@ -75,9 +125,10 @@ with open(sys.argv[1], "a+", encoding="utf-8") as lock_file:
         raise SystemExit(2)
 """
 
-    def _probe(self, lock_path: Path) -> subprocess.CompletedProcess:
+    @classmethod
+    def _probe(cls, lock_path: Path) -> subprocess.CompletedProcess:
         return subprocess.run(
-            [sys.executable, "-c", self._PROBE, str(lock_path)],
+            [sys.executable, "-c", cls._PROBE, str(lock_path)],
             check=False,
             capture_output=True,
             text=True,
@@ -122,11 +173,30 @@ with open(sys.argv[1], "a+", encoding="utf-8") as lock_file:
 
 
 class NightlyOrderingTest(unittest.TestCase):
-    def test_cross_league_kickoff_order_precedes_all_delivery(self):
+    def test_nightly_review_contention_reports_unavailable_without_waiting(self):
         now = dap.parse_kickoff("2026-08-25", "18:00")
+        summary = RunSummary(mode="nightly", hit=1, predicted=1, cards_sent=1)
+        batch = dap.NightlySummary(summary, now, now + timedelta(hours=12),
+                                   "fixture window", SchedulerConfig())
+        with tempfile.TemporaryDirectory() as root, \
+             mock.patch.object(dap, "BASE_DIR", Path(root)), \
+             mock.patch.object(dap, "start_loop_cycle") as start, \
+             mock.patch.object(dap, "send_summary_card") as send:
+            review_lock = Path(root) / "runtime" / "nightly_review.lock"
+            with dap.scheduler_run_lock("nightly_review", review_lock) as acquired:
+                self.assertTrue(acquired)
+                dap.finish_nightly_summary("fixture", batch, review=True)
+        start.assert_not_called()
+        send.assert_called_once()
+        self.assertEqual(summary.loop_status, "unknown")
+        self.assertEqual(summary.status(), "watch")
+        self.assertEqual(summary.delivery_status(), "healthy")
+
+    def test_nightly_supplement_and_review_release_shared_lock(self):
+        clock = [dap.parse_kickoff("2026-08-25", "18:00")]
         matches = [
             _match("Late", league="premier_league", time="23:00"),
-            _match("Early", league="serie_a", time="19:00"),
+            _match("Early", league="serie_a", time="20:30"),
             _match("Middle", league="premier_league", time="21:00"),
         ]
         for match in matches:
@@ -135,29 +205,467 @@ class NightlyOrderingTest(unittest.TestCase):
 
         def predict(match, config):
             events.append(match["home_team"])
-            return PredictOutcome("ok", {"home_team": match["home_team"]}, "")
+            return PredictOutcome("ok", {"home_team": match["home_team"],
+                                        "away_team": match["away_team"]}, "")
 
         def deliver(*args, **kwargs):
+            self.assertEqual(AutoPredictLockTest._probe(lock_path).returncode, 2)
             events.append("delivery")
             return True
 
-        with mock.patch.object(dap, "now_beijing", return_value=now), \
+        @contextmanager
+        def local_browser():
+            yield
+            clock[0] = matches[1]["kickoff"]
+            events.append("browser_closed")
+
+        def review(started_at, window_end):
+            self.assertIsNone(dap._scheduled_batch.get())
+            self.assertEqual(AutoPredictLockTest._probe(lock_path).returncode, 0)
+            self.assertEqual(AutoPredictLockTest._probe(review_lock_path).returncode, 2)
+            self.assertLess(started_at, window_end)
+            events.append("review")
+            return cycle
+
+        def summarize(summary, *args):
+            self.assertEqual(summary.loop_status, "watch")
+            self.assertEqual(summary.predicted, 3)
+            self.assertEqual(AutoPredictLockTest._probe(lock_path).returncode, 0)
+            self.assertEqual(AutoPredictLockTest._probe(review_lock_path).returncode, 0)
+            events.append("summary")
+
+        def supplement(league, date, rows, webhook):
+            self.assertIsNone(dap._scheduled_batch.get())
+            self.assertEqual(AutoPredictLockTest._probe(lock_path).returncode, 0)
+            events.append((league, date, [row["home_team"] for row in rows]))
+            raise OSError("fixture: failed to generate supplement")
+
+        with tempfile.TemporaryDirectory() as root, \
+             mock.patch.object(dap, "BASE_DIR", Path(root)), \
+             mock.patch.object(sys, "argv", ["daily_auto_predict.py", "--mode", "nightly"]), \
+             mock.patch.object(dap, "AUTO_PREDICT_LOCK_FILE", Path(root) / "auto_predict.lock"), \
+             mock.patch.object(dap, "_resolve_webhook", return_value="fixture"), \
+             mock.patch.object(dap, "CONFIG", SchedulerConfig()), \
+             mock.patch("okooo_save_snapshot.local_chrome_batch", local_browser), \
+             mock.patch.object(dap, "now_beijing", side_effect=lambda: clock[0]), \
+             mock.patch.object(dap, "ResultManager"), \
+             mock.patch.object(dap, "sync_postponed_schedules", return_value=0), \
+             mock.patch.object(dap, "sync_upcoming_schedules", return_value=0), \
+             mock.patch.object(dap, "refresh_matchdays", return_value=[]), \
+             mock.patch.object(dap, "start_loop_cycle", side_effect=review), \
+             mock.patch.object(dap, "emit_loop_report", return_value="watch") as emit, \
+             mock.patch.object(dap, "service_due_prematches"), \
+             mock.patch.object(dap, "iter_upcoming_matches", return_value=matches), \
+             mock.patch.object(dap, "run_prediction", side_effect=predict), \
+             mock.patch.object(dap, "send_league_card", side_effect=deliver) as card, \
+             mock.patch.object(dap, "build_and_send_web_screenshot", side_effect=supplement) as screenshot, \
+             mock.patch.object(dap, "send_summary_card", side_effect=summarize), \
+             mock.patch.object(dap.logger, "exception") as log_failure:
+            lock_path = dap.AUTO_PREDICT_LOCK_FILE
+            review_lock_path = Path(root) / "runtime" / "nightly_review.lock"
+            cycle = object()
+            self.assertEqual(dap.main(), 0)
+            # A repeated nightly run uses the accepted checkpoints without another supplement.
+            self.assertEqual(dap.main(), 0)
+
+        self.assertEqual(events, ["Early", "delivery", "Middle", "delivery",
+                                  "Late", "delivery", "browser_closed",
+                                  ("premier_league", "2026-08-25", ["Middle", "Late"]),
+                                  "review", "summary", "browser_closed", "review", "summary"])
+        self.assertEqual([m["home_team"] for m in card.call_args_list[0].args[2]],
+                         ["Early"])
+        self.assertEqual(card.call_count, 3)
+        screenshot.assert_called_once()
+        log_failure.assert_called_once()
+        self.assertEqual(emit.call_args_list, [mock.call(cycle, predicted=3)] * 2)
+
+    def test_long_batch_services_due_window_and_sends_early_card_immediately(self):
+        clock = [dap.parse_kickoff("2026-08-25", "18:00")]
+        matches = [_match("Early", league="serie_a", time="19:30"),
+                   _match("Late", time="23:00")]
+        for match in matches:
+            match["kickoff"] = dap.parse_kickoff(match["match_date"], match["match_time"])
+        events = []
+
+        def predict(match, config):
+            events.append("predict:" + match["home_team"])
+            clock[0] += timedelta(minutes=8 if match["home_team"] == "Early" else 26)
+            return PredictOutcome("ok", {"home_team": match["home_team"],
+                                        "away_team": match["away_team"]}, "")
+
+        def deliver(name, date, rows, webhook, **kwargs):
+            events.append("card:" + rows[0]["home_team"])
+            return True
+
+        def prematch(webhook, config, *, service_only):
+            self.assertTrue(service_only)
+            self.assertEqual(dap._scheduled_batch.get()["checkpoint"], "T-1h")
+            self.assertEqual(clock[0].strftime("%H:%M"), "18:34")
+            events.append("prematch:Early")
+            return 0
+
+        with tempfile.TemporaryDirectory() as td, \
+             mock.patch.object(dap, "BASE_DIR", Path(td)), \
+             mock.patch.object(dap, "now_beijing", side_effect=lambda: clock[0]), \
              mock.patch.object(dap, "ResultManager"), \
              mock.patch.object(dap, "sync_postponed_schedules", return_value=0), \
              mock.patch.object(dap, "sync_upcoming_schedules", return_value=0), \
              mock.patch.object(dap, "refresh_matchdays", return_value=[]), \
              mock.patch.object(dap, "start_loop_cycle", return_value=None), \
              mock.patch.object(dap, "iter_upcoming_matches", return_value=matches), \
+             mock.patch.object(dap, "load_prematch_state", return_value={}), \
+             mock.patch.object(dap, "load_prematch_retries", return_value={}), \
+             mock.patch.object(dap, "run_prematch", side_effect=prematch) as service, \
              mock.patch.object(dap, "run_prediction", side_effect=predict), \
-             mock.patch.object(dap, "send_league_card", side_effect=deliver) as card, \
-             mock.patch.object(dap, "build_and_send_web_screenshot", side_effect=deliver), \
-             mock.patch.object(dap, "send_summary_card"):
-            self.assertEqual(dap.run_nightly("", SchedulerConfig()), 0)
+             mock.patch.object(dap, "send_league_card", side_effect=deliver), \
+             mock.patch.object(dap, "build_and_send_web_screenshot", return_value=True), \
+             mock.patch.object(dap, "send_summary_card"), \
+             dap.scheduled_batch("nightly"):
+            dap.run_nightly("", SchedulerConfig())
+            self.assertEqual(dap._scheduled_batch.get()["checkpoint"], "nightly_window")
+        self.assertEqual(events, ["predict:Early", "card:Early", "predict:Late",
+                                  "card:Late", "prematch:Early"])
+        service.assert_called_once()
 
-        self.assertEqual(events[:3], ["Early", "Middle", "Late"])
-        self.assertEqual([m["home_team"] for m in card.call_args_list[0].args[2]],
-                         ["Middle", "Late"])
-        self.assertEqual(len(events), 7)
+    def test_embedded_accepted_card_skips_stale_nightly_match_after_kickoff(self):
+        from runtime.prematch_delivery import PrematchDeliveries
+        clock = [dap.parse_kickoff("2026-08-25", "18:00")]
+        match = _match("AlreadySent", time="18:10")
+        match["kickoff"] = dap.parse_kickoff(match["match_date"], match["match_time"])
+        summary = []
+        with tempfile.TemporaryDirectory() as root:
+            deliveries = PrematchDeliveries(root)
+            key = deliveries.register(match, {"home_team": "AlreadySent"}, "fixture")
+            deliveries.update(key, "card", status="ACCEPTED")
+            def service(*args):
+                clock[0] = match["kickoff"] + timedelta(minutes=1)
+            with mock.patch.object(dap, "BASE_DIR", Path(root)), \
+                 mock.patch.object(dap, "now_beijing", side_effect=lambda: clock[0]), \
+                 mock.patch.object(dap, "ResultManager"), \
+                 mock.patch.object(dap, "sync_postponed_schedules", return_value=0), \
+                 mock.patch.object(dap, "sync_upcoming_schedules", return_value=0), \
+                 mock.patch.object(dap, "refresh_matchdays", return_value=[]), \
+                 mock.patch.object(dap, "start_loop_cycle", return_value=None), \
+                 mock.patch.object(dap, "iter_upcoming_matches", return_value=[match]), \
+                 mock.patch.object(dap, "service_due_prematches", side_effect=service), \
+                 mock.patch.object(dap, "run_prediction") as predict, \
+                 mock.patch.object(dap, "send_league_card") as card, \
+                 mock.patch.object(dap, "send_summary_card",
+                                   side_effect=lambda s, *a: summary.append(s)):
+                dap.run_nightly("fixture", SchedulerConfig())
+            predict.assert_not_called()
+            card.assert_not_called()
+            self.assertEqual(summary[0].predicted, 1)
+            self.assertEqual(summary[0].blocked, [])
+            self.assertEqual(summary[0].cached_cards, 1)
+            self.assertEqual(summary[0].cards_sent, 0)
+            changed = {**match, "kickoff": match["kickoff"] + timedelta(hours=1)}
+            self.assertEqual(deliveries.card_checkpoints([changed], "fixture"), {})
+            self.assertEqual(deliveries.card_checkpoints([match], "other"), {})
+            deliveries.update(key, "card", status="PENDING")
+            deliveries.update(key, "screenshot", status="ACCEPTED")
+            self.assertEqual(deliveries.card_checkpoints([match], "fixture"), {})
+
+    def test_failed_immediate_delivery_is_reported_once_without_late_reclassification(self):
+        now = dap.parse_kickoff("2026-08-25", "18:00")
+        match = _match("Missed", time="20:30")
+        match["kickoff"] = dap.parse_kickoff(match["match_date"], match["match_time"])
+        summaries = []
+        with tempfile.TemporaryDirectory() as root, \
+             mock.patch.object(dap, "BASE_DIR", Path(root)), \
+             mock.patch.object(dap, "now_beijing", return_value=now), \
+             mock.patch.object(dap, "ResultManager"), \
+             mock.patch.object(dap, "sync_postponed_schedules", return_value=0), \
+             mock.patch.object(dap, "sync_upcoming_schedules", return_value=0), \
+             mock.patch.object(dap, "refresh_matchdays", return_value=[]), \
+             mock.patch.object(dap, "start_loop_cycle", return_value=None), \
+             mock.patch.object(dap, "iter_upcoming_matches", return_value=[match]), \
+             mock.patch.object(dap, "service_due_prematches"), \
+             mock.patch.object(dap, "run_prediction",
+                               return_value=PredictOutcome("ok", {"home_team": "Missed"}, "")), \
+             mock.patch.object(dap, "send_league_card",
+                               return_value={"status": "UNKNOWN", "error": "TimeoutError"}) as card, \
+             mock.patch.object(dap, "build_and_send_web_screenshot") as screenshot, \
+             mock.patch.object(dap, "send_summary_card",
+                               side_effect=lambda s, *a: summaries.append(s)):
+            dap.run_nightly("fixture", SchedulerConfig())
+        card.assert_called_once()
+        screenshot.assert_not_called()
+        summary = summaries[0]
+        self.assertEqual(summary.predicted, 1)
+        self.assertEqual(summary.blocked, [])
+        self.assertEqual(summary.cards_failed, 1)
+        self.assertEqual(len(summary.delivery_errors), 1)
+        self.assertIn("卡片交付异常", str(dap.build_summary_card(summary, now, "fixture")))
+
+    def test_prediction_budget_reserves_time_for_delivery(self):
+        now = dap.parse_kickoff("2026-08-25", "18:00")
+        match = _match("Near", time="18:03")
+        match["kickoff"] = dap.parse_kickoff(match["match_date"], match["match_time"])
+        with mock.patch.object(dap, "now_beijing", return_value=now), \
+             mock.patch.object(dap, "_predict_once",
+                               return_value=PredictOutcome("ok", {}, "")) as predict:
+            dap._run_prediction_attempts(match, SchedulerConfig(delivery_reserve_seconds=60))
+        self.assertEqual(predict.call_args.args[1], 120)
+
+    def test_boundary_service_preserves_sent_blocked_and_opening_guards(self):
+        now = dap.parse_kickoff("2026-08-25", "18:35")
+        matches = [_match(name, time=hour) for name, hour in
+                   [("Sent", "19:30"), ("Blocked", "19:30"), ("Started", "18:30"),
+                    ("Later", "22:00")]]
+        for m in matches:
+            m["kickoff"] = dap.parse_kickoff(m["match_date"], m["match_time"])
+        state = {matches[0]["match_id"]: now.isoformat()}
+        pending = {matches[1]["match_id"]: {"kickoff": matches[1]["kickoff"].isoformat(),
+                                           "remaining": 0}}
+        with mock.patch.object(dap, "now_beijing", return_value=now), \
+             mock.patch.object(dap, "ResultManager"), \
+             mock.patch.object(dap, "iter_upcoming_matches", return_value=matches), \
+             mock.patch.object(dap, "load_prematch_state", return_value=state), \
+             mock.patch.object(dap, "load_prematch_retries", return_value=pending), \
+             mock.patch.object(dap, "run_prematch") as service:
+            dap.service_due_prematches("", SchedulerConfig(), set())
+        service.assert_not_called()
+
+    def test_embedded_prematch_sends_and_freezes_without_background_observations(self):
+        now = dap.parse_kickoff("2026-08-25", "18:35")
+        match = _match("Early", time="19:30")
+        match["kickoff"] = dap.parse_kickoff(match["match_date"], match["match_time"])
+        outcome = PredictOutcome("ok", {"home_team": "Early", "away_team": "B"}, "")
+        with tempfile.TemporaryDirectory() as root, \
+             mock.patch.object(dap, "BASE_DIR", Path(root)), \
+             mock.patch.object(dap, "now_beijing", return_value=now), \
+             mock.patch.object(dap, "ResultManager"), \
+             mock.patch.object(dap, "iter_upcoming_matches", return_value=[match]), \
+             mock.patch.object(dap, "load_prematch_state", return_value={}), \
+             mock.patch.object(dap, "load_prematch_retries", return_value={}), \
+             mock.patch.object(dap, "save_prematch_retries"), \
+             mock.patch.object(dap, "save_prematch_state") as state, \
+             mock.patch.object(dap, "run_prediction", return_value=outcome) as predict, \
+             mock.patch("domain.prematch_freeze.freeze_prematch", return_value=None) as freeze, \
+             mock.patch.object(dap, "send_league_card", return_value=True) as card, \
+             mock.patch.object(dap, "build_and_send_web_screenshot", return_value=False), \
+             mock.patch.object(dap, "observe_prematch_information") as observe, \
+             mock.patch.object(dap, "review_decision_freezes") as review, \
+             mock.patch("domain.prematch_increment.review") as shadow_review:
+            dap.run_prematch("", SchedulerConfig(), service_only=True)
+        predict.assert_called_once_with(match, mock.ANY)
+        freeze.assert_called_once()
+        self.assertEqual(freeze.call_args.args[-1], now)
+        self.assertEqual(state.call_args.args[0], {match["match_id"]: now.isoformat()})
+        card.assert_called_once()
+        observe.assert_not_called()
+        review.assert_not_called()
+        shadow_review.assert_not_called()
+
+
+class PrematchRepairTest(unittest.TestCase):
+    def setUp(self):
+        from contextlib import ExitStack
+        self.stack = ExitStack()
+        self.addCleanup(self.stack.close)
+        root = self.stack.enter_context(tempfile.TemporaryDirectory())
+        self.root = Path(root)
+        for attr, value in (("BASE_DIR", self.root),
+                            ("PREMATCH_STATE_FILE", self.root / "sent.json"),
+                            ("PREMATCH_RETRY_FILE", self.root / "retry.json")):
+            self.stack.enter_context(mock.patch.object(dap, attr, value))
+        self.clock = dap.parse_kickoff("2099-01-01", "18:35")
+        self.stack.enter_context(mock.patch.object(dap, "now_beijing", side_effect=lambda: self.clock))
+        self.stack.enter_context(mock.patch.object(dap, "require_current_code", return_value={}))
+        self.stack.enter_context(mock.patch.object(dap, "ResultManager"))
+        self.stack.enter_context(mock.patch("domain.prematch_freeze.freeze_prematch"))
+        self.stack.enter_context(mock.patch.object(dap, "send_summary_card"))
+        self.review = self.stack.enter_context(mock.patch("domain.prematch_increment.review", return_value={}))
+        self.stack.enter_context(mock.patch.object(dap, "review_decision_freezes"))
+        self.observe = self.stack.enter_context(mock.patch.object(dap, "observe_prematch_information"))
+
+    def match(self, home, hour):
+        m = _match(home, date="2099-01-01", time=hour)
+        m["kickoff"] = dap.parse_kickoff(m["match_date"], hour)
+        return m
+
+    def test_newly_due_match_is_selected_without_waiting_for_screenshots(self):
+        matches = [self.match("Early", "19:30"), self.match("Later", "19:40")]
+        events = []
+        def predict(m, config):
+            events.append(m["home_team"])
+            self.clock += timedelta(minutes=6)
+            return PredictOutcome("ok", {"home_team": m["home_team"]}, "")
+        def card(*args, **options):
+            options["on_prepared"]("card-" + args[2][0]["home_team"])
+            return {"status": "ACCEPTED"}
+        with mock.patch.object(dap, "iter_upcoming_matches", return_value=matches), \
+             mock.patch.object(dap, "run_prediction", side_effect=predict), \
+             mock.patch.object(dap, "send_league_card", side_effect=card), \
+             mock.patch.object(dap, "build_and_send_web_screenshot",
+                               side_effect=AssertionError("must be deferred")):
+            dap.run_prematch("fixture", service_only=True)
+        self.assertEqual(events, ["Early", "Later"])
+        self.assertEqual(set(dap.load_prematch_state()), {m["match_id"] for m in matches})
+        self.review.assert_not_called()
+
+    def test_last_retry_survives_controlled_code_reload(self):
+        m = self.match("Retry", "19:30")
+        original = {m["match_id"]: {"kickoff": m["kickoff"].isoformat(),
+                                   "remaining": 1, "reason": "timeout"}}
+        dap.save_prematch_retries(original)
+        with mock.patch.object(dap, "iter_upcoming_matches", return_value=[m]), \
+             mock.patch.object(dap, "run_prediction", side_effect=dap.SourceChanged(["changed.py"])):
+            with self.assertRaises(dap.SourceChanged):
+                dap.run_prematch("fixture", service_only=True)
+        self.assertEqual(dap.load_prematch_retries(), original)
+        with mock.patch.object(dap, "iter_upcoming_matches", return_value=[m]), \
+             mock.patch.object(dap, "run_prediction",
+                 return_value=PredictOutcome("transient", None, "timeout")) as predict:
+            dap.run_prematch("fixture", service_only=True)
+            dap.run_prematch("fixture", service_only=True)
+        predict.assert_called_once()
+        self.assertEqual(dap.load_prematch_retries()[m["match_id"]]["remaining"], 0)
+
+    def test_unknown_receipt_prevents_new_prediction_even_without_sent_state(self):
+        m = self.match("Unknown", "19:30")
+        with mock.patch.object(dap, "iter_upcoming_matches", return_value=[m]), \
+             mock.patch.object(dap, "run_prediction",
+                 return_value=PredictOutcome("ok", {"home_team": "Unknown"}, "")) as predict, \
+             mock.patch.object(dap, "send_league_card", return_value={"status": "UNKNOWN"}) as send:
+            dap.run_prematch("fixture", service_only=True)
+            dap.run_prematch("fixture", service_only=True)
+        predict.assert_called_once()
+        send.assert_called_once()
+        self.assertEqual(dap.load_prematch_state(), {})
+
+    def test_accepted_receipt_survives_legacy_state_write_failure(self):
+        m = self.match("Accepted", "19:30")
+        with mock.patch.object(dap, "iter_upcoming_matches", return_value=[m]), \
+             mock.patch.object(dap, "run_prediction",
+                 return_value=PredictOutcome("ok", {"home_team": "Accepted"}, "")) as predict, \
+             mock.patch.object(dap, "send_league_card", return_value={"status": "ACCEPTED"}), \
+             mock.patch.object(dap, "save_prematch_state", side_effect=OSError("disk")):
+            dap.run_prematch("fixture", service_only=True)
+            dap.run_prematch("fixture", service_only=True)
+        predict.assert_called_once()
+
+    def test_worker_failure_isolated_and_same_outbox_resumed_after_restart(self):
+        from runtime.prematch_delivery import PrematchDeliveries
+        queue = PrematchDeliveries(self.root)
+        m = self.match("Image", "19:30")
+        key = queue.register(m, {"home_team": "Image"}, "fixture")
+        def interrupted(entry, **options):
+            options["on_prepared"]("fixed-outbox")
+            raise dap.SourceChanged(["changed.py"])
+        with self.assertRaises(dap.SourceChanged):
+            queue.attempt(key, "card", interrupted)
+        resumed = mock.Mock(return_value={"status": "UNKNOWN"})
+        PrematchDeliveries(self.root).attempt(key, "card", resumed)
+        self.assertEqual(resumed.call_args.kwargs["resume_outbox_id"], "fixed-outbox")
+        queue.attempt(key, "card", resumed)
+        resumed.assert_called_once()
+        def image_failure(*args, **options):
+            raise ValueError("render failure")
+        for _ in range(5):
+            queue.attempt(key, "screenshot", image_failure)
+        self.assertEqual(queue.read()[key]["card"]["status"], "UNKNOWN")
+        self.assertEqual(queue.read()[key]["screenshot"]["status"], "CANCELLED")
+        self.assertEqual(queue.read()[key]["screenshot"]["attempts"], 3)
+
+    def test_terminal_worker_does_not_rewrite_old_sent_time(self):
+        from runtime.prematch_delivery import PrematchDeliveries
+        queue = PrematchDeliveries(self.root)
+        m = self.match("Old", "19:30")
+        key = queue.register(m, {"home_team": "Old"}, "fixture")
+        for kind in ("card", "screenshot"):
+            queue.update(key, kind, status="ACCEPTED", received_at="2098-12-01T00:00:00+00:00")
+        with mock.patch.object(dap, "save_prematch_state") as save, \
+             mock.patch.object(dap, "require_current_code") as guard, \
+             mock.patch.object(dap, "send_league_card") as send:
+            dap.run_prematch_deliveries("fixture")
+        guard.assert_not_called()
+        save.assert_not_called()
+        send.assert_not_called()
+
+    def test_migration_preserves_body_unknown_outbox_and_receipt(self):
+        from runtime.prematch_delivery import PrematchDeliveries
+        from storage._jsonio import atomic_write_json
+        queue = PrematchDeliveries(self.root)
+        key = queue.register(self.match("Legacy", "19:30"), {"nested": "x" * 100000}, "fixture")
+        old = queue.read()
+        body = queue.load_data(old[key])
+        old[key]["data"] = body
+        del old[key]["data_ref"]
+        old[key]["card"] = {"status": "UNKNOWN", "attempts": 1, "outbox_id": "immutable"}
+        old[key]["screenshot"] = {"status": "ACCEPTED", "attempts": 1, "received_at": "original"}
+        atomic_write_json(queue.path, old)
+        migrated = queue.read()
+        self.assertLess(queue.path.stat().st_size, 2000)
+        self.assertEqual(queue.load_data(migrated[key]), body)
+        self.assertEqual(migrated[key]["card"], old[key]["card"])
+        self.assertEqual(migrated[key]["screenshot"], old[key]["screenshot"])
+        self.assertEqual(queue.pending("fixture"), [])
+        sender = mock.Mock()
+        self.assertFalse(queue.attempt(key, "card", sender)["attempted_delivery"])
+        sender.assert_not_called()
+
+    def test_changed_body_blocks_remote_attempt(self):
+        from runtime.prematch_delivery import PrematchDeliveries
+        queue = PrematchDeliveries(self.root)
+        key = queue.register(self.match("Changed", "19:30"), {"value": 1}, "fixture")
+        ref = queue.read()[key]["data_ref"]
+        (queue.objects / (ref + ".json")).write_text('{"value": 2}')
+        sender = mock.Mock()
+        with self.assertRaisesRegex(ValueError, "data_hash_conflict"):
+            queue.attempt(key, "card", sender)
+        sender.assert_not_called()
+        self.assertEqual(queue.read()[key]["card"]["attempts"], 0)
+
+    def test_concurrent_attempts_send_once(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from runtime.prematch_delivery import PrematchDeliveries
+        queue = PrematchDeliveries(self.root)
+        key = queue.register(self.match("Concurrent", "19:30"), {"value": 1}, "fixture")
+        sender = mock.Mock(return_value={"status": "ACCEPTED"})
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(PrematchDeliveries(self.root).attempt, key, "card", sender)
+                       for _ in range(2)]
+            outcomes = [f.result(timeout=5) for f in futures]
+        sender.assert_called_once()
+        self.assertEqual(sum(o["attempted_delivery"] for o in outcomes), 1)
+        self.assertEqual(outcomes[0]["received_at"], outcomes[1]["received_at"])
+
+
+class ObservationWindowTest(unittest.TestCase):
+    def test_season_empty_window_checks_code_once_and_services_priority(self):
+        clock = dap.parse_kickoff("2099-01-01", "12:00")
+        matches = [dict(_match(str(i)), kickoff=clock + timedelta(days=i + 1))
+                   for i in range(1305)]
+        with tempfile.TemporaryDirectory() as root, \
+             mock.patch.object(dap, "BASE_DIR", Path(root)), \
+             mock.patch.object(dap, "now_beijing", return_value=clock), \
+             mock.patch.object(dap, "require_current_code") as guard, \
+             mock.patch.object(dap, "service_due_prematches") as service, \
+             mock.patch.object(dap, "_predict_once") as predict, \
+             mock.patch.object(dap, "load_prematch_state") as state:
+            dap.observe_prematch_information(matches, set(), SchedulerConfig(), "fixture")
+        guard.assert_called_once()
+        service.assert_called_once()
+        predict.assert_not_called()
+        state.assert_not_called()
+
+    def test_approaching_match_preempts_nearby_observation(self):
+        clock = dap.parse_kickoff("2099-01-01", "12:00")
+        matches = [dict(_match(str(i)), kickoff=clock + timedelta(minutes=m))
+                   for i, m in enumerate((70, 110))]
+        with tempfile.TemporaryDirectory() as root, \
+             mock.patch.object(dap, "BASE_DIR", Path(root)), \
+             mock.patch.object(dap, "now_beijing", return_value=clock), \
+             mock.patch.object(dap, "require_current_code"), \
+             mock.patch.object(dap, "service_due_prematches") as service, \
+             mock.patch.object(dap, "load_prematch_state", return_value={}), \
+             mock.patch.object(dap, "load_prematch_retries", return_value={}), \
+             mock.patch.object(dap, "_predict_once") as predict:
+            dap.observe_prematch_information(matches, set(), SchedulerConfig(), "fixture")
+        service.assert_called_once()
+        predict.assert_not_called()
 
 
 class SchedulerConfigTest(unittest.TestCase):
@@ -212,6 +720,18 @@ class SchedulerConfigTest(unittest.TestCase):
 
 
 class RunPredictionTest(unittest.TestCase):
+    def test_child_retries_share_the_same_budget_identifier(self):
+        with mock.patch.object(dap, "now_beijing",
+                return_value=dap.parse_kickoff("2026-08-25", "18:00")), mock.patch.object(
+                dap, "run_owned", side_effect=[
+                    subprocess.TimeoutExpired(cmd="x", timeout=360),
+                    _proc(stdout=_ok_json(main_prediction="主胜"))]) as run, mock.patch.object(
+                dap.time, "sleep"):
+            outcome = run_prediction({**_match(), "market_repair_budget_id": "stable-task"}, self.cfg)
+        self.assertEqual(outcome.status, "ok")
+        self.assertEqual([call.kwargs["env"]["PREDICT_MARKET_BUDGET_ID"]
+                          for call in run.call_args_list], ["stable-task", "stable-task"])
+
     def setUp(self):
         self.cfg = SchedulerConfig(predict_retries=1, predict_retry_backoff_seconds=0.0)
         self.clock = mock.patch.object(dap, "now_beijing",
@@ -221,16 +741,16 @@ class RunPredictionTest(unittest.TestCase):
 
     def test_started_match_never_launches_predictor(self):
         with mock.patch.object(dap, "now_beijing", return_value=dap.parse_kickoff("2026-08-25", "20:00")), \
-             mock.patch.object(dap.subprocess, "run") as run:
+             mock.patch.object(dap, "run_owned") as run:
             out = run_prediction(_match(), self.cfg)
         self.assertEqual(out.status, "blocked")
         run.assert_not_called()
 
     def test_retry_stops_when_kickoff_passes(self):
         with mock.patch.object(dap, "now_beijing", side_effect=[
-                dap.parse_kickoff("2026-08-25", "19:59"),
+                dap.parse_kickoff("2026-08-25", "19:58"),
                 dap.parse_kickoff("2026-08-25", "20:00")]), \
-             mock.patch.object(dap.subprocess, "run",
+             mock.patch.object(dap, "run_owned",
                                side_effect=subprocess.TimeoutExpired(cmd="x", timeout=360)) as run, \
              mock.patch.object(dap.time, "sleep"):
             out = run_prediction(_match(), self.cfg)
@@ -239,12 +759,12 @@ class RunPredictionTest(unittest.TestCase):
 
     def test_empty_or_invalid_data_is_not_success(self):
         for data in ({}, [], "bad"):
-            with self.subTest(data=data), mock.patch.object(dap.subprocess, "run",
+            with self.subTest(data=data), mock.patch.object(dap, "run_owned",
                     return_value=_proc(stdout=json.dumps({"success": True, "data": data}))):
                 self.assertEqual(run_prediction(_match(), self.cfg).status, "failed")
 
     def test_ok_outcome(self):
-        with mock.patch.object(dap.subprocess, "run", return_value=_proc(stdout=_ok_json(main_prediction="主胜"))) as run:
+        with mock.patch.object(dap, "run_owned", return_value=_proc(stdout=_ok_json(main_prediction="主胜"))) as run:
             out = run_prediction(_match(), self.cfg)
         self.assertEqual(out.status, "ok")
         self.assertEqual(out.data.get("main_prediction"), "主胜")
@@ -253,29 +773,40 @@ class RunPredictionTest(unittest.TestCase):
 
     def test_blocked_not_retried(self):
         blocked = json.dumps({"success": True, "data": {"prediction_blocked": True, "blocked_reason": "无盘口"}})
-        with mock.patch.object(dap.subprocess, "run", return_value=_proc(stdout=blocked)) as run:
+        with mock.patch.object(dap, "run_owned", return_value=_proc(stdout=blocked)) as run:
             out = run_prediction(_match(), self.cfg)
         self.assertEqual(out.status, "blocked")
         self.assertEqual(run.call_count, 1)  # definitive，不重试
 
     def test_recoverable_market_failure_is_retried(self):
-        blocked = json.dumps({"success": True, "data": {
-            "prediction_blocked": True,
-            "market_fetch_failure": {"status": "incomplete_market", "retryable": True, "message": "抓取失败，需补抓"},
-        }})
-        with mock.patch.object(dap.subprocess, "run",
-                               side_effect=[_proc(stdout=blocked), _proc(stdout=_ok_json())]) as run, \
-             mock.patch.object(dap.time, "sleep"):
-            out = run_prediction(_match(), self.cfg)
-        self.assertEqual(out.status, "ok")
-        self.assertEqual(run.call_count, 2)
+        failures = [
+            {"market_fetch_failure": {"status": "incomplete_market", "retryable": True, "message": "抓取失败，需补抓"}},
+            {"market_fetch_failure": {"status": "pilot_initial_refresh_failed", "retryable": True,
+                                     "message": "capture_timeout"}},
+            {"candidate_execution_error": "Fotmob ConnectTimeout",
+             "candidate_execution_failure": {"provider": "fotmob", "status": "transient_error", "retryable": True}},
+        ]
+        for failure in failures:
+            blocked = json.dumps({"success": True, "data": {"prediction_blocked": True, **failure}})
+            with self.subTest(failure=failure), mock.patch.object(dap, "run_owned",
+                    side_effect=[_proc(stdout=blocked), _proc(stdout=_ok_json())]) as run, \
+                    mock.patch.object(dap.time, "sleep"):
+                out = run_prediction(_match(), self.cfg)
+                self.assertEqual(out.status, "ok")
+                self.assertEqual(run.call_count, 2)
+            with mock.patch.object(dap, "run_owned", return_value=_proc(stdout=blocked)) as run, \
+                    mock.patch.object(dap.time, "sleep"):
+                out = run_prediction(_match(), self.cfg)
+                self.assertEqual(out.status, "transient")
+                self.assertEqual(run.call_count, 2)
 
     def test_access_verification_is_reported_as_failure_without_immediate_retry(self):
         blocked = json.dumps({"success": True, "data": {
             "prediction_blocked": True,
             "market_fetch_failure": {"status": "verification_required", "retryable": False, "message": "访问验证，需恢复访问"},
+            "candidate_execution_failure": {"provider": "fotmob", "status": "transient_error", "retryable": True},
         }})
-        with mock.patch.object(dap.subprocess, "run", return_value=_proc(stdout=blocked)) as run:
+        with mock.patch.object(dap, "run_owned", return_value=_proc(stdout=blocked)) as run:
             out = run_prediction(_match(), self.cfg)
         self.assertEqual(out.status, "failed")
         self.assertEqual(run.call_count, 1)
@@ -283,13 +814,13 @@ class RunPredictionTest(unittest.TestCase):
 
     def test_failed_not_retried(self):
         failed = json.dumps({"success": False, "error": "boom"})
-        with mock.patch.object(dap.subprocess, "run", return_value=_proc(stdout=failed)) as run:
+        with mock.patch.object(dap, "run_owned", return_value=_proc(stdout=failed)) as run:
             out = run_prediction(_match(), self.cfg)
         self.assertEqual(out.status, "failed")
         self.assertEqual(run.call_count, 1)
 
     def test_timeout_is_transient_and_retried(self):
-        with mock.patch.object(dap.subprocess, "run",
+        with mock.patch.object(dap, "run_owned",
                                side_effect=subprocess.TimeoutExpired(cmd="x", timeout=1)) as run, \
              mock.patch.object(dap.time, "sleep"):
             out = run_prediction(_match(), self.cfg)
@@ -298,20 +829,20 @@ class RunPredictionTest(unittest.TestCase):
 
     def test_transient_then_success(self):
         seq = [subprocess.TimeoutExpired(cmd="x", timeout=1), _proc(stdout=_ok_json())]
-        with mock.patch.object(dap.subprocess, "run", side_effect=seq) as run, \
+        with mock.patch.object(dap, "run_owned", side_effect=seq) as run, \
              mock.patch.object(dap.time, "sleep"):
             out = run_prediction(_match(), self.cfg)
         self.assertEqual(out.status, "ok")
         self.assertEqual(run.call_count, 2)
 
     def test_no_json_is_transient(self):
-        with mock.patch.object(dap.subprocess, "run", return_value=_proc(stdout="no json here")), \
+        with mock.patch.object(dap, "run_owned", return_value=_proc(stdout="no json here")), \
              mock.patch.object(dap.time, "sleep"):
             out = run_prediction(_match(), self.cfg)
         self.assertEqual(out.status, "transient")
 
     def test_bad_json_is_transient(self):
-        with mock.patch.object(dap.subprocess, "run", return_value=_proc(stdout="{bad json")), \
+        with mock.patch.object(dap, "run_owned", return_value=_proc(stdout="{bad json")), \
              mock.patch.object(dap.time, "sleep"):
             out = run_prediction(_match(), self.cfg)
         self.assertEqual(out.status, "transient")
@@ -404,6 +935,22 @@ class NightlyWindowStartTest(unittest.TestCase):
 
 
 class PrematchStateTest(unittest.TestCase):
+    def test_nonobject_state_is_backed_up_instead_of_crashing_prematch(self):
+        for content in ("[]", "null", '"legacy"'):
+            with self.subTest(content=content), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "state.json"
+                path.write_text(content)
+                with mock.patch.object(dap, "PREMATCH_STATE_FILE", path):
+                    self.assertEqual(dap.load_prematch_state(), {})
+                self.assertEqual(path.with_suffix(".json.corrupt").read_text(), content)
+                self.assertFalse(path.exists())
+
+    def test_legacy_naive_timestamp_uses_beijing_timezone(self):
+        now = dap.now_beijing()
+        naive = now.replace(tzinfo=None).isoformat()
+        kept = prune_prematch_state({"legacy": naive, "aware": now.isoformat()}, ttl_days=2)
+        self.assertEqual(kept, {"legacy": naive, "aware": now.isoformat()})
+
     def test_prune_drops_old_and_keeps_fresh(self):
         now = dap.now_beijing()
         state = {
@@ -446,6 +993,25 @@ class MatchDayGateTest(unittest.TestCase):
 
 
 class RunSummaryTest(unittest.TestCase):
+    def test_zero_acceptance_is_degraded_even_when_review_loop_is_healthy(self):
+        summary = RunSummary(mode="nightly", hit=1, loop_status="healthy")
+        summary.record(_match(), PredictOutcome("deferred", None, "candidate_preflight"))
+        self.assertEqual(summary.delivery_status(), "degraded")
+        self.assertEqual(summary.status(), "degraded")
+        self.assertEqual(summary.failed, [])
+
+    def test_candidate_source_mismatch_precedes_access_check(self):
+        match = _match()
+        match["kickoff"] = dap.now_beijing() + timedelta(hours=2)
+        league = match["league"]
+        with mock.patch("domain.league_market_runtime.selected_route", return_value={"selected": True}), \
+             mock.patch("domain.league_trial_activation.status", return_value={"leagues": {
+                 league: {"delivery_ready": False, "error": "dependency_changed"}}}), \
+             mock.patch("runtime.okooo_access.read_okooo_site_breaker") as access:
+            outcome = dap._collection_preflight(match, SchedulerConfig())
+        self.assertEqual(outcome, PredictOutcome("deferred", None, "candidate_preflight: dependency_changed"))
+        access.assert_not_called()
+
     def test_status_escalation(self):
         s = RunSummary(mode="nightly")
         self.assertEqual(s.status(), "healthy")

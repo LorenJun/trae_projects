@@ -110,6 +110,40 @@ class TestCleanDelivery(existing.TestTrialDelivery):
         self.assertFalse(result["production_qualified"])
         self.assertEqual(result["candidate_delivery_status"], "complete")
 
+    def test_aggregate_and_local_replay_preserve_sealed_candidate_and_shadow(self):
+        from domain.publisher import Publisher
+        from domain.local_delivery import workspace_sender
+        from domain.selection_decision import verified
+        from storage.revisions import RevisionConflict
+        def attach(root, projection):
+            projection["new_information_shadow"] = {"status": "frozen", "reference": {"record_id": "first"}}
+            return projection
+        publisher = Publisher(self.root)
+        with patch("domain.prematch_increment.attach", side_effect=attach):
+            outbox = publisher.enqueue_aggregate([{"result": self.source}],
+                channel="candidate_workspace", key="sealed-candidate", metadata={}, now=self.clock)
+        payload = self.records.history("delivery_request", outbox)[-1]["payload"]
+        expected = payload["members"][0]["candidate_envelope"]
+        with patch("domain.selection_decision.candidate", side_effect=AssertionError("reselected")):
+            envelope = publisher.aggregate_envelope(payload, now=self.clock)
+            self.assertEqual(envelope["entries"][0]["result"], expected)
+            verified(envelope["entries"][0]["result"])
+            sender = workspace_sender(self.root)
+            sender("candidate_workspace", envelope, idempotency_key=outbox)
+            sender("candidate_workspace", envelope, idempotency_key=outbox)
+        path = self.root/".okooo-scraper/runtime/candidate_deliveries"/(outbox+".json")
+        self.assertEqual(json.loads(path.read_text()), expected)
+        damaged = deepcopy(payload)
+        damaged["members"][0]["candidate_envelope"]["new_information_shadow"]["status"] = "changed"
+        self.assertIsNone(publisher.aggregate_envelope(damaged, now=self.clock))
+        for field in ("over_under", "candidate_score_projection"):
+            damaged = deepcopy(payload)
+            damaged["members"][0]["candidate_envelope"][field]["tampered"] = True
+            self.assertIsNone(publisher.aggregate_envelope(damaged, now=self.clock))
+        path.write_text("{}")
+        with self.assertRaises(RevisionConflict):
+            sender("candidate_workspace", envelope, idempotency_key=outbox)
+
     def test_missing_tampered_or_recomputed_clean_receipt_blocks(self):
         for linked in (None, self.source["candidate_trial_refs"]["clean_shot"] | {"payload_hash": "tamper"}):
             source = deepcopy(self.source)

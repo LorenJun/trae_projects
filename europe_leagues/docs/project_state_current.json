@@ -1,0 +1,1495 @@
+{
+  "schema": "project_documentation_state_v1",
+  "priority_fixes_20261116": {
+    "status": "VERIFIED",
+    "report": "../../repository_priority_fixes_20261116.md",
+    "code_schema_version": 6,
+    "live_database_modified": false,
+    "new_regression_tests": 11,
+    "focused_tests": 38,
+    "focused_failures": 0,
+    "focused_seconds": 6.874,
+    "source_layout_sources": 1145,
+    "full_tests": 2261,
+    "full_passed": 2260,
+    "full_skipped": 1,
+    "full_failures": 0,
+    "full_errors": 0,
+    "full_seconds": 923.1,
+    "frozen_receipts_recomputed": 154,
+    "frozen_receipt_failures": 0,
+    "validation_evidence": "../../repository_priority_fixes_validation_20261116/regression.json"
+  },
+  "checked_at": "2026-12-06T13:37:38.093380+08:00",
+  "scope": "documentation_index_and_current_verification",
+  "season": {
+    "five_leagues": "2026-27",
+    "world_cup": "2026"
+  },
+  "knowledge_management": {
+    "status": "READY_READ_ONLY",
+    "checked_at": "2026-11-12T20:47:40.009654+08:00",
+    "root": "../football_llmwiki",
+    "production_qualified": false,
+    "online_adjustment_enabled": false,
+    "source_fingerprint": "0d9c4c62676160c52c9000a50701b161ce0b8d2d3bf388afa2fb4a9a562c11f8",
+    "summary": {
+      "archive_cases": 674,
+      "duplicate_versions_excluded": 9,
+      "research_cases": 94,
+      "prematch_cases": 5,
+      "pattern_pages": 77,
+      "leagues": 14,
+      "source_documents": 39
+    },
+    "verification": {
+      "status": "ok",
+      "knowledge_cutoff": true,
+      "match_date_cutoff": true,
+      "league_isolation": true,
+      "duplicate_exclusion": true,
+      "idempotent_build": true,
+      "source_read_only": true
+    },
+    "contract": "docs/KNOWLEDGE_MANAGEMENT.md"
+  },
+  "source_layout": {
+    "status": "ok",
+    "sources": 1171,
+    "counts": {
+      "application": 7,
+      "audit": 36,
+      "collection": 31,
+      "delivery": 17,
+      "harness": 4,
+      "inference": 201,
+      "maintenance": 31,
+      "models": 5,
+      "players": 17,
+      "research": 601,
+      "runtime": 19,
+      "storage": 36,
+      "tests": 166
+    },
+    "formal_commands": 43,
+    "registered_entries": 22,
+    "compatibility_entries": 7,
+    "external_skill_sources": 5,
+    "launchd": [
+      {
+        "label": "com.europeleagues.nightly",
+        "wrapper": "run_nightly_predict.sh",
+        "targets": [
+          "daily_auto_predict.py"
+        ]
+      },
+      {
+        "label": "com.europeleagues.prematch",
+        "wrapper": "run_prematch_predict.sh",
+        "targets": [
+          "daily_auto_predict.py"
+        ]
+      },
+      {
+        "label": "com.europeleagues.review",
+        "wrapper": "run_daily_review.sh",
+        "targets": [
+          "prediction_system.py",
+          "scripts/build_evidence_daily_report.py",
+          "scripts/build_nightly_rolling_report.py",
+          "send_five_leagues_accuracy_card.py"
+        ]
+      }
+    ],
+    "checked_at": "2026-11-09T23:06:03.515109+08:00"
+  },
+  "candidate_delivery": {
+    "checked_at": "2026-11-09T23:50:02.173098+08:00",
+    "status": "READY",
+    "production_qualified": false,
+    "leagues": {
+      "bundesliga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "77fbd1559e5bc0303f76f0c744188d7cb311811e9a2ff6956a2afd9f2c7a8d9a",
+          "payload_hash": "2c5fbfc8e076b7000cdb29973caf26f635537f491472a63c87dbd9496e3be2b8"
+        },
+        "effective_at": "2026-11-09T23:50:01.717443+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "7e54e41ac28f1787b51d401342855717f3bad644ec5df6354b8446b805ff08da",
+            "payload_hash": "d4559626305029528bca84f1ce34f1d8cc9552d9481365d82f53513b011d00d2"
+          },
+          "score_route": {
+            "record_id": "76b309b08e21e8a9b07bbfb5dc43c694868b5842eddc6195ce9c56e066e73b5b",
+            "payload_hash": "a14d1d7a1c9548de4c6b4b16621cb1cc997b013db1374a0c337aaa0d61024c03"
+          },
+          "totals_route": {
+            "record_id": "ba13c03eb705c7b8bd9294f9fffe290da56665e013741f6caa64fbcfb172bb91",
+            "payload_hash": "b9de6000e5ae87812c6f453039c04cf65b5edc45a0dd0f312c41187182fd54d1"
+          },
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:50:01.717443+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      },
+      "la_liga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "87bbc4fa8b0829eed8a81d737df2fd5afba478da78c400d539ba248e55d2c451",
+          "payload_hash": "052df9a92f5d71f8d1741809ede160619ededf70eb7ce75f262bac0206732ad0"
+        },
+        "effective_at": "2026-11-09T23:50:01.717443+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "ba664179ee92915dcd87e9ca5da61cda92e22ef38d37cbf6ca82b3ac42315571",
+            "payload_hash": "8e0a3b2c91b2defd50f9ab6713d44dd10c948a89aecb74a7e3acce69572a0f11"
+          },
+          "score_route": {
+            "record_id": "4065b4532757e4caec4e0c2300d9ddbee161b7a404c61a2ee9a2cf0cb1033689",
+            "payload_hash": "9ae607eef6474e58663e821f1ed15a4aff85b8318254b199e91f9f7f8f4c2b56"
+          },
+          "totals_route": {
+            "record_id": "a76f80d7c9375a00c7367de77d9736253575373440700241c4988e9013c9ce77",
+            "payload_hash": "917c995c4aa3b8eabc1950510ecd60f02ac443f84763fe2145be4fe3feec4882"
+          },
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:50:01.717443+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      },
+      "serie_a": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "278a336e33ddc1ff902ad5d776fb060cd7ff6b969211fbd8bb19ccf394eb18d2",
+          "payload_hash": "3022a25215a35ac47232894db65eba87515f1d86c61d3ed9835b8dcf1af3acee"
+        },
+        "effective_at": "2026-11-09T23:50:01.717443+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "4602d4b6a20a33ada0fde889dc23776610e483a678fee00c4f6d7fbcb36a4aaa",
+            "payload_hash": "9f74099bc7d766af20876eae7aa00a2e439d9178be6a525197164b7638992c9f"
+          },
+          "score_route": {
+            "record_id": "a41214cab52e243ebaf040597306aac27bb05f052eee537ba046f9a327de04ba",
+            "payload_hash": "d46ce9576a1866d5326ace206f8d90ed26ec6ca4a92ccc433d4d179952c41e3c"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:50:01.717443+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      },
+      "ligue_1": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "203db5270adc7f89264f5deb1ae658f608adf7921a382c57ead6396a67a9465b",
+          "payload_hash": "7188eedc0a074d2f35629b9be24125ce9e1d847041897f7a5c7e646fd37d668c"
+        },
+        "effective_at": "2026-11-09T23:50:01.717443+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "bb2e9c3caf9975fd60ea5e2b139d2d5d34c8444562e06172bdc6aa75f7f0a337",
+            "payload_hash": "72407550631910529ea9d496a1200ff97a1aa29e8851666ba7bb24f21bd9fccb"
+          },
+          "score_route": {
+            "record_id": "d2d1b13227a8958c646906eaa0c7f3f026e8414815f25012ecccf44b85085ab2",
+            "payload_hash": "ce68638d85df54b7ec69c57866d2564255c5b3d48da80dc673c59f61e99547c4"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:50:01.717443+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      },
+      "premier_league": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "7decf51868053f6072b705fbf53cf6e10cff7393267ff2b998e10cb87992cbdd",
+          "payload_hash": "b20f0c8ef0f47797bc0d9c934b17d3db2338e5392e61a074141bcd1fcf7bfda9"
+        },
+        "effective_at": "2026-11-09T23:50:01.717443+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "f8958a36a92aae003a2f1a0db949f9fd15aa76967c6e33551224099e5d93fc1c",
+            "payload_hash": "ef02c30417edaa10b131fac07b596f27ff1e766da22205f015e55b12c144a20c"
+          },
+          "score_route": {
+            "record_id": "ccef0a0762a6664a2c0bc63353e0d2867a4bb7022dd2e3de809b43dfbcf1a9ca",
+            "payload_hash": "f2bc7510e7d62bbe8a860e2af5a1aa47ed60ce27bcd10317a0f5d041a66e1d4d"
+          },
+          "totals_route": null,
+          "clean_shot_route": {
+            "record_id": "7ee25b5b0022b2a7d68328b323fa0f4ec7dcb12ca6b16415389df3cbed42894d",
+            "payload_hash": "5bfc4dc48f355ba1437321ff467ca2703d68bf5f179553b31ef1159a392a7896"
+          }
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:50:01.717443+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      }
+    }
+  },
+  "latest_archived_issue": {
+    "issue": "26161",
+    "run_id": "20261107_201834_2f64c4a06238",
+    "generated_at": "2026-11-07T20:18:34.255157+08:00",
+    "updated_at": "2026-11-07T21:01:30.250483+08:00",
+    "state": "complete",
+    "match_count": 14,
+    "success_count": 14,
+    "blocked_count": 0,
+    "error_count": 0,
+    "execution_policy": "user_authorized_issue_market_trial_v1",
+    "model": "existing_lightweight_three_market_model",
+    "production_qualified": false,
+    "resume_requested": false,
+    "evidence_dir": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26161/20261107_201834_2f64c4a06238"
+  },
+  "latest_issue_evidence": {
+    "issue": "26161",
+    "run_id": "20261107_201834_2f64c4a06238",
+    "generated_at": "2026-11-07T20:18:34.255157+08:00",
+    "completed_at": "2026-11-07T21:01:30.250483+08:00",
+    "state": "complete",
+    "success_count": 14,
+    "unique_match_ids": 14,
+    "verified_source_pages": 42,
+    "fresh_source_and_frozen_decision_verification": "PASS",
+    "production_qualified": false,
+    "verification_path": "/Users/bytedance/trae_projects/europe_leagues/fourteen_matches/26161_refresh_verification.json",
+    "prediction_sha256": "25e75c3b11fc494e94759deea3da587bba55a37c92213b511ff0a5655501b610",
+    "actual_page_capture_range": [
+      "2026-11-07T20:20:41.864437+08:00",
+      "2026-11-07T21:00:50.472759+08:00"
+    ],
+    "experience_applied_count": 8,
+    "member_identity_unchanged": true
+  },
+  "delivery_receipt": {
+    "status": "accepted",
+    "accepted": true,
+    "confirmed": false,
+    "run_id": "20261107_184135_02b6d12b3140",
+    "sent_at": "2026-11-07T19:23:41.708010"
+  },
+  "changes": {
+    "issue": "26159",
+    "baseline_generated_at": "2026-11-05T19:19:30.014767+08:00",
+    "latest_generated_at": "2026-11-05T21:20:48.373064+08:00",
+    "latest_completed_at": "2026-11-05T21:43:58.035067+08:00",
+    "direction_flips": [],
+    "company_set_changes": [
+      1
+    ],
+    "notice": "修复后模型与公司样本口径可能变化；差值不能全部归因于盘口变动，不作为命中率提升证据。",
+    "changed_protection_slots": [
+      9,
+      11
+    ],
+    "previous_combinations": 3888,
+    "current_combinations": 1728
+  },
+  "code_regression": {
+    "tests": 2500,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "seconds": 689.964,
+    "failure_names": [],
+    "error_names": [],
+    "threads_at_suite_end": [],
+    "children_at_suite_end": [],
+    "suite_successful": true,
+    "shutdown_verified": true,
+    "worker_returncode": 0,
+    "owned_cleanup": {
+      "status": "complete",
+      "errors": [],
+      "parent_reaped": true
+    },
+    "tested_source": {
+      "sha256": "e342412394e418aa1761e6987a664cd1299ab3559a3d8168ba28153f50508675",
+      "files": 1183
+    },
+    "source_stable": true,
+    "status": "PASS"
+  },
+  "regression_scope": "current_source_full_regression_and_shutdown",
+  "decision_wiring": {
+    "implementation": "candidate_selection_ticket_consumption_inference_freeze_admission",
+    "report": "decision_design_20261107/field_gaps_completion_20261107.md",
+    "targeted_tests": 70,
+    "probability_model_changed": false,
+    "production_qualification_granted": false,
+    "expanded_targeted_tests": 112,
+    "full_regression_status": "PASS",
+    "full_regression": "decision_design_20261107/wiring_regression.json"
+  },
+  "decision_increment_audit": {
+    "report": "decision_design_20261107/report.md",
+    "full_regression": "decision_design_20261107/increment_regression.json",
+    "full_regression_status": "PASS",
+    "full_regression_tests": 2085,
+    "targeted_tests": 139,
+    "decision_schema": "selection_decision_v2",
+    "prematch_market_diagnostic_rows": 250,
+    "postkickoff_quote_exclusions": 7,
+    "increment_diagnostic_rows": 226,
+    "increment_coldstart_exclusions": 24,
+    "increment_probability_error": 0.0,
+    "prematch_context_model_consumed": false,
+    "lineup_training_and_cross_competition_increment": "pending_real_prematch_evidence_and_independent_walkforward",
+    "probability_model_changed": false,
+    "accuracy_improvement_claimed": false,
+    "production_qualification_granted": false
+  },
+  "market_process_observation": {
+    "report": "decision_design_20261107/report.md",
+    "inventory": "decision_design_20261107/market_process_inventory_final.json",
+    "collector_companion": "automatic_after_market_evidence_capture",
+    "targeted_tests": 57,
+    "new_boundary_tests": 13,
+    "full_regression": "decision_design_20261107/market_process_regression.json",
+    "full_regression_status": "PASS",
+    "full_regression_tests": 2098,
+    "training_targets": 257,
+    "reference_capture_cutoff_process_targets": 0,
+    "actual_inference_receipts": 22,
+    "process_available_at_inference_receipts": 19,
+    "process_available_at_inference_targets": 7,
+    "latest_baseline_recalculation_passed": 1,
+    "latest_baseline_dependency_conflicts": 9,
+    "actual_observation_record_id": "8dc5b93b-692f-470f-a700-41a5b8694d37",
+    "market_clock": "latest_actual_market_capture_completion",
+    "model_consumed": false,
+    "probability_model_changed": false,
+    "accuracy_improvement_claimed": false,
+    "production_qualification_granted": false
+  },
+  "historical_delivery_reverification": {
+    "status": "PASS",
+    "as_of": "2026-11-05T21:44:43.885677+08:00",
+    "meaning": "frozen membership, decisions, snapshots and pages re-read at original send time; no current freshness claim or network send"
+  },
+  "preserved_evidence_sha256": {
+    "fourteen_26159_latest_20261105.md": "13e3bc460edffffa1ceff5a39e0169899af4b32c62e5601f8ebd19f297869af7",
+    "fourteen_26159_latest_20261105.json": "143518cce677e91c27e2447773492ad15763b7231031fb9ad7878a1e141e6d27",
+    "fourteen_26159_latest_changes_20261105.md": "2cd2938e7c877fec5bf27f494a7ee5822d421abf0567758745124731163a3e9a",
+    "fourteen_26159_latest_changes_20261105.json": "ec3ec657968f9835ce2e63a8dec4bea967212bd105e2a31c00a3c019e7ec8967",
+    "collection_chain_repair_20261105.md": "01e6b2a7f43c39ad50dc1c210d6c788e61f9dab71e0dceec8f7e6dcf78384ba9",
+    "collection_chain_repair_20261105.json": "fada07d697d45035a2394b6b5c6f7d332592a7f8a24fcec000dbd570cb1f43d3",
+    "_research_archive/code_review_20261105/collection_chain/full_verification.json": "0b742be62e0519b73f373c92f01c20f0f050cf10b566b8f53d7ce135d346d50e",
+    "_research_archive/code_review_20261105/collection_chain/latest_delivery_verification.json": "04b744f5d115635d90d32f222af90684df12c848d6e160975007d9348b7cf99d",
+    "_research_archive/code_review_20261105/collection_chain/feishu_delivery.json": "79b7440ee11dc78c3b35a965db8b9ba1afb05e8398890263122b981e54ccd268",
+    "europe_leagues/fourteen_matches/26159_prediction.md": "f346ed6767f0a749f03a5642ff7a4b088f261698b43eb8041d6b4b1eb84341ec",
+    "europe_leagues/fourteen_matches/26159_prediction.json": "57325ec845bf62d19ac2c2e3902407d6fcc2c3c93df3fc5ca4fd1eb93806104b",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/AC米vs费伦茨.json": "3b4c5822048fd337c254dea2d4e5c75fa2483c17490b4ac0b6fca4e8b90e85d4",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_1.json": "80fc8ec6f70970a8a06dca0800d60a8c8f443f9058307d8188548a6a6bbd7964",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/安德莱vs萨茨堡.json": "c4100d41ad0760a7a3a299fb8d27eeaf383dc7bc530b19bcd6d89152452b36a5",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_2.json": "4546a8c869c00283db37903b12c1bb2dd541fa7d8b169bfe27bd8cac4a7687e0",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/水晶宫vs霍芬海.json": "1c36ceb4a533dc8e9afaa5bf96985caf932a23e3ded2ce34c55c2ef572471299",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_3.json": "e3fd42646c4a3958be1fe5603cca1f1c24ff333a640047013b4dde79e9d51dd4",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/利勒斯vs比尔森.json": "d9364ca26e2359083fed557bd29e934588638a1c0a75941b2c6be346b2b9e7ef",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_4.json": "efdb1b478418387ca99e4f231a8a1513c6a11e958b2f52bcedfa87eaa9441de2",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/奈梅亨vs奥莫尼.json": "b91c5b2358739adcb1d9ebc388e54d75f468ad2c938bc415e48de452bd926c56",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_5.json": "41f92984438eed584c2b382f3967668f0c9f3c4196b677511448676d661b11e1",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/社会vs里昂.json": "8c7df497a647b04d6f0b4b80f2afbdd878c4920aa0a4d3ed283507130afcc10f",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_6.json": "ab11cd096c4e85d329539fb0435c0b41d51af4fdb2159d45e97261606e71e35e",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/布拉格vs伯恩茅.json": "6fa821cbcd65c113f0f07f959b8c84eb445c1b46b6043fbd6735e4e9b8e570f4",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_7.json": "f19917f81f628a8fd96de63a3c5ba92c6e46010a85bc6864cef5ab4b8e9ff87e",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/索斯基vs比亚韦.json": "9ba5c1a7db50e1e255c76406139e05a234fc9ca04c49a4030c837925b54d1df3",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_8.json": "d57131a1d79c9976d8622cec99ad97ea16d92a0ad544b6a33a5baf696614ac36",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/阿尔克vs尤文.json": "b2e8261d1b7fab68dda87b591bb52086de5bf4ca6b1c71cf373d5f025e437653",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_9.json": "ca504d81a08d8ca8a53a5179455f707bd47a1b1aaf1778bc1f2f1bb1b1cb7c82",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/本菲卡vs波兹南.json": "ca6905dfba4a6e5bb7509ddae9005b36490e2ba9e356adb884b8e4840ec6b66e",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_10.json": "7feb2c2d2435fb05c87f1f5e6651c5bd109f4cae4d1e6f89a573e83ea3cfa12f",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/凯尔特vs贝西克.json": "ab08eb0626588b2e1d3b12560417043b290987a0a7435e866c52e3f030b2a360",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_11.json": "4eedca4026dd03a4b901142b4ee49a8dcce33f2882ec27db88a1786cc375eae3",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/塞尔塔vs圣吉联.json": "84fdbf143103266cc4d28149d6234b4e2ec49cb1352061c04b23baba0e7cda4e",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_12.json": "5726fec635f9572cfcd12d43318eeb5f306a61dddb8eac8528b80d943d34b311",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/勒沃vs马赛.json": "4b24676d6595e3f6d7ee71588e5a70ce70587b29cabdbc19ee97852e09d04620",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_13.json": "6ed45e4ef1c4031b7895c59ad7dfe9a8ea046e04c34cc825048ab23177284298",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/europa_league/桑德兰vs萨格勒.json": "39acff24230e13c6315e5daed0bd4e8d7fa944b2688a66a517901bfbe7113ade",
+    "europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45/decision_14.json": "b44cdb1d053b86818a5b86ed78a7931627659f5cbf7370b32603b877c7a0ceab"
+  },
+  "previous_code_regression": {
+    "tests_run": 1984,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "seconds": 501.2730856249982,
+    "successful": true,
+    "failure_details": [],
+    "error_details": [],
+    "skip_details": [
+      [
+        "test_okooo_browser.OkoooBrowserTest.test_fetch_okooo_odds_smoke",
+        "set OKOOO_BROWSER_E2E=1 to run Playwright smoke test"
+      ]
+    ]
+  },
+  "previous_archived_issue": {
+    "issue": "26159",
+    "run_id": "20261105_212048_d1c8cbc72b45",
+    "generated_at": "2026-11-05T21:20:48.373064+08:00",
+    "updated_at": "2026-11-05T21:43:58.035067+08:00",
+    "state": "complete",
+    "match_count": 14,
+    "success_count": 14,
+    "blocked_count": 0,
+    "error_count": 0,
+    "execution_policy": "user_authorized_issue_market_trial_v1",
+    "model": "existing_lightweight_three_market_model",
+    "production_qualified": false,
+    "resume_requested": false,
+    "evidence_dir": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26159/20261105_212048_d1c8cbc72b45"
+  },
+  "previous_issue_evidence": {
+    "issue": "26159",
+    "run_id": "20261105_212048_d1c8cbc72b45",
+    "generated_at": "2026-11-05T21:20:48.373064+08:00",
+    "completed_at": "2026-11-05T21:43:58.035067+08:00",
+    "state": "complete",
+    "success_count": 14,
+    "unique_match_ids": 14,
+    "verified_source_pages": 42,
+    "fresh_source_and_frozen_decision_verification": "PASS",
+    "production_qualified": false,
+    "card_payload_bytes": 13885,
+    "previous_ascii_payload_bytes": 23895,
+    "market_rows": {
+      "欧赔": {
+        "company_rows": 359,
+        "initial_and_final_rows": 359
+      },
+      "亚值": {
+        "company_rows": 343,
+        "initial_and_final_rows": 343
+      },
+      "大小球": {
+        "company_rows": 294,
+        "initial_and_final_rows": 294
+      }
+    },
+    "high_risk_slots": [
+      4,
+      11,
+      12
+    ]
+  },
+  "alias_binding_repair": {
+    "issue": "26161",
+    "slot": 13,
+    "related_checks": 22,
+    "failures": 0,
+    "errors": 0,
+    "source_layout_check": "PASS"
+  },
+  "previous_candidate_delivery_before_two_step_experience": {
+    "checked_at": "2026-11-05T22:37:00.389397+08:00",
+    "status": "READY",
+    "production_qualified": false,
+    "leagues": {
+      "bundesliga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "55328b2811ae547dc06f5bb0664c6daba1e4df6d1294f3f4766d9b213455af20",
+          "payload_hash": "4e785bced92c11d8a05fa9b0a1dcca62439997323b1e9e66b2ee87aaa12452cf"
+        },
+        "effective_at": "2026-11-05T21:42:11.015634+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "5e179d669730aae1b8d13459925ec23a56acb6206b18d5e167f4b4283e94eaac",
+            "payload_hash": "012553c9294df9ca79512762e3f03946ce9d8ff505c2ae4c03dfc4c15bdcca82"
+          },
+          "score_route": {
+            "record_id": "76b309b08e21e8a9b07bbfb5dc43c694868b5842eddc6195ce9c56e066e73b5b",
+            "payload_hash": "a14d1d7a1c9548de4c6b4b16621cb1cc997b013db1374a0c337aaa0d61024c03"
+          },
+          "totals_route": {
+            "record_id": "ba13c03eb705c7b8bd9294f9fffe290da56665e013741f6caa64fbcfb172bb91",
+            "payload_hash": "b9de6000e5ae87812c6f453039c04cf65b5edc45a0dd0f312c41187182fd54d1"
+          },
+          "clean_shot_route": null
+        }
+      },
+      "la_liga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "6d024ef0d1a6b618a041fcab1bf4acbcaf4241fc8ec4b3d32c000e0e75665482",
+          "payload_hash": "c49f3770a861093ad0d8e87386885d46cac4d993a8bbcf4e7e327a96e7da8080"
+        },
+        "effective_at": "2026-11-05T21:42:11.015634+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "27e185fe91dd041a4e9c1fd4d38dd60b7a0d1f255f7238e53b1080bec00d5cba",
+            "payload_hash": "d0c0a9d454d211ce51141efbaa8ce0dd244f9700dc2b585bb4cfbf7c670cacd8"
+          },
+          "score_route": {
+            "record_id": "4065b4532757e4caec4e0c2300d9ddbee161b7a404c61a2ee9a2cf0cb1033689",
+            "payload_hash": "9ae607eef6474e58663e821f1ed15a4aff85b8318254b199e91f9f7f8f4c2b56"
+          },
+          "totals_route": {
+            "record_id": "a76f80d7c9375a00c7367de77d9736253575373440700241c4988e9013c9ce77",
+            "payload_hash": "917c995c4aa3b8eabc1950510ecd60f02ac443f84763fe2145be4fe3feec4882"
+          },
+          "clean_shot_route": null
+        }
+      },
+      "serie_a": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "7734b5f570d0a63f7b13c54fa1c522d71cbf762187df2fe55d3b4831996099d7",
+          "payload_hash": "9e2de00b80e804dca77f2f78c655c0cfd0b2b176edab69be7d81315419c2276f"
+        },
+        "effective_at": "2026-11-05T21:42:11.015634+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "7e8ed41b9b5771b1f089c93864c9f83ba60e1a2fa59b8de7fd37d278fefe5c73",
+            "payload_hash": "1815a7a61b885b5fc096ea5521c1ef81385bf402ee558edbd7ef1e21432dc213"
+          },
+          "score_route": {
+            "record_id": "a41214cab52e243ebaf040597306aac27bb05f052eee537ba046f9a327de04ba",
+            "payload_hash": "d46ce9576a1866d5326ace206f8d90ed26ec6ca4a92ccc433d4d179952c41e3c"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        }
+      },
+      "ligue_1": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "01650fd796d00cb30202be1c961b21f4126e301e43bc2ccbdc7635b5ee2c2017",
+          "payload_hash": "3f772936283f1a171538973911c65e990eaee9948d7f31de55dbf29fc790f0aa"
+        },
+        "effective_at": "2026-11-05T21:42:11.015634+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "3d9aa4ee514b4698423a1a250ccca409ddaf860739dee3b3ea69d4d4176043cc",
+            "payload_hash": "0d012baef0cbfea90f99852efddc1a175eb2a19392f3a3b6436a49f7b547bacc"
+          },
+          "score_route": {
+            "record_id": "d2d1b13227a8958c646906eaa0c7f3f026e8414815f25012ecccf44b85085ab2",
+            "payload_hash": "ce68638d85df54b7ec69c57866d2564255c5b3d48da80dc673c59f61e99547c4"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        }
+      },
+      "premier_league": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "f04999988fac7ace4036ecc397aa588da2b837d28e79f723d7d8c1881b8a6c69",
+          "payload_hash": "50c4fac18c5bd5f3f6ddaf3749a535027cdfc25decdf3f4ae1d70877f17a8ff2"
+        },
+        "effective_at": "2026-11-05T21:42:11.015634+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "ffaab19db2a534d7cb99be50d9197135b41da54f1863464379a76599d3a04401",
+            "payload_hash": "1e85bff256766e5b0b71c405b5f4dfaf2dbda26c5af2cda4bda9ab5750a87d7c"
+          },
+          "score_route": {
+            "record_id": "ccef0a0762a6664a2c0bc63353e0d2867a4bb7022dd2e3de809b43dfbcf1a9ca",
+            "payload_hash": "f2bc7510e7d62bbe8a860e2af5a1aa47ed60ce27bcd10317a0f5d041a66e1d4d"
+          },
+          "totals_route": null,
+          "clean_shot_route": {
+            "record_id": "a75be723994a04b487a47e02e4475115e0eb60b75435f6eb128e6d3744fd3841",
+            "payload_hash": "bc701d4cbe86f5dbcfb680d5fae215f2c63e1203577b79d8e945604a10be343a"
+          }
+        }
+      }
+    }
+  },
+  "two_step_experience": {
+    "enabled": true,
+    "effective_at": "2026-11-07T20:00:55+08:00",
+    "authorization": "用户：直接应用进去这些也算是经验 不合理后面再调",
+    "maximum_migration": 0.005,
+    "production_qualified": false,
+    "related_tests": {
+      "count": 62,
+      "status": "PASS",
+      "command_id": "81fee102387bc1b853689b82bc577f0a"
+    },
+    "report": "../../decision_design_20261107/report.md",
+    "evidence": "../../decision_design_20261107/asian_two_step_analysis_20261107.json",
+    "original_26161_unchanged": true,
+    "full_regression": {
+      "status": "PASS",
+      "count": 2159,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1,
+      "seconds": 552.365,
+      "exit_code": 0,
+      "normal_exit": true,
+      "command_id": "800650aed1e76f5c1abc3d9eae4136a2",
+      "command": "PYTHONDONTWRITEBYTECODE=1 ../.venv/bin/python3 -B -m unittest discover -s . -p test_*.py",
+      "source_fingerprints_unchanged": true,
+      "completed_at": "2026-11-07T20:13:48.225104+08:00",
+      "test_warning": "sqlite3 ResourceWarning for one unclosed connection was logged; no test failure"
+    },
+    "latest_issue_refresh": {
+      "run_id": "20261107_201834_2f64c4a06238",
+      "applied_count": 8,
+      "applied_slots": [
+        3,
+        5,
+        7,
+        8,
+        9,
+        11,
+        12,
+        14
+      ],
+      "report": "../fourteen_matches/26161_latest_changes.md"
+    }
+  },
+  "previous_26161_completed_refresh": {
+    "archived_issue": {
+      "issue": "26161",
+      "run_id": "20261107_184135_02b6d12b3140",
+      "generated_at": "2026-11-07T18:41:35.527311+08:00",
+      "updated_at": "2026-11-07T19:23:27.618940+08:00",
+      "state": "complete",
+      "match_count": 14,
+      "success_count": 14,
+      "blocked_count": 0,
+      "error_count": 0,
+      "execution_policy": "user_authorized_issue_market_trial_v1",
+      "model": "existing_lightweight_three_market_model",
+      "production_qualified": false,
+      "resume_requested": false,
+      "evidence_dir": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26161/20261107_184135_02b6d12b3140"
+    },
+    "evidence": {
+      "issue": "26161",
+      "run_id": "20261107_184135_02b6d12b3140",
+      "generated_at": "2026-11-07T18:41:35.527311+08:00",
+      "completed_at": "2026-11-07T19:23:27.618940+08:00",
+      "state": "complete",
+      "success_count": 14,
+      "unique_match_ids": 14,
+      "verified_source_pages": 42,
+      "fresh_source_and_frozen_decision_verification": "PASS",
+      "production_qualified": false,
+      "verification_path": "/Users/bytedance/trae_projects/europe_leagues/fourteen_matches/26161_verification.json",
+      "prediction_sha256": "0a816f2ff0c3c13a890f63d71a22ca3de5c0095157c642fe363506ca7ab3b4eb",
+      "alias_binding_sides": [
+        "home_team",
+        "away_team"
+      ],
+      "source_capture_times_preserved": true
+    },
+    "backup_json": "/Users/bytedance/trae_projects/europe_leagues/.okooo-scraper/snapshots/runtime_only/trial_runs/26161/20261107_201834_2f64c4a06238/previous_26161_prediction.json",
+    "backup_sha256": "0a816f2ff0c3c13a890f63d71a22ca3de5c0095157c642fe363506ca7ab3b4eb"
+  },
+  "delivery_receipt_scope": "previous_26161_20261107_184135_02b6d12b3140_only",
+  "prediction_block_repair": {
+    "state": "complete",
+    "counts": {
+      "already_started_not_repredicted": 1,
+      "refreshed_candidate_complete": 14
+    },
+    "report": "/Users/bytedance/trae_projects/prediction_block_repair_20261107.json",
+    "checked_at": "2026-11-07T22:36:21.054030+08:00"
+  },
+  "feishu_three_scores": {
+    "enabled": true,
+    "score_count": 3,
+    "regression_report": "/Users/bytedance/trae_projects/feishu_three_scores_regression_20261107.json",
+    "delivery_report": "/Users/bytedance/trae_projects/five_leagues_2200_feishu_three_scores_20261107.json",
+    "accepted": true
+  },
+  "prematch_three_scores_reload": {
+    "checked_at": "2026-11-07T23:02:59.019905+08:00",
+    "presentation_reload_at_send": true,
+    "score_count": 3,
+    "report": "/Users/bytedance/trae_projects/prematch_three_scores_repair_20261107.json",
+    "accepted": true
+  },
+  "previous_candidate_delivery_before_current_joint": {
+    "checked_at": "2026-11-07T20:07:35.402650+08:00",
+    "status": "READY",
+    "production_qualified": false,
+    "leagues": {
+      "bundesliga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "1f03329168a09bc589c676dc651b2eec5714c1af2e42721af002b6efe361ac4c",
+          "payload_hash": "c9260447c900c6a12b043cefd9fe67e053ef5c9ebab098f2b69aeb4e7ca516c6"
+        },
+        "effective_at": "2026-11-07T20:03:57.575514+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "dda4006946c1b1a06b1c59e3e23562caaea71723377b3917fc031490c3fd9363",
+            "payload_hash": "36797e974bad852e4a85d72f43fc92199b7f811e3d52dee441ef704ceae79bf3"
+          },
+          "score_route": {
+            "record_id": "76b309b08e21e8a9b07bbfb5dc43c694868b5842eddc6195ce9c56e066e73b5b",
+            "payload_hash": "a14d1d7a1c9548de4c6b4b16621cb1cc997b013db1374a0c337aaa0d61024c03"
+          },
+          "totals_route": {
+            "record_id": "ba13c03eb705c7b8bd9294f9fffe290da56665e013741f6caa64fbcfb172bb91",
+            "payload_hash": "b9de6000e5ae87812c6f453039c04cf65b5edc45a0dd0f312c41187182fd54d1"
+          },
+          "clean_shot_route": null
+        }
+      },
+      "la_liga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "61a800274cfa564bda60ed2ebe2a24fffdc77ccb46f7b04b6a213d3f9e23483f",
+          "payload_hash": "8f7c1593b0b53139d6eb02ce7b919666eca42aea847135ed4d69479c2fa5eaa8"
+        },
+        "effective_at": "2026-11-07T20:03:57.575514+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "e9e2608b514724db4746f6ef51fa3858d9bcd701788bc6bd569d37e82571ef99",
+            "payload_hash": "e0b4f779bfadafe45304e5cd47b584224a5e56bd8636cd2d5600b9dbdd6eeea6"
+          },
+          "score_route": {
+            "record_id": "4065b4532757e4caec4e0c2300d9ddbee161b7a404c61a2ee9a2cf0cb1033689",
+            "payload_hash": "9ae607eef6474e58663e821f1ed15a4aff85b8318254b199e91f9f7f8f4c2b56"
+          },
+          "totals_route": {
+            "record_id": "a76f80d7c9375a00c7367de77d9736253575373440700241c4988e9013c9ce77",
+            "payload_hash": "917c995c4aa3b8eabc1950510ecd60f02ac443f84763fe2145be4fe3feec4882"
+          },
+          "clean_shot_route": null
+        }
+      },
+      "serie_a": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "cdb54626c6733058f7bec4aa01064ba532db10e1f18fac421c4c6f325ced5a39",
+          "payload_hash": "7cb299b0746cfae45e107351ca24f16b6213d23c6c35f9f29b8b42a8c596cb77"
+        },
+        "effective_at": "2026-11-07T20:03:57.575514+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "57e60dcadd9d5036f09d31ef45ff9c65b74e0a9d07324097c72b38e5a8a479f9",
+            "payload_hash": "9bd3e6d5540c012250eaca3c7813c2d9005ce5e63a6f644fe227925f8e1da4ef"
+          },
+          "score_route": {
+            "record_id": "a41214cab52e243ebaf040597306aac27bb05f052eee537ba046f9a327de04ba",
+            "payload_hash": "d46ce9576a1866d5326ace206f8d90ed26ec6ca4a92ccc433d4d179952c41e3c"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        }
+      },
+      "ligue_1": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "3f032cf483b07b687a06d8e2408d07fcfb2aff6ac26316c28662c00a5f6ebb5f",
+          "payload_hash": "d63af13fc8d567ed6aeb5731ca4e88b395a33ad6aae39068d55c796005436d59"
+        },
+        "effective_at": "2026-11-07T20:03:57.575514+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "df0b2a66fe453d58fceca78175778022812393b89abe9c884c7d45fae77ba1d2",
+            "payload_hash": "06cff221f70b8f4896d1723a3e510ff2e45033d952186f8fbcf35a367fe83035"
+          },
+          "score_route": {
+            "record_id": "d2d1b13227a8958c646906eaa0c7f3f026e8414815f25012ecccf44b85085ab2",
+            "payload_hash": "ce68638d85df54b7ec69c57866d2564255c5b3d48da80dc673c59f61e99547c4"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        }
+      },
+      "premier_league": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "5995d632f4110dd83575f1f4aca0a88dfcecc65006b588aa8cdc18a3ea225513",
+          "payload_hash": "3ca925278a09c6e2a21802e57e436a5ec13bdee5cd1cb9101defd4bcd0a9146c"
+        },
+        "effective_at": "2026-11-07T20:03:57.575514+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "2de1c04ec80ce9392e0f139f61dbf10137d14c86d3c68b2b425ab57369b039f9",
+            "payload_hash": "9181f8e7f129f80b099fc533540ba1ef6d8a01189db793398b097666b2f15202"
+          },
+          "score_route": {
+            "record_id": "ccef0a0762a6664a2c0bc63353e0d2867a4bb7022dd2e3de809b43dfbcf1a9ca",
+            "payload_hash": "f2bc7510e7d62bbe8a860e2af5a1aa47ed60ce27bcd10317a0f5d041a66e1d4d"
+          },
+          "totals_route": null,
+          "clean_shot_route": {
+            "record_id": "a778e0726080e89ab52d5d0c29df80d0c292e801fafec9095fc61085fec07eb5",
+            "payload_hash": "942a8e3692795dc34e9f690f1b824d2cc81753657bb54e44806cd1ce7b4a144b"
+          }
+        }
+      }
+    }
+  },
+  "current_prediction_chain": {
+    "schema": "current_joint_score_totals_v2",
+    "status": "PASS",
+    "full_regression_pending": false,
+    "full_regression": "_research_archive/score_distribution_20261109/unused_legacy_cleanup_regression.json",
+    "verification": "_research_archive/score_distribution_20261109/current_chain_v2_verification.json",
+    "model_verification": "_research_archive/score_distribution_20261109/current_chain_v2_model_verification.json",
+    "inspection": "_research_archive/score_distribution_20261109/unused_legacy_cleanup_inspection.json",
+    "effective_at": "2026-11-09T23:50:01.717443+08:00",
+    "synthetic_league_line_checks": 25,
+    "selected_actual_models_checked": 5,
+    "legacy_receipts_verified": 154,
+    "channel_checks": {
+      "public_card_scheduler": "PASS",
+      "frozen_queue_and_local_delivery": "PASS",
+      "client_override_and_production_gate": "PASS",
+      "external_message_sent": false,
+      "screenshot_html_same_projection": "PASS"
+    },
+    "historical_receipts_modified": false,
+    "scheduler_observation": "_research_archive/score_distribution_20261109/current_chain_v2_scheduler.json",
+    "accuracy_gain_evaluated": false,
+    "production_qualified": false,
+    "cleanup": {
+      "bytecode_removed": 0,
+      "cache_directories_removed": 0,
+      "scope": "governed_application_sources_only"
+    }
+  },
+  "totals_experience": {
+    "schema": "league_totals_experience_v1",
+    "enabled": true,
+    "effective_at": "2026-11-09T19:56:27+08:00",
+    "maximum_migration": 0.005,
+    "authorization": "user_direct_league_kelly_totals_experience_20261109",
+    "source_sha256": "20894741fcb37eb30e449d665adab97c122536b52037b095fca8faf3d9c1b11b",
+    "statistical_validation": false,
+    "production_qualified": false
+  },
+  "previous_candidate_delivery_before_current_joint_v2": {
+    "checked_at": "2026-11-09T23:06:03.515109+08:00",
+    "status": "READY",
+    "production_qualified": false,
+    "leagues": {
+      "bundesliga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "2526cf5c7d3acaa4a2c8c31eeb75cbd271347c5ee2355df4eaaedeb7ebb57d5d",
+          "payload_hash": "29ce00818988106544b67666d4ff68901d52a783c9d7e6d60aae03492f808522"
+        },
+        "effective_at": "2026-11-09T23:05:42.519901+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "7e54e41ac28f1787b51d401342855717f3bad644ec5df6354b8446b805ff08da",
+            "payload_hash": "d4559626305029528bca84f1ce34f1d8cc9552d9481365d82f53513b011d00d2"
+          },
+          "score_route": {
+            "record_id": "76b309b08e21e8a9b07bbfb5dc43c694868b5842eddc6195ce9c56e066e73b5b",
+            "payload_hash": "a14d1d7a1c9548de4c6b4b16621cb1cc997b013db1374a0c337aaa0d61024c03"
+          },
+          "totals_route": {
+            "record_id": "ba13c03eb705c7b8bd9294f9fffe290da56665e013741f6caa64fbcfb172bb91",
+            "payload_hash": "b9de6000e5ae87812c6f453039c04cf65b5edc45a0dd0f312c41187182fd54d1"
+          },
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:05:42.519901+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v1"
+        }
+      },
+      "la_liga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "6103e2b175161722f7ab027ed969d0feded5a195b7906b6bb70c3936cdf4ec78",
+          "payload_hash": "b61ab342c730c338a3242506eba18628856ed8b6322ab37bcbbdef2f3026b708"
+        },
+        "effective_at": "2026-11-09T23:05:42.519901+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "ba664179ee92915dcd87e9ca5da61cda92e22ef38d37cbf6ca82b3ac42315571",
+            "payload_hash": "8e0a3b2c91b2defd50f9ab6713d44dd10c948a89aecb74a7e3acce69572a0f11"
+          },
+          "score_route": {
+            "record_id": "4065b4532757e4caec4e0c2300d9ddbee161b7a404c61a2ee9a2cf0cb1033689",
+            "payload_hash": "9ae607eef6474e58663e821f1ed15a4aff85b8318254b199e91f9f7f8f4c2b56"
+          },
+          "totals_route": {
+            "record_id": "a76f80d7c9375a00c7367de77d9736253575373440700241c4988e9013c9ce77",
+            "payload_hash": "917c995c4aa3b8eabc1950510ecd60f02ac443f84763fe2145be4fe3feec4882"
+          },
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:05:42.519901+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v1"
+        }
+      },
+      "serie_a": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "c7c72a5448f45430a73b9dbdb806b86056f68ca9dc44276e1a6e04f86f7046a1",
+          "payload_hash": "e536c330f5f6155126ae1db76487eb9d7d29c0b03e2f131444bb3f362d687328"
+        },
+        "effective_at": "2026-11-09T23:05:42.519901+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "4602d4b6a20a33ada0fde889dc23776610e483a678fee00c4f6d7fbcb36a4aaa",
+            "payload_hash": "9f74099bc7d766af20876eae7aa00a2e439d9178be6a525197164b7638992c9f"
+          },
+          "score_route": {
+            "record_id": "a41214cab52e243ebaf040597306aac27bb05f052eee537ba046f9a327de04ba",
+            "payload_hash": "d46ce9576a1866d5326ace206f8d90ed26ec6ca4a92ccc433d4d179952c41e3c"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:05:42.519901+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v1"
+        }
+      },
+      "ligue_1": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "6228c7adefeb2879440297895def9f7b4a6ced439b26cfd33647138681463a69",
+          "payload_hash": "f4c0dc34f37f2e16224b4e6148ae7a90ad4dbf11a9919d3c1dc2ce2e0cb24236"
+        },
+        "effective_at": "2026-11-09T23:05:42.519901+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "bb2e9c3caf9975fd60ea5e2b139d2d5d34c8444562e06172bdc6aa75f7f0a337",
+            "payload_hash": "72407550631910529ea9d496a1200ff97a1aa29e8851666ba7bb24f21bd9fccb"
+          },
+          "score_route": {
+            "record_id": "d2d1b13227a8958c646906eaa0c7f3f026e8414815f25012ecccf44b85085ab2",
+            "payload_hash": "ce68638d85df54b7ec69c57866d2564255c5b3d48da80dc673c59f61e99547c4"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:05:42.519901+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v1"
+        }
+      },
+      "premier_league": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "6ee3d7a9b5689d41ec895b99b5c92b64d93b64004249e80d5ce452d6e0c10ea1",
+          "payload_hash": "4654c2bf0d17c9811b957355d0faa249e4523860179f1e588efe6cd1dfd9147f"
+        },
+        "effective_at": "2026-11-09T23:05:42.519901+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "f8958a36a92aae003a2f1a0db949f9fd15aa76967c6e33551224099e5d93fc1c",
+            "payload_hash": "ef02c30417edaa10b131fac07b596f27ff1e766da22205f015e55b12c144a20c"
+          },
+          "score_route": {
+            "record_id": "ccef0a0762a6664a2c0bc63353e0d2867a4bb7022dd2e3de809b43dfbcf1a9ca",
+            "payload_hash": "f2bc7510e7d62bbe8a860e2af5a1aa47ed60ce27bcd10317a0f5d041a66e1d4d"
+          },
+          "totals_route": null,
+          "clean_shot_route": {
+            "record_id": "7ee25b5b0022b2a7d68328b323fa0f4ec7dcb12ca6b16415389df3cbed42894d",
+            "payload_hash": "5bfc4dc48f355ba1437321ff467ca2703d68bf5f179553b31ef1159a392a7896"
+          }
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:05:42.519901+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v1"
+        }
+      }
+    }
+  },
+  "previous_prediction_chain_v1": {
+    "schema": "current_joint_score_totals_v1",
+    "full_regression_pending": false,
+    "accuracy_gain_evaluated": false,
+    "production_qualified": false,
+    "verification": "_research_archive/score_distribution_20261109/current_chain_verification.json",
+    "research_entry": "scripts/research/research_current_prediction_chain.py",
+    "status": "VERIFIED",
+    "effective_at": "2026-11-09T23:05:42.519901+08:00",
+    "specialized_checks": 31,
+    "existing_specialized_tests": 98,
+    "legacy_receipts_verified": 154,
+    "scheduler_source_current": true,
+    "regression": "_research_archive/score_distribution_20261109/current_chain_regression.json"
+  },
+  "previous_candidate_delivery_before_legacy_cleanup": {
+    "checked_at": "2026-11-09T23:33:43.547454+08:00",
+    "status": "READY",
+    "production_qualified": false,
+    "leagues": {
+      "bundesliga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "b965a1adaace8d6badd4067c8abe8ce842e21d03c2d702c1ec9167d3cf4639cd",
+          "payload_hash": "5a0884b3465156653d1f5676af4638e386bbc7bdf1300faa6f359d00f9459287"
+        },
+        "effective_at": "2026-11-09T23:33:43.116259+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "7e54e41ac28f1787b51d401342855717f3bad644ec5df6354b8446b805ff08da",
+            "payload_hash": "d4559626305029528bca84f1ce34f1d8cc9552d9481365d82f53513b011d00d2"
+          },
+          "score_route": {
+            "record_id": "76b309b08e21e8a9b07bbfb5dc43c694868b5842eddc6195ce9c56e066e73b5b",
+            "payload_hash": "a14d1d7a1c9548de4c6b4b16621cb1cc997b013db1374a0c337aaa0d61024c03"
+          },
+          "totals_route": {
+            "record_id": "ba13c03eb705c7b8bd9294f9fffe290da56665e013741f6caa64fbcfb172bb91",
+            "payload_hash": "b9de6000e5ae87812c6f453039c04cf65b5edc45a0dd0f312c41187182fd54d1"
+          },
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:33:43.116259+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      },
+      "la_liga": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "f56524d5ecb2cc67eff658bb30b3be8c978d533725393881ff8775eef41f43ca",
+          "payload_hash": "0f6bf57725a90e56e1e00a3406f32447da64cf99e4e729466bc277f470edf959"
+        },
+        "effective_at": "2026-11-09T23:33:43.116259+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "ba664179ee92915dcd87e9ca5da61cda92e22ef38d37cbf6ca82b3ac42315571",
+            "payload_hash": "8e0a3b2c91b2defd50f9ab6713d44dd10c948a89aecb74a7e3acce69572a0f11"
+          },
+          "score_route": {
+            "record_id": "4065b4532757e4caec4e0c2300d9ddbee161b7a404c61a2ee9a2cf0cb1033689",
+            "payload_hash": "9ae607eef6474e58663e821f1ed15a4aff85b8318254b199e91f9f7f8f4c2b56"
+          },
+          "totals_route": {
+            "record_id": "a76f80d7c9375a00c7367de77d9736253575373440700241c4988e9013c9ce77",
+            "payload_hash": "917c995c4aa3b8eabc1950510ecd60f02ac443f84763fe2145be4fe3feec4882"
+          },
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:33:43.116259+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      },
+      "serie_a": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "b56270a5493d3982ac1fe386fcf88ffc0139266151bd1c787f9ca285268a01fb",
+          "payload_hash": "409cd6c92a956eab4372248429a750fb33bdb1bc67ae1b35472ae2f0a70a1d3c"
+        },
+        "effective_at": "2026-11-09T23:33:43.116259+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "4602d4b6a20a33ada0fde889dc23776610e483a678fee00c4f6d7fbcb36a4aaa",
+            "payload_hash": "9f74099bc7d766af20876eae7aa00a2e439d9178be6a525197164b7638992c9f"
+          },
+          "score_route": {
+            "record_id": "a41214cab52e243ebaf040597306aac27bb05f052eee537ba046f9a327de04ba",
+            "payload_hash": "d46ce9576a1866d5326ace206f8d90ed26ec6ca4a92ccc433d4d179952c41e3c"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:33:43.116259+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      },
+      "ligue_1": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "d03543aedc12fbbcaa0611ba4d1dba9f7dcb14900fcad8d8714cf8e27f72b55b",
+          "payload_hash": "7fdb04ba1b40bfd9b426093e329154a1c4981f140cecd55025669f964b44ce4e"
+        },
+        "effective_at": "2026-11-09T23:33:43.116259+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "bb2e9c3caf9975fd60ea5e2b139d2d5d34c8444562e06172bdc6aa75f7f0a337",
+            "payload_hash": "72407550631910529ea9d496a1200ff97a1aa29e8851666ba7bb24f21bd9fccb"
+          },
+          "score_route": {
+            "record_id": "d2d1b13227a8958c646906eaa0c7f3f026e8414815f25012ecccf44b85085ab2",
+            "payload_hash": "ce68638d85df54b7ec69c57866d2564255c5b3d48da80dc673c59f61e99547c4"
+          },
+          "totals_route": null,
+          "clean_shot_route": null
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:33:43.116259+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      },
+      "premier_league": {
+        "authorized": true,
+        "delivery_ready": true,
+        "production_qualified": false,
+        "authorization": {
+          "record_id": "2ac0dfec53253f5e6a779b5e175a1ceb4b5fd70a20bd9d011a1611acfb7d6b24",
+          "payload_hash": "3957126861a88613737d2d7c067947fde9be9074401b242c6a4df9c5a455667c"
+        },
+        "effective_at": "2026-11-09T23:33:43.116259+08:00",
+        "routes": {
+          "direction_route": {
+            "record_id": "f8958a36a92aae003a2f1a0db949f9fd15aa76967c6e33551224099e5d93fc1c",
+            "payload_hash": "ef02c30417edaa10b131fac07b596f27ff1e766da22205f015e55b12c144a20c"
+          },
+          "score_route": {
+            "record_id": "ccef0a0762a6664a2c0bc63353e0d2867a4bb7022dd2e3de809b43dfbcf1a9ca",
+            "payload_hash": "f2bc7510e7d62bbe8a860e2af5a1aa47ed60ce27bcd10317a0f5d041a66e1d4d"
+          },
+          "totals_route": null,
+          "clean_shot_route": {
+            "record_id": "7ee25b5b0022b2a7d68328b323fa0f4ec7dcb12ca6b16415389df3cbed42894d",
+            "payload_hash": "5bfc4dc48f355ba1437321ff467ca2703d68bf5f179553b31ef1159a392a7896"
+          }
+        },
+        "joint_projection_policy": {
+          "effective_at": "2026-11-09T23:33:43.116259+08:00",
+          "production_qualified": false,
+          "schema": "current_joint_score_totals_v2"
+        }
+      }
+    }
+  },
+  "unused_legacy_cleanup": {
+    "status": "PASS",
+    "removed": [
+      "unused_current_joint_v1_projection",
+      "totals_experience_independent_reconstruction_and_quote_fallback"
+    ],
+    "retained": {
+      "historical_receipts": 154,
+      "historical_paired_adjustments": 44,
+      "historical_baseline_totals_required": 41
+    },
+    "current_frozen_inference_versions": {
+      "absent": 154
+    },
+    "v1_actual_inference_receipts": 0,
+    "old_receipts_modified": false,
+    "accuracy_evaluated": false,
+    "current_v2_no_change_checks": [
+      {
+        "league": "premier_league",
+        "line": 2.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "premier_league",
+        "line": 2.5,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "premier_league",
+        "line": 2.75,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "premier_league",
+        "line": 3.0,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "premier_league",
+        "line": 3.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "la_liga",
+        "line": 2.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "la_liga",
+        "line": 2.5,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "la_liga",
+        "line": 2.75,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "la_liga",
+        "line": 3.0,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "la_liga",
+        "line": 3.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "serie_a",
+        "line": 2.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "serie_a",
+        "line": 2.5,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "serie_a",
+        "line": 2.75,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "serie_a",
+        "line": 3.0,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "serie_a",
+        "line": 3.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "bundesliga",
+        "line": 2.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "bundesliga",
+        "line": 2.5,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "bundesliga",
+        "line": 2.75,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "bundesliga",
+        "line": 3.0,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "bundesliga",
+        "line": 3.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "ligue_1",
+        "line": 2.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "ligue_1",
+        "line": 2.5,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "ligue_1",
+        "line": 2.75,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "ligue_1",
+        "line": 3.0,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      },
+      {
+        "league": "ligue_1",
+        "line": 3.25,
+        "over_delta_matches_before_deletion": true,
+        "marginals_and_mean_coherent": true
+      }
+    ],
+    "current_v2_no_change_count": 25,
+    "source_deletion_checks": {
+      "v1_function_and_constant_absent": true,
+      "independent_totals_matrix_and_poisson_quote_fallback_absent": true,
+      "upstream_matrix_is_required_keyword": true
+    },
+    "regression": "_research_archive/score_distribution_20261109/unused_legacy_cleanup_regression.json",
+    "bytecode_cleanup": {
+      "files": 0,
+      "directories": 0
+    }
+  },
+  "engineering_collaboration_spec": {
+    "date": "2026-11-26",
+    "status": "SPEC_ONLY_HOST_DRIVEN",
+    "in_project_runner": false,
+    "external_model_cli_required": false,
+    "authentication_required": false,
+    "host": "TRAE acts as workflow coordinator and plays the three roles in independent contexts",
+    "spec_root": "engineering",
+    "roles": [
+      "engineering/roles/developer_agent.md",
+      "engineering/roles/tester_agent.md",
+      "engineering/roles/reviewer_agent.md"
+    ],
+    "contracts": [
+      "engineering/contracts/workflow_contract.schema.json",
+      "engineering/contracts/task_example.json"
+    ],
+    "acceptance": [
+      "engineering/acceptance/test_catalog.json",
+      "engineering/acceptance/acceptance_gates.md",
+      "engineering/acceptance/verification_commands.md"
+    ],
+    "test_catalog_modules": 164,
+    "test_catalog_status": "DESIGNED_NOT_EXECUTED",
+    "formal_commands_in_catalog": 43,
+    "retired_runner_entries": [
+      "app/engineering_agents.py",
+      "harness/engineering_agents.py",
+      "test_engineering_agents.py",
+      "config/engineering_task.example.json"
+    ],
+    "history_dir": "engineering/history",
+    "current_doc": "docs/ENGINEERING_AGENTS_CURRENT.md",
+    "history_evidence_note": "Runner-era test counts and source fingerprints (2026-11-25) are sealed under engineering/history and do not certify the current source."
+  },
+  "retired_engineering_runner_host_20261125": {
+    "date": "2026-11-25",
+    "retired_at": "2026-11-26",
+    "status": "RETIRED_HISTORICAL_EVIDENCE",
+    "schema_version": "engineering_scheduler_v1",
+    "backend": "host",
+    "entry": "python -m app.engineering_agents",
+    "external_model_cli_required": false,
+    "authentication_required": false,
+    "host_required": true,
+    "interface_ready": true,
+    "independent_host_review_executed": true,
+    "model_seven_stage_task_executed": false,
+    "periodic_job_registered": false,
+    "waiting_status": "WAITING_ROLE",
+    "controller_tests": 38,
+    "focused_tests": 51,
+    "full_tests": 2422,
+    "source": {
+      "sha256": "22730a54a5944c56612beba267b61a72b81f89aa0d370367ec40f10dcab9ef96",
+      "files": 1182
+    },
+    "qa_evidence": "../engineering/history/engineering_agents_host_qa_20261125.json",
+    "regression_evidence": "../engineering/history/engineering_agents_host_regression_20261125.json",
+    "verification_evidence": "../engineering/history/engineering_agents_host_verification_20261125.json",
+    "implementation_report": "../engineering/history/engineering_agents_host_20261125.md"
+  },
+  "previous_engineering_agents_cli_20261125": {
+    "date": "2026-11-25",
+    "retired_at": "2026-11-26",
+    "status": "RETIRED_HISTORICAL_EVIDENCE",
+    "schema_version": "engineering_scheduler_v1",
+    "entry": "python -m app.engineering_agents",
+    "backend": "claude",
+    "authenticated": false,
+    "ready": false,
+    "model_agents_executed": false,
+    "periodic_job_registered": false,
+    "controller_tests": 30,
+    "focused_tests": 82,
+    "full_tests": 2414,
+    "source": {
+      "sha256": "556669451e976b9d490c83d63bbacbfe23ac00ad674974401da3e0c4f66f23fb",
+      "files": 1182
+    },
+    "qa_evidence": "../engineering/history/engineering_agents_qa_20261125.json",
+    "regression_evidence": "../engineering/history/engineering_agents_regression_20261125.json",
+    "verification_evidence": "../engineering/history/engineering_agents_verification_20261125.json",
+    "implementation_report": "../engineering/history/engineering_agents_integration_20261125.md"
+  }
+}

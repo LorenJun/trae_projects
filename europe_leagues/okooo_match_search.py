@@ -46,7 +46,7 @@ def search_okooo_match(team1_name, team2_name, league_name=None):
             page.wait_for_timeout(5000)
             
             # 在页面中搜索球队名称
-            match_info = page.evaluate(f'''() => {{
+            match_info = page.evaluate(rf'''() => {{
                 const team1 = "{team1_name}";
                 const team2 = "{team2_name}";
                 
@@ -108,7 +108,7 @@ def search_okooo_match(team1_name, team2_name, league_name=None):
                 page.wait_for_timeout(3000)
                 
                 # 提取搜索结果
-                search_results = page.evaluate(f'''() => {{
+                search_results = page.evaluate(rf'''() => {{
                     const results = [];
                     const links = document.querySelectorAll('a[href*="MatchID="], a[href*="matchid="], a[href*="odds.php"], a[href*="history.php"]');
                     

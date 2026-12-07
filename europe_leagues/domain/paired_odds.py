@@ -63,10 +63,11 @@ def exact_price(value, paired=False):
 
 def quotes(snapshot):
     """Deduplicate companies; reject ambiguous duplicate company rows and averages."""
+    from domain.paired_asian import company
     grouped = defaultdict(set)
     for row in (snapshot.get("欧赔") or {}).get("companies", []):
-        name = str(row.get("company") or "").strip()
-        if not name or any(s in name.lower() for s in ("均", "average", "consensus")):
+        name = company(row.get("company"))
+        if not name:
             continue
         values = tuple(exact_price((row.get("final") or {}).get(side)) for side in SIDES)
         if all(values):
@@ -80,9 +81,35 @@ def load(base_dir):
     if not frozen_inputs.exists(path):
         return {"schema": SCHEMA, "policy": POLICY, "rows": [], "status": "history_missing"}
     value = json.loads(frozen_inputs.read_text(path))
+    validate_history(value)
     if value.get("schema") != SCHEMA or value.get("policy") != POLICY:
         raise ValueError("paired_odds_history_schema_or_policy_conflict")
     return value
+
+
+def validate_history(value):
+    """Reject malformed file structures before optional evidence is consumed."""
+    if not isinstance(value, dict) or not isinstance(value.get("rows"), list):
+        raise ValueError("paired_odds_history_structure:rows")
+    fields = ("match_id", "league", "date", "kickoff_at", "captured_at",
+              "result_available_at", "actual", "three_markets", "quotes")
+    for i, row in enumerate(value["rows"]):
+        if not isinstance(row, dict) or any(k not in row for k in fields):
+            raise ValueError(f"paired_odds_history_structure:rows[{i}]")
+        if not isinstance(row["quotes"], list):
+            raise ValueError(f"paired_odds_history_structure:rows[{i}].quotes")
+        for j, quote in enumerate(row["quotes"]):
+            if (not isinstance(quote, dict) or not isinstance(quote.get("company"), str)
+                    or not isinstance(quote.get("prices"), list)
+                    or len(quote["prices"]) != 3
+                    or not all(exact_price(p) for p in quote["prices"])):
+                raise ValueError(f"paired_odds_history_structure:rows[{i}].quotes[{j}]")
+        movement = row.get("asian_movement")
+        if movement is not None and (
+                not isinstance(movement, dict)
+                or not isinstance(movement.get("observations", []), list)
+                or any(not isinstance(o, dict) for o in movement.get("observations", []))):
+            raise ValueError(f"paired_odds_history_structure:rows[{i}].asian_movement")
 
 
 def eligible_rows(history, league, date, as_of, exclude_id):
@@ -104,10 +131,13 @@ def eligible_rows(history, league, date, as_of, exclude_id):
     return [rows[0] for rows in groups.values() if len({digest(r) for r in rows}) == 1]
 
 
-def observation(row, side, price, control=False):
+def observation(row, side, price, control=False, company_name=None):
     """One match per price/side, regardless of how many companies quote it."""
+    from domain.paired_asian import company
     values = []
     for quote in row["quotes"]:
+        if company_name is not None and company(quote.get("company")) != company_name:
+            continue
         triplet = quote["prices"]
         if len(triplet) != 3 or not all(exact_price(x) for x in triplet):
             continue
@@ -166,6 +196,12 @@ def record_actual(diagnostic, after, *, accepted=True):
     diagnostic["delta_pp"] = {
         k: (after[k] - diagnostic["before"][k]) * 100 for k in KEYS}
     diagnostic["applied"] = accepted and any(abs(v) > 1e-10 for v in diagnostic["delta_pp"].values())
+    experience = diagnostic.get("two_step_experience")
+    if experience:
+        experience.setdefault("requested_probability_adjustment", experience["applied"])
+        experience["applied"] = bool(diagnostic["applied"] and experience["requested_probability_adjustment"])
+        experience["after"] = dict(after)
+        experience["combined_delta_pp"] = dict(diagnostic["delta_pp"])
     movement = diagnostic.get("asian_movement")
     if movement is not None:
         movement.setdefault("requested_probability_adjustment", movement["probability_adjustment"])
@@ -203,13 +239,18 @@ def candidate(probabilities, snapshot, league, date, as_of, history):
     from domain.paired_asian import assess
     diagnostic["asian_movement"] = assess(snapshot, rows)
     adjustments = defaultdict(list)
-    offered = {(i, q["prices"][i]) for q in quotes(snapshot) for i in range(3)
+    offered = {(q["company"], i, q["prices"][i]) for q in quotes(snapshot) for i in range(3)
                if exact_price(q["prices"][i], True)}
-    for side, price in sorted(offered):
-        pair = [o for r in rows if (o := observation(r, side, price))]
-        control = [o for r in rows if observation(r, side, price) is None
-                   and (o := observation(r, side, price, True))]
-        item = {"side": KEYS[side], "price": price} | residual_request(pair, control)
+    for name, side, price in sorted(offered):
+        pair, control = [], []
+        for row in rows:
+            matched = observation(row, side, price, company_name=name)
+            if matched is not None:
+                pair.append(matched)
+            elif (nearby := observation(row, side, price, True, company_name=name)) is not None:
+                control.append(nearby)
+        item = {"company": name, "phase": "final", "side": KEYS[side],
+                "price": price} | residual_request(pair, control)
         diagnostic["comparisons"].append(item)
         if item["applied"]:
             adjustments[side].append(item["requested_delta"])
@@ -244,15 +285,39 @@ def candidate(probabilities, snapshot, league, date, as_of, history):
     return corrected, diagnostic
 
 
+def live_candidate(probabilities, snapshot, league, date, as_of, history, *, experience_policy=None):
+    """Versioned live extension; legacy candidate() remains replay compatible."""
+    corrected, diagnostic = candidate(probabilities, snapshot, league, date, as_of, history)
+    from domain.paired_two_step import apply
+    resolved = competition_key(league, snapshot.get("league") or snapshot.get("league_name"))
+    after, experience = apply(corrected, snapshot, resolved, date, as_of,
+                              experience_policy=experience_policy)
+    if experience["reason"] == "experience_not_yet_effective":
+        return corrected, diagnostic
+    diagnostic["two_step_experience"] = experience
+    if experience["applied"]:
+        shifts = {k: after[k] - probabilities[k] for k in KEYS}
+        migration = sum(abs(v) for v in shifts.values()) / 2
+        scale = min(1., POLICY["maximum_migration"] / migration) if migration else 1.
+        after = {k: probabilities[k] + shifts[k] * scale for k in KEYS}
+        diagnostic.update(reason="direct_prior_and_two_step_experience",
+                          strategy=experience["strategy"])
+    record_actual(diagnostic, after)
+    return after, diagnostic
+
+
 def evaluate(base_dir, probabilities, snapshot, league, date, as_of):
     try:
-        return candidate(probabilities, snapshot, league, date, as_of, load(base_dir))
+        return live_candidate(probabilities, snapshot, league, date, as_of, load(base_dir))
     except (OSError, ValueError, TypeError, KeyError) as exc:
         # Current market risk observations do not disappear with missing history.
         try:
-            _, diagnostic = candidate(probabilities, snapshot, league, date, as_of,
-                                      {"schema": SCHEMA, "policy": POLICY, "rows": []})
+            after, diagnostic = live_candidate(probabilities, snapshot, league, date, as_of,
+                                              {"schema": SCHEMA, "policy": POLICY, "rows": []})
         except (ValueError, TypeError, KeyError):
             diagnostic = {"schema": SCHEMA, "enabled": True, "applied": False}
-        diagnostic.update(applied=False, reason="history_unavailable", error=str(exc))
-        return dict(probabilities), diagnostic
+            after = dict(probabilities)
+        diagnostic.update(error=str(exc))
+        if not diagnostic.get("applied"):
+            diagnostic["reason"] = "history_unavailable"
+        return after, diagnostic

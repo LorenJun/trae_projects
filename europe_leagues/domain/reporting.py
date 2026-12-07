@@ -33,6 +33,10 @@ class PredictionReportService:
             home = pred['home_team']
             away = pred['away_team']
             report += f"\n### {home} vs {away}\n"
+            from feishu_prediction_layout import new_information_lines
+            information = new_information_lines(pred)
+            if information:
+                report += "\n" + "\n".join(information) + "\n"
             envelope = pred
             if envelope["prediction_blocked"]:
                 report += f"\n**状态**: {envelope['status']}；原因: {envelope['blocked_reason']}\n"

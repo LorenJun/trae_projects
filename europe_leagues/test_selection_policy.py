@@ -32,6 +32,63 @@ def _complete_market():
 
 
 class SelectionPolicyTest(unittest.TestCase):
+    def _draw_candidate(self, league, draw):
+        return {
+            "league_code": league, "production_qualified": False,
+            "final_probabilities": {"home_win": .65, "draw": draw, "away_win": .35-draw},
+            "selection_context": {
+                "semantics": {"schema": "candidate_selection_context_v1"},
+                "totals": {"line": 3.25, "over": .60, "under": .40},
+            },
+        }
+
+    def test_candidate_league_draw_limits_and_normalized_probabilities(self):
+        for league, limit in (("premier_league", .22), ("ligue_1", .20)):
+            for delta, protected in ((-1e-6, False), (0., True), (1e-6, True)):
+                with self.subTest(league=league, delta=delta):
+                    result = self._draw_candidate(league, limit+delta)
+                    original = dict(result["final_probabilities"])
+                    policy = build_selection_policy(result)
+                    self.assertEqual("1" in policy["selection_codes"], protected)
+                    self.assertEqual(policy["tail_audit"]["league_draw_protection"], protected)
+                    self.assertEqual(result["final_probabilities"], original)
+                    self._assert_consistent(policy)
+
+    def test_candidate_market_draw_protects_when_model_underestimates(self):
+        result = self._draw_candidate("premier_league", .18)
+        result["market_snapshot"] = {"欧赔": {"final": {
+            "home": 1/.65, "draw": 1/.23, "away": 1/.12}}}
+        policy = build_selection_policy(result)
+        self.assertIn("1", policy["required_cover_codes"])
+        self.assertFalse(policy["single_allowed"])
+
+    def test_high_totals_cannot_replace_candidate_draw_runner_up(self):
+        result = self._draw_candidate("premier_league", .21)
+        result["final_probabilities"] = {"home_win": .58, "draw": .21, "away_win": .21}
+        policy = build_selection_policy(result)
+        self.assertEqual(policy["scenario"], "probability_rank")
+        self.assertEqual(policy["secondary"], "平局")
+        self.assertEqual(policy["selection_codes"], ["3", "1"])
+
+    def test_draw_policy_is_candidate_and_league_scoped(self):
+        for override in (
+            {"production_qualified": True},
+            {"production_qualified": None},
+            {"selection_context": {}},
+            {"league_code": "la_liga"},
+        ):
+            result = {**self._draw_candidate("ligue_1", .21), **override}
+            policy = build_selection_policy(result)
+            self.assertIsNone(policy["tail_audit"].get("league_draw_cover_policy"))
+            self.assertEqual(policy["selection_codes"], ["3"])
+
+    def test_blocked_candidate_cannot_publish_draw_covers(self):
+        result = self._draw_candidate("ligue_1", .25)
+        result["prediction_blocked"] = True
+        policy = build_selection_policy(result)
+        self.assertFalse(policy["available"])
+        self.assertEqual(policy["selection_codes"], [])
+
     def _result(self, probabilities=(0.60, 0.25, 0.15)):
         return {
             "league_name": "英超",

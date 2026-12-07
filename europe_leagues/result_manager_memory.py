@@ -77,21 +77,63 @@ class _RMMemoryMixin:
                     prefixes.append(prefix)
         return prefixes
 
-    def _update_memory_result_entry(self, prediction_data: Dict[str, Any]) -> None:
+    def _update_memory_result_entry(self, prediction_data: Dict[str, Any]) -> Dict[str, Any]:
+        return self._update_memory_result_entries([prediction_data])[0]
+
+    def _update_memory_result_entries(self, predictions, archive=None):
+        """Prepare aliases once, then read/render/replace MEMORY in one transaction."""
+        from storage._textio import text_transaction
+        from domain.persistence import PredictionPersistenceService
+        archive = archive if isinstance(archive, dict) else self._load_prediction_archive()
+        index = {}
+        for archived in archive.values():
+            if not isinstance(archived, dict):
+                continue
+            full = archived.get("full_prediction")
+            full = full if isinstance(full, dict) else {}
+            for value in (archived.get("match_id"), archived.get("external_match_id"),
+                          full.get("match_id"), full.get("external_match_id")):
+                key = normalize_external_match_id(value)
+                if key:
+                    index.setdefault(key, []).append(archived)
+        prepared = []
+        for prediction in predictions:
+            external = first_valid_external_match_id(prediction.get("external_match_id"),
+                                                      prediction.get("match_id"))
+            related = {str(i): row for i, row in enumerate(index.get(external, []))}
+            prefixes = self._memory_entry_prefixes_for_prediction(prediction, archive=related)
+            prepared.append((prediction, prefixes))
+        with text_transaction(self.paths.memory_file):
+            return self._update_memory_result_entries_locked(prepared)
+
+    def _update_memory_result_entry_locked(self, prediction_data: Dict[str, Any]) -> Dict[str, Any]:
+        prefixes = self._memory_entry_prefixes_for_prediction(prediction_data)
+        return self._update_memory_result_entries_locked([(prediction_data, prefixes)])[0]
+
+    def _update_memory_result_entries_locked(self, prepared):
+        from domain.persistence import PredictionPersistenceService
+        outcomes = [{"status": "no_match"} for _ in prepared]
+        def unsuccessful(status, exc=None):
+            return [{"status": status, **({"error": str(exc)} if exc else {})}
+                    for _ in prepared]
         memory_path = self.paths.memory_file
         if not memory_path.exists():
-            return
-        actual_score = str(prediction_data.get('actual_score') or '').strip()
-        actual_winner = str(prediction_data.get('actual_winner') or '').strip()
-        result_text = self._result_text(actual_winner, actual_score)
-        if not result_text:
-            return
-        archive = self._load_prediction_archive()
-        prefixes = self._memory_entry_prefixes_for_prediction(prediction_data, archive=archive)
+            return unsuccessful("missing_file")
+        lookup = {}
+        for i, (prediction_data, prefixes) in enumerate(prepared):
+            result_text = self._result_text(
+                str(prediction_data.get('actual_winner') or '').strip(),
+                str(prediction_data.get('actual_score') or '').strip())
+            if not result_text:
+                outcomes[i]["status"] = "invalid_result"
+                continue
+            for prefix in prefixes:
+                # Multiple conflicting results must never silently overwrite one entry.
+                lookup.setdefault(prefix, []).append((i, result_text))
         try:
             content = memory_path.read_text(encoding='utf-8')
-        except Exception:
-            return
+        except OSError as exc:
+            return unsuccessful("read_failed", exc)
 
         start_marker = '<!-- prediction-memory:start -->'
         end_marker = '<!-- prediction-memory:end -->'
@@ -101,7 +143,7 @@ class _RMMemoryMixin:
             re.DOTALL | re.MULTILINE,
         )
         if not marker:
-            return
+            return unsuccessful("missing_marker")
 
         updated = False
 
@@ -112,9 +154,19 @@ class _RMMemoryMixin:
         for entry in entry_blocks:
             normalized = PredictionPersistenceService._unescape_memory_entry_text(entry)
             first_line = normalized.splitlines()[0].strip() if normalized.splitlines() else normalized.strip()
-            if not any(first_line.startswith(prefix) for prefix in prefixes):
+            header = re.match(r'^- \[[^\]]+\]', first_line)
+            matches = lookup.get(header.group(0), []) if header else []
+            if not matches:
                 new_lines.append(normalized)
                 continue
+            if len({text for _, text in matches}) != 1:
+                for i, _ in matches:
+                    outcomes[i]["status"] = "conflicting_results"
+                new_lines.append(normalized)
+                continue
+            result_text = matches[0][1]
+            for i, _ in matches:
+                outcomes[i]["status"] = "updated"
 
             entry_lines = [line.rstrip() for line in normalized.splitlines() if line.strip()]
             cleaned_lines = [
@@ -140,7 +192,7 @@ class _RMMemoryMixin:
             updated = True
 
         if not updated:
-            return
+            return outcomes
 
         entry_lines = PredictionPersistenceService._extract_memory_entry_lines('\n'.join(new_lines))
         replacement = PredictionPersistenceService.render_prediction_memory_block(
@@ -155,7 +207,12 @@ class _RMMemoryMixin:
             count=1,
             flags=re.DOTALL | re.MULTILINE,
         )
-        memory_path.write_text(content, encoding='utf-8')
+        from storage._textio import atomic_write_text
+        try:
+            atomic_write_text(memory_path, content)
+        except OSError as exc:
+            return unsuccessful("write_failed", exc)
+        return outcomes
 
     def _iter_memory_prediction_entries(self):
         memory_path = self.paths.memory_file
@@ -298,11 +355,23 @@ class _RMMemoryMixin:
                             'away_team': away_team,
                             'match_date': match_date,
                         })
-            except Exception:
-                pending = []
+                else:
+                    return {"total_pending": 0, "reconciled": [], "reconciled_count": 0,
+                            "failed": [{"status": "missing_marker"}], "failed_count": 1,
+                            "status": "missing_marker"}
+            except Exception as exc:
+                return {"total_pending": 0, "reconciled": [], "reconciled_count": 0,
+                        "failed": [{"status": "read_failed", "error": str(exc)}],
+                        "failed_count": 1, "status": "read_failed"}
+        else:
+            return {"total_pending": 0, "reconciled": [], "reconciled_count": 0,
+                    "failed": [{"status": "missing_file"}], "failed_count": 1,
+                    "status": "missing_file"}
 
         reconciled = []
         failed = []
+        updates = []
+        update_details = []
         archive = self.prediction_archive_store.load()
         archive_lookup = self._archive_lookup(archive)
         
@@ -364,8 +433,10 @@ class _RMMemoryMixin:
                             'predicted_ou': pred.get('predicted_ou'),
                             'note': pred.get('note', ''),
                         }
-                        self._update_memory_result_entry(result_payload)
-                        reconciled.append({
+                        result_payload["external_match_id"] = first_valid_external_match_id(
+                            archived_pred.get("external_match_id"), pred.get("match_id"))
+                        updates.append(result_payload)
+                        update_details.append({
                             'match_key': match_key,
                             'home_team': pred.get('home_team'),
                             'away_team': pred.get('away_team'),
@@ -398,6 +469,13 @@ class _RMMemoryMixin:
                     'status': 'error'
                 })
         
+        if updates:
+            statuses = self._update_memory_result_entries(updates, archive=archive)
+            for detail, outcome in zip(update_details, statuses):
+                if outcome["status"] == "updated":
+                    reconciled.append(detail)
+                else:
+                    failed.append({**detail, **outcome})
         return {
             'total_pending': len(pending),
             'reconciled': reconciled,

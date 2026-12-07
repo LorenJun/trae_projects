@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from storage._jsonio import read_snapshot, commit_snapshot
+from storage.sot_persistence import SotPersistenceFacade
 
 
 def load_json_file(path: Path) -> Dict[str, Any]:
@@ -27,6 +28,12 @@ def sync_archive_actual_results(base_dir: Optional[str] = None) -> Dict[str, Any
         base_dir = str(Path(__file__).parent.parent)
     
     base_path = Path(base_dir)
+    if SotPersistenceFacade(base_path).load_state().sqlite_primary:
+        return {
+            "status": "blocked",
+            "reason": "sqlite_primary_json_result_bypass_forbidden",
+            "message": "请使用正式 auto-sync-results 命令，经赛程核验和 SQLite 事务回填赛果。",
+        }
     
     # 文件路径
     archive_path = base_path / ".okooo-scraper" / "runtime" / "prediction_archive.json"
@@ -126,3 +133,4 @@ if __name__ == "__main__":
     base_dir = sys.argv[1] if len(sys.argv) > 1 else None
     result = sync_archive_actual_results(base_dir)
     print(json.dumps(result, ensure_ascii=False, indent=2))
+    sys.exit(0 if result.get("status") == "success" else 1)

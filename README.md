@@ -141,6 +141,10 @@ last_updated_date: "2026-11-05"
 
 ## 快速开始
 
+迁移至另一台 Mac 时请先阅读 [Mac 迁移说明](docs/MAC_MIGRATION.md)。
+完整运行数据不在 Git 中；`scripts/mac_migration.py` 可打包当前工作区并为 SQLite 做一致性备份，
+新机通过 `bash scripts/setup_mac.sh` 重建环境，定时任务通过 `scripts/mac_scheduler.py` 生成。
+
 ### 环境准备
 
 ```bash

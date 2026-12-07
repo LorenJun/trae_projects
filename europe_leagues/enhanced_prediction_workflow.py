@@ -13,6 +13,8 @@ from typing import Dict, List, Optional, Any, Tuple
 import logging
 from logging.handlers import RotatingFileHandler
 
+from runtime.code_version import require_current_code, verified_prediction
+
 from collectors.odds_snapshots import OddsSnapshotRepository
 from domain.betting_decision import apply_betting_decision
 from domain.intelligence import MatchIntelligenceEngine
@@ -892,7 +894,7 @@ class EnhancedPredictor:
         return completed[:11], len(completed) >= 11 and len(existing) < 11
 
     @staticmethod
-    def _extract_world_cup_group_form(md_text: str, team: str) -> Dict[str, Any]:
+    def _extract_world_cup_group_form(md_text: str, team: str, match_date: Optional[str] = None) -> Dict[str, Any]:
         """从 teams_2026.md 小组赛段提取球队世界杯近期状态，供预测前置特征使用。"""
         stat: Dict[str, Any] = {
             'available': False,
@@ -908,6 +910,12 @@ class EnhancedPredictor:
         }
         if not team or not md_text:
             return stat
+        from datetime import date as calendar_date
+        from domain.prediction_evidence import BEIJING
+        try:
+            cutoff = calendar_date.fromisoformat(match_date) if match_date else datetime.now(BEIJING).date()
+        except (TypeError, ValueError):
+            return stat
         in_group_stage = False
         score_re = re.compile(r'^(\d+)\s*-\s*(\d+)$')
         for line in md_text.splitlines():
@@ -921,6 +929,11 @@ class EnhancedPredictor:
             if len(cols) < 6:
                 continue
             date, _time, home, score, away, _note = cols[:6]
+            try:
+                if calendar_date.fromisoformat(date) >= cutoff:
+                    continue
+            except (TypeError, ValueError):
+                continue
             m = score_re.match(score or '')
             if not m or team not in {home, away}:
                 continue
@@ -1056,8 +1069,8 @@ class EnhancedPredictor:
             md_text = read_text(teams_path, encoding='utf-8') if os.path.exists(teams_path) else ''
         except Exception:
             md_text = ''
-        home_form_ctx = self._extract_world_cup_group_form(md_text, home_team)
-        away_form_ctx = self._extract_world_cup_group_form(md_text, away_team)
+        home_form_ctx = self._extract_world_cup_group_form(md_text, home_team, match_date)
+        away_form_ctx = self._extract_world_cup_group_form(md_text, away_team, match_date)
         lineup_ref = self._summarize_lineup_reference(current_odds, home_team, away_team)
         stage_context = self._world_cup_stage_context(match_date)
         is_knockout = bool(stage_context.get('is_knockout'))
@@ -1116,6 +1129,78 @@ class EnhancedPredictor:
     def _extract_current_odds_from_csv_row(self, row: Dict[str, Any]) -> Dict[str, Any]:
         return self.snapshot_repository.extract_current_odds_from_csv_row(row)
 
+    def _predict_selected_route(self, capture_root, capture_identity, *, league_code,
+                                match_date, current_odds, home_team, away_team,
+                                match_time, realtime, analysis_context):
+        """Execute the explicitly selected league route, preserving attachment order."""
+        from domain.league_market_runtime import selected_route as league_market_route, prediction_result
+        selected_market = league_market_route(capture_root, league_code)
+        if selected_market:
+            result = prediction_result(
+                capture_root, selected_market, capture_identity, league=league_code,
+                match_date=match_date, current_odds=current_odds, home_team=home_team,
+                away_team=away_team, match_time=match_time, realtime=realtime,
+                analysis_context=analysis_context)
+            refresh = realtime.get("okooo", {})
+            if result.get("prediction_blocked") and not refresh.get("refreshed"):
+                errors = refresh.get("errors") or []
+                result["market_fetch_failure"] = {
+                    "status": refresh.get("refresh_status", "fetch_failed"),
+                    "retryable": bool(refresh.get("retryable")),
+                    "message": "; ".join(str(row.get("error", "")) for row in errors
+                                         if isinstance(row, dict))
+                               or "league_market_latest_snapshot_refresh_required"}
+            from domain.league_score_runtime import attach
+            from domain.league_totals_runtime import attach as attach_totals
+            from domain.league_clean_shot_runtime import attach as attach_clean_shot
+            from domain.paired_odds_trial import attach as attach_paired
+            result["_artifact_base_dir"] = str(capture_root)
+            return attach_paired(capture_root, attach_clean_shot(
+                capture_root, attach_totals(capture_root, attach(capture_root, result))))
+        from domain.direction_runtime import selected_route, direction_prediction_result
+        direction_route = selected_route(capture_root, league_code)
+        if direction_route:
+            return direction_prediction_result(
+                capture_root, direction_route, capture_identity, league=league_code,
+                match_date=match_date, current_odds=current_odds, home_team=home_team,
+                away_team=away_team, match_time=match_time, realtime=realtime,
+                analysis_context=analysis_context)
+        return None
+
+    def _persist_validated_prediction(self, result, *, frozen_inputs, cache_params,
+                                      league_code, force_refresh_odds, archive_only):
+        """Publish once, apply the time gate, then use the selected writeback scope."""
+        result["code_version"] = require_current_code("prediction:before_publication")
+        from domain.publisher import Publisher
+        publication = Publisher(getattr(self, "base_dir", SCRIPT_DIR)).freeze(
+            result, key=frozen_inputs["run_id"])
+        if not publication.get("published"):
+            from domain.market_quality import block_prediction
+            block_prediction(result, "publisher_rejected")
+            result["persisted"] = {"enabled": False, "archived": False, "memory_updated": False}
+            return False
+        result["publication_record_id"] = publication["record_id"]
+        result["publication_semantic_hash"] = publication["semantic_hash"]
+        result["publication_record"] = publication
+        from domain.prediction_evidence import enforce_persistence_time_gate
+        enforce_persistence_time_gate(result, require_identity=bool(force_refresh_odds))
+        if archive_only:
+            self.persistence_service.persist_archive_only_prediction('predict_match', cache_params, result, league_code)
+        else:
+            self.persistence_service.persist_prediction('predict_match', cache_params, result, league_code)
+            teams_path = self.writeback.teams_file_path(league_code)
+            if not result.get('prediction_blocked') and result.get('storage_mode') == 'league_sot' and os.path.exists(teams_path):
+                self.writeback.write_prediction(league_code, result)
+        try:
+            from scripts.build_accuracy_dashboard import build_dashboard
+            build_dashboard(base_dir=getattr(self, 'base_dir', None))
+            result.setdefault('persisted', {})['dashboard_refreshed'] = True
+        except Exception as exc:
+            logger.warning("刷新准确率仪表盘失败: %s", exc)
+            result.setdefault('persisted', {})['dashboard_error'] = str(exc)
+        return True
+
+    @verified_prediction
     @isolated_run
     def predict_match(
         self,
@@ -1186,29 +1271,19 @@ class EnhancedPredictor:
         capture_identity = FixtureRepository(capture_root).bind_current_target(
             current_odds or {}, league=league_code,
             home=home_team, away=away_team, kickoff=f"{match_date}T{match_time}", as_of=capture_clock)
-        from domain.league_market_runtime import selected_route as league_market_route, prediction_result
-        selected_market = league_market_route(capture_root, league_code)
-        if selected_market:
-            result = prediction_result(
-                capture_root, selected_market, capture_identity, league=league_code,
-                match_date=match_date, current_odds=current_odds, home_team=home_team,
-                away_team=away_team, match_time=match_time, realtime=realtime,
-                analysis_context=analysis_context)
-            from domain.league_score_runtime import attach
-            from domain.league_totals_runtime import attach as attach_totals
-            from domain.league_clean_shot_runtime import attach as attach_clean_shot
-            from domain.paired_odds_trial import attach as attach_paired
-            result["_artifact_base_dir"] = str(capture_root)
-            return attach_paired(capture_root, attach_clean_shot(
-                capture_root, attach_totals(capture_root, attach(capture_root, result))))
-        from domain.direction_runtime import selected_route, direction_prediction_result
-        direction_route = selected_route(capture_root, league_code)
-        if direction_route:
-            return direction_prediction_result(
-                capture_root, direction_route, capture_identity, league=league_code,
-                match_date=match_date, current_odds=current_odds, home_team=home_team,
-                away_team=away_team, match_time=match_time, realtime=realtime,
-                analysis_context=analysis_context)
+        capture_clock = capture_identity.get("checked_at", capture_clock)
+        selected_result = self._predict_selected_route(
+            capture_root, capture_identity, league_code=league_code,
+            match_date=match_date, current_odds=current_odds, home_team=home_team,
+            away_team=away_team, match_time=match_time, realtime=realtime,
+            analysis_context=analysis_context)
+        if selected_result is not None:
+            from domain.prematch_information import prepare
+            if realtime.get("prematch_pilot"):
+                selected_result["prematch_pilot_market"] = realtime["prematch_pilot"]
+            if analysis_context.get("prematch_pilot") is True:
+                return prepare(capture_root, selected_result, pilot=True)
+            return prepare(capture_root, selected_result)
         capture_manifest = ManifestRegistry(capture_root).resolve(league_code, as_of=capture_clock)
         analysis_context["model_manifest"] = capture_manifest
         from domain.native_inference import (
@@ -1758,33 +1833,11 @@ class EnhancedPredictor:
             )
 
         if persist:
-            from domain.publisher import Publisher
-            publication = Publisher(getattr(self, "base_dir", SCRIPT_DIR)).freeze(
-                result, key=frozen_inputs["run_id"])
-            if not publication.get("published"):
-                from domain.market_quality import block_prediction
-                block_prediction(result, "publisher_rejected")
-                result["persisted"] = {"enabled": False, "archived": False, "memory_updated": False}
+            if not self._persist_validated_prediction(
+                    result, frozen_inputs=frozen_inputs, cache_params=cache_params,
+                    league_code=league_code, force_refresh_odds=force_refresh_odds,
+                    archive_only=archive_only):
                 return result
-            result["publication_record_id"] = publication["record_id"]
-            result["publication_semantic_hash"] = publication["semantic_hash"]
-            result["publication_record"] = publication
-            from domain.prediction_evidence import enforce_persistence_time_gate
-            enforce_persistence_time_gate(result, require_identity=bool(force_refresh_odds))
-            if archive_only:
-                self.persistence_service.persist_archive_only_prediction('predict_match', cache_params, result, league_code)
-            else:
-                self.persistence_service.persist_prediction('predict_match', cache_params, result, league_code)
-                teams_path = self.writeback.teams_file_path(league_code)
-                if not result.get('prediction_blocked') and result.get('storage_mode') == 'league_sot' and os.path.exists(teams_path):
-                    self.writeback.write_prediction(league_code, result)
-            try:
-                from scripts.build_accuracy_dashboard import build_dashboard
-                build_dashboard(base_dir=getattr(self, 'base_dir', None))
-                result.setdefault('persisted', {})['dashboard_refreshed'] = True
-            except Exception as exc:
-                logger.warning("刷新准确率仪表盘失败: %s", exc)
-                result.setdefault('persisted', {})['dashboard_error'] = str(exc)
         else:
             result['persisted'] = {'enabled': False, 'archived': False, 'memory_updated': False}
         if not result.get('prediction_blocked'):
@@ -1865,6 +1918,9 @@ class EnhancedPredictor:
             )
 
             analysis_context = {'report_refresh_failed': current_odds is None}
+            receipt = getattr(self.live_refresh_service, "report_refresh_receipt", None)
+            if isinstance(receipt, dict):
+                analysis_context["report_refresh_receipt"] = dict(receipt)
             if league_name_override:
                 analysis_context["competition_type"] = "friendly"
                 analysis_context["okooo_league_name_override"] = league_name_override

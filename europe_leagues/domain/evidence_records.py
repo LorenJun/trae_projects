@@ -70,7 +70,18 @@ def record_market_capture(base_dir, payload, *, raw_uri, mode="first_seen_snapsh
         "payload_hash": digest(payload), "raw_uri": str(raw_uri), "source_timezone": "Asia/Shanghai",
         "payload": deepcopy(payload),
     }
-    return repository.append("market_evidence", str(payload.get("match_id")), record)
+    reference = repository.append("market_evidence", str(payload.get("match_id")), record)
+    # Observations reuse the actual capture ledger, even if model qualification
+    # blocks prediction. Their failure must not alter the market capture receipt.
+    try:
+        from domain.market_process import capture_observation
+        process = capture_observation(base_dir, payload, capture_reference=reference)
+        if process.get("status") == "unavailable":
+            repository.append("market_process_observation_gap", str(payload.get("match_id")), process)
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("market process observation failed: %s", type(exc).__name__)
+    return reference
 
 
 def record_schedule_capture(base_dir, payload, *, raw_uri):
@@ -137,11 +148,14 @@ def record_schedule_capture(base_dir, payload, *, raw_uri):
         prior = fixtures.resolve("okooo", provider_id, as_of=recorded_now)
         if prior:
             old = records.history("fixture", prior["fixture_id"])[-1]["payload"]
-            if any(old.get(key) != fixture.get(key) for key in
-                   ("league", "season", "home_team", "away_team")):
+            names_match = all(fixtures.team_names_match(league, old.get(key), fixture.get(key))
+                              for key in ("home_team", "away_team"))
+            if (not names_match or any(old.get(key) != fixture.get(key)
+                                       for key in ("league", "season"))):
                 errors.append({"provider_id": provider_id, "reason": "provider_identity_change_requires_manual_proof"})
                 continue
-            if all(old.get(key) == fixture.get(key) for key in fixture):
+            if all(old.get(key) == fixture.get(key) for key in fixture
+                   if key not in ("home_team", "away_team")):
                 mappings.append(prior)
                 continue
         mappings.append(fixtures.revise(

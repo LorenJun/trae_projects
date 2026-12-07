@@ -61,7 +61,8 @@ def status(base_dir, *, now=None, league=None):
             for name, linked in routes.items():
                 if auth.get(name) != linked:
                     raise ValueError("trial_" + name.removesuffix("_route") + "_route_superseded")
-            item.update(delivery_ready=True, routes=routes)
+            item.update(delivery_ready=True, routes=routes,
+                        joint_projection_policy=auth.get("joint_projection_policy"))
         except (ValueError, TypeError, KeyError, OSError) as exc:
             item["error"] = str(exc)
     return {"checked_at": clock.isoformat(),

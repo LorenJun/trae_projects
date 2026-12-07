@@ -1,5 +1,12 @@
 # 当前准入与历史回溯口径
 
+2026-11-05 当前状态与代码验证来源统一见 [PROJECT_STATE_CURRENT](PROJECT_STATE_CURRENT.md)。
+14场发送入口独立复读固定成员、冻结结论及快照散列，要求14场完整新批次；
+每页采集时间处于批次生成与该场结论生成之间，批次生成超过一小时拒绝发送。
+发送前保留30秒开球余量，紧凑UTF-8实际请求限20KB；
+Webhook接受不授予消息ID或已读确认。完整契约见
+[OKOOO_SOURCE_ADAPTER](OKOOO_SOURCE_ADAPTER.md)和[FOURTEEN_MARKET_TRIAL](FOURTEEN_MARKET_TRIAL.md)。
+
 2026-11-04 用户授权14场专项盘口预测放行。显式入口：
 `app/cli.py predict-fourteen-issue --issue <期号> --issue-source sfc --issue-market-trial`。
 该分支使用现有三盘盘口模型，不要求缺失的欧冠等正式模型包，不授予生产模型资格，
@@ -10,7 +17,8 @@
 非前缀简称须有同一期号、同MatchID及同侧球队ID的原生球队页绑定。
 开球前检查和采集后检查都保留，访问验证停止批次；禁止离线缓存模式和公告导航替代。
 采集Chrome默认使用无窗口模式（`OKOOO_CHROME_HEADLESS=0`仅供显式人工排查）；
-本期中断恢复只继续未完成场次，保留已完成场次的真实采集与预测时点。
+只有显式 `--issue-trial-resume` 才恢复未完成场次，保留已完成场次的原采集与预测时点；
+默认重新采集整期，恢复批次不能作为完整最新刷新发送。
 
 2026-11-02 用户已选择143/257固定联赛组合执行路由；实现与资格区分见
 [LEAGUE_MARKET_RUNTIME](LEAGUE_MARKET_RUNTIME.md)。该路由在 `predict-match`
@@ -64,6 +72,19 @@ EV、ROI或资金流已经获得认证。
 独立 `fixture_evidence`，不伪造 `verified`。原生历史特征允许沿目标已有的
 所选提供方的原生球队ID绑定，无需额外目标原文补证；缺ID不能以名称猜ID。
 已提供的原文引用仍须核验，不忽略损坏引用。
+
+2026-11-06 新登记目标使用真实登记完成时点复读，并返回 `checked_at` 与
+可核验的 `fixture_record_id`；`current_fixture_fields_bound` 仅在复读通过时返回。
+查询历史时点仍受 `recorded_at` 限制，开球后完成登记不会获准预测。
+没有取得当前快照时单列采集缺失，不据此认定比赛身份冲突或不存在真实盘口。
+
+FotMob 意甲赛程允许已核实的同站、同联赛55、同赛季
+`/overview/serie-a` → `/overview/serie` 地址规范化，保留请求与最终URL、
+真实采集时间及原文散列；入账和复读仍解析原文联赛/赛季并检查来源与时间。
+其他跳转、比赛详情页跳转或HTTP拒绝继续阻断。2026-11-06兼容修复只追加
+执行依赖版本及现有自动候选交付授权，不重训模型，不修改旧路由、回执和冻结原文，
+不授予生产资格。审计见工作区
+[身份与出卡修复](../../single_match_identity_repair_20261106.md)。
 
 完整方向与跨季学习研究入口为
 `scripts/research_direction_season_transfer.py --output <新目录>`，

@@ -1,4 +1,8 @@
-# 五大联赛市场模型总览（2026-27 当前运行口径）
+# 五大联赛通用基础市场模型总览（2026-27）
+
+当前五联赛候选另走独立方向/比分/大小球与冻结经验联合投影，
+见[自动交付契约](LEAGUE_TOTALS_RUNTIME.md)。下文描述通用基础策略和历史研究，
+不代表当前最终候选分布或最新完整链准确率。
 
 > 状态日期：2026-10-18。盘口结构结论继承自 2025-26 全季研究，属于研究假设；
 > 不得自动视为当前赛季 live 收益。完整流程与证据口径见
@@ -205,8 +209,8 @@ expanding walk-forward 和真实赛前版本滚动验证。
 - 法甲专项：[`ligue_1_market_model.md`](./ligue_1_market_model.md)
 - 意甲专项：[`serie_a_fullseason_market_model.md`](./serie_a_fullseason_market_model.md)
 - 各联赛默认画像：[`league_model_profiles_guide.md`](./league_model_profiles_guide.md)
-- 比分模板新 schema 适用性结论（已收口版）：[`score_template_schema_applicability.md`](./score_template_schema_applicability.md)
-- 联赛独立线路改造状态表：[`league_strategy_rollout_status.md`](./league_strategy_rollout_status.md)
+- 当前独立比分执行：[`LEAGUE_SCORE_RUNTIME.md`](./LEAGUE_SCORE_RUNTIME.md)
+- 当前联合交付与经验调权：[`LEAGUE_TOTALS_RUNTIME.md`](./LEAGUE_TOTALS_RUNTIME.md)
 - 五大联赛共享优化历史：[`../runtime/five_leagues_shared_optimization_notes_2026-08-03.md`](../runtime/five_leagues_shared_optimization_notes_2026-08-03.md)
 
 ---

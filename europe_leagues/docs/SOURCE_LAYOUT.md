@@ -8,6 +8,18 @@
 
 ## 定位与变更规则
 
+升退两档经验模块 `domain/paired_two_step.py` 归属既有
+`package_owners.domain=inference`，角色为library，由
+`domain/paired_odds.py` 和 `domain/paired_odds_trial.py` 调用。
+新经验按公司、联赛独立收缩，自2026-11-07实际生效时点起直接参与概率；
+新回执冻结参数，旧回执保留旧协议。具体边界见
+[自动交付规则](LEAGUE_TOTALS_RUNTIME.md)。
+
+赛前原生上下文新增 `collectors/fotmob_prematch.py` 与
+`scripts/capture_fotmob_prematch_context.py`，保存当前本场阵容状态、伤停原文
+及全赛事负荷证据；仅为手动观察入口，不改预测权重或自动调度。
+当前采集和缺失边界见 [PREMATCH_CONTEXT_CAPTURE](PREMATCH_CONTEXT_CAPTURE.md)。
+
 | 位置 | 职责及新增代码落点 |
 |---|---|
 | `app/` | 正式 CLI、WSGI API 与应用启动；子命令只在 `app/cli.py` 实现 |
@@ -38,6 +50,11 @@
 第三轮为 `scripts/research/research_market_conditional_direction.py`（非平局条件主客残差）
 与 `scripts/research/research_market_draw_history_expansion.py`（独立历史平局头）：
 仅研究，原历史无盘口不补造；复验完整前日依赖、原始特征及未来污染。
+
+赛前留证由 `domain/prematch_freeze.py` 调用 `domain/decision_record.py`，
+保存完整输出、回执与代码散列。`domain/selection_solver.py` 为选项策略和票池
+共用的七集合约束枚举器；`scripts/audit_selection_design.py` 核验215场旧策略字段
+一致性。边界与命令见 [DECISION_FREEZE_SELECTION](DECISION_FREEZE_SELECTION.md)。
 
 澳客首发/伤停候选领域模块为 `domain/market_roster_features.py`：
 核验阵容自身时点与同MatchID来源，分别抽取确认首发、伤停、组合、阵容参考，
@@ -72,11 +89,42 @@ xG 缓存仍由同一个服务持有，不引入第二套可变状态。
 供现有测试、研究脚本直接调用；新规则及正式主服务不依赖旧兼容类。
 规则体的数学、阈值、顺序保持原样，长规则内部的进一步细分属于后续工作；
 显式组合不表示服务状态已完全独立或整个依赖图已清零。
+2026-11-16 复盘后处理的第一轮内部重构仍在
+`domain/postprocess_review_adjust.py`，不增加源码文件或改变门面入口。
+历史/配置下限合并、变盘资格审核、热门脆弱性修正、西甲旧回执平局提升、
+概率迁移分别由具名方法承接；主客方向证据仍保留不对称门槛。
+主调权函数由1151行减至879行；旧新3060次调权与48组特征输出精确一致，
+包含完整诊断、信号顺序及输入修改语义，254项专项回归通过。
+`domain/features.py` 移除被覆盖的 `form_scale` 初值，最终值继续使用
+按时间正序计算并舍入的 EWMA。重构不改变模型阈值或授予效果提升资格。
+范围与完整回归证据见[重构报告](../../repository_refactor_20261116.md)。
 近期复盘聚合由 `domain/recent_review.py` 提供，旧报表脚本保留导出与 CLI。
 日报页面外壳与截图卡片由 `presentation/prediction_html.py` 提供，
 联赛及世界杯脚本保留同名导出；领域层不再导入这两个报告脚本。
 `runtime/evidence_clock.py` 提供共享北京时间解析；
 基础存储不再为这一通用契约依赖预测规则，旧领域导入保持兼容。
+
+2026-11-05 代码修复新增三个职责模块：
+`runtime/okooo_snapshot_identity.py` 承接赛程日期提示与球队匹配 token，
+`app/memory_review.py` 承接 CLI 已完赛记忆解析，
+`domain/memory_formatting.py` 承接持久化的权重与盘口展示。
+旧采集入口、CLI 私有导出与持久化方法名保持兼容；
+后者以显式函数绑定保留子类覆写，不增加 mixin 或第二份状态。
+这是大文件逐步拆分的首批边界，采集器的页面解析、命令分发及其余记忆处理仍在原模块。
+`storage/_textio.py` 统一文本事务锁和原子替换；
+MEMORY 的预测、赛果及维护写入共用同一稳定锁文件。
+JSON 的读改写使用 `storage/_jsonio.py` 的 `json_transaction()`，
+读取、损坏恢复和原子写入共用同一可重入事务。调用方不能先手工
+`flock` 同一路径再调用共享读写接口，否则独立文件描述符会产生自锁；
+热门置信度与操盘权重学习器已统一到该事务接口。
+
+`scripts/refresh_paired_odds.py` 的 `build()` 默认全量核验，赛果同步调用的
+`refresh()` 默认复用合格历史文件派生行。缓存按文件时间、大小、inode、
+该 MatchID 的赛果、球队别名及解析代码指纹失效，并删除已消失文件的条目。
+其完整性摘要或结构校验失败时全量重读；暂态读取错误不缓存。
+该缓存仅用于历史派生数据，正式最新盘口预测仍强制刷新。
+独立审计入口：`app/cli.py refresh-paired-odds-history --full --json`。
+扫描统计中的 `bytes_read` 只统计原始快照读取，不包含缓存、赛果登记和代码指纹读取。
 
 ## 正式运行链
 

@@ -152,7 +152,7 @@ def build_important_upset_alert(
         or selection_policy.get("forbid_single")
     )
     severity = "高" if index >= 70 or any("反打" in item for item in reasons) else "中" if available else "低"
-    title = f"重要爆冷提示：{level}风险({index:.0f})" if available else ""
+    title = f"重要爆冷提示：{severity}风险({index:.0f})" if available else ""
     return normalize_important_upset_alert({
         "available": available,
         "severity": severity,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from storage._jsonio import atomic_write_json, json_transaction
 from storage.frozen_inputs import read_text
 from datetime import datetime
 from pathlib import Path
@@ -286,10 +287,6 @@ class ReviewBiasService:
             return {}
         return payload if isinstance(payload, dict) else {}
 
-    @staticmethod
-    def _write_json_map(path: Path, payload: Dict[str, Any]) -> None:
-        path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-
     def _resolved_multipliers(self, league_code: Optional[str]) -> Dict[str, float]:
         """读配置里该联赛（缺失回退 overall）当前的 learning_multipliers 标量。"""
         block = self.config.get("outcome") if isinstance(self.config.get("outcome"), dict) else {}
@@ -315,9 +312,10 @@ class ReviewBiasService:
             for key in self._SNAPSHOT_KEYS
         }
         snap_path = self._runtime_path(self._SNAPSHOT_FILENAME)
-        snapshots = self._read_json_map(snap_path)
-        snapshots[code] = {**current, "updated_at": datetime.now().isoformat()}
-        self._write_json_map(snap_path, snapshots)
+        with json_transaction(snap_path):
+            snapshots = self._read_json_map(snap_path)
+            snapshots[code] = {**current, "updated_at": datetime.now().isoformat()}
+            atomic_write_json(snap_path, snapshots)
         return current
 
     def get_snapshot(self, league_code: str) -> Dict[str, float]:
@@ -339,20 +337,22 @@ class ReviewBiasService:
         if not snap:
             return {}
         over_path = self._runtime_path(self._OVERRIDE_FILENAME)
-        overrides = self._read_json_map(over_path)
-        overrides[code] = {**snap, "rolled_back_at": datetime.now().isoformat()}
-        self._write_json_map(over_path, overrides)
+        with json_transaction(over_path):
+            overrides = self._read_json_map(over_path)
+            overrides[code] = {**snap, "rolled_back_at": datetime.now().isoformat()}
+            atomic_write_json(over_path, overrides)
         return snap
 
     def clear_override(self, league_code: str) -> bool:
         """清除该联赛的回退覆盖（收敛恢复后可调用），返回是否有覆盖被清除。"""
         code = str(league_code or "").strip()
         over_path = self._runtime_path(self._OVERRIDE_FILENAME)
-        overrides = self._read_json_map(over_path)
-        if code not in overrides:
-            return False
-        overrides.pop(code, None)
-        self._write_json_map(over_path, overrides)
+        with json_transaction(over_path):
+            overrides = self._read_json_map(over_path)
+            if code not in overrides:
+                return False
+            overrides.pop(code)
+            atomic_write_json(over_path, overrides)
         return True
 
     def _active_override(self, league_code: Optional[str]) -> Dict[str, float]:

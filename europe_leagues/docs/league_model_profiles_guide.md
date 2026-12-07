@@ -1,6 +1,7 @@
 # 联赛模型画像使用说明
 
-> 当前状态：2026-09-26。运行参数以 `config/league_model_profiles.json` 为准；下文
+> 通用基础画像状态：2026-09-26。画像参数以 `config/league_model_profiles.json` 为准；
+> 当前五联赛候选另走独立模型及联合经验层，见[自动交付契约](LEAGUE_TOTALS_RUNTIME.md)。下文
 > 2025-26 holdout/replay 数字只保留为历史选型证据。当前完整链与 2026-27 严格验证见
 > [`PREDICTION_FLOW_CURRENT.md`](./PREDICTION_FLOW_CURRENT.md)。
 

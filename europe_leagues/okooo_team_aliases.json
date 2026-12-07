@@ -12,7 +12,7 @@
     "马德里竞技": ["马竞", "Atleti", "Atletico", "Atletico Madrid"],
     "毕尔巴鄂竞技": ["毕包", "毕尔巴鄂", "Athletic", "Athletic Bilbao"],
     "皇家贝蒂斯": ["贝蒂斯", "Betis"],
-    "皇家社会": ["皇社", "Sociedad", "Real Sociedad"],
+    "皇家社会": ["皇社", "社会", "Sociedad", "Real Sociedad"],
     "比利亚雷亚尔": ["黄潜", "比利亚雷亚", "比利亚雷", "比利亚", "Villarreal"],
     "瓦伦西亚": ["巴伦西亚", "蝙蝠军团", "Valencia"],
     "赫塔费": ["赫塔菲", "赫塔费", "Getafe"],
@@ -58,7 +58,7 @@
   "bundesliga": {
     "拜仁慕尼黑": ["拜仁", "Bayern", "Bayern Munich"],
     "法兰克福": ["法兰克", "Frankfurt", "Eintracht Frankfurt"],
-    "云达不莱梅": ["不来梅", "Werder Bremen", "Bremen"],
+    "云达不莱梅": ["不来梅", "云达不来", "云达不来梅", "Werder Bremen", "Bremen"],
     "门兴格拉德巴赫": ["门兴", "Borussia Monchengladbach", "Mönchengladbach", "Monchengladbach"],
     "莱比锡红牛": ["莱比锡", "RB Leipzig"],
     "埃尔沃斯堡": ["埃沃斯", "埃沃斯堡", "艾禾斯堡", "Elversberg", "SV Elversberg"],
@@ -97,7 +97,7 @@
     "雷克斯汉姆": ["雷克斯"]
   },
   "bundesliga_2": {
-    "比勒菲尔德": ["比勒费"],
+    "比勒菲尔德": ["比勒费", "比勒菲尔", "比勒费尔德"],
     "不伦瑞克": ["不伦瑞"],
     "科特布斯": ["科特布"],
     "波鸿": []
@@ -175,6 +175,13 @@
     "帕福斯": ["AEP帕福", "帕福", "Pafos"],
     "斯普利特海杜克": ["斯普利特海", "海杜克", "Hajduk Split"],
     "费伦茨瓦罗斯": ["费伦茨", "费伦斯", "Ferencvaros"]
+  },
+  "亚冠精英": {
+    "上海海港": ["上港"],
+    "北京国安": ["国安", "北京中赫国安"]
+  },
+  "德国杯": {
+    "柏林赫塔": ["赫塔"]
   },
   "巴甲": {
     "米拉索尔": ["迈拉索尔", "Mirassol"],

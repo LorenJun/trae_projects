@@ -199,6 +199,24 @@ class LifecycleTest(unittest.TestCase):
         self.assertEqual(dag.execute("expired", "input", timeout,
                                     now=self.clock + timedelta(seconds=1))["status"], "CANCELLED")
 
+    def test_code_reload_cancels_old_dag_and_does_not_leave_running_lease(self):
+        from runtime.code_version import SourceChanged
+        dag = RunDAG(self.root)
+        dag.create(run_id="old", as_of=self.clock, deadline=self.clock + timedelta(hours=1),
+                   inputs={"code_sha256": "old"}, nodes={"step": []})
+        def changed(*args, **kwargs):
+            raise SourceChanged(["changed.py"])
+        with self.assertRaises(SourceChanged):
+            dag.execute("old", "step", changed, now=self.clock)
+        self.assertEqual(dag.execute("old", "step", changed, now=self.clock)["status"], "CANCELLED")
+        with self.records.transaction() as connection:
+            row = connection.execute("SELECT lease_until,token FROM dag_nodes WHERE run_id='old'").fetchone()
+        self.assertEqual(tuple(row), (None, None))
+        dag.create(run_id="new", as_of=self.clock, deadline=self.clock + timedelta(hours=1),
+                   inputs={"code_sha256": "new"}, nodes={"step": []})
+        self.assertEqual(dag.execute("new", "step", lambda *a, **k: {"fresh": True},
+                                    now=self.clock)["status"], "SUCCEEDED")
+
     def test_dag_success_cache_expires_and_cancellation_fences_running_node(self):
         dag = RunDAG(self.root)
         dag.create(run_id="cache", as_of=self.clock, deadline=self.clock + timedelta(seconds=1),

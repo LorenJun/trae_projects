@@ -45,12 +45,27 @@ from okooo_mobile_access import (
     fresh_mobile_profile,
     is_okooo_mobile_url,
     mobile_headers,
+    mobile_pool_summary,
+    mobile_profile_metadata,
     random_mobile_profile,
 )
 from runtime.browser import resolve_chrome_path
+from runtime.processes import stop_owned_process
+from runtime.prediction_progress import stage
+from runtime.okooo_snapshot_identity import (
+    norm_team_tokens as _norm_team_tokens,
+    date_tokens as _date_tokens,
+    time_tokens as _time_tokens,
+    candidate_date_hints as _candidate_date_hints,
+)
 from runtime.okooo_access import (
+    OkoooAccessBlocked,
+    assert_okooo_access_allowed,
     is_okooo_blocked_text,
+    open_okooo_site_breaker,
     open_okooo_verification_breaker,
+    is_okooo_document_challenge,
+    read_okooo_site_breaker,
     read_okooo_verification_breaker,
     wait_for_okooo_market_slot,
 )
@@ -304,101 +319,6 @@ def _safe_filename(s: str) -> str:
     s = re.sub(r'[<>:"/\\\\|?*]+', "_", s)
     s = re.sub(r"_+", "_", s).strip("_")
     return s or "snapshot"
-
-def _norm_team_tokens(name: str) -> list[str]:
-    """Generate fuzzy-match tokens for a team name as shown on okooo schedule pages."""
-    n = (name or "").strip().replace(" ", "")
-    if not n:
-        return []
-    tokens = {n}
-    # Common suffixes/words that may be omitted on schedule pages.
-    for suf in ["足球俱乐部", "俱乐部", "足球", "队", "FC", "fc", "竞技", "竞技队"]:
-        if n.endswith(suf) and len(n) > len(suf):
-            tokens.add(n[: -len(suf)])
-    # Some teams are commonly abbreviated by dropping the last 1-2 chars.
-    if len(n) >= 4:
-        tokens.add(n[:-1])
-    if len(n) >= 5:
-        tokens.add(n[:-2])
-    # Remove very short tokens to reduce false positives.
-    return sorted([t for t in tokens if len(t) >= 2], key=len, reverse=True)
-
-
-def _date_tokens(date_yyyy_mm_dd: str) -> list[str]:
-    """Convert YYYY-MM-DD to likely fragments shown in schedule rows, e.g. '04-22'."""
-    if not date_yyyy_mm_dd:
-        return []
-    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})$", date_yyyy_mm_dd.strip())
-    if not m:
-        return []
-    _y, mm, dd = m.group(1), m.group(2), m.group(3)
-    return [f"{mm}-{dd}", f"{int(mm)}-{int(dd)}"]
-
-
-def _time_tokens(hh_mm: str) -> list[str]:
-    """Convert HH:MM to likely fragments shown in schedule rows, e.g. '03:00' / '3:00'."""
-    if not hh_mm:
-        return []
-    m = re.match(r"^(\d{1,2}):(\d{2})$", hh_mm.strip())
-    if not m:
-        return []
-    hh = int(m.group(1))
-    mm = m.group(2)
-    tokens = [f"{hh:02d}:{mm}", f"{hh}:{mm}"]
-    # Some schedule pages render midnight kickoffs as 24:00 instead of 00:00.
-    if hh == 0 and mm == "00":
-        tokens.extend(["24:00", "24"])
-    seen = set()
-    uniq = []
-    for item in tokens:
-        if item and item not in seen:
-            seen.add(item)
-            uniq.append(item)
-    return uniq
-
-
-def _candidate_date_hints(date_yyyy_mm_dd: str, hh_mm: str = "", strict_identity: bool = False) -> list[str]:
-    """Return candidate dates for schedule matching.
-
-    Some overnight matches are stored in local league files as the next calendar
-    day (e.g. `2026-05-04 02:45`) while the user may ask with the competition
-    day (`2026-05-03`). To avoid missing such rows, keep the original date
-    first, then add adjacent-day fallbacks for early-morning kickoffs.
-    """
-    raw = (date_yyyy_mm_dd or "").strip()
-    if not raw:
-        return []
-    out = [raw]
-    if strict_identity:
-        return out
-    try:
-        base = datetime.strptime(raw, "%Y-%m-%d")
-    except Exception:
-        return out
-
-    hour = None
-    if hh_mm:
-        m = re.match(r"^(\d{1,2}):(\d{2})$", hh_mm.strip())
-        if m:
-            hour = int(m.group(1))
-
-    # Overnight games are commonly described by the previous "match day" or by
-    # the actual after-midnight calendar day across different data sources.
-    if hour is not None and hour <= 5:
-        out.append((base + timedelta(days=1)).strftime("%Y-%m-%d"))
-        out.append((base - timedelta(days=1)).strftime("%Y-%m-%d"))
-    else:
-        out.append((base - timedelta(days=1)).strftime("%Y-%m-%d"))
-        out.append((base + timedelta(days=1)).strftime("%Y-%m-%d"))
-
-    seen = set()
-    uniq = []
-    for item in out:
-        if item and item not in seen:
-            seen.add(item)
-            uniq.append(item)
-    return uniq
-
 
 def _target_year_month(date_yyyy_mm_dd: str) -> Optional[tuple[int, int]]:
     if not date_yyyy_mm_dd:
@@ -1471,23 +1391,51 @@ class LocalChromeSession:
         self.mobile_profile: OkoooMobileProfile | None = None
         self.document_response = None
         self.document_responses = {}
+        self.access_base_dir = str(Path(__file__).resolve().parent)
+        self.access_request_count = 0
+        self.check_deadline = None
+
+    def _timeout(self, maximum: float) -> float:
+        if self.check_deadline is None:
+            return maximum
+        remaining = self.check_deadline()
+        if remaining is None:
+            return maximum
+        if remaining <= 0:
+            raise ValueError("pilot_elapsed_deadline")
+        return min(maximum, remaining)
+
+    def settle(self, seconds: float) -> None:
+        time.sleep(self._timeout(seconds))
+        self._timeout(20)
+
+    def wait_for_access(self) -> float:
+        self._timeout(30)
+        options = {"check_deadline": self.check_deadline} if self.check_deadline else {}
+        waited = wait_for_okooo_market_slot(
+            self.access_base_dir, min_interval_seconds=OKOOO_MIN_REQUEST_INTERVAL, **options)
+        self._timeout(30)
+        self.access_request_count += 1
+        return waited
 
     def _browser_version(self) -> Dict[str, Any]:
-        r = requests.get(f"http://127.0.0.1:{self.port}/json/version", timeout=10)
+        r = requests.get(f"http://127.0.0.1:{self.port}/json/version", timeout=self._timeout(10))
         r.raise_for_status()
         return r.json()
 
     def _new_target(self, url: str) -> Dict[str, Any]:
         endpoint = f"http://127.0.0.1:{self.port}/json/new?{url}"
-        r = requests.put(endpoint, timeout=15)
+        r = requests.put(endpoint, timeout=self._timeout(15))
         if r.status_code >= 400:
-            r = requests.get(endpoint, timeout=15)
+            r = requests.get(endpoint, timeout=self._timeout(15))
         r.raise_for_status()
         return r.json()
 
     def _connect_if_needed(self, url: str = "about:blank") -> None:
         if self.ws:
             return
+        if is_okooo_mobile_url(url):
+            assert_okooo_access_allowed(self.access_base_dir)
         profile = fresh_mobile_profile(self.mobile_profile) if is_okooo_mobile_url(url) else None
         self.mobile_profile = profile
         # Create a blank target first, then navigate with explicit mobile headers
@@ -1498,7 +1446,7 @@ class LocalChromeSession:
         ws_url = target.get("webSocketDebuggerUrl")
         if not ws_url:
             raise RuntimeError("CDP page target missing webSocketDebuggerUrl")
-        self.ws = create_connection(ws_url, timeout=20, suppress_origin=True)
+        self.ws = create_connection(ws_url, timeout=self._timeout(20), suppress_origin=True)
         self._cdp("Page.enable")
         self._cdp("Runtime.enable")
         self._cdp("Network.enable")
@@ -1610,6 +1558,8 @@ class LocalChromeSession:
         self._cdp("Emulation.setTouchEmulationEnabled", {"enabled": True})
 
     def _navigate(self, url: str) -> None:
+        if is_okooo_mobile_url(url):
+            self.wait_for_access()
         resolved_url = cache_busted_okooo_url(url, profile=self.mobile_profile)
         params: Dict[str, Any] = {"url": resolved_url}
         if is_okooo_mobile_url(url):
@@ -1622,8 +1572,12 @@ class LocalChromeSession:
         self._msg_id += 1
         payload = {"id": self._msg_id, "method": method, "params": params or {}}
         assert self.ws is not None
+        if self.check_deadline is not None:
+            self.ws.settimeout(self._timeout(20))
         self.ws.send(json.dumps(payload))
         while True:
+            if self.check_deadline is not None:
+                self.ws.settimeout(self._timeout(20))
             raw = self.ws.recv()
             msg = json.loads(raw)
             if msg.get("method") == "Network.responseReceived":
@@ -1638,6 +1592,13 @@ class LocalChromeSession:
                                            or response.get("fromPrefetchCache")),
                     }
                     self.document_responses[event.get("frameId")] = self.document_response
+                    if (urlsplit(str(response.get("url") or "")).hostname == "m.okooo.com"
+                            and response.get("status") in (403, 405, 429)):
+                        open_okooo_site_breaker(
+                            self.access_base_dir,
+                            reason=f"http_{int(response['status'])}",
+                            details={"url": response.get("url"),
+                                     "http_status": response.get("status")})
             if msg.get("id") == self._msg_id:
                 if "error" in msg:
                     raise RuntimeError(f"CDP {method} failed: {msg['error']}")
@@ -1670,11 +1631,29 @@ class LocalChromeSession:
         self.document_responses = {}
         if not self.ws:
             self._connect_if_needed(url)
-        if is_okooo_mobile_url(url):
-            self.mobile_profile = fresh_mobile_profile(self.mobile_profile)
-            self._apply_okooo_mobile_profile(self.mobile_profile)
+        # Keep the same profile throughout a session; a navigation is not a
+        # change of physical device, and must preserve a manually verified state.
+        if is_okooo_mobile_url(url) and self.mobile_profile is None:
+            self._apply_okooo_mobile_profile()
         self._navigate(url)
-        time.sleep(3.5)
+        self.settle(3.5)
+        if is_okooo_mobile_url(url):
+            page = self.eval_json("""JSON.stringify({
+              url:location.href, title:document.title,
+              challenge_control: !!document.querySelector(
+                '#nc_1_n1z, #aliyunCaptcha-sliding-slider, .geetest_slider_button, iframe[src*="captcha"]'),
+              body:(document.body?.innerText || '').slice(0,4000)})""")
+            response_block = read_okooo_site_breaker(self.access_base_dir)
+            if response_block.get("open"):
+                raise OkoooAccessBlocked(response_block)
+            if is_okooo_document_challenge(page.get("title"), page.get("body"),
+                                           challenge_control=page.get("challenge_control") is True):
+                state = open_okooo_site_breaker(
+                    self.access_base_dir, reason="access_verification_required",
+                    details={"url": page.get("url"), "title": page.get("title"),
+                             "body_excerpt": page.get("body")})
+                raise OkoooAccessBlocked(state)
+            assert_okooo_access_allowed(self.access_base_dir)
 
     def state(self) -> str:
         result = self._cdp(
@@ -1691,6 +1670,10 @@ class LocalChromeSession:
         return result.get("result", {}).get("value", "") or ""
 
     def eval_json(self, js_expr: str) -> Dict[str, Any]:
+        # DOM reads stay available during a pause; actions that can issue a
+        # new website request share the same gate as explicit navigation.
+        if re.search(r"\.click\s*\(|\bfetch\s*\(|\blocation(?:\.href)?\s*=(?!=)", js_expr):
+            self.wait_for_access()
         result = self._cdp(
             "Runtime.evaluate",
             {"expression": js_expr, "returnByValue": True, "awaitPromise": True},
@@ -1774,8 +1757,13 @@ def local_chrome_batch():
         _CHROME_BATCH.reset(token)
         if state["owner_pid"] == os.getpid():
             for item in state["browsers"].values():
-                item["cleanup"]()
-                atexit.unregister(item["cleanup"])
+                try:
+                    item["cleanup"]()
+                except Exception:
+                    import logging
+                    logging.getLogger(__name__).exception("Owned Chrome cleanup failed")
+                finally:
+                    atexit.unregister(item["cleanup"])
 
 
 def _ensure_local_chrome(port: int, chrome_path: str, user_data_dir: str) -> Dict[str, Any]:
@@ -1830,6 +1818,7 @@ def _ensure_local_chrome(port: int, chrome_path: str, user_data_dir: str) -> Dic
             ],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            start_new_session=True,
             )
         except Exception:
             shutil.rmtree(str(profile_dir), ignore_errors=True)
@@ -1850,11 +1839,12 @@ def _ensure_local_chrome(port: int, chrome_path: str, user_data_dir: str) -> Dic
                 actual_port, timeout_seconds=max(0.1, deadline - time.monotonic())):
             def _cleanup(_p=proc, _d=str(profile_dir)) -> None:
                 try:
-                    _p.kill()
-                    _p.wait(timeout=5)
-                except Exception:
-                    pass
-                shutil.rmtree(_d, ignore_errors=True)
+                    cleanup = stop_owned_process(_p)
+                    if cleanup and cleanup["status"] != "complete":
+                        import logging
+                        logging.getLogger(__name__).warning("Owned Chrome cleanup: %s", cleanup)
+                finally:
+                    shutil.rmtree(_d, ignore_errors=True)
 
             atexit.register(_cleanup)
             metadata = {"port": actual_port, "started_by_script": True, "profile_dir": str(profile_dir)}
@@ -1863,11 +1853,9 @@ def _ensure_local_chrome(port: int, chrome_path: str, user_data_dir: str) -> Dic
             return metadata
         # failed; SIGKILL(不给它变僵尸孤儿的机会) + 删临时 profile and try next port
         try:
-            proc.kill()
-            proc.wait(timeout=5)
-        except Exception:
-            pass
-        shutil.rmtree(str(profile_dir), ignore_errors=True)
+            stop_owned_process(proc)
+        finally:
+            shutil.rmtree(str(profile_dir), ignore_errors=True)
         last_err = f"port {cand} did not respond"
 
     raise RuntimeError(f"本地 Chrome 远程调试端口启动失败（尝试 {port_candidates}）: {last_err or ''}".strip())
@@ -1932,14 +1920,7 @@ def _page_blocked_now(bu: BrowserUse) -> bool:
 
 
 def _mobile_profile_meta(profile: Any) -> Dict[str, Any]:
-    if not isinstance(profile, OkoooMobileProfile):
-        return {}
-    return {
-        "profile_id": profile.profile_id,
-        "device_pool_id": profile.device_pool_id,
-        "device_name": profile.device_name,
-        "user_agent": profile.user_agent,
-    }
+    return mobile_profile_metadata(profile)
 
 
 def _mobile_profile_from_meta(meta: Dict[str, Any]) -> OkoooMobileProfile | None:
@@ -2148,6 +2129,8 @@ def _classify_retry_error_message(msg: str) -> str:
     s = (msg or "").lower()
     if not s:
         return "unknown"
+    if "okooo_access_state_" in s:
+        return "access_state_unavailable"
     if "failed to establish a new connection" in s or "connection refused" in s:
         return "cdp_connection_refused"
     if "port" in s and "did not respond" in s:
@@ -2160,7 +2143,7 @@ def _classify_retry_error_message(msg: str) -> str:
         return "browser_use_missing"
     if "timed out" in s or "timeout" in s:
         return "timeout"
-    if "blocked" in s or "访问被阻断" in msg or "405" in s:
+    if "blocked" in s or "访问被阻断" in msg or "405" in s or "403" in s or "429" in s:
         return "blocked"
     return "other"
 
@@ -2169,6 +2152,9 @@ def _should_stop_retrying_from_payload(data: Dict[str, Any]) -> tuple[bool, str]
     """Return (stop_now, reason) for a non-success payload."""
     if not isinstance(data, dict):
         return False, ""
+    from domain.market_quality import market_access_requires_verification
+    if data.get("current_quote_validation_error") and not market_access_requires_verification(data):
+        return True, "current_quote_validation_failed"
     if data.get("blocked") or _is_verification_required_payload(data):
         # Repeating the exact same extractor/session is usually wasteful; move to fallback path.
         return True, "verification_required"
@@ -2214,6 +2200,9 @@ def _pick_preferred_europe_result(*candidates: Dict[str, Any]) -> Dict[str, Any]
     best: Dict[str, Any] | None = None
     best_score = (-1, -1, -1)
     for candidate in candidates:
+        document = candidate.get("current_quote_document") or {}
+        if document.get("verification_required") or document.get("access_blocked"):
+            return candidate
         score = _score_europe_payload(candidate)
         if score > best_score:
             best = candidate
@@ -2221,7 +2210,7 @@ def _pick_preferred_europe_result(*candidates: Dict[str, Any]) -> Dict[str, Any]
     return best or {}
 
 
-def _warm_up_session(bu: BrowserUse) -> None:
+def _warm_up_session(bu: BrowserUse) -> Dict[str, Any]:
     """Land on a shallow okooo page once per session before deep-linking.
 
     A freshly created browser has no cookies; navigating straight to a deep
@@ -2232,24 +2221,36 @@ def _warm_up_session(bu: BrowserUse) -> None:
     Guarded by a per-session flag so repeated _open_ready calls within the same
     session (e.g. tab switches) do not re-warm.
     """
-    if getattr(bu, "_okooo_warmed", False):
-        return
+    if getattr(bu, "_okooo_warmed", False) is True:
+        return {"status": "already_warmed", "url": WARM_LANDING_URL}
     try:
         bu.open(WARM_LANDING_URL)
-        time.sleep(WARM_UP_DWELL_SECONDS)
-    except Exception:
-        pass
+        settle = getattr(bu, "settle", None)
+        if callable(settle):
+            settle(WARM_UP_DWELL_SECONDS)
+        else:
+            time.sleep(WARM_UP_DWELL_SECONDS)
+    except OkoooAccessBlocked:
+        raise
+    except Exception as exc:
+        return {"status": "failed", "url": WARM_LANDING_URL,
+                "error_type": type(exc).__name__, "error": str(exc)}
     try:
         setattr(bu, "_okooo_warmed", True)
     except Exception:
         pass
+    return {"status": "complete", "url": WARM_LANDING_URL}
 
 
 def _open_ready(bu: BrowserUse, url: str, settle_seconds: float = 2.5) -> str:
     _warm_up_session(bu)
-    _global_pace_gate()
+    if not isinstance(bu, LocalChromeSession):
+        _global_pace_gate()
     bu.open(url)
-    time.sleep(settle_seconds)
+    if isinstance(bu, LocalChromeSession):
+        bu.settle(settle_seconds)
+    else:
+        time.sleep(settle_seconds)
     try:
         state_text = bu.state()
     except Exception:
@@ -2424,8 +2425,19 @@ def _click_visible_text(bu: BrowserUse, labels: list[str], settle_seconds: float
   return JSON.stringify({clicked:false, labels});
 })()
 """ % json.dumps(labels, ensure_ascii=False)
+    if isinstance(bu, LocalChromeSession):
+        # Missing controls issue no request. Probe without executing a click,
+        # so absent expansion labels do not each consume the shared 8s slot.
+        probe = bu.eval_json(js.replace(
+            "best.click();", "return JSON.stringify({click_candidate: true});"))
+        if not probe.get("click_candidate"):
+            return {"clicked": False, "labels": labels}
     result = bu.eval_json(js)
-    time.sleep(settle_seconds)
+    if result.get("clicked"):
+        if isinstance(bu, LocalChromeSession):
+            bu.settle(settle_seconds)
+        else:
+            time.sleep(settle_seconds)
     return result
 
 
@@ -2446,7 +2458,7 @@ _UNIQUE_COMPANY_JS = r"""
 """
 
 
-def _parse_europe_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
+def _build_europe_page_script() -> str:
     js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + _UNIQUE_COMPANY_JS + r"""
   const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
   const bodyText = norm(visibleInnerText(document.body));
@@ -2754,7 +2766,38 @@ def _parse_europe_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   });
 })()
 """
-    return bu.eval_json(js)
+    return js
+
+
+def _parse_europe_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
+    # Parsing and DOM evidence share one synchronous browser evaluation.
+    return bu.eval_json("""(() => {
+      const payload = JSON.parse(%s);
+      payload._quote_parse_evidence = {
+        html: document.documentElement.outerHTML, url: location.href,
+        parsed_at: new Date().toISOString()
+      };
+      return JSON.stringify(payload);
+    })()""" % _build_europe_page_script())
+
+
+def _capture_europe_candidate(bu: BrowserUse) -> Dict[str, Any]:
+    from copy import deepcopy
+    candidate = deepcopy(_parse_europe_on_current_page(bu))
+    evidence = candidate.pop("_quote_parse_evidence", None)
+    document = deepcopy(_capture_current_quote_on_current_page(bu, "欧赔"))
+    if evidence is not None:
+        document["parsed_at"] = evidence["parsed_at"]
+        if (document.get("observed_dom") != evidence["html"]
+                or document.get("observation_url") != evidence["url"]):
+            document.update(access_blocked=True, error="current_quote_parse_dom_changed")
+    candidate["current_quote_document"] = document
+    candidate["url"] = document.get("observation_url") or _current_url(bu)
+    if document.get("verification_required") or document.get("access_blocked"):
+        candidate.update(blocked=True,
+                         verification_required=bool(document.get("verification_required")),
+                         _blocked_at="current_quote_capture")
+    return candidate
 
 
 # m.okooo obfuscates Chinese company names by inserting zero-font-size <span>
@@ -2887,7 +2930,8 @@ def _expand_asian_company_view(bu: BrowserUse, dwell: float = 2.0) -> Dict[str, 
     if (TRAP.some(w => t.includes(w))) { skipped.push(t.slice(0,40)); continue; }
     if (flat.some(w => t.includes(w))) {
       try { el.click(); fired.push({text: t.slice(0,40), tag: el.tagName}); } catch (e) {}
-      if (fired.length >= 4) break;
+      // One action per shared access slot; avoid a burst of requests.
+      if (fired.length >= 1) break;
     }
   }
   return JSON.stringify({fired, skipped: skipped.slice(0,6)});
@@ -2941,7 +2985,7 @@ def _expand_asian_company_view(bu: BrowserUse, dwell: float = 2.0) -> Dict[str, 
     }
 
 
-def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
+def _build_asian_page_script() -> str:
     js = "(() => {\n" + _DEOBFUSCATE_HELPER_JS + _UNIQUE_COMPANY_JS + r"""
   const blocked = (document.body?.innerText||'').includes('访问被阻断') || (document.title||'').includes('405');
   if (blocked) return JSON.stringify({blocked:true});
@@ -3389,10 +3433,14 @@ def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   });
 })()
 """
-    return bu.eval_json(js)
+    return js
 
 
-def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
+def _parse_asian_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
+    return bu.eval_json(_build_asian_page_script())
+
+
+def _build_totals_page_script() -> str:
     """Parse Over/Under (大小球) lines on current page.
 
     New behavior:
@@ -3761,10 +3809,14 @@ def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   });
 })()
 """
-    return bu.eval_json(js)
+    return js
 
 
-def _parse_kelly_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
+def _parse_totals_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
+    return bu.eval_json(_build_totals_page_script())
+
+
+def _build_kelly_page_script() -> str:
     # The 凯利 tab renders one row per bookmaker, structurally identical to the
     # 欧赔 table: each company row carries [初始凯利 主/平/客][最新凯利 主/平/客]
     # and a trailing 返还率. We harvest those per-company rows and build a
@@ -3899,7 +3951,11 @@ def _parse_kelly_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
   });
 })()
 """
-    return bu.eval_json(js)
+    return js
+
+
+def _parse_kelly_on_current_page(bu: BrowserUse) -> Dict[str, Any]:
+    return bu.eval_json(_build_kelly_page_script())
 
 
 def _parse_kelly_anywhere_on_page(bu: BrowserUse) -> Dict[str, Any]:
@@ -4447,6 +4503,12 @@ def _pull_lineup_leg(bu: BrowserUse, history_url: str, dwell: float) -> Dict[str
     form.php lazy-loads the starting-XI block on scroll, so we step-scroll to the
     bottom before parsing. Returns the lineup payload (or blocked/found:false).
     """
+    stage("lineup_capture_start")
+    def settle(seconds):
+        callback = getattr(bu, "check_deadline", None)
+        time.sleep(min(seconds, callback()) if callback else seconds)
+        if callback:
+            callback()
     _open_ready(bu, history_url, settle_seconds=2.0)
     lineup_click = _click_visible_text(bu, ["阵容", "首发阵容", "首发"], settle_seconds=HUB_NAV_SETTLE_SECONDS)
     lineup_url = _current_url(bu)
@@ -4458,17 +4520,47 @@ def _pull_lineup_leg(bu: BrowserUse, history_url: str, dwell: float) -> Dict[str
             bu.eval_json("(() => { window.scrollBy(0, document.body.scrollHeight); return '{}'; })()")
         except Exception:
             break
-        time.sleep(1.0)
+        settle(1.0)
     try:
         bu.eval_json("(() => { window.scrollTo(0, 0); return '{}'; })()")
     except Exception:
         pass
-    time.sleep(dwell)
+    settle(dwell)
     lineup = _parse_lineup_on_current_page(bu)
     lineup["url"] = _current_url(bu) or lineup_url or history_url
     lineup["_flow"] = "hub_nav_zhenrong"
     lineup["_click"] = lineup_click
     return lineup
+
+
+def _capture_optional_lineup(client_factory, history_url, session_name, *, seconds=30):
+    """A separate tab and deadline; already saved markets never depend on it."""
+    deadline = time.monotonic() + seconds
+    outer = os.environ.get("OKOOO_CAPTURE_DEADLINE_MONOTONIC")
+    if outer:
+        deadline = min(deadline, float(outer) - 10)
+    def check():
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError("lineup_capture_deadline")
+        return remaining
+    bu = None
+    try:
+        check()
+        bu = client_factory(session_name)
+        bu.check_deadline = check
+        lineup = _pull_lineup_leg(bu, history_url, MARKET_PARSE_DWELL_SECONDS)
+        check()
+        return lineup
+    except Exception as exc:
+        stage("lineup_capture_unavailable", error_type=type(exc).__name__)
+        return {"found": False, "_error": str(exc)[:200], "_flow": "hub_nav_zhenrong"}
+    finally:
+        if bu:
+            try:
+                bu.close()
+            except Exception as exc:
+                stage("lineup_cleanup_failed", error_type=type(exc).__name__)
 
 
 def _pull_odds_leg(bu: BrowserUse, history_url: str, dwell: float) -> Dict[str, Any]:
@@ -4478,6 +4570,7 @@ def _pull_odds_leg(bu: BrowserUse, history_url: str, dwell: float) -> Dict[str, 
     the OUZHI_RETRY_WAITS ladder is exhausted) both come back blocked; this never
     touches the already-captured 亚值/大小球.
     """
+    stage("europe_kelly_capture_start")
     _open_ready(bu, history_url, settle_seconds=2.0)
     europe_click = _click_visible_text(bu, ["欧值", "欧指", "欧赔", "赔率"], settle_seconds=HUB_NAV_SETTLE_SECONDS)
     europe_url = _current_url(bu)
@@ -4511,31 +4604,32 @@ def _pull_odds_leg(bu: BrowserUse, history_url: str, dwell: float) -> Dict[str, 
     # giving up — matching the observed real render latency instead of the
     # optimistic HUB_TAB_DWELL_SECONDS.
     time.sleep(dwell)
-    europe = _parse_europe_on_current_page(bu)
+    europe = _capture_europe_candidate(bu)
     europe_tab_click: Dict[str, Any] | None = None
-    if not _is_success_payload(europe) or _score_europe_payload(europe) < (3, 2, 2):
+    if not europe.get("blocked") and (
+            not _is_success_payload(europe) or _score_europe_payload(europe) < (3, 2, 2)):
         europe_tab_click = _click_visible_text(bu, ["欧赔", "初赔", "欧值", "欧指"], settle_seconds=CLICK_SETTLE_SECONDS)
         time.sleep(HUB_TAB_DWELL_SECONDS)
-        europe_retry = _parse_europe_on_current_page(bu)
+        europe_retry = _capture_europe_candidate(bu)
         europe = _pick_preferred_europe_result(europe, europe_retry)
-    if not _is_success_payload(europe):
+    if not europe.get("blocked") and not _is_success_payload(europe):
         time.sleep(_jittered(4.0))
-        europe_retry2 = _parse_europe_on_current_page(bu)
+        europe_retry2 = _capture_europe_candidate(bu)
         europe = _pick_preferred_europe_result(europe, europe_retry2)
     if europe_tab_click is not None:
         europe["_tab_click"] = europe_tab_click
-    europe["url"] = europe_url or history_url
+    europe["url"] = europe.get("url") or europe_url or history_url
     europe["_flow"] = "hub_nav_ouzhi"
     europe["_click"] = europe_click
     if ouzhi_attempts:
         europe["_ouzhi_retries"] = ouzhi_attempts
-    europe["current_quote_document"] = _capture_current_quote_on_current_page(bu, "欧赔")
     if (europe["current_quote_document"].get("verification_required")
             or europe["current_quote_document"].get("access_blocked")):
         europe.update(blocked=True, verification_required=bool(
                       europe["current_quote_document"].get("verification_required")),
                       _blocked_at="current_quote_capture")
-        return {"europe": europe, "kelly": {"blocked": True, "verification_required": True}}
+        return {"europe": europe, "kelly": {"blocked": True,
+                "verification_required": bool(europe["current_quote_document"].get("verification_required"))}}
 
     kelly_click = _click_visible_text(bu, ["凯利", "凯利指数"], settle_seconds=CLICK_SETTLE_SECONDS)
     time.sleep(dwell)
@@ -4592,7 +4686,8 @@ def _capture_current_quote_on_current_page(bu, market):
     if not callable(getattr(bu, "source_document", None)):
         return {"error": "native_document_capture_unsupported"}
     if _page_blocked_now(bu):
-        return {"error": "current_quote_access_blocked", "verification_required": True}
+        return {"error": "current_quote_access_blocked", "verification_required": True,
+                "mobile_profile": _mobile_profile_meta(getattr(bu, "mobile_profile", None))}
     try:
         document = bu.source_document()
         view = bu.eval_json("JSON.stringify({url:location.href,html:document.documentElement.outerHTML})")
@@ -4602,6 +4697,7 @@ def _capture_current_quote_on_current_page(bu, market):
                         observed_dom_sha256=hashlib.sha256(
                             str(view.get("html") or "").encode("utf-8")).hexdigest(),
                         source_quote_at=None, source_quote_time_status="unknown")
+        document["mobile_profile"] = _mobile_profile_meta(getattr(bu, "mobile_profile", None))
         if document.get("status") != 200 or document.get("from_cache") is not False:
             document.update(access_blocked=True, error="current_quote_response_unverified")
         return document
@@ -4680,6 +4776,7 @@ def _extract_all_markets_from_hub(bu: BrowserUse, history_url: str, market_dwell
         except Exception:
             return ""
 
+    stage("asian_capture_start")
     # 1) 亚指 nav link -> handicap.php. Parse 亚盘, then the inner 大小球 tab.
     asian_click = _click_visible_text(bu, ["亚指", "亚盘", "亚值"], settle_seconds=HUB_NAV_SETTLE_SECONDS)
     asian_url = _cur_url()
@@ -4703,6 +4800,7 @@ def _extract_all_markets_from_hub(bu: BrowserUse, history_url: str, market_dwell
                 asian["current_quote_document"].get("verification_required")),
                 "_blocked_at": "current_quote_capture", "asian": asian}
 
+    stage("totals_capture_start")
     time.sleep(ASIAN_TO_TOTALS_DWELL_SECONDS)
     totals_click = _click_visible_text(bu, ["大小球", "大/小", "总进球"], settle_seconds=CLICK_SETTLE_SECONDS)
     time.sleep(dwell)
@@ -4764,13 +4862,8 @@ def _extract_all_markets_from_hub(bu: BrowserUse, history_url: str, market_dwell
     europe = odds_legs.get("europe") or {}
     kelly = odds_legs.get("kelly") or {}
 
-    # 3) Lineup leg (阵容 -> form.php): best-effort starting-XI value + injuries.
-    # Non-critical: a walled/empty lineup never escalates the bundle, since the
-    # four odds markets are what gate success.
-    try:
-        lineup = _pull_lineup_leg(bu, history_url, dwell)
-    except Exception as exc:
-        lineup = {"found": False, "_error": str(exc)[:200], "_flow": "hub_nav_zhenrong"}
+    # The caller persists the markets before opening a separate lineup tab.
+    lineup = None
 
     asian_ok = _is_success_payload(asian)
     totals_ok = _is_success_payload(totals)
@@ -4831,6 +4924,16 @@ def _run_with_retries(
     max_attempts = len(RETRY_DELAYS)
     match_id_hint = str(breaker_match_id or (extractor_args[0] if extractor_args else "") or "").strip()
 
+    if base_dir:
+        site_breaker = read_okooo_site_breaker(base_dir)
+        if site_breaker.get("open"):
+            return {
+                "blocked": True, "verification_required": True,
+                "status": "verification_required", "error": "okooo_site_access_blocked",
+                "retry_strategy": "stop_after_verification", "breaker_open": True,
+                "breaker_scope": "site", "breaker_expires_at": site_breaker.get("expires_at"),
+                "access_block": site_breaker, "match_id": match_id_hint, "_attempts": [],
+            }
     if base_dir and market_family and match_id_hint:
         breaker = read_okooo_verification_breaker(base_dir, match_id_hint, market_family)
         if breaker.get("open"):
@@ -4841,6 +4944,7 @@ def _run_with_retries(
                 "error": "ttl_circuit_open",
                 "retry_strategy": "ttl_circuit_open",
                 "breaker_open": True,
+                "breaker_scope": "match_market",
                 "market_family": market_family,
                 "breaker_expires_at": breaker.get("expires_at"),
                 "match_id": match_id_hint,
@@ -4850,18 +4954,26 @@ def _run_with_retries(
     # Always retry with fresh sessions. Headed mode is preferred because it is
     # empirically less likely to be blocked on okooo mobile pages.
     for index, delay in enumerate(RETRY_DELAYS, start=1):
+        stage("market_attempt_start", market=_label, attempt=index)
         session = f"{session_prefix}_{datetime.now().strftime('%H%M%S')}_{index}"
-        if base_dir and market_family:
-            wait_for_okooo_market_slot(
-                base_dir,
-                min_interval_seconds=_jittered(OKOOO_MIN_REQUEST_INTERVAL),
-            )
-        bu = client_factory(session)
+        bu = None
+        attempt_started = time.monotonic()
         stop_now = False
         stop_reason = ""
         try:
+            if base_dir and market_family:
+                wait_for_okooo_market_slot(
+                    base_dir, min_interval_seconds=OKOOO_MIN_REQUEST_INTERVAL)
+            bu = client_factory(session)
+            if isinstance(bu, LocalChromeSession) and base_dir:
+                bu.access_base_dir = base_dir
             data = extractor(bu, *extractor_args)
-            if isinstance(data, dict) and data.get("blocked"):
+            if base_dir:
+                # A denied background/document request must not leave a stale
+                # visible table consumable as a successfully refreshed market.
+                assert_okooo_access_allowed(base_dir)
+            from domain.market_quality import market_access_requires_verification
+            if isinstance(data, dict) and market_access_requires_verification(data):
                 data = _mark_verification_required(data, bu)
                 if base_dir and market_family and match_id_hint:
                     open_okooo_verification_breaker(
@@ -4876,7 +4988,10 @@ def _run_with_retries(
             attempts.append(
                 {
                     "attempt": index,
+                    "stage": "extract",
+                    "elapsed_seconds": round(time.monotonic() - attempt_started, 3),
                     "client": bu.__class__.__name__,
+                    "mobile_profile": _mobile_profile_meta(getattr(bu, "mobile_profile", None)),
                     "success": success,
                     "blocked": bool(isinstance(data, dict) and data.get("blocked")),
                     "verification_required": bool(isinstance(data, dict) and _is_verification_required_payload(data)),
@@ -4892,6 +5007,7 @@ def _run_with_retries(
             last_data = {"error": str(exc)}
             kind = _classify_retry_error_message(str(exc))
             stop_now = kind in {
+                "access_state_unavailable",
                 "blocked",
                 "cdp_connection_refused",
                 "chrome_port_unavailable",
@@ -4901,7 +5017,10 @@ def _run_with_retries(
             }
             if kind == "blocked":
                 last_data = _mark_verification_required(last_data, bu)
-                if base_dir and market_family and match_id_hint:
+                if isinstance(exc, OkoooAccessBlocked):
+                    last_data["access_block"] = exc.state
+                    last_data["error"] = "okooo_site_access_blocked"
+                elif base_dir and market_family and match_id_hint:
                     open_okooo_verification_breaker(
                         base_dir,
                         match_id_hint,
@@ -4911,9 +5030,13 @@ def _run_with_retries(
             attempts.append(
                 {
                     "attempt": index,
-                    "client": bu.__class__.__name__,
+                    "stage": "extract" if bu is not None else "client_start",
+                    "elapsed_seconds": round(time.monotonic() - attempt_started, 3),
+                    "client": bu.__class__.__name__ if bu is not None else "client_factory",
+                    "mobile_profile": _mobile_profile_meta(getattr(bu, "mobile_profile", None)),
                     "success": False,
                     "error": str(exc),
+                    "error_type": type(exc).__name__,
                     "error_kind": kind,
                     "verification_required": kind == "blocked",
                     "stop_retry": stop_now,
@@ -4921,7 +5044,14 @@ def _run_with_retries(
                 }
             )
         finally:
-            bu.close()
+            if bu is not None:
+                try:
+                    bu.close()
+                except Exception as exc:
+                    # Keep the actual acquisition outcome and expose cleanup independently.
+                    if attempts:
+                        attempts[-1]["cleanup_error"] = str(exc)
+                        attempts[-1]["cleanup_error_type"] = type(exc).__name__
 
         if stop_now:
             break
@@ -4935,9 +5065,11 @@ def _run_with_verification_reentry(
     runner: Callable[[Callable[[str], Any], str], Dict[str, Any]],
     client_factory: Callable[[str], Any],
     session_prefix: str,
+    *,
+    enabled: bool = True,
 ) -> Dict[str, Any]:
     first = runner(client_factory, session_prefix)
-    if not _is_verification_required_payload(first):
+    if not enabled or not _is_verification_required_payload(first):
         return first
 
     recovery = _build_verification_recovery_context(first)
@@ -5038,6 +5170,7 @@ def main() -> None:
     parser.add_argument("--team1", required=True, help="主队名称（用于赛程行匹配）")
     parser.add_argument("--team2", required=True, help="客队名称（用于赛程行匹配）")
     parser.add_argument("--match-id", default="", help="可选：直接指定 MatchID，跳过赛程匹配。")
+    parser.add_argument("--capture-result", default="", help=argparse.SUPPRESS)
     parser.add_argument(
         "--driver",
         choices=["browser-use", "local-chrome"],
@@ -5144,6 +5277,7 @@ def main() -> None:
     session_prefix = f"ok_{token}"
 
     chrome_meta: Dict[str, Any] = {}
+    stage("browser_start", league=args.league, home=args.team1, away=args.team2)
     if args.driver == "local-chrome":
         chrome_meta = _ensure_local_chrome(args.chrome_port, args.chrome_path, args.chrome_user_data_dir)
         resolved_chrome_port = int(chrome_meta.get("port") or args.chrome_port)
@@ -5161,6 +5295,7 @@ def main() -> None:
         args.driver == "local-chrome" and chrome_meta.get("started_by_script")
     )
     try:
+        stage("schedule_identity_start", match_id=args.match_id)
         if args.match_id:
             match_id = str(args.match_id)
             if args.strict_identity:
@@ -5205,6 +5340,7 @@ def main() -> None:
                     schedule_bu.close()
                     schedule_bu = None
             match_id = found["match_id"]
+        stage("schedule_identity_complete", match_id=match_id)
 
         # Output path policy:
         # - If a snapshot with the same match_id already exists in out_dir, overwrite it.
@@ -5228,8 +5364,14 @@ def main() -> None:
             out_path = out_dir / filename
 
         payload: Dict[str, Any] = {
-            "captured_at": datetime.now().isoformat(timespec="seconds"),
+            "captured_at": datetime.now().astimezone().isoformat(),
             "driver": args.driver,
+            "mobile_access": {
+                **mobile_pool_summary(),
+                "driver": args.driver,
+                "enabled": args.driver == "local-chrome",
+                "verification_recovery_enabled": not args.no_odds_fresh_session,
+            },
             "chrome": chrome_meta if chrome_meta else None,
             "league": args.league,
             # FixtureRepository.bind_current_target 按项目联赛代码核对目标身份。
@@ -5253,6 +5395,7 @@ def main() -> None:
         # Single warm hub session: land on the home page, open the match hub
         # once, then flip 欧赔/凯利/亚值/大小球 tabs in-page. Per-market fallbacks
         # inside the wrapper handle anything the hub fails to parse.
+        stage("markets_start", match_id=match_id)
         if args.odds_only:
             # Independent cold session that only touches odds.php (hub → 欧值 →
             # odds.php → 凯利 tab), never visiting handicap.php. Used to verify
@@ -5271,13 +5414,16 @@ def main() -> None:
                 ),
                 client_factory,
                 f"{session_prefix}_oddsonly",
+                enabled=not args.no_odds_fresh_session,
             )
         else:
             all_markets = _run_with_verification_reentry(
                 lambda cf, sp: _extract_all_markets_with_fallback(match_id, found["schedule_row"]["href"], cf, sp, base_dir=str(_default_data_root().parent), odds_fresh_session_recovery=not args.no_odds_fresh_session),
                 client_factory,
                 f"{session_prefix}_all",
+                enabled=not args.no_odds_fresh_session,
             )
+        stage("markets_complete", match_id=match_id)
         if isinstance(all_markets, dict):
             if args.odds_only and _is_verification_required_payload(all_markets):
                 # Cold odds-only session was fully walled; record the blocked state
@@ -5291,11 +5437,25 @@ def main() -> None:
                     payload["亚值"] = all_markets.get("asian")
                     payload["大小球"] = all_markets.get("totals")
                     payload["阵容"] = all_markets.get("lineup")
-                    if isinstance(payload["阵容"], dict):
-                        from domain.lineup_quality import classify_okooo_release
-                        payload["阵容"] = classify_okooo_release(
-                            payload["阵容"], identity_proof=payload.get("identity_proof"),
-                            match_id=str(match_id))
+
+        # Persist genuine markets before any optional browser I/O or ledger work.
+        # Incomplete/blocked requests are never published as recovery checkpoints.
+        from domain.market_quality import assess_full_real_market, market_access_requires_verification
+        from storage._jsonio import atomic_write_json
+        complete = assess_full_real_market(payload)["passed"] and not any(
+            market_access_requires_verification(payload.get(k))
+            for k in ("欧赔", "亚值", "大小球", "凯利"))
+        if complete:
+            checkpoint = Path(args.capture_result) if args.capture_result else out_path
+            atomic_write_json(checkpoint, payload)
+            stage("markets_saved", match_id=match_id, snapshot_path=str(checkpoint))
+            if not args.odds_only:
+                payload["阵容"] = _capture_optional_lineup(
+                    client_factory, found["schedule_row"]["href"], f"{session_prefix}_lineup")
+                from domain.lineup_quality import classify_okooo_release
+                payload["阵容"] = classify_okooo_release(
+                    payload["阵容"], identity_proof=payload.get("identity_proof"),
+                    match_id=str(match_id))
 
         if args.overwrite:
             payload["_note"] = "overwrite=true: same event writes to a stable filename"
@@ -5337,8 +5497,10 @@ def main() -> None:
         from domain.evidence_records import record_market_capture
         evidence = record_market_capture(Path(__file__).resolve().parent, payload, raw_uri=out_path)
         payload["evidence_record"] = evidence
-        out_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(str(out_path))
+        atomic_write_json(out_path, payload)
+        if args.capture_result:
+            atomic_write_json(Path(args.capture_result), payload)
+        print(str(out_path), flush=True)
     finally:
         if schedule_bu:
             schedule_bu.close()

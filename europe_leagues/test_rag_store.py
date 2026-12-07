@@ -10,7 +10,9 @@ from runtime.rag_store import (
     _derive_review_tags,
     _iter_case_documents,
     _load_rag_artifacts,
+    _odds_history_records,
     _rating_similarity_bonus,
+    _rag_source_state,
     _select_top_group,
     _snapshot_market_records,
     _temporal_bonus,
@@ -240,12 +242,69 @@ class RagTemporalScoringTest(unittest.TestCase):
 
     def test_load_rag_artifacts_rebuilds_once_when_artifacts_missing(self):
         rebuilt = {"cases": [{"match_id": "m1"}], "index": {"document_frequencies": {"x": 1}}}
-        with patch("runtime.rag_store.build_hybrid_rag_index", return_value=rebuilt) as mock_build:
-            cases_payload, index_payload = _load_rag_artifacts(base_dir="/tmp/does-not-exist", limit=5)
+        with tempfile.TemporaryDirectory() as temp_dir, patch(
+            "runtime.rag_store.build_hybrid_rag_index", return_value=rebuilt
+        ) as mock_build:
+            cases_payload, index_payload = _load_rag_artifacts(base_dir=temp_dir, limit=5)
 
         self.assertEqual(cases_payload, rebuilt)
         self.assertEqual(index_payload, rebuilt["index"])
-        mock_build.assert_called_once_with(base_dir="/tmp/does-not-exist", limit=5)
+        mock_build.assert_called_once_with(base_dir=temp_dir, limit=5)
+
+    def test_load_rag_artifacts_rebuilds_when_archive_source_changes(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            base = Path(temp_dir)
+            runtime = base / ".okooo-scraper" / "runtime"
+            runtime.mkdir(parents=True)
+            archive = runtime / "prediction_archive.json"
+            archive.write_text(json.dumps({"m1": {"match_id": "m1"}}), encoding="utf-8")
+            (runtime / "rag_cases.json").write_text(
+                json.dumps({"cases": [{"match_id": "old"}]}), encoding="utf-8"
+            )
+            (runtime / "rag_index.json").write_text(
+                json.dumps({"document_frequencies": {"old": 1}}), encoding="utf-8"
+            )
+            (runtime / "rag_registry.json").write_text(
+                json.dumps({"source_state": _rag_source_state(str(base))}), encoding="utf-8"
+            )
+            archive.write_text(
+                json.dumps({"m1": {"match_id": "m1"}, "m2": {"match_id": "m2"}}),
+                encoding="utf-8",
+            )
+            rebuilt = {
+                "cases": [{"match_id": "new"}],
+                "index": {"document_frequencies": {"new": 1}},
+            }
+            with patch(
+                "runtime.rag_store.build_hybrid_rag_index", return_value=rebuilt
+            ) as mock_build:
+                cases_payload, index_payload = _load_rag_artifacts(
+                    base_dir=str(base), limit=5
+                )
+
+        self.assertEqual(cases_payload, rebuilt)
+        self.assertEqual(index_payload, rebuilt["index"])
+        mock_build.assert_called_once_with(base_dir=str(base), limit=5)
+
+    def test_stale_rag_rebuild_during_frozen_inference_is_memory_only(self):
+        rebuilt = {
+            "cases": [{"match_id": "fresh"}],
+            "index": {"document_frequencies": {"fresh": 1}},
+        }
+        with tempfile.TemporaryDirectory() as temp_dir, patch(
+            "runtime.rag_store.build_hybrid_rag_index", return_value=rebuilt
+        ) as mock_build, patch(
+            "storage.frozen_inputs.snapshot_state", return_value={"run_id": "frozen"}
+        ):
+            cases_payload, index_payload = _load_rag_artifacts(
+                base_dir=temp_dir, limit=5
+            )
+
+        self.assertEqual(cases_payload, rebuilt)
+        self.assertEqual(index_payload, rebuilt["index"])
+        mock_build.assert_called_once_with(
+            base_dir=temp_dir, limit=5, persist=False
+        )
 
     def test_retrieve_structured_cases_passes_match_date_through_query(self):
         result = {
@@ -283,6 +342,28 @@ class RagTemporalScoringTest(unittest.TestCase):
 
 
 class RagReviewTagTest(unittest.TestCase):
+    def test_future_outcomes_cannot_change_prior_tags_or_bm25(self):
+        from copy import deepcopy
+        import runtime.rag_store as rag
+        past = {"case_type": "prediction_case", "match_id": "old", "match_date": "2026-10-01",
+                "league_code": "la_liga", "league_name": "La Liga", "home_team": "A", "away_team": "B",
+                "prediction": "draw", "actual_result": "draw", "actual_score": "1-1", "completed": True,
+                "ou_line": 2.5, "text": "la_liga A B", "terms": ["la_liga", "a", "b"], "doc_length": 3,
+                "term_counts": {"la_liga": 1, "a": 1, "b": 1}}
+        future = {**past, "match_id": "future", "match_date": "2026-11-03",
+                  "prediction": "主胜", "actual_result": "客胜", "actual_score": "0-1", "confidence": .8}
+        outputs = []
+        for source in ([past], [past, future]):
+            documents = deepcopy(source)
+            rag._annotate_review_dimensions(documents)
+            with patch.object(rag, "_load_rag_artifacts",
+                              return_value=({"cases": documents}, rag._build_index_statistics(documents))):
+                outputs.append(rag.retrieve_hybrid_context(
+                    None, league_code="la_liga", home_team="A", away_team="B", market_snapshot={},
+                    match_id="target", match_date="2026-11-01", min_score=0))
+        self.assertEqual(outputs[0]["similar_cases"], outputs[1]["similar_cases"])
+        self.assertEqual(outputs[1]["summary"]["temporal_excluded_count"], 1)
+
     def test_derive_review_tags_for_home_bias_miss(self):
         base = {
             "prediction": "主胜",
@@ -434,6 +515,76 @@ class RagReviewTagTest(unittest.TestCase):
         self.assertEqual(len(records), 1)
         self.assertEqual(records[0]["league_code"], "uefa_nations_league")
 
+    def test_market_sources_reject_match_id_fixture_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            schedule_dir = (
+                root / ".okooo-scraper" / "schedules" / "premier_league"
+            )
+            snapshot_dir = (
+                root / ".okooo-scraper" / "snapshots" / "premier_league"
+            )
+            odds_dir = root / "premier_league" / "analysis" / "odds"
+            schedule_dir.mkdir(parents=True)
+            snapshot_dir.mkdir(parents=True)
+            odds_dir.mkdir(parents=True)
+            (schedule_dir / "2026-05-09.json").write_text(
+                json.dumps({
+                    "matches": [{
+                        "match_id": "1296088",
+                        "home_team": "利物浦",
+                        "away_team": "切尔西",
+                    }]
+                }, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            market = {
+                "欧赔": {
+                    "initial": {"home": 2.0, "draw": 3.2, "away": 3.8},
+                    "final": {"home": 1.9, "draw": 3.3, "away": 4.0},
+                }
+            }
+            (snapshot_dir / "桑德兰vs曼联.json").write_text(
+                json.dumps({
+                    "match_id": "1296088",
+                    "league": "英超",
+                    "home_team": "桑德兰",
+                    "away_team": "曼联",
+                    "match_date": "2026-05-09",
+                    **market,
+                }, ensure_ascii=False),
+                encoding="utf-8",
+            )
+            (odds_dir / "history_odds.json").write_text(
+                json.dumps({
+                    "league_code": "premier_league",
+                    "matches": [
+                        {
+                            "match_id": "1296088",
+                            "match_date": "2026-05-09",
+                            "home_team": "利物浦",
+                            "away_team": "切尔西",
+                            **market,
+                        },
+                        {
+                            "match_id": "1296088",
+                            "match_date": "2026-05-09",
+                            "home_team": "桑德兰",
+                            "away_team": "曼联",
+                            **market,
+                        },
+                    ],
+                }, ensure_ascii=False),
+                encoding="utf-8",
+            )
+
+            snapshots = _snapshot_market_records(temp_dir)
+            odds = _odds_history_records(temp_dir)
+
+        self.assertEqual(snapshots, [])
+        self.assertEqual(len(odds), 1)
+        self.assertEqual(odds[0]["home_team"], "利物浦")
+
 
 class RagRatingSimilarityTest(unittest.TestCase):
     def test_bonus_zero_when_elo_missing(self):
@@ -455,7 +606,7 @@ class RagRatingSimilarityTest(unittest.TestCase):
     def test_identical_gap_hits_cap(self):
         self.assertAlmostEqual(_rating_similarity_bonus({"elo_diff": 80.0}, {"elo_diff": 80.0}), 1.5)
 
-    def test_rating_bonus_breaks_tie_in_retrieval(self):
+    def test_rating_bonus_breaks_tie_only_in_undated_current_retrieval(self):
         # 两条历史案例文本/市场/时间完全一致，仅实力差不同：与当前更接近的应排在前。
         common = {
             "league_code": "friendly",
@@ -501,7 +652,7 @@ class RagRatingSimilarityTest(unittest.TestCase):
                 home_team="当前主队",
                 away_team="当前客队",
                 market_snapshot={},
-                match_date="2026-05-15",
+                match_date="",
                 top_k=3,
                 min_score=0.0,
             )

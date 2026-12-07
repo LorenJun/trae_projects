@@ -45,6 +45,12 @@ def load_top_by_matchid() -> dict:
 
 
 def process(apply: bool) -> None:
+    from storage._textio import text_transaction
+    with text_transaction(MEMORY):
+        return _process_locked(apply)
+
+
+def _process_locked(apply: bool) -> None:
     top_by_mid = load_top_by_matchid()
     print(f"archive 索引: {len(top_by_mid)} 场有 external_match_id + top_scores\n")
 
@@ -82,7 +88,8 @@ def process(apply: bool) -> None:
         bak = MEMORY.with_suffix(MEMORY.suffix + ".bak")
         if not bak.exists():
             bak.write_text(original_text, encoding="utf-8")
-        MEMORY.write_text("".join(lines), encoding="utf-8")
+        from storage._textio import atomic_write_text
+        atomic_write_text(MEMORY, "".join(lines))
 
     print("=== 将回填的记忆比分 (旧口径 → 模型 top_scores) ===")
     for ln, mid, old, new in changes:

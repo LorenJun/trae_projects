@@ -14,6 +14,26 @@ from test_v2_contracts import qualified_fixture, isolate_acceptance_dependency, 
 
 
 class PublicationBoundaryTest(unittest.TestCase):
+    def test_review_feedback_is_visible_sealed_and_hidden_when_blocked(self):
+        self.result["review_learning"] = {
+            "policy": "prior_day_competition_trial_residual_v1", "eligible_count": 9,
+            "actual_draw_shift": .005, "actual_over_weight_shift": -.02,
+            "production_qualified": False, "audit_secret": "internal-secret"}
+        self.result["over_under"] = {
+            "available": True, "line": 3.25, "over": .48, "under": .52,
+            "ou_neutral": True, "probability_semantics": "review_adjusted_stake_weight",
+            "market_price_weights": {"over": .5, "under": .5}}
+        validate_for_publication(self.result, now=self.clock)
+        public = public_prediction(self.result, now=self.clock)
+        self.assertEqual(public["review_learning"]["eligible_count"], 9)
+        self.assertNotIn("audit_secret", public["review_learning"])
+        self.assertTrue(public["over_under"]["ou_neutral"])
+        self.assertEqual(public["over_under"]["market_price_weights"]["over"], .5)
+        self.result["review_learning"]["actual_draw_shift"] = .1
+        blocked = public_prediction(self.result, now=self.clock)
+        self.assertTrue(blocked["prediction_blocked"])
+        self.assertNotIn("review_learning", blocked)
+
     def setUp(self):
         self.acceptance_verifier = isolate_acceptance_dependency(self)
         temporary = TemporaryDirectory()
@@ -44,6 +64,71 @@ class PublicationBoundaryTest(unittest.TestCase):
         self.assertEqual(public_prediction(self.result, now=self.clock)["final_probabilities"]["draw"], 0.4)
         self.assertTrue(self.acceptance_verifier.called)
 
+    def test_market_score_metadata_survives_publication_and_is_sealed(self):
+        from domain.lightweight_score_projection import project_lightweight_scores
+        projection = project_lightweight_scores(
+            self.result["final_probabilities"], 2.5, .5, league_code="test_league")
+        self.result.update(score_projection=projection, score_projection_status="complete",
+                           score_probability_semantics=projection["schema"],
+                           score_protection={"客胜": ["0-1", .1]})
+        validate_for_publication(self.result, now=self.clock)
+        public = public_prediction(self.result, now=self.clock)
+        self.assertEqual(public["score_projection"]["global_top3"],
+                         [list(item) for item in projection["global_top3"]])
+        self.assertEqual(public["score_projection"]["projected_marginals"], projection["projected_marginals"])
+        self.assertFalse(public["score_projection"]["calibrated"])
+        self.assertEqual(public["score_protection"], {"客胜": ["0-1", .1]})
+        self.assertEqual(public["score_probability_semantics"], projection["schema"])
+        self.result["score_protection"]["客胜"][1] = .9
+        blocked = public_prediction(self.result, now=self.clock)
+        self.assertTrue(blocked["prediction_blocked"])
+        self.assertEqual(blocked["blocked_reason"], "sealed_decision_modified")
+        self.assertNotIn("score_projection", blocked)
+        self.assertNotIn("score_protection", blocked)
+
+    def test_market_score_metadata_is_cleared_by_both_blocking_paths(self):
+        from copy import deepcopy
+        from domain.market_quality import block_prediction, enforce_full_real_market_gate
+        self.result.update(score_projection={"global_top3": [["1-1", .2]]},
+                           score_protection={"客胜": ["0-1", .1]},
+                           score_projection_status="complete")
+        for path in ("risk", "market"):
+            with self.subTest(path=path):
+                result = deepcopy(self.result)
+                if path == "risk":
+                    block_prediction(result, "risk_review_unavailable")
+                else:
+                    result["market_snapshot"]["大小球"] = {}
+                    enforce_full_real_market_gate(result)
+                self.assertEqual(result["score_projection"], {})
+                self.assertEqual(result["score_protection"], {})
+                self.assertEqual(result["score_projection_status"], "blocked")
+                self.assertIn("score_projection", result["blocked_shadow_prediction"])
+
+    def test_publisher_reuses_frozen_selection_after_logic_changes(self):
+        from domain.publisher import Publisher
+        from domain.selection_policy import build_selection_policy
+        self.result["selection_policy"] = build_selection_policy(self.result)
+        self.result["selection_policy"]["internal_secret"] = "must-not-be-published"
+        self.result["prediction_id"] = "selection-integration"
+        self.result["run_id"] = "selection-integration-run"
+        self.result["fixture_id"] = "selection-integration-fixture"
+        publisher = Publisher(self.artifact_root)
+        saved = publisher.freeze(self.result, key="selection-v1", now=self.clock)
+        self.assertTrue(saved["published"])
+        first = publisher.envelope("selection-integration", now=self.clock)
+        self.assertNotIn("must-not-be-published", json.dumps(first))
+        with patch("domain.selection_decision.finalize_formal",
+                   side_effect=AssertionError("must not reselect frozen publication")):
+            second = publisher.envelope("selection-integration", now=self.clock)
+        self.assertEqual(first["selection_decision"], second["selection_decision"])
+        self.assertEqual(first["selection_policy"], second["selection_policy"])
+        self.assertEqual(first["final_probabilities"], second["final_probabilities"])
+        publisher.revoke("selection-integration", reason="test", now=self.clock)
+        blocked = publisher.envelope("selection-integration", now=self.clock)
+        self.assertTrue(blocked["prediction_blocked"])
+        self.assertNotIn("selection_decision", blocked)
+
     def test_nested_public_fields_drop_unknown_audit_and_keep_probabilities(self):
         self.result["over_under"] = {
             "available": True, "line": 2.5, "over": .45, "under": .55,
@@ -55,6 +140,31 @@ class PublicationBoundaryTest(unittest.TestCase):
         self.assertNotIn("internal-secret", json.dumps(payload))
         self.assertNotIn("audit_secret", payload["over_under"])
         self.assertNotIn("credentials", payload["betting_decision"])
+
+    def test_sealed_formal_projection_retains_version_and_safe_context(self):
+        from domain.selection_decision import finalize_formal, verified
+        from copy import deepcopy
+        self.result["selection_context"] = {"totals": {"line": 2.5, "over": .45, "under": .55},
+                                           "private_token": "private-context"}
+        self.result["prematch_context"] = {"available": True, "credentials": "private-context"}
+        self.result["betting_decision"]["credentials"] = "private-risk"
+        finalize_formal(self.result)
+        original = deepcopy(self.result)
+        with patch("domain.selection_decision.finalize_formal", side_effect=AssertionError("reselected")):
+            payload = public_prediction(self.result, now=self.clock)
+        receipt = verified(payload)
+        self.assertEqual(receipt["logic_sha256"], original["selection_decision"]["logic_sha256"])
+        self.assertEqual(receipt["adapter"]["source_decision_sha256"],
+                         original["selection_decision"]["sha256"])
+        self.assertEqual(payload["final_probabilities"], original["final_probabilities"])
+        self.assertEqual(payload["selection_policy"], original["selection_policy"])
+        self.assertEqual(payload["selection_context"]["totals"]["over"], .45)
+        self.assertNotIn("private-context", json.dumps(payload))
+        self.assertNotIn("private-risk", json.dumps(payload))
+        self.assertEqual(self.result, original)
+        payload["selection_context"]["totals"]["over"] = .5
+        with self.assertRaisesRegex(ValueError, "integrity"):
+            verified(payload)
 
     def test_enhanced_card_projects_each_match_once(self):
         from feishu_enhanced_cards import FeishuEnhancedCardBuilder
@@ -203,6 +313,10 @@ class PublicationBoundaryTest(unittest.TestCase):
             "home_team": "A", "away_team": "B",
             "blocked_shadow_prediction": {"final_probabilities": {"draw": 0.314159}},
             "model_fusion_analysis": {"nested": {"prediction": "秘密方向"}},
+            "candidate_execution_failure": {
+                "provider": "fotmob", "status": "transient_error", "retryable": True,
+                "error_type": "ConnectTimeout", "raw": "秘密方向 0.314159",
+            },
         }
         payload = build_json_result(
             "predict-match", result, captured_stdout="秘密方向 0.314159",
@@ -213,6 +327,9 @@ class PublicationBoundaryTest(unittest.TestCase):
         self.assertNotIn("秘密方向", text)
         self.assertNotIn("blocked_shadow_prediction", text)
         self.assertEqual(payload["data"]["home_team"], "A")
+        self.assertEqual(payload["data"]["candidate_execution_failure"], {
+            "provider": "fotmob", "status": "transient_error",
+            "retryable": True, "error_type": "ConnectTimeout"})
 
     def test_non_prediction_command_preserves_diagnostic_payload(self):
         payload = build_json_result("health-check", {"components": ["storage"]}, "ready")

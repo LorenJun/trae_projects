@@ -6,6 +6,21 @@ from storage.ratings import RatingService
 
 
 class RatingServiceTests(unittest.TestCase):
+    def test_concurrent_stale_instances_preserve_all_results_and_deduplication(self):
+        from concurrent.futures import ThreadPoolExecutor
+        services = [RatingService(self.base_dir) for _ in range(12)]
+        for service in services:
+            service._data()
+        def update(index):
+            return services[index].update_from_result(
+                "friendly", f"H{index}", f"A{index}", 2, 0, 1500., 1500., match_id=f"m{index}")
+        with ThreadPoolExecutor(max_workers=12) as pool:
+            list(pool.map(update, range(12)))
+        data = self.svc.store.load()
+        self.assertEqual(len(data["_processed_matches"]), 12)
+        self.assertEqual(len(data["friendly"]), 24)
+        self.assertTrue(update(0)["skipped"])
+
     def setUp(self):
         self.base_dir = tempfile.mkdtemp()
         self.svc = RatingService(self.base_dir)

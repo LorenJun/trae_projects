@@ -100,10 +100,12 @@ class PipelineStage:
                 StageRecord(
                     stage=self.name,
                     description=self.description,
-                    status="success",
+                    status="blocked" if output.get("prediction_blocked") is True else "success",
                     started_at=started_at,
                     finished_at=_utcnow(),
                     output_keys=sorted(output.keys()),
+                    error=str(output.get("blocked_reason") or "prediction_blocked")
+                    if output.get("prediction_blocked") is True else "",
                 )
             )
             return output
@@ -152,6 +154,13 @@ class HarnessPipeline:
         for stage in self.stages:
             try:
                 stage.execute(context)
+                record = context.stage_records[-1]
+                if record.status == "blocked":
+                    if status != "failed":
+                        status = "blocked"
+                        error = record.error
+                    if not stage.continue_on_failure:
+                        break
             except Exception as exc:
                 status = "failed"
                 error = "".join(traceback.format_exception_only(type(exc), exc)).strip()

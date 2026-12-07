@@ -19,6 +19,20 @@ from test_market_change_integrity import TextBrowser
 
 
 class TestWaterDataContract(unittest.TestCase):
+    def test_totals_profile_ignores_changed_company_water_and_normalizes_formats(self):
+        from domain.odds import HistoricalOddsReference
+        block = {"initial": {"line": 2.5, "over": 2.1, "under": 1.8, "water_companies": ["A"]},
+                 "final": {"line": 2.5, "over": 1.8, "under": 2.1, "water_companies": ["B"]}}
+        profile = HistoricalOddsReference._extract_market_movement_profile({"大小球": block})
+        self.assertEqual(profile["totals_direction"], "balanced")
+        self.assertEqual(profile["totals_strength"], 0)
+        mixed = {"initial": {"line": 2.5, "over": 1.1, "under": .8, "format": "hong_kong"},
+                 "final": {"line": 2.5, "over": 1.95, "under": 1.8, "format": "decimal"}}
+        native = HistoricalOddsReference._extract_market_movement_profile({"大小球": mixed})
+        decimal = HistoricalOddsReference._extract_market_movement_profile({
+            "大小球": normalize_water_block(mixed, ("over", "under"))})
+        self.assertEqual(native, decimal)
+
     def test_declared_high_hk_and_low_decimal_are_not_guessed(self):
         self.assertEqual(normalize_water_pair({"over": 1.3, "under": 1.4, "format": "hong_kong"})["over_decimal"], 2.3)
         self.assertEqual(normalize_water_pair({"over": 1.1, "under": 1.15, "format": "decimal"})["over_decimal"], 1.1)

@@ -74,7 +74,12 @@ def _merge_changes(current, baseline, proposed):
             continue
         if all(isinstance(v, dict) for v in (current.get(key), baseline.get(key, {}), value)):
             merged[key] = _merge_changes(current[key], baseline.get(key, {}), value)
-        elif key == "status" and current.get(key) == "completed" and value != "completed":
+        elif (
+            key == "status"
+            and current.get(key) == "completed"
+            and value != "completed"
+            and not proposed.get("completed_status_reset_reason")
+        ):
             continue
         else:
             merged[key] = deepcopy(value)
@@ -94,6 +99,13 @@ def commit_snapshot(path, payload):
 
 
 def safe_read_json(path: Path, default: Any) -> Any:
+    if snapshot_state() is not None:
+        return _safe_read_json(path, default)
+    with json_transaction(path):
+        return _safe_read_json(path, default)
+
+
+def _safe_read_json(path: Path, default: Any) -> Any:
     """读取 JSON；文件不存在返回 default；损坏时备份并告警后返回 default。"""
     from storage.frozen_inputs import exists
     if not exists(path):
@@ -121,6 +133,11 @@ def atomic_write_json(path: Path, payload: Any) -> None:
     if state is not None:
         state["gaps"].append("write_during_inference:" + str(path))
         raise SnapshotInputError("frozen_inference_is_read_only")
+    with json_transaction(path):
+        _atomic_write_json(path, payload)
+
+
+def _atomic_write_json(path: Path, payload: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     text = json.dumps(payload, ensure_ascii=False, indent=2)
     fd, name = tempfile.mkstemp(prefix=path.name + ".tmp.", dir=path.parent)

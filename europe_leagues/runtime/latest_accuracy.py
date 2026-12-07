@@ -3,6 +3,7 @@
 import gzip
 import hashlib
 import json
+from collections import Counter
 from datetime import datetime, timedelta
 from pathlib import Path
 
@@ -18,6 +19,32 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def source_status(base_dir=None):
+    """Expose the actual manifest timestamp/counts without certifying old research."""
+    root = Path(base_dir or ROOT).resolve()
+    pointer = json.loads((root / "runtime/latest_accuracy_source.json").read_text())
+    result = {"status": pointer["status"], "season": pointer["season"],
+              "reason": pointer.get("reason"), "legacy_directory_fallback": False,
+              "production_qualified": False}
+    if pointer.get("fetch_manifest"):
+        path = (root.parent / pointer["fetch_manifest"]).resolve()
+        if not path.is_relative_to(root.parent):
+            raise ValueError("accuracy_manifest_outside_workspace")
+        manifest = json.loads(path.read_text())
+        counts = dict(Counter(r["status"] for r in manifest["matches"]))
+        if (sum(counts.values()) != manifest["target_count"]
+                or counts != manifest["counts"]):
+            raise ValueError("accuracy_fetch_manifest_denominator_conflict")
+        result["historical_refetch"] = {
+            "source": pointer["fetch_manifest"], "manifest_sha256": sha(path),
+            "updated_at": manifest["updated_at"], "counts": counts,
+            "target_count": manifest["target_count"],
+            "stop_reason": manifest.get("stop_reason"),
+            "evaluation_mode": manifest["evaluation_mode"],
+            "current_v2_acceptance_evidence": False}
+    return result
+
+
 class LatestAccuracyView:
     def __init__(self, base_dir=None):
         self.root = Path(base_dir or ROOT).resolve()
@@ -28,7 +55,11 @@ class LatestAccuracyView:
         if pointer.get("season") != current_season():
             raise ValueError("最新准确率数据源赛季不匹配")
         if pointer.get("status") != "complete":
-            raise ValueError(f"最新准确率待重算：{pointer.get('reason', '最新数据尚未完成')}")
+            status = source_status(self.root)
+            historical = status.get("historical_refetch")
+            detail = (f"；历史研究队列截至 {historical['updated_at']}：{historical['counts']}，"
+                      "不是当前v2真实赛前验收样本" if historical else "")
+            raise ValueError(f"最新准确率待重算：{status['reason']}{detail}")
         self.source = (self.root.parent / pointer["source"]).resolve()
         if not self.source.is_relative_to(self.root.parent):
             raise ValueError("最新准确率数据源必须位于工作区")

@@ -290,34 +290,23 @@ def apply_live_outcome_adjustment(
 
 def _implied_total_from_ou_line(line: float, over_prob: float, under_prob: float) -> Optional[float]:
     # 反解出与"真实大小球盘口线 + 去水大小球概率"一致的总进球 λ：
-    # 在泊松总进球分布下二分搜索 λ，使 P(总进球 > line) 的去水占比逼近 over 概率。
+    # 在泊松分布下反算非走水注份额；四分之一盘按半注结算。
     # 用于球队无攻防数据（占位强度）时，用市场盘口锚定总进球量级，避免坍缩成 0-0。
-    if line is None or line <= 0:
+    if line is None or not math.isfinite(line) or line <= 0 or abs(line * 4 - round(line * 4)) > 1e-6:
         return None
     op = float(over_prob or 0.0)
     up = float(under_prob or 0.0)
-    if op <= 0 or up <= 0:
+    if not all(math.isfinite(p) and p > 0 for p in (op, up)):
         return None
     over_share = op / (op + up)
-    threshold = math.floor(line) if abs(line - round(line)) > 1e-9 else int(round(line))
+    from domain.actuarial_calibration import totals_distribution
 
     def over_share_for(total_lambda: float) -> float:
-        p_over = 0.0
-        p_under = 0.0
-        pmf = math.exp(-total_lambda)
-        for k in range(0, 16):
-            if k > 0:
-                pmf *= total_lambda / k
-            if abs(line - round(line)) <= 1e-9 and k == threshold:
-                continue
-            if k > line:
-                p_over += pmf
-            else:
-                p_under += pmf
-        denom = p_over + p_under
-        return p_over / denom if denom > 0 else 0.0
+        return totals_distribution(total_lambda, line)["over"]["nonpush_stake_share"]
 
     lo, hi = 0.3, 6.0
+    if not over_share_for(lo) <= over_share <= over_share_for(hi):
+        return None
     for _ in range(40):
         mid = (lo + hi) / 2.0
         if over_share_for(mid) < over_share:
@@ -1023,4 +1012,3 @@ def apply_real_totals_outcome_adjustment(
         'market_decision': 'insufficient_evidence',
     })
     return final_prob, diag
-

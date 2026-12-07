@@ -163,7 +163,10 @@ class LightweightMemoryPredictionTest(unittest.TestCase):
         self.assertTrue(result["over_under"]["available"])
         self.assertEqual(result["over_under"]["line_source"], "snapshot_final")
         self.assertEqual(result["external_match_id"], "1309999")
-        self.assertIn(result["top_scores"][0][0], {"2-0", "2-1", "3-1"})
+        self.assertEqual(result["score_projection_status"], "complete")
+        self.assertEqual(result["top_scores"],
+                         [list(item) for item in result["score_projection"]["global_top3"]])
+        self.assertTrue(all(0 < item[1] < 1 for item in result["top_scores"]))
         self.assertIn("轻量模式", result["retrieved_memory_explanation"])
         self.assertIn("home_win", result["final_probabilities"])
         self.assertTrue(result["market_quality_gate"]["passed"])
@@ -179,6 +182,19 @@ class LightweightMemoryPredictionTest(unittest.TestCase):
             self.assertFalse(entry["accepted"])
             self.assertFalse(entry["validation"]["enabled"])
             self.assertEqual(entry["after"], entry["before"])
+
+    def test_score_fit_failure_is_visible_without_template_fallback(self):
+        snapshot = self._snapshot()
+        with patch("domain.lightweight_score_projection.project_lightweight_scores",
+                   side_effect=ValueError("score_totals_fit_failed")) as fit:
+            result = self._result(snapshot)
+        fit.assert_called_once()
+        self.assertEqual(result["score_projection_status"], "unavailable")
+        self.assertEqual(result["top_scores"], [])
+        self.assertEqual(result["predicted_scores"], [])
+        self.assertEqual(result["score_protection"], {})
+        self.assertEqual(result["score_projection"]["error"], "score_totals_fit_failed")
+        self.assertIn("home_win", result["final_probabilities"])
 
     def test_missing_or_blocked_market_prevents_prediction(self):
         for market in ("欧赔", "亚值", "大小球"):

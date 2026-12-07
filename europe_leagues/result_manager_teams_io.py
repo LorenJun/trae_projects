@@ -10,6 +10,8 @@ import os
 import re
 import sys
 from copy import deepcopy
+from contextlib import ExitStack
+from functools import wraps
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 from agent_runtime_registry import get_runtime_profile
@@ -20,6 +22,7 @@ from runtime.paths import get_default_paths
 from runtime.rag_store import sync_rag_index
 from storage import AccuracyStatsStore, PredictionArchiveStore, TeamsMarkdownStore
 from storage.ratings import RatingService
+from storage._textio import text_transaction, atomic_write_text
 from domain.constants import strength_to_seed_rating
 from domain.note_parsing import (
     parse_predicted_ou,
@@ -42,6 +45,19 @@ from result_manager_common import (
 
 class ResultIdentityMismatch(ValueError):
     """已发现身份冲突；不得按“未找到”回退并写入另一赛事。"""
+
+
+def _teams_score_transaction(method):
+    """与赛程/预测备注共享文件锁，锁内读取与原子提交比分。"""
+    @wraps(method)
+    def wrapped(self, *args, **kwargs):
+        paths = sorted({str(self._teams_md_path(league)) for league in LEAGUE_NAMES
+                        if exists(self._teams_md_path(league))})
+        with ExitStack() as stack:
+            for path in paths:
+                stack.enter_context(text_transaction(path))
+            return method(self, *args, **kwargs)
+    return wrapped
 
 
 class _RMTeamsIOMixin:
@@ -122,6 +138,7 @@ class _RMTeamsIOMixin:
             }
         return table
 
+    @_teams_score_transaction
     def _update_teams_row_score(self, match_id: str, home_score: int, away_score: int, force: bool = False) -> Dict:
         for league_code in LEAGUE_NAMES.keys():
             path = self._teams_md_path(league_code)
@@ -211,14 +228,14 @@ class _RMTeamsIOMixin:
                 }
 
             if changed:
-                with open(path, 'w', encoding='utf-8') as f:
-                    f.writelines(out_lines)
+                atomic_write_text(path, "".join(out_lines))
                 return updated_row
             if updated_row is not None:
                 return updated_row
 
         raise ValueError(f"找不到比赛: {match_id}")
 
+    @_teams_score_transaction
     def _update_teams_row_score_by_team_names(self, home_candidate: str, away_candidate: str, home_score: int, away_score: int, league: Optional[str] = None, date_override: Optional[str] = None, force: bool = False) -> Dict:
         """通过球队名模糊匹配来更新比赛结果。"""
         leagues_to_check = [league] if league else list(LEAGUE_NAMES.keys())
@@ -381,8 +398,7 @@ class _RMTeamsIOMixin:
             cols[3] = actual_score
             cols[5] = self._append_result_marker(note, predicted_winner, actual_winner)
             lines[chosen['index']] = "| " + " | ".join(cols) + " |\n"
-            with open(path, 'w', encoding='utf-8') as f:
-                f.writelines(lines)
+            atomic_write_text(path, "".join(lines))
             return {
                 'match_id': self._match_id_for_teams_row(league_code, match_date, home_team, away_team),
                 'league': league_code,

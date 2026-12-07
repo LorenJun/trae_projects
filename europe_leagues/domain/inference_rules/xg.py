@@ -92,7 +92,7 @@ def _detect_xg_overheat(
 ) -> Dict[str, Any]:
     """xG「过热」降级检测。
 
-    取双方赛前最近 N 场的净 xG（(主攻-客防)-(客攻-主防)）。若这个独立于盘口的
+    取双方赛前最近 N 场的对阵 xG 差（主攻+客队xGA 与 客攻+主队xGA 各取均值）。若这个独立于盘口的
     净 xG 强烈支持当前模型 favorite（同向且量级≥阈值），判定市场/模型对该 favorite
     "反应过度"，标记为低置信/降级（applied=True）。不改方向、不改概率，只打标记，
     由主链据此降级出手。全程 try/except 兜底，异常退化为不介入。
@@ -122,7 +122,7 @@ def _detect_xg_overheat(
             return diag
         h_att, h_def = rh
         a_att, a_def = ra
-        margin = (h_att - a_def) - (a_att - h_def)  # 纯净 xG 差（不含主场先验，独立于盘口）
+        margin = ((h_att + a_def) - (a_att + h_def)) / 2.0
 
         ranked = self.postprocess_service.rank_outcomes(final_prob)
         # rank_outcomes 返回中文标签（主胜/平局/客胜），映射回英文方向键

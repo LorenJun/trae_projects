@@ -228,6 +228,7 @@
         "capture_sofascore_fixture_identity.py",
         "capture_understat_history.py",
         "capture_fotmob_history.py",
+        "capture_fotmob_prematch_context.py",
         "capture_okooo_fixture_identity.py",
         "complete_production_data.py"
       ]
@@ -236,6 +237,13 @@
       "owner": "maintenance",
       "patterns": [
         "check_source_layout.py",
+        "check_project_consistency.py",
+        "run_regression.py",
+        "revalidate_candidate_delivery.py",
+        "migrate_shadow_store.py",
+        "migrate_sot_candidate.py",
+        "manage_sot_cutover.py",
+        "repair_shadow_source_conflicts.py",
         "backfill_*",
         "clean_*",
         "purge_*",
@@ -247,7 +255,8 @@
     {
       "owner": "audit",
       "patterns": [
-        "audit_*"
+        "audit_*",
+        "review_prematch_information.py"
       ]
     },
     {
@@ -255,6 +264,8 @@
       "patterns": [
         "build_accuracy_dashboard.py",
         "build_evidence_daily_report.py",
+        "build_nightly_rolling_report.py",
+        "build_live_validation_report.py",
         "build_league_daily_html.py",
         "build_recent_five_leagues_review.py",
         "build_season_master_review.py",
@@ -318,6 +329,34 @@
     }
   ],
   "registered_entries": [
+    {
+      "path": "scripts/sync_favorite_knowledge.py",
+      "kind": "maintenance",
+      "launch": "file",
+      "callers": [],
+      "note": "复读真实赛果原文和冻结推理，追加热门赢盘/爆冷观察与对照；事后实际入库时间隔离，不生成训练权重"
+    },
+    {
+      "path": "scripts/research/research_current_prediction_chain.py",
+      "kind": "research",
+      "launch": "file",
+      "callers": [],
+      "note": "当前路由和冻结策略覆盖；--validation按联赛/授权版本监测真实赛前验收、错失与历史研究队列，独立delivery自动生成；--result不改历史时钟"
+    },
+    {
+      "path": "scripts/build_nightly_rolling_report.py",
+      "kind": "report",
+      "launch": "file",
+      "callers": ["run_daily_review.sh"],
+      "note": "固定夜间赛程登记、最后有效赛前候选首选与三比分滚动结算；候选分账，不重训；--notify向既有日报渠道发送"
+    },
+    {
+      "path": "scripts/research/research_market_process.py",
+      "kind": "research",
+      "launch": "file",
+      "callers": [],
+      "note": "真实赛前多时点盘点与实际时钟观察冻结；采集账本自动留证，缺失不补零，不激活预测增量"
+    },
     {
       "path": "scripts/train_fotmob_market_score_models.py",
       "kind": "research",
@@ -477,12 +516,17 @@
     ],
     "run_daily_review.sh": [
       "prediction_system.py",
+      "app/cli.py",
       "scripts/build_evidence_daily_report.py",
+      "scripts/build_nightly_rolling_report.py",
       "send_five_leagues_accuracy_card.py"
     ]
   },
   "repository_support": [
     "../agent_runtime_registry.py",
+    "engineering/roles/developer_agent.md",
+    "engineering/roles/tester_agent.md",
+    "engineering/roles/reviewer_agent.md",
     "../agents/football_actuary_persona.md",
     "../agents/data_collector_agent.md",
     "../agents/match_analyzer_agent.md",
@@ -491,7 +535,10 @@
     "../requirements.txt",
     "../requirements-core.lock.txt",
     "../requirements-openclaw.txt",
-    "../scripts/setup_openclaw_env.sh"
+    "../scripts/setup_openclaw_env.sh",
+    "../scripts/mac_migration.py",
+    "../scripts/setup_mac.sh",
+    "../scripts/mac_scheduler.py"
   ],
   "test_data_files": [
     {
@@ -542,7 +589,11 @@
     "scripts/world_cup_prediction_timer.py",
     "update_schedules_from_500.py",
     "_fix_tmp.py",
-    "_recon_lineup_tab.py"
+    "_recon_lineup_tab.py",
+    "app/engineering_agents.py",
+    "harness/engineering_agents.py",
+    "test_engineering_agents.py",
+    "config/engineering_task.example.json"
   ],
   "runtime_contract": {
     "validated_python": "3.13",

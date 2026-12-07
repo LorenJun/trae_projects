@@ -9,7 +9,17 @@ from storage.revisions import RevisionRepository, RevisionConflict
 
 class FixtureRepository:
     def __init__(self, base_dir):
+        self.base_dir = base_dir
         self.records = RevisionRepository(base_dir)
+
+    def team_names_match(self, league, left, right):
+        """仅所属联赛显式别名可等价；不做跨联赛或模糊名称回退。"""
+        from collectors.aliasing import load_team_alias_map, normalize_team_name
+        aliases = load_team_alias_map(str(self.base_dir))
+        scoped = {league: aliases.get(league, {})}
+        return bool(left and right and
+                    normalize_team_name(league, left, scoped) ==
+                    normalize_team_name(league, right, scoped))
 
     def revise(self, fixture, *, provider, provider_id, evidence_id, now, key):
         required = ("league", "season", "home_team", "away_team", "kickoff", "status")
@@ -102,7 +112,9 @@ class FixtureRepository:
         history = self.records.history("fixture", mapping["fixture_id"])
         revision = next((row for row in history if row["revision"] == mapping["fixture_revision"]), None)
         fixture = (revision or {}).get("payload") or {}
-        if ((fixture.get("league"), fixture.get("home_team"), fixture.get("away_team")) != (league, home, away)
+        if (fixture.get("league") != league
+                or not self.team_names_match(league, fixture.get("home_team"), home)
+                or not self.team_names_match(league, fixture.get("away_team"), away)
                 or not parse_time(kickoff) or parse_time(fixture.get("kickoff")) != parse_time(kickoff)
                 or fixture.get("status") not in ("scheduled", "upcoming", "not_started")):
             return {"passed": False, "reason": "fixture_mapping_identity_or_status_conflict"}
@@ -114,11 +126,15 @@ class FixtureRepository:
         from domain.prediction_evidence import BEIJING
         clock, start = parse_time(as_of), parse_time(kickoff)
         captured = parse_time((snapshot or {}).get("captured_at"))
+        if not snapshot:
+            return {"passed": False, "reason": "current_fixture_snapshot_missing",
+                    "additional_identity_proof_required": False}
         if (not start or not clock or not captured or not captured <= clock < start
                 or (snapshot or {}).get("identity_verified") is not True
                 or not snapshot.get("match_id")
                 or snapshot.get("league_code") != league
-                or (snapshot.get("home_team"), snapshot.get("away_team")) != (home, away)
+                or not self.team_names_match(league, snapshot.get("home_team"), home)
+                or not self.team_names_match(league, snapshot.get("away_team"), away)
                 or snapshot.get("match_date") != start.astimezone(BEIJING).date().isoformat()):
             return {"passed": False, "reason": "fixture_mapping_identity_or_status_conflict"}
         existing = self.prediction_identity(
@@ -129,15 +145,25 @@ class FixtureRepository:
         year = start.astimezone(BEIJING).year
         if start.astimezone(BEIJING).month < 7:
             year -= 1
-        self.revise({"league": league, "season": f"{year}-{(year + 1) % 100:02d}",
+        bound = self.revise({"league": league, "season": f"{year}-{(year + 1) % 100:02d}",
                      "home_team": home, "away_team": away, "kickoff": start.isoformat(),
                      "status": "scheduled",
                      "native_team_ids": deepcopy(snapshot.get("native_team_ids") or {})},
                     provider="okooo", provider_id=snapshot["match_id"], evidence_id=None,
                     now=as_of, key="current-target:" + str(snapshot["match_id"]) + ":" + as_of)
+        # 新写入记录的 recorded_at 晚于调用时刻；复读用真实登记完成时点，
+        # 保留 resolve 对历史 as_of 的严格限制，不倒签账本时间。
+        recorded = parse_time(self.records.get_record(bound["record_id"])["recorded_at"])
+        mapping_recorded = parse_time(self.records.history(
+            "provider_mapping", "okooo:" + str(snapshot["match_id"]))[-1]["recorded_at"])
+        checked = max(clock, recorded, mapping_recorded)
+        if checked >= start:
+            return {"passed": False, "reason": "current_fixture_binding_after_kickoff"}
         result = self.prediction_identity(
             provider="okooo", provider_id=snapshot["match_id"], league=league,
-            home=home, away=away, kickoff=kickoff, as_of=as_of)
-        result["reason"] = "current_fixture_fields_bound"
+            home=home, away=away, kickoff=kickoff, as_of=checked.isoformat())
+        if result["passed"]:
+            result["reason"] = "current_fixture_fields_bound"
+        result["checked_at"] = checked.isoformat()
         result["additional_identity_proof_required"] = False
         return result

@@ -33,6 +33,7 @@
     "apply-reanalysis",
     "rag-replay-eval",
     "sync-pending-results-review",
+    "sync-trial-reviews",
     "build-season-master-review",
     "refresh-repo-docs",
     "purge-nonreal-data",
@@ -47,19 +48,19 @@
     "candidate-evaluate"
   ],
   "counts": {
-    "application": 6,
-    "audit": 31,
-    "collection": 26,
-    "delivery": 15,
+    "application": 7,
+    "audit": 36,
+    "collection": 31,
+    "delivery": 17,
     "harness": 4,
-    "inference": 178,
-    "maintenance": 23,
+    "inference": 201,
+    "maintenance": 31,
     "models": 5,
     "players": 17,
-    "research": 590,
-    "runtime": 13,
-    "storage": 31,
-    "tests": 137
+    "research": 601,
+    "runtime": 19,
+    "storage": 36,
+    "tests": 166
   },
   "cli_command_routes": {
     "list-leagues": [
@@ -186,6 +187,14 @@
     ],
     "sync-pending-results-review": [
       "run_openclaw_sync_pending_results_review"
+    ],
+    "sync-trial-reviews": [
+      "ingest_review",
+      "sync_registered_reviews",
+      "print",
+      "json.dumps",
+      "result.get",
+      "SystemExit"
     ],
     "build-season-master-review": [
       "run_openclaw_build_season_master_review"
@@ -317,6 +326,9 @@
     "sync-pending-results-review": [
       "result_tracker"
     ],
+    "sync-trial-reviews": [
+      "result_tracker"
+    ],
     "build-season-master-review": [
       "result_tracker"
     ],
@@ -345,6 +357,14 @@
     "candidate-evaluate": []
   },
   "entry_routes": [
+    {
+      "caller": "run_daily_review.sh",
+      "target": "scripts/build_nightly_rolling_report.py",
+      "route": [
+        "run_daily_review.sh",
+        "scripts/build_nightly_rolling_report.py"
+      ]
+    },
     {
       "caller": "prediction_system.py",
       "target": "app/cli.py",
@@ -408,8 +428,7 @@
       "target": "okooo_save_snapshot.py",
       "route": [
         "domain/live.py",
-        "collectors/okooo.py",
-        "okooo_live_snapshot.py",
+        "domain/prematch_pilot.py",
         "okooo_save_snapshot.py"
       ]
     },
@@ -578,7 +597,8 @@
       "imported_by": [
         "scripts/replay_latest_accuracy.py",
         "test_cli_persistence.py",
-        "test_force_refresh_defaults.py"
+        "test_force_refresh_defaults.py",
+        "test_prematch_pilot.py"
       ],
       "literal_file_references": []
     },
@@ -625,11 +645,13 @@
       "executable": true,
       "description": "模块说明：提供正式 CLI 子命令入口，负责命令路由、JSON 输出与自动化调用适配。",
       "imports": [
+        "app/memory_review.py",
         "collectors/okooo.py",
         "collectors/sporttery.py",
         "domain/candidate_commands.py",
         "domain/constants.py",
         "domain/direction_runtime.py",
+        "domain/external_delivery.py",
         "domain/favorite_confidence_learner.py",
         "domain/features.py",
         "domain/fourteen_issue_prediction.py",
@@ -645,10 +667,13 @@
         "domain/publication.py",
         "domain/rag.py",
         "domain/review_learning.py",
+        "domain/trial_review_learning.py",
         "domain/world_cup_standings.py",
+        "feishu_prediction_layout.py",
         "harness/__init__.py",
         "okooo_save_snapshot.py",
         "result_manager.py",
+        "runtime/code_version.py",
         "runtime/latest_accuracy.py",
         "runtime/paths.py",
         "runtime/result_sync.py",
@@ -662,17 +687,21 @@
         "scripts/research_dynamic_strength.py",
         "scripts/research_native_walkforward.py",
         "scripts/sync_memory_rag_explanations.py",
-        "scripts/train_direction_models.py"
+        "scripts/train_direction_models.py",
+        "storage/_textio.py"
       ],
       "imported_by": [
         "app/__init__.py",
         "harness/football.py",
         "prediction_system.py",
+        "scripts/check_project_consistency.py",
         "scripts/replay_latest_accuracy.py",
         "test_candidate_commands.py",
         "test_cli_persistence.py",
         "test_competition_registry.py",
         "test_force_refresh_defaults.py",
+        "test_p1_regressions.py",
+        "test_prematch_pilot.py",
         "test_publication_boundary.py",
         "test_research_dynamic_strength.py",
         "test_result_manager.py"
@@ -680,6 +709,20 @@
       "literal_file_references": [
         "scripts/replay_latest_accuracy.py"
       ]
+    },
+    {
+      "path": "app/memory_review.py",
+      "owner": "application",
+      "role": "library",
+      "executable": false,
+      "description": "Read-only parsing of completed MEMORY entries for CLI review reports.",
+      "imports": [
+        "domain/totals_settlement.py"
+      ],
+      "imported_by": [
+        "app/cli.py"
+      ],
+      "literal_file_references": []
     },
     {
       "path": "audit_players_completeness.py",
@@ -937,12 +980,14 @@
       ],
       "imported_by": [
         "collectors/__init__.py",
+        "collectors/jingcai_sales.py",
         "domain/conditional_outcome.py",
         "domain/direction_runtime.py",
         "domain/draw_history.py",
         "domain/evidence_records.py",
         "domain/features.py",
         "domain/fotmob_runtime.py",
+        "domain/fourteen_market_trial.py",
         "domain/league_market_runtime.py",
         "domain/lightweight_prediction.py",
         "domain/live.py",
@@ -966,6 +1011,7 @@
         "result_manager_snapshot.py",
         "result_manager_teams_io.py",
         "result_manager_upset.py",
+        "runtime/rag_store.py",
         "runtime/result_sync.py",
         "scripts/audit_fotmob_market_score.py",
         "scripts/audit_inference_consumption.py",
@@ -973,11 +1019,73 @@
         "scripts/audit_source_conflicts.py",
         "scripts/fetch_promoted_players_2026.py",
         "scripts/league_optimization_walk_forward.py",
+        "scripts/migrate_shadow_store.py",
+        "scripts/repair_shadow_source_conflicts.py",
         "scripts/replay_latest_accuracy.py",
+        "scripts/research/research_t60_context_rerun.py",
         "scripts/train_fotmob_direction_models.py",
         "scripts/validate_draw_classifier.py",
         "scripts/validate_draw_information.py",
+        "storage/fixtures.py",
         "test_team_alias_symbol_normalization.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "collectors/fotmob_international.py",
+      "owner": "collection",
+      "role": "library",
+      "executable": false,
+      "description": "Evidence-backed player international minutes; no inferred call-ups or travel.",
+      "imports": [
+        "collectors/fotmob_prematch.py",
+        "domain/fotmob_history.py",
+        "domain/prediction_evidence.py"
+      ],
+      "imported_by": [
+        "domain/international_return.py",
+        "domain/prematch_information.py",
+        "test_international_return.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "collectors/fotmob_prematch.py",
+      "owner": "collection",
+      "role": "library",
+      "executable": false,
+      "description": "Native prematch context capture; no prediction, weights, or publication side effects.",
+      "imports": [
+        "domain/fotmob_history.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_context.py",
+        "runtime/prediction_progress.py"
+      ],
+      "imported_by": [
+        "collectors/fotmob_international.py",
+        "domain/international_return.py",
+        "domain/prematch_information.py",
+        "scripts/capture_fotmob_prematch_context.py",
+        "scripts/research/research_t60_context_rerun.py",
+        "test_international_return.py",
+        "test_prematch_increment.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "collectors/jingcai_sales.py",
+      "owner": "collection",
+      "role": "library",
+      "executable": false,
+      "description": "Actual sales evidence only; numeric status codes and scheduled deadlines are not stops.",
+      "imports": [
+        "collectors/aliasing.py",
+        "domain/prediction_evidence.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "domain/prematch_information.py",
+        "test_prematch_increment.py"
       ],
       "literal_file_references": []
     },
@@ -1014,10 +1122,30 @@
       "imported_by": [
         "app/cli.py",
         "collectors/__init__.py",
+        "collectors/okooo_pilot.py",
         "data_collector.py",
         "domain/live.py",
         "domain/odds.py",
         "runtime/result_sync.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "collectors/okooo_pilot.py",
+      "owner": "collection",
+      "role": "library",
+      "executable": false,
+      "description": "Single-market pilot capture; reuse native parsers and owned Chrome resources.",
+      "imports": [
+        "collectors/okooo.py",
+        "domain/evidence_records.py",
+        "domain/market_quality.py",
+        "okooo_save_snapshot.py",
+        "runtime/browser.py"
+      ],
+      "imported_by": [
+        "domain/prematch_pilot.py",
+        "test_prematch_pilot.py"
       ],
       "literal_file_references": []
     },
@@ -1074,10 +1202,15 @@
       "executable": true,
       "description": "五大联赛自动预测调度器（定时任务用）。",
       "imports": [
+        "domain/__init__.py",
         "domain/external_delivery.py",
+        "domain/freeze_scoring.py",
+        "domain/league_market_runtime.py",
         "domain/league_trial_activation.py",
         "domain/local_delivery.py",
+        "domain/nightly_validation.py",
         "domain/prematch_freeze.py",
+        "domain/prematch_increment.py",
         "domain/publication.py",
         "domain/publisher.py",
         "feishu_enhanced_cards.py",
@@ -1086,15 +1219,32 @@
         "harness/loop.py",
         "okooo_save_snapshot.py",
         "result_manager.py",
+        "runtime/code_version.py",
+        "runtime/nightly_recovery.py",
+        "runtime/okooo_access.py",
+        "runtime/prematch_delivery.py",
+        "runtime/processes.py",
         "scripts/build_league_daily_html.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "storage/_jsonio.py",
         "storage/fixtures.py",
         "storage/revisions.py",
         "storage/run_dag.py",
         "update_five_leagues_schedule_times.py"
       ],
       "imported_by": [
+        "domain/nightly_validation.py",
+        "scripts/build_nightly_rolling_report.py",
+        "scripts/review_prematch_information.py",
+        "test_code_version.py",
         "test_daily_auto_predict.py",
+        "test_decision_integration.py",
+        "test_flow_recovery_integrity.py",
+        "test_freeze_scoring.py",
         "test_league_totals_water.py",
+        "test_nightly_recovery.py",
+        "test_prematch_increment.py",
+        "test_snapshot_league_code_binding.py",
         "test_v2_delivery_operations.py",
         "test_v2_runtime_integration.py"
       ],
@@ -1145,24 +1295,36 @@
       "description": "模块说明：初始化领域层包，并通过惰性导出方式避免循环导入。",
       "imports": [],
       "imported_by": [
+        "daily_auto_predict.py",
         "domain/direction_market_training.py",
+        "domain/favorite_anomaly.py",
         "domain/league_clean_shot_runtime.py",
+        "domain/league_increment_audit.py",
         "domain/league_totals_runtime.py",
         "domain/league_trial_activation.py",
         "domain/league_trial_delivery.py",
         "domain/paired_odds_trial.py",
+        "domain/persistence.py",
         "scripts/audit_candidate_execution.py",
         "scripts/audit_fotmob_market_score.py",
         "scripts/audit_league_clean_shot_runtime.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "scripts/research/research_increment_diagnostics.py",
         "scripts/research/research_joint_data_ablation.py",
         "scripts/research/research_joint_score_totals.py",
         "scripts/research/research_market_draw_history_expansion.py",
+        "scripts/revalidate_candidate_delivery.py",
         "scripts/train_fotmob_market_score_models.py",
         "test_direction_market_training.py",
+        "test_favorite_anomaly.py",
         "test_feishu_card.py",
+        "test_international_return.py",
         "test_league_clean_shot_runtime.py",
         "test_league_totals_water.py",
-        "test_paired_odds.py"
+        "test_nightly_validation.py",
+        "test_paired_odds.py",
+        "test_prematch_increment.py",
+        "test_totals_experience.py"
       ],
       "literal_file_references": []
     },
@@ -1190,8 +1352,8 @@
         "domain/league_trial_delivery.py",
         "domain/paired_odds_trial.py",
         "domain/reporting.py",
+        "domain/selection_decision.py",
         "enhanced_prediction_workflow.py",
-        "feishu_card_sender.py",
         "feishu_prediction_layout.py",
         "ml_prediction_models.py",
         "scripts/build_league_daily_html.py",
@@ -1201,6 +1363,7 @@
         "test_draw_market_model.py",
         "test_epl_ou_market_validation.py",
         "test_goal_distribution_generation.py",
+        "test_ou_goal_calibration.py",
         "test_prospective_validation.py",
         "test_v2_runtime_integration.py",
         "test_water_data_contract.py"
@@ -1224,6 +1387,7 @@
         "domain/inference_posterior.py",
         "domain/lightweight_prediction.py",
         "domain/outcome_arbitration.py",
+        "domain/prematch_increment.py",
         "scripts/audit_candidate_order.py",
         "scripts/replay_latest_accuracy.py",
         "scripts/validate_draw_market_model.py",
@@ -1311,6 +1475,7 @@
       "imported_by": [
         "domain/candidate_commands.py",
         "domain/candidate_workflow.py",
+        "domain/live_validation.py",
         "domain/model_acceptance.py",
         "test_candidate_commands.py",
         "test_candidate_evaluation.py",
@@ -1506,6 +1671,21 @@
       "literal_file_references": []
     },
     {
+      "path": "domain/decision_record.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Canonical, review-only decision evidence; never a prediction feature source.",
+      "imports": [],
+      "imported_by": [
+        "domain/nightly_validation.py",
+        "domain/prematch_freeze.py",
+        "domain/selection_decision.py",
+        "test_prematch_freeze.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "domain/direction_market_cohort.py",
       "owner": "inference",
       "role": "library",
@@ -1586,6 +1766,7 @@
       ],
       "imported_by": [
         "app/cli.py",
+        "domain/league_increment_audit.py",
         "domain/league_market_runtime.py",
         "enhanced_prediction_workflow.py",
         "scripts/audit_direction_runtime.py",
@@ -1607,6 +1788,7 @@
         "domain/candidate_execution.py",
         "domain/direction_market_training.py",
         "domain/direction_runtime.py",
+        "domain/league_increment_audit.py",
         "domain/league_market_runtime.py",
         "domain/training_candidates.py",
         "scripts/audit_direction_runtime.py",
@@ -1769,6 +1951,7 @@
       "executable": false,
       "description": "模块说明：基于历史完赛样本，评估当前盘口的\"走平/不破盘\"风险。",
       "imports": [
+        "domain/prediction_evidence.py",
         "runtime/memory_samples.py",
         "storage/frozen_inputs.py"
       ],
@@ -1778,7 +1961,6 @@
         "domain/postprocess_market.py",
         "domain/postprocess_memory.py",
         "domain/postprocess_ou_signal.py",
-        "domain/postprocess_review_adjust.py",
         "domain/postprocess_score_fusion.py",
         "domain/postprocess_score_rerank.py",
         "domain/postprocess_utils.py",
@@ -1819,6 +2001,7 @@
         "storage/revisions.py"
       ],
       "imported_by": [
+        "domain/live_validation.py",
         "domain/model_acceptance.py",
         "domain/schedule_coverage.py",
         "test_v2_contracts.py"
@@ -1880,6 +2063,7 @@
         "collectors/aliasing.py",
         "domain/market_capture.py",
         "domain/market_chain.py",
+        "domain/market_process.py",
         "domain/market_quality.py",
         "domain/prediction_evidence.py",
         "runtime/paths.py",
@@ -1890,6 +2074,7 @@
         "storage/revisions.py"
       ],
       "imported_by": [
+        "collectors/okooo_pilot.py",
         "domain/candidate_evaluation.py",
         "domain/candidate_execution.py",
         "domain/direction_runtime.py",
@@ -1903,18 +2088,22 @@
         "domain/native_qualification.py",
         "domain/native_source_facts.py",
         "domain/odds.py",
+        "domain/prematch_pilot.py",
         "domain/production_feature_coverage.py",
         "domain/risk_support.py",
         "domain/uncertainty.py",
         "enhanced_prediction_workflow.py",
         "okooo_fetch_daily_schedule.py",
+        "okooo_live_snapshot.py",
         "okooo_save_snapshot.py",
         "scripts/audit_fotmob_market_score.py",
         "test_candidate_evaluation.py",
+        "test_fixture_alias_identity.py",
         "test_frozen_inputs.py",
         "test_inference_consumption.py",
         "test_input_objects.py",
         "test_market_capture_native.py",
+        "test_market_process.py",
         "test_native_inference.py",
         "test_native_source_facts.py",
         "test_prediction_persistence.py",
@@ -1931,20 +2120,58 @@
       "executable": false,
       "description": "预测卡片持久队列适配；Webhook接受不是消息收据，不自动重投不确定请求。",
       "imports": [
+        "domain/prediction_evidence.py",
+        "domain/publication.py",
         "domain/publisher.py",
-        "feishu_card_sender.py",
         "feishu_enhanced_cards.py",
         "feishu_image_sender.py",
+        "feishu_prediction_layout.py",
         "presentation/prediction_html.py",
         "send_fourteen_issue_card.py",
         "storage/revisions.py"
       ],
       "imported_by": [
+        "app/cli.py",
         "daily_auto_predict.py",
         "feishu_card_sender.py",
         "feishu_enhanced_cards.py",
         "send_fourteen_issue_card.py",
+        "test_fourteen_market_trial.py",
         "test_v2_external_delivery.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/favorite_anomaly.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Data diagnostics from frozen joint scores, real quotes and prior-day club form.",
+      "imports": [
+        "domain/__init__.py",
+        "domain/favorite_knowledge.py",
+        "domain/league_clean_shot_runtime.py",
+        "domain/league_trial_delivery.py",
+        "domain/lightweight_score_projection.py",
+        "domain/market_quality.py",
+        "domain/market_settlement.py",
+        "domain/market_water.py",
+        "domain/odds.py",
+        "domain/paired_odds_trial.py",
+        "domain/prediction_evidence.py",
+        "scripts/research/research_joint_score_totals.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "domain/favorite_knowledge.py",
+        "domain/fourteen_issue_prediction.py",
+        "domain/lightweight_prediction.py",
+        "domain/prematch_increment.py",
+        "domain/selection_decision.py",
+        "scripts/research/research_favorite_anomaly.py",
+        "send_fourteen_issue_card.py",
+        "test_favorite_anomaly.py",
+        "test_favorite_knowledge.py"
       ],
       "literal_file_references": []
     },
@@ -1959,6 +2186,7 @@
         "domain/prediction_evidence.py",
         "runtime/paths.py",
         "storage/_jsonio.py",
+        "storage/archive.py",
         "storage/frozen_inputs.py"
       ],
       "imported_by": [
@@ -1966,7 +2194,32 @@
         "domain/market_review.py",
         "domain/writeback.py",
         "feishu_prediction_layout.py",
-        "test_feishu_card.py"
+        "test_feishu_card.py",
+        "test_sot_runtime.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/favorite_knowledge.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Immutable, evidence-bound upset/handicap observations; never training weights.",
+      "imports": [
+        "domain/favorite_anomaly.py",
+        "domain/fotmob_history.py",
+        "domain/fotmob_runtime.py",
+        "domain/league_trial_delivery.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_increment.py",
+        "runtime/rag_store.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "domain/favorite_anomaly.py",
+        "runtime/rag_store.py",
+        "scripts/sync_favorite_knowledge.py",
+        "test_favorite_knowledge.py"
       ],
       "literal_file_references": []
     },
@@ -2063,11 +2316,16 @@
       "executable": false,
       "description": "Budgeted and exposure-aware football pool portfolio generation.",
       "imports": [
-        "domain/selection_policy.py"
+        "domain/market_quality.py",
+        "domain/selection_decision.py",
+        "domain/selection_policy.py",
+        "domain/selection_solver.py"
       ],
       "imported_by": [
         "domain/fourteen_issue_prediction.py",
         "domain/fourteen_market_trial.py",
+        "domain/trial_pool.py",
+        "test_decision_integration.py",
         "test_football_pool.py",
         "test_upset_tail_coverage.py"
       ],
@@ -2081,10 +2339,18 @@
       "description": "FotMob 官网原文适配；团队全场公布 xG 与射门图之和分账。",
       "imports": [],
       "imported_by": [
+        "collectors/fotmob_international.py",
+        "collectors/fotmob_prematch.py",
+        "domain/favorite_knowledge.py",
         "domain/fotmob_runtime.py",
+        "domain/freeze_scoring.py",
+        "domain/international_return.py",
+        "domain/prematch_information.py",
         "scripts/capture_fotmob_history.py",
+        "scripts/capture_fotmob_prematch_context.py",
         "scripts/research/research_clean_shot_history.py",
         "scripts/research/research_season_league_features.py",
+        "scripts/research/research_t60_context_rerun.py",
         "scripts/train_fotmob_direction_models.py",
         "test_fotmob_history.py"
       ],
@@ -2100,13 +2366,19 @@
         "collectors/aliasing.py",
         "domain/fotmob_history.py",
         "domain/prediction_evidence.py",
+        "runtime/prediction_progress.py",
         "storage/input_objects.py",
         "storage/revisions.py"
       ],
       "imported_by": [
         "domain/direction_runtime.py",
+        "domain/favorite_knowledge.py",
+        "domain/freeze_scoring.py",
         "domain/league_clean_shot_runtime.py",
+        "domain/league_increment_audit.py",
         "domain/league_market_runtime.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
         "scripts/audit_fotmob_market_score.py",
         "scripts/audit_fotmob_runtime.py",
         "scripts/train_fotmob_direction_models.py",
@@ -2123,15 +2395,19 @@
       "description": "",
       "imports": [
         "domain/betting_decision.py",
+        "domain/favorite_anomaly.py",
         "domain/football_pool.py",
         "domain/lightweight_prediction.py",
+        "domain/lightweight_score_projection.py",
         "domain/market_quality.py",
         "domain/predictor.py",
         "domain/publication.py",
         "domain/selection_policy.py",
+        "domain/totals_settlement.py",
         "domain/upset_alert.py",
         "feishu_prediction_layout.py",
-        "okooo_fetch_sfc_issue.py"
+        "okooo_fetch_sfc_issue.py",
+        "runtime/code_version.py"
       ],
       "imported_by": [
         "app/cli.py",
@@ -2142,9 +2418,12 @@
         "test_force_refresh_defaults.py",
         "test_fourteen_issue_markdown.py",
         "test_fourteen_market_trial.py",
+        "test_lightweight_score_projection.py",
         "test_paired_odds.py",
         "test_score_bucket.py",
-        "test_selection_policy.py"
+        "test_selection_policy.py",
+        "test_trial_optimization.py",
+        "test_trial_review_learning.py"
       ],
       "literal_file_references": [
         "okooo_fetch_daily_schedule.py"
@@ -2157,24 +2436,92 @@
       "executable": false,
       "description": "用户授权的14场盘口模型试运行；与正式模型资格和全局归档隔离。",
       "imports": [
+        "collectors/aliasing.py",
         "domain/football_pool.py",
         "domain/fourteen_issue_prediction.py",
         "domain/lightweight_prediction.py",
+        "domain/lightweight_score_projection.py",
         "domain/market_quality.py",
         "domain/okooo_native.py",
         "domain/prediction_evidence.py",
         "domain/source_capture.py",
+        "domain/trial_pool.py",
+        "okooo_fetch_sfc_issue.py",
         "okooo_live_snapshot.py",
+        "runtime/okooo_access.py",
+        "runtime/prediction_progress.py",
+        "runtime/processes.py",
+        "storage/_jsonio.py",
         "storage/revisions.py"
       ],
       "imported_by": [
         "app/cli.py",
+        "domain/publication.py",
+        "domain/trial_pool.py",
+        "domain/trial_review_learning.py",
+        "scripts/research/research_trial_home_pace.py",
+        "send_fourteen_issue_card.py",
         "test_fourteen_market_trial.py",
-        "test_paired_odds.py"
+        "test_paired_odds.py",
+        "test_trial_destination_delivery.py",
+        "test_trial_review_learning.py"
       ],
       "literal_file_references": [
         "okooo_save_snapshot.py"
       ]
+    },
+    {
+      "path": "domain/freeze_evaluation.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Read-only admission of new decision freezes; never upgrades production status.",
+      "imports": [
+        "domain/market_quality.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_freeze.py",
+        "domain/selection_decision.py"
+      ],
+      "imported_by": [
+        "domain/freeze_scoring.py",
+        "runtime/result_sync.py",
+        "scripts/audit_decision_freezes.py",
+        "test_decision_integration.py",
+        "test_freeze_scoring.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/freeze_scoring.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Score admitted immutable decisions separately from prospective increment arms.",
+      "imports": [
+        "domain/fotmob_history.py",
+        "domain/fotmob_runtime.py",
+        "domain/freeze_evaluation.py",
+        "domain/league_trial_delivery.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_freeze.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
+        "domain/selection_decision.py",
+        "storage/_jsonio.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "daily_auto_predict.py",
+        "domain/nightly_validation.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
+        "runtime/result_sync.py",
+        "scripts/audit_decision_freezes.py",
+        "scripts/review_prematch_information.py",
+        "test_fotmob_history.py",
+        "test_freeze_scoring.py"
+      ],
+      "literal_file_references": []
     },
     {
       "path": "domain/fusion_learning.py",
@@ -2548,7 +2895,8 @@
         "domain/odds.py"
       ],
       "imported_by": [
-        "domain/inference.py"
+        "domain/inference.py",
+        "test_ou_goal_calibration.py"
       ],
       "literal_file_references": []
     },
@@ -2638,7 +2986,8 @@
         "storage/frozen_inputs.py"
       ],
       "imported_by": [
-        "domain/inference.py"
+        "domain/inference.py",
+        "test_p1_regressions.py"
       ],
       "literal_file_references": []
     },
@@ -2717,6 +3066,27 @@
       "literal_file_references": []
     },
     {
+      "path": "domain/international_return.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Prospective return-load features and separate 1X2/AH protection tolerances.",
+      "imports": [
+        "collectors/fotmob_international.py",
+        "collectors/fotmob_prematch.py",
+        "domain/fotmob_history.py",
+        "domain/prediction_evidence.py",
+        "domain/selection_solver.py"
+      ],
+      "imported_by": [
+        "domain/prematch_increment.py",
+        "domain/prematch_pilot.py",
+        "test_international_return.py",
+        "test_prematch_pilot.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "domain/joint_candidate.py",
       "owner": "inference",
       "role": "library",
@@ -2771,11 +3141,15 @@
       ],
       "imported_by": [
         "app/cli.py",
+        "domain/favorite_anomaly.py",
         "domain/league_trial_delivery.py",
         "domain/paired_odds_trial.py",
+        "domain/totals_experience.py",
         "enhanced_prediction_workflow.py",
         "scripts/audit_league_clean_shot_runtime.py",
-        "test_league_clean_shot_runtime.py"
+        "scripts/revalidate_candidate_delivery.py",
+        "test_league_clean_shot_runtime.py",
+        "test_totals_experience.py"
       ],
       "literal_file_references": [
         "domain/actuarial_calibration.py",
@@ -2784,6 +3158,31 @@
         "domain/market_water.py",
         "domain/totals_settlement.py"
       ]
+    },
+    {
+      "path": "domain/league_increment_audit.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Observe the fixed recipe without modifying its frozen executable dependencies.",
+      "imports": [
+        "domain/__init__.py",
+        "domain/direction_runtime.py",
+        "domain/direction_training.py",
+        "domain/fotmob_runtime.py",
+        "domain/league_market_runtime.py",
+        "domain/league_trial_delivery.py",
+        "domain/prediction_evidence.py",
+        "domain/selection_decision.py",
+        "storage/input_objects.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "domain/selection_decision.py",
+        "scripts/research/research_increment_diagnostics.py",
+        "test_increment_audit.py"
+      ],
+      "literal_file_references": []
     },
     {
       "path": "domain/league_market_runtime.py",
@@ -2798,7 +3197,9 @@
         "domain/direction_training.py",
         "domain/fotmob_runtime.py",
         "domain/market_quality.py",
+        "domain/odds.py",
         "domain/prediction_evidence.py",
+        "runtime/prediction_progress.py",
         "scripts/research/research_league_data_increment.py",
         "scripts/research/research_league_data_routes.py",
         "scripts/research/research_league_increment_stack.py",
@@ -2813,9 +3214,15 @@
       ],
       "imported_by": [
         "app/cli.py",
+        "daily_auto_predict.py",
         "domain/league_clean_shot_runtime.py",
+        "domain/league_increment_audit.py",
         "domain/league_trial_delivery.py",
-        "enhanced_prediction_workflow.py"
+        "enhanced_prediction_workflow.py",
+        "scripts/research/research_increment_diagnostics.py",
+        "scripts/revalidate_candidate_delivery.py",
+        "test_flow_recovery_integrity.py",
+        "test_fotmob_history.py"
       ],
       "literal_file_references": [
         "domain/direction_market_training.py",
@@ -2887,7 +3294,6 @@
         "domain/postprocess_market.py",
         "domain/postprocess_memory.py",
         "domain/postprocess_ou_signal.py",
-        "domain/postprocess_review_adjust.py",
         "domain/postprocess_score_fusion.py",
         "domain/postprocess_score_rerank.py",
         "domain/postprocess_utils.py",
@@ -3273,7 +3679,9 @@
       ],
       "imported_by": [
         "app/cli.py",
-        "daily_auto_predict.py"
+        "daily_auto_predict.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "scripts/revalidate_candidate_delivery.py"
       ],
       "literal_file_references": []
     },
@@ -3295,19 +3703,33 @@
         "storage/revisions.py"
       ],
       "imported_by": [
+        "domain/favorite_anomaly.py",
+        "domain/favorite_knowledge.py",
+        "domain/freeze_scoring.py",
         "domain/league_clean_shot_runtime.py",
+        "domain/league_increment_audit.py",
         "domain/league_totals_runtime.py",
         "domain/league_trial_activation.py",
         "domain/local_delivery.py",
+        "domain/nightly_validation.py",
         "domain/paired_odds_trial.py",
+        "domain/prematch_freeze.py",
+        "domain/prematch_information.py",
         "domain/publication.py",
         "domain/publisher.py",
+        "domain/selection_decision.py",
         "scripts/audit_league_clean_shot_runtime.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "scripts/research/research_favorite_anomaly.py",
         "test_league_clean_shot_runtime.py",
         "test_league_totals_water.py",
-        "test_paired_odds.py"
+        "test_paired_odds.py",
+        "test_totals_experience.py"
       ],
-      "literal_file_references": []
+      "literal_file_references": [
+        "scripts/research/research_joint_score_totals.py",
+        "scripts/research/research_league_totals_water.py"
+      ]
     },
     {
       "path": "domain/lightweight_prediction.py",
@@ -3320,6 +3742,8 @@
         "domain/adjustment_ledger.py",
         "domain/betting_decision.py",
         "domain/constants.py",
+        "domain/favorite_anomaly.py",
+        "domain/lightweight_score_projection.py",
         "domain/lineup_quality.py",
         "domain/live.py",
         "domain/market_quality.py",
@@ -3329,8 +3753,11 @@
         "domain/prediction_evidence.py",
         "domain/publication.py",
         "domain/selection_policy.py",
+        "domain/trial_review_learning.py",
+        "domain/trial_validation.py",
         "domain/upset_alert.py",
         "okooo_save_snapshot.py",
+        "runtime/code_version.py",
         "storage/archive.py",
         "storage/frozen_inputs.py"
       ],
@@ -3340,11 +3767,40 @@
         "test_fourteen_market_trial.py",
         "test_lightweight_memory_prediction.py",
         "test_paired_odds.py",
-        "test_selection_policy.py"
+        "test_selection_policy.py",
+        "test_trial_review_learning.py"
       ],
       "literal_file_references": [
         "okooo_save_snapshot.py"
       ]
+    },
+    {
+      "path": "domain/lightweight_score_projection.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Uncalibrated market score shape, preserving the supplied 1X2 probabilities.",
+      "imports": [
+        "domain/market_score_projection.py",
+        "domain/totals_settlement.py"
+      ],
+      "imported_by": [
+        "domain/favorite_anomaly.py",
+        "domain/fourteen_issue_prediction.py",
+        "domain/fourteen_market_trial.py",
+        "domain/lightweight_prediction.py",
+        "domain/trial_review_learning.py",
+        "domain/trial_validation.py",
+        "feishu_prediction_layout.py",
+        "scripts/research/research_trial_home_pace.py",
+        "test_favorite_anomaly.py",
+        "test_favorite_knowledge.py",
+        "test_lightweight_score_projection.py",
+        "test_publication_boundary.py",
+        "test_trial_optimization.py",
+        "test_trial_review_learning.py"
+      ],
+      "literal_file_references": []
     },
     {
       "path": "domain/lineup_quality.py",
@@ -3359,6 +3815,7 @@
         "domain/intelligence.py",
         "domain/lightweight_prediction.py",
         "domain/market_roster_features.py",
+        "domain/prematch_context.py",
         "okooo_save_snapshot.py",
         "scripts/build_world_cup_daily_html.py",
         "test_model_validation.py"
@@ -3378,14 +3835,44 @@
         "domain/market_quality.py",
         "domain/odds.py",
         "domain/prediction_evidence.py",
-        "runtime/debug_events.py"
+        "domain/prematch_pilot.py",
+        "runtime/debug_events.py",
+        "runtime/okooo_access.py",
+        "runtime/prediction_progress.py",
+        "storage/market_repair_budget.py",
+        "storage/revisions.py",
+        "storage/sot_persistence.py"
       ],
       "imported_by": [
         "domain/lightweight_prediction.py",
         "enhanced_prediction_workflow.py",
         "test_draw_pipeline_repairs.py",
+        "test_flow_recovery_integrity.py",
         "test_live_refresh_service.py",
-        "test_prediction_persistence.py"
+        "test_market_repair_budget.py",
+        "test_prediction_persistence.py",
+        "test_prematch_pilot.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/live_validation.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Read-only rolling cohorts: qualified delivery, internal candidates and trials stay separate.",
+      "imports": [
+        "domain/candidate_evaluation.py",
+        "domain/evaluation_governance.py",
+        "domain/model_acceptance.py",
+        "domain/native_qualification.py",
+        "domain/prediction_evidence.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "scripts/build_evidence_daily_report.py",
+        "scripts/build_live_validation_report.py",
+        "test_maintenance_safety.py"
       ],
       "literal_file_references": []
     },
@@ -3397,10 +3884,12 @@
       "description": "本地公共对象交付；路径和文件名固定，恢复时复核相同正文。",
       "imports": [
         "domain/league_trial_delivery.py",
+        "domain/selection_decision.py",
         "storage/revisions.py"
       ],
       "imported_by": [
         "daily_auto_predict.py",
+        "test_league_clean_shot_runtime.py",
         "test_league_totals_water.py",
         "test_v2_delivery_operations.py"
       ],
@@ -3418,6 +3907,7 @@
         "domain/odds.py",
         "domain/okooo_native.py",
         "domain/prediction_evidence.py",
+        "okooo_mobile_access.py",
         "storage/revisions.py"
       ],
       "imported_by": [
@@ -3445,6 +3935,7 @@
         "domain/evidence_records.py",
         "domain/market_capture.py",
         "domain/publication.py",
+        "scripts/research/research_t60_context_rerun.py",
         "test_market_capture_native.py",
         "test_v2_capture_statistics.py",
         "test_v2_contracts.py"
@@ -3463,7 +3954,9 @@
         "domain/direction_market_training.py",
         "scripts/audit_fotmob_market_score.py",
         "scripts/research/research_r0_market_prior.py",
-        "test_market_devig.py"
+        "scripts/research/research_selection_diagnostics.py",
+        "test_market_devig.py",
+        "test_selection_diagnostics.py"
       ],
       "literal_file_references": []
     },
@@ -3498,6 +3991,28 @@
       "literal_file_references": []
     },
     {
+      "path": "domain/market_process.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Observe immutable current quotes; process features never authorize model changes.",
+      "imports": [
+        "domain/market_quality.py",
+        "domain/market_water.py",
+        "domain/odds.py",
+        "domain/prediction_evidence.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "domain/evidence_records.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_pilot.py",
+        "scripts/research/research_market_process.py",
+        "test_market_process.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "domain/market_quality.py",
       "owner": "inference",
       "role": "library",
@@ -3508,14 +4023,18 @@
         "domain/odds.py"
       ],
       "imported_by": [
+        "collectors/okooo_pilot.py",
         "domain/betting_decision.py",
         "domain/candidate_execution.py",
         "domain/direction_market_training.py",
         "domain/direction_runtime.py",
         "domain/draw_market_model.py",
         "domain/evidence_records.py",
+        "domain/favorite_anomaly.py",
+        "domain/football_pool.py",
         "domain/fourteen_issue_prediction.py",
         "domain/fourteen_market_trial.py",
+        "domain/freeze_evaluation.py",
         "domain/inference_rules/over_under.py",
         "domain/joint_candidate.py",
         "domain/league_clean_shot_runtime.py",
@@ -3525,13 +4044,21 @@
         "domain/live.py",
         "domain/market_capture.py",
         "domain/market_chain.py",
+        "domain/market_process.py",
+        "domain/nightly_validation.py",
         "domain/operation_weight_learner.py",
         "domain/paired_asian.py",
         "domain/paired_odds.py",
+        "domain/paired_two_step.py",
         "domain/postprocess.py",
         "domain/prediction_evidence.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_pilot.py",
         "domain/publication.py",
         "domain/publisher.py",
+        "domain/selection_decision.py",
+        "domain/totals_experience.py",
+        "domain/trial_pool.py",
         "enhanced_prediction_workflow.py",
         "okooo_live_snapshot.py",
         "okooo_save_snapshot.py",
@@ -3546,7 +4073,11 @@
         "scripts/replay_latest_accuracy.py",
         "scripts/research/audit_joint_market_field_gaps.py",
         "scripts/research/research_freeze_complete_chain_experiment.py",
+        "scripts/research/research_increment_diagnostics.py",
         "scripts/research/research_league_totals_water.py",
+        "scripts/research/research_market_process.py",
+        "scripts/research/research_second_option_laliga.py",
+        "scripts/research/research_selection_diagnostics.py",
         "scripts/research/verify_complete_chain_oof.py",
         "scripts/research/verify_market_exposure_inputs.py",
         "scripts/research_change_causal_opponent_changepoint.py",
@@ -3560,9 +4091,16 @@
         "scripts/verify_change_joint_markets.py",
         "scripts/verify_change_priced_distribution.py",
         "scripts/verify_direction_market_cohort.py",
+        "storage/market_repair_budget.py",
+        "storage/sot_persistence.py",
         "test_competition_registry.py",
         "test_euro_upset_similarity.py",
+        "test_league_totals_water.py",
+        "test_market_capture_native.py",
         "test_market_change_integrity.py",
+        "test_market_repair_budget.py",
+        "test_prematch_pilot.py",
+        "test_publication_boundary.py",
         "test_temporal_market_integrity.py",
         "test_water_data_contract.py"
       ],
@@ -3583,6 +4121,7 @@
         "domain/favorite_confidence_learner.py",
         "domain/persistence.py",
         "domain/postprocess_review_adjust.py",
+        "domain/prematch_pilot.py",
         "domain/review_learning.py",
         "domain/writeback.py",
         "feishu_prediction_layout.py",
@@ -3618,7 +4157,9 @@
       "description": "Candidate score projection with exact 1X2 marginals; not a trained score model.",
       "imports": [],
       "imported_by": [
-        "domain/league_score_runtime.py"
+        "domain/league_score_runtime.py",
+        "domain/lightweight_score_projection.py",
+        "test_trial_review_learning.py"
       ],
       "literal_file_references": []
     },
@@ -3632,7 +4173,11 @@
         "domain/totals_settlement.py"
       ],
       "imported_by": [
+        "domain/favorite_anomaly.py",
         "domain/joint_candidate.py",
+        "scripts/research/research_favorite_anomaly.py",
+        "test_favorite_anomaly.py",
+        "test_favorite_knowledge.py",
         "test_v2_contracts.py"
       ],
       "literal_file_references": []
@@ -3651,6 +4196,7 @@
         "domain/actuarial_calibration.py",
         "domain/direction_market_training.py",
         "domain/draw_market_model.py",
+        "domain/favorite_anomaly.py",
         "domain/inference.py",
         "domain/inference_rules/market.py",
         "domain/inference_rules/over_under.py",
@@ -3658,17 +4204,17 @@
         "domain/intelligence.py",
         "domain/joint_candidate.py",
         "domain/lightweight_prediction.py",
+        "domain/market_process.py",
         "domain/market_quality.py",
         "domain/market_review.py",
+        "domain/memory_formatting.py",
         "domain/odds.py",
         "domain/operation_weight_learner.py",
         "domain/paired_asian.py",
-        "domain/persistence.py",
         "domain/postprocess_ou_signal.py",
         "domain/postprocess_review_adjust.py",
         "domain/selection_policy.py",
         "domain/upset.py",
-        "feishu_card_sender.py",
         "feishu_prediction_layout.py",
         "okooo_live_snapshot.py",
         "runtime/rag_store.py",
@@ -3677,6 +4223,20 @@
         "scripts/research_change_priced_goal_distribution.py",
         "test_league_totals_water.py",
         "test_water_data_contract.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/memory_formatting.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Presentation helpers shared by prediction persistence; no file writes.",
+      "imports": [
+        "domain/market_water.py"
+      ],
+      "imported_by": [
+        "domain/persistence.py"
       ],
       "literal_file_references": []
     },
@@ -3695,6 +4255,7 @@
         "storage/revisions.py"
       ],
       "imported_by": [
+        "domain/live_validation.py",
         "domain/model_manifest.py",
         "scripts/audit_model_acceptance.py",
         "test_candidate_calendar_boundary.py",
@@ -3818,6 +4379,7 @@
         "domain/evidence_dependencies.py",
         "domain/feature_transforms.py",
         "domain/historical_native.py",
+        "domain/live_validation.py",
         "domain/model_acceptance.py",
         "domain/native_name_registry.py",
         "domain/odds.py",
@@ -3872,6 +4434,34 @@
       "literal_file_references": []
     },
     {
+      "path": "domain/nightly_validation.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Candidate night-by-night outcomes; saved choices only, never model training.",
+      "imports": [
+        "daily_auto_predict.py",
+        "domain/decision_record.py",
+        "domain/freeze_scoring.py",
+        "domain/league_trial_delivery.py",
+        "domain/market_quality.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
+        "result_manager.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "daily_auto_predict.py",
+        "scripts/audit_database_concurrency.py",
+        "scripts/build_nightly_rolling_report.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "test_nightly_validation.py",
+        "test_v2_capture_statistics.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "domain/note_parsing.py",
       "owner": "inference",
       "role": "library",
@@ -3920,14 +4510,17 @@
         "domain/direction_market_training.py",
         "domain/draw_discriminative_features.py",
         "domain/draw_research.py",
+        "domain/favorite_anomaly.py",
         "domain/inference_rules/lambda_calib.py",
         "domain/inference_rules/over_under.py",
         "domain/intelligence.py",
+        "domain/league_market_runtime.py",
         "domain/league_strategies/la_liga/score_logic.py",
         "domain/league_strategies/ligue_1/score_logic.py",
         "domain/league_strategies/serie_a/score_logic.py",
         "domain/live.py",
         "domain/market_capture.py",
+        "domain/market_process.py",
         "domain/market_quality.py",
         "domain/market_review.py",
         "domain/operation_weight_learner.py",
@@ -3937,7 +4530,6 @@
         "domain/postprocess_market.py",
         "domain/postprocess_memory.py",
         "domain/postprocess_ou_signal.py",
-        "domain/postprocess_review_adjust.py",
         "domain/postprocess_score_fusion.py",
         "domain/postprocess_score_rerank.py",
         "domain/postprocess_utils.py",
@@ -3967,7 +4559,9 @@
         "domain/native_qualification.py",
         "domain/source_capture.py",
         "scripts/complete_production_data.py",
-        "test_okooo_native_qualification.py"
+        "test_fourteen_market_trial.py",
+        "test_okooo_native_qualification.py",
+        "test_trial_review_learning.py"
       ],
       "literal_file_references": []
     },
@@ -3984,14 +4578,17 @@
         "domain/prediction_evidence.py",
         "domain/prospective_validation.py",
         "storage/_jsonio.py",
+        "storage/archive.py",
         "storage/frozen_inputs.py"
       ],
       "imported_by": [
         "domain/inference_posterior.py",
         "domain/inference_rules/market.py",
+        "test_feishu_card.py",
         "test_market_evidence_gates.py",
         "test_review_learning_adjustment.py",
         "test_review_learning_freshness.py",
+        "test_sot_runtime.py",
         "test_water_data_contract.py",
         "tools/learn_operation_weights.py"
       ],
@@ -4062,7 +4659,10 @@
       ],
       "imported_by": [
         "domain/paired_odds.py",
+        "domain/paired_two_step.py",
+        "domain/totals_experience.py",
         "scripts/refresh_paired_odds.py",
+        "test_market_capture_native.py",
         "test_paired_odds.py"
       ],
       "literal_file_references": []
@@ -4076,6 +4676,7 @@
       "imports": [
         "domain/market_quality.py",
         "domain/paired_asian.py",
+        "domain/paired_two_step.py",
         "domain/prediction_evidence.py",
         "storage/__init__.py",
         "storage/frozen_inputs.py",
@@ -4087,6 +4688,7 @@
         "domain/lightweight_prediction.py",
         "domain/paired_asian.py",
         "domain/paired_odds_trial.py",
+        "domain/paired_two_step.py",
         "scripts/refresh_paired_odds.py",
         "test_paired_odds.py"
       ],
@@ -4104,13 +4706,38 @@
         "domain/league_clean_shot_runtime.py",
         "domain/league_trial_delivery.py",
         "domain/paired_odds.py",
+        "domain/paired_two_step.py",
+        "domain/prediction_evidence.py",
+        "domain/totals_experience.py",
         "scripts/research/research_joint_score_totals.py",
         "storage/input_objects.py",
         "storage/revisions.py"
       ],
       "imported_by": [
+        "domain/favorite_anomaly.py",
         "domain/league_trial_delivery.py",
         "enhanced_prediction_workflow.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "test_paired_odds.py",
+        "test_totals_experience.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/paired_two_step.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "User-authorized two-quarter-line experience; prospective, league-local only.",
+      "imports": [
+        "domain/market_quality.py",
+        "domain/paired_asian.py",
+        "domain/paired_odds.py",
+        "domain/prediction_evidence.py"
+      ],
+      "imported_by": [
+        "domain/paired_odds.py",
+        "domain/paired_odds_trial.py",
         "test_paired_odds.py"
       ],
       "literal_file_references": []
@@ -4123,8 +4750,9 @@
       "description": "模块说明：负责预测结果的缓存、归档、MEMORY 写回与自动赛果同步登记。",
       "imports": [
         "collectors/aliasing.py",
+        "domain/__init__.py",
         "domain/market_review.py",
-        "domain/market_water.py",
+        "domain/memory_formatting.py",
         "domain/publication.py",
         "domain/score_projection.py",
         "runtime/match_ids.py",
@@ -4133,7 +4761,9 @@
         "runtime/paths.py",
         "runtime/rag_store.py",
         "runtime/result_sync.py",
+        "storage/_textio.py",
         "storage/accuracy.py",
+        "storage/sot_persistence.py",
         "storage/teams_md.py"
       ],
       "imported_by": [
@@ -4143,6 +4773,7 @@
         "scripts/clean_memory_duplicates.py",
         "scripts/sync_memory_rag_explanations.py",
         "test_league_optimization_integrity.py",
+        "test_memory_transactions.py",
         "test_prediction_persistence.py",
         "test_publication_boundary.py",
         "test_result_manager.py"
@@ -4297,14 +4928,9 @@
       "executable": false,
       "description": "复盘结果调整主链：胜平负偏置平移、平局偏置探测器。",
       "imports": [
-        "domain/draw_risk.py",
-        "domain/league_strategies/__init__.py",
         "domain/league_strategies/types.py",
         "domain/market_review.py",
-        "domain/market_water.py",
-        "domain/odds.py",
-        "domain/review_bias.py",
-        "domain/review_learning.py"
+        "domain/market_water.py"
       ],
       "imported_by": [
         "domain/postprocess.py"
@@ -4388,6 +5014,9 @@
       "imported_by": [
         "app/api.py",
         "app/cli.py",
+        "collectors/fotmob_international.py",
+        "collectors/fotmob_prematch.py",
+        "collectors/jingcai_sales.py",
         "domain/actuarial_calibration.py",
         "domain/candidate_evaluation.py",
         "domain/candidate_execution.py",
@@ -4396,20 +5025,28 @@
         "domain/direction_runtime.py",
         "domain/draw_joint_model.py",
         "domain/draw_market_model.py",
+        "domain/draw_risk.py",
         "domain/evaluation_governance.py",
         "domain/evaluation_modes.py",
         "domain/evidence_dependencies.py",
         "domain/evidence_records.py",
+        "domain/external_delivery.py",
+        "domain/favorite_anomaly.py",
         "domain/favorite_confidence_learner.py",
+        "domain/favorite_knowledge.py",
         "domain/feature_registry.py",
         "domain/feature_transforms.py",
         "domain/fotmob_runtime.py",
         "domain/fourteen_market_trial.py",
+        "domain/freeze_evaluation.py",
+        "domain/freeze_scoring.py",
         "domain/fusion_learning.py",
         "domain/historical_native.py",
         "domain/inference_calibration.py",
         "domain/inference_posterior.py",
+        "domain/international_return.py",
         "domain/league_clean_shot_runtime.py",
+        "domain/league_increment_audit.py",
         "domain/league_market_runtime.py",
         "domain/league_score_runtime.py",
         "domain/league_totals_runtime.py",
@@ -4418,8 +5055,10 @@
         "domain/lightweight_prediction.py",
         "domain/lineup_quality.py",
         "domain/live.py",
+        "domain/live_validation.py",
         "domain/market_capture.py",
         "domain/market_chain.py",
+        "domain/market_process.py",
         "domain/market_roster_features.py",
         "domain/model_acceptance.py",
         "domain/model_manifest.py",
@@ -4427,11 +5066,19 @@
         "domain/native_inference.py",
         "domain/native_qualification.py",
         "domain/native_source_facts.py",
+        "domain/nightly_validation.py",
         "domain/odds.py",
         "domain/operation_weight_learner.py",
         "domain/operational_evidence.py",
         "domain/outcome_calibration.py",
         "domain/paired_odds.py",
+        "domain/paired_odds_trial.py",
+        "domain/paired_two_step.py",
+        "domain/predictor.py",
+        "domain/prematch_context.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
+        "domain/prematch_pilot.py",
         "domain/production_feature_coverage.py",
         "domain/prospective_validation.py",
         "domain/publication.py",
@@ -4443,13 +5090,21 @@
         "domain/schedule_coverage.py",
         "domain/schedule_revision_capture.py",
         "domain/selection_policy.py",
+        "domain/totals_experience.py",
+        "domain/trial_review_learning.py",
         "domain/uncertainty.py",
         "enhanced_prediction_workflow.py",
         "fetch_understat_team_xg.py",
+        "okooo_fetch_sfc_issue.py",
+        "okooo_live_snapshot.py",
         "okooo_save_snapshot.py",
         "result_manager.py",
         "result_manager_accuracy.py",
         "result_manager_archive.py",
+        "runtime/memory_samples.py",
+        "runtime/rag_store.py",
+        "runtime/result_sync.py",
+        "scripts/audit_database_concurrency.py",
         "scripts/audit_direction_runtime.py",
         "scripts/audit_feature_inputs.py",
         "scripts/audit_fotmob_market_score.py",
@@ -4459,19 +5114,30 @@
         "scripts/audit_native_leaf_qualification.py",
         "scripts/betting_decision_walk_forward.py",
         "scripts/build_evidence_daily_report.py",
+        "scripts/build_live_validation_report.py",
+        "scripts/build_nightly_rolling_report.py",
         "scripts/build_recent_five_leagues_review.py",
+        "scripts/capture_fotmob_prematch_context.py",
         "scripts/capture_okooo_fixture_identity.py",
         "scripts/capture_sofascore_fixture_identity.py",
         "scripts/complete_production_data.py",
         "scripts/diagnose_draw_failures.py",
+        "scripts/refetch_accuracy_cohort.py",
         "scripts/refresh_paired_odds.py",
         "scripts/replay_latest_accuracy.py",
         "scripts/research/research_clean_shot_history.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "scripts/research/research_increment_diagnostics.py",
         "scripts/research/research_league_totals_water.py",
         "scripts/research/research_market_advantage_fusion.py",
+        "scripts/research/research_market_process.py",
         "scripts/research/research_market_roster_ablation.py",
+        "scripts/research/research_selection_diagnostics.py",
+        "scripts/research/research_t60_context_rerun.py",
+        "scripts/research/research_trial_home_pace.py",
         "scripts/research/research_weak_movement_state.py",
         "scripts/research_native_walkforward.py",
+        "scripts/revalidate_candidate_delivery.py",
         "scripts/train_fotmob_direction_models.py",
         "scripts/train_fotmob_market_score_models.py",
         "scripts/train_joint_draw_models.py",
@@ -4479,23 +5145,34 @@
         "scripts/validate_draw_information.py",
         "scripts/validate_draw_market_model.py",
         "scripts/validate_league_draw_models.py",
+        "send_fourteen_issue_card.py",
         "sofascore_team_context.py",
         "storage/candidate_backup.py",
         "storage/fixtures.py",
+        "storage/market_repair_budget.py",
         "storage/native_backup.py",
         "test_audit_model_optimization.py",
         "test_candidate_import_bindings.py",
+        "test_decision_integration.py",
         "test_draw_pipeline_repairs.py",
+        "test_favorite_knowledge.py",
         "test_feature_transform_qualification.py",
+        "test_fixture_alias_identity.py",
+        "test_fourteen_market_trial.py",
+        "test_freeze_scoring.py",
         "test_league_feature_population.py",
         "test_league_totals_water.py",
         "test_lineup_lambda_adjustment.py",
         "test_manifest_acceptance.py",
+        "test_nightly_validation.py",
         "test_p1_regressions.py",
         "test_paired_odds.py",
         "test_prediction_evidence.py",
         "test_prediction_persistence.py",
+        "test_prematch_pilot.py",
         "test_publication_boundary.py",
+        "test_trial_optimization.py",
+        "test_trial_review_learning.py",
         "test_v2_capture_statistics.py",
         "test_v2_contracts.py",
         "test_v2_delivery_operations.py",
@@ -4514,7 +5191,13 @@
       "executable": false,
       "description": "模块说明：提供领域层对外预测外壳，屏蔽内部复杂实现细节。",
       "imports": [
-        "enhanced_prediction_workflow.py"
+        "domain/prediction_evidence.py",
+        "domain/prematch_information.py",
+        "domain/publication.py",
+        "enhanced_prediction_workflow.py",
+        "runtime/code_version.py",
+        "runtime/prediction_progress.py",
+        "storage/revisions.py"
       ],
       "imported_by": [
         "app/api_server.py",
@@ -4522,7 +5205,26 @@
         "domain/fourteen_issue_prediction.py",
         "harness/football.py",
         "reanalyze_matches.py",
-        "scripts/replay_latest_accuracy.py"
+        "scripts/replay_latest_accuracy.py",
+        "test_prematch_increment.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/prematch_context.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Optional prematch observations. Missing evidence never means zero load or model use.",
+      "imports": [
+        "domain/lineup_quality.py",
+        "domain/prediction_evidence.py"
+      ],
+      "imported_by": [
+        "collectors/fotmob_prematch.py",
+        "domain/prematch_increment.py",
+        "domain/selection_decision.py",
+        "test_prematch_context.py"
       ],
       "literal_file_references": []
     },
@@ -4531,13 +5233,136 @@
       "owner": "inference",
       "role": "library",
       "executable": false,
-      "description": "Append-only pre-kickoff freeze of the prematch snapshot (lineups, injuries, three markets).",
-      "imports": [],
+      "description": "Append-only pre-kickoff freeze of the snapshot and complete decision.",
+      "imports": [
+        "domain/decision_record.py",
+        "domain/league_trial_delivery.py",
+        "runtime/result_sync.py",
+        "storage/revisions.py"
+      ],
       "imported_by": [
         "daily_auto_predict.py",
-        "test_prematch_freeze.py"
+        "domain/freeze_evaluation.py",
+        "domain/freeze_scoring.py",
+        "runtime/result_sync.py",
+        "test_decision_integration.py",
+        "test_freeze_scoring.py",
+        "test_prematch_freeze.py",
+        "test_result_sync.py"
       ],
       "literal_file_references": []
+    },
+    {
+      "path": "domain/prematch_increment.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Prospective shadow residuals. Real inputs, prior-day learning, immutable paired scores.",
+      "imports": [
+        "domain/adjustment_ledger.py",
+        "domain/favorite_anomaly.py",
+        "domain/fotmob_runtime.py",
+        "domain/freeze_scoring.py",
+        "domain/international_return.py",
+        "domain/market_process.py",
+        "domain/market_quality.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_context.py",
+        "domain/prematch_information.py",
+        "domain/selection_decision.py",
+        "domain/selection_policy.py",
+        "domain/selection_solver.py",
+        "storage/_jsonio.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "daily_auto_predict.py",
+        "domain/favorite_knowledge.py",
+        "domain/freeze_scoring.py",
+        "domain/nightly_validation.py",
+        "domain/prematch_information.py",
+        "domain/prematch_pilot.py",
+        "domain/selection_decision.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "scripts/review_prematch_information.py",
+        "test_international_return.py",
+        "test_prematch_increment.py"
+      ],
+      "literal_file_references": [
+        "collectors/fotmob_international.py",
+        "collectors/jingcai_sales.py"
+      ]
+    },
+    {
+      "path": "domain/prematch_information.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Online companion; rendering never performs collection or statistical inference.",
+      "imports": [
+        "collectors/fotmob_international.py",
+        "collectors/fotmob_prematch.py",
+        "collectors/jingcai_sales.py",
+        "domain/fotmob_history.py",
+        "domain/fotmob_runtime.py",
+        "domain/freeze_scoring.py",
+        "domain/league_trial_delivery.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_pilot.py",
+        "domain/selection_decision.py",
+        "storage/input_objects.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "domain/freeze_scoring.py",
+        "domain/nightly_validation.py",
+        "domain/predictor.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_pilot.py",
+        "enhanced_prediction_workflow.py",
+        "runtime/result_sync.py",
+        "test_fotmob_history.py",
+        "test_international_return.py",
+        "test_prematch_increment.py",
+        "test_prematch_pilot.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/prematch_pilot.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Bounded market repair graph and opt-in risk pilot; inference stays downstream.",
+      "imports": [
+        "collectors/okooo_pilot.py",
+        "domain/evidence_records.py",
+        "domain/international_return.py",
+        "domain/market_process.py",
+        "domain/market_quality.py",
+        "domain/market_review.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
+        "runtime/okooo_access.py",
+        "storage/market_repair_budget.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "domain/live.py",
+        "domain/prematch_information.py",
+        "test_live_refresh_service.py",
+        "test_market_repair_budget.py",
+        "test_prematch_pilot.py"
+      ],
+      "literal_file_references": [
+        "collectors/okooo_pilot.py",
+        "domain/prematch_pilot.py",
+        "okooo_save_snapshot.py",
+        "runtime/okooo_access.py",
+        "storage/market_repair_budget.py"
+      ]
     },
     {
       "path": "domain/production_feature_coverage.py",
@@ -4603,7 +5428,10 @@
       "description": "公共嵌套字段白名单；未知扩展字段必须经过明确评审后加入。",
       "imports": [],
       "imported_by": [
-        "domain/publication.py"
+        "domain/publication.py",
+        "domain/selection_decision.py",
+        "test_decision_integration.py",
+        "test_paired_odds.py"
       ],
       "literal_file_references": []
     },
@@ -4615,6 +5443,7 @@
       "description": "所有入口共享的发布终审和公共结果投影；内部审计不属于公开响应。",
       "imports": [
         "domain/betting_decision.py",
+        "domain/fourteen_market_trial.py",
         "domain/inference_consumption.py",
         "domain/joint_distribution.py",
         "domain/league_trial_delivery.py",
@@ -4624,6 +5453,7 @@
         "domain/prediction_evidence.py",
         "domain/public_schema.py",
         "domain/publisher.py",
+        "domain/selection_decision.py",
         "storage/revisions.py"
       ],
       "imported_by": [
@@ -4631,10 +5461,12 @@
         "app/cli.py",
         "daily_auto_predict.py",
         "domain/direction_runtime.py",
+        "domain/external_delivery.py",
         "domain/fourteen_issue_prediction.py",
         "domain/lightweight_prediction.py",
         "domain/native_inference.py",
         "domain/persistence.py",
+        "domain/predictor.py",
         "domain/publisher.py",
         "domain/reporting.py",
         "domain/writeback.py",
@@ -4647,9 +5479,11 @@
         "scripts/build_league_daily_html.py",
         "scripts/build_world_cup_daily_html.py",
         "send_fourteen_issue_card.py",
+        "test_decision_integration.py",
         "test_inference_consumption.py",
         "test_league_totals_water.py",
         "test_paired_odds.py",
+        "test_prematch_pilot.py",
         "test_publication_boundary.py",
         "test_v2_delivery_operations.py"
       ],
@@ -4667,6 +5501,7 @@
         "domain/model_manifest.py",
         "domain/prediction_evidence.py",
         "domain/publication.py",
+        "domain/selection_decision.py",
         "domain/simulation_exposure.py",
         "storage/revisions.py"
       ],
@@ -4676,8 +5511,12 @@
         "domain/external_delivery.py",
         "domain/publication.py",
         "enhanced_prediction_workflow.py",
+        "test_league_clean_shot_runtime.py",
         "test_league_totals_water.py",
+        "test_nightly_recovery.py",
+        "test_publication_boundary.py",
         "test_v2_delivery_operations.py",
+        "test_v2_external_delivery.py",
         "test_v2_lifecycle.py"
       ],
       "literal_file_references": []
@@ -4709,11 +5548,13 @@
       "imports": [
         "domain/prediction_evidence.py",
         "domain/totals_settlement.py",
-        "runtime/rag_store.py"
+        "runtime/rag_store.py",
+        "storage/archive.py"
       ],
       "imported_by": [
         "domain/review_learning.py",
-        "scripts/build_recent_five_leagues_review.py"
+        "scripts/build_recent_five_leagues_review.py",
+        "test_sot_runtime.py"
       ],
       "literal_file_references": []
     },
@@ -4794,6 +5635,7 @@
       "executable": false,
       "description": "Review bias configuration and reusable adjustment helpers.",
       "imports": [
+        "storage/_jsonio.py",
         "storage/frozen_inputs.py"
       ],
       "imported_by": [
@@ -4805,7 +5647,6 @@
         "domain/postprocess_market.py",
         "domain/postprocess_memory.py",
         "domain/postprocess_ou_signal.py",
-        "domain/postprocess_review_adjust.py",
         "domain/postprocess_score_fusion.py",
         "domain/postprocess_score_rerank.py",
         "domain/postprocess_utils.py",
@@ -4833,6 +5674,8 @@
         "domain/totals_settlement.py",
         "result_manager.py",
         "runtime/paths.py",
+        "storage/_jsonio.py",
+        "storage/archive.py",
         "storage/frozen_inputs.py"
       ],
       "imported_by": [
@@ -4842,7 +5685,6 @@
         "domain/postprocess_market.py",
         "domain/postprocess_memory.py",
         "domain/postprocess_ou_signal.py",
-        "domain/postprocess_review_adjust.py",
         "domain/postprocess_score_fusion.py",
         "domain/postprocess_score_rerank.py",
         "domain/postprocess_utils.py",
@@ -4855,6 +5697,7 @@
         "test_market_review_snapshot.py",
         "test_review_learning_adjustment.py",
         "test_review_learning_freshness.py",
+        "test_sot_runtime.py",
         "test_temporal_market_integrity.py"
       ],
       "literal_file_references": []
@@ -4948,6 +5791,51 @@
       "literal_file_references": []
     },
     {
+      "path": "domain/selection_decision.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Versioned selection integrity, separate from model and publication qualification.",
+      "imports": [
+        "domain/actuarial_calibration.py",
+        "domain/decision_record.py",
+        "domain/favorite_anomaly.py",
+        "domain/league_increment_audit.py",
+        "domain/league_trial_delivery.py",
+        "domain/market_quality.py",
+        "domain/prematch_context.py",
+        "domain/prematch_increment.py",
+        "domain/public_schema.py",
+        "domain/selection_policy.py",
+        "domain/selection_solver.py",
+        "result_manager_common.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "domain/football_pool.py",
+        "domain/freeze_evaluation.py",
+        "domain/freeze_scoring.py",
+        "domain/league_increment_audit.py",
+        "domain/local_delivery.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
+        "domain/publication.py",
+        "domain/publisher.py",
+        "domain/trial_pool.py",
+        "test_decision_integration.py",
+        "test_favorite_knowledge.py",
+        "test_freeze_scoring.py",
+        "test_increment_audit.py",
+        "test_international_return.py",
+        "test_league_clean_shot_runtime.py",
+        "test_prematch_increment.py",
+        "test_publication_boundary.py",
+        "test_result_sync.py",
+        "test_trial_optimization.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "domain/selection_policy.py",
       "owner": "inference",
       "role": "library",
@@ -4955,7 +5843,8 @@
       "description": "Unified 1X2 selection gates and scenario-aware cover selection.",
       "imports": [
         "domain/market_water.py",
-        "domain/prediction_evidence.py"
+        "domain/prediction_evidence.py",
+        "domain/selection_solver.py"
       ],
       "imported_by": [
         "domain/betting_decision.py",
@@ -4963,12 +5852,41 @@
         "domain/fourteen_issue_prediction.py",
         "domain/lightweight_prediction.py",
         "domain/postprocess.py",
+        "domain/prematch_increment.py",
+        "domain/selection_decision.py",
+        "domain/trial_pool.py",
+        "scripts/audit_selection_design.py",
+        "scripts/research/research_second_option_laliga.py",
+        "scripts/research/research_t60_context_rerun.py",
         "test_actuarial_calibration.py",
         "test_audit_model_optimization.py",
+        "test_decision_integration.py",
         "test_football_pool.py",
+        "test_increment_audit.py",
+        "test_international_return.py",
+        "test_prematch_increment.py",
+        "test_publication_boundary.py",
         "test_selection_policy.py",
+        "test_selection_solver.py",
         "test_upset_tail_coverage.py",
         "test_water_data_contract.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/selection_solver.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Enumerate the seven nonempty 1X2 sets under explicit cover constraints.",
+      "imports": [],
+      "imported_by": [
+        "domain/football_pool.py",
+        "domain/international_return.py",
+        "domain/prematch_increment.py",
+        "domain/selection_decision.py",
+        "domain/selection_policy.py",
+        "test_selection_solver.py"
       ],
       "literal_file_references": []
     },
@@ -5011,6 +5929,7 @@
         "domain/native_qualification.py",
         "domain/native_source_facts.py",
         "domain/production_feature_coverage.py",
+        "domain/trial_review_learning.py",
         "domain/xg_lineage.py",
         "fetch_understat_team_xg.py",
         "scripts/audit_source_bindings.py",
@@ -5025,11 +5944,13 @@
         "storage/native_backup.py",
         "test_candidate_evaluation.py",
         "test_candidate_import_bindings.py",
+        "test_fourteen_market_trial.py",
         "test_league_feature_population.py",
         "test_native_fixture_helpers.py",
         "test_native_leaf_qualification.py",
         "test_native_source_facts.py",
         "test_okooo_native_qualification.py",
+        "test_trial_review_learning.py",
         "test_v2_source_capture.py",
         "test_xg_lineage.py"
       ],
@@ -5074,6 +5995,27 @@
       "literal_file_references": []
     },
     {
+      "path": "domain/totals_experience.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Prospective user-authorized league OU experience, frozen with each receipt.",
+      "imports": [
+        "domain/league_clean_shot_runtime.py",
+        "domain/market_quality.py",
+        "domain/paired_asian.py",
+        "domain/prediction_evidence.py",
+        "scripts/research/research_joint_score_totals.py",
+        "scripts/research/research_league_totals_water.py"
+      ],
+      "imported_by": [
+        "domain/paired_odds_trial.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "test_totals_experience.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "domain/totals_settlement.py",
       "owner": "inference",
       "role": "library",
@@ -5081,21 +6023,29 @@
       "description": "大小球出手判定与亚洲盘拆注结算，供统计和复盘共用。",
       "imports": [],
       "imported_by": [
+        "app/memory_review.py",
         "domain/actuarial_calibration.py",
         "domain/draw_discriminative_features.py",
+        "domain/fourteen_issue_prediction.py",
         "domain/inference_rules/scores.py",
+        "domain/lightweight_score_projection.py",
         "domain/market_settlement.py",
         "domain/prediction_evidence.py",
         "domain/recent_review.py",
         "domain/review_learning.py",
+        "domain/trial_review_learning.py",
         "feishu_prediction_layout.py",
         "result_manager_accuracy.py",
         "runtime/latest_accuracy.py",
         "scripts/build_recent_five_leagues_review.py",
         "scripts/research/research_joint_score_totals.py",
         "scripts/research/research_league_totals_water.py",
+        "scripts/research/research_trial_home_pace.py",
         "test_accuracy_metrics.py",
-        "test_ou_final_decision.py"
+        "test_lightweight_score_projection.py",
+        "test_ou_final_decision.py",
+        "test_trial_optimization.py",
+        "test_trial_review_learning.py"
       ],
       "literal_file_references": []
     },
@@ -5125,6 +6075,64 @@
         "scripts/verify_direction_training.py",
         "test_candidate_evaluation.py",
         "test_direction_market_training.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/trial_pool.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Budget-aware trial tickets with explicit, limited joint risk coverage.",
+      "imports": [
+        "domain/football_pool.py",
+        "domain/fourteen_market_trial.py",
+        "domain/market_quality.py",
+        "domain/selection_decision.py",
+        "domain/selection_policy.py"
+      ],
+      "imported_by": [
+        "domain/fourteen_market_trial.py",
+        "test_trial_optimization.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/trial_review_learning.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Verified trial feedback; immutable evidence, prior-day gates and bounded priors.",
+      "imports": [
+        "domain/fourteen_market_trial.py",
+        "domain/lightweight_score_projection.py",
+        "domain/prediction_evidence.py",
+        "domain/source_capture.py",
+        "domain/totals_settlement.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "app/cli.py",
+        "domain/lightweight_prediction.py",
+        "scripts/research/research_trial_home_pace.py",
+        "test_trial_review_learning.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "domain/trial_validation.py",
+      "owner": "inference",
+      "role": "library",
+      "executable": false,
+      "description": "Predeclared trial controls/challengers, frozen before outcomes are available.",
+      "imports": [
+        "domain/lightweight_score_projection.py"
+      ],
+      "imported_by": [
+        "domain/lightweight_prediction.py",
+        "scripts/research/research_trial_home_pace.py",
+        "test_trial_optimization.py",
+        "test_trial_review_learning.py"
       ],
       "literal_file_references": []
     },
@@ -5349,6 +6357,7 @@
         "domain/persistence.py",
         "domain/postprocess.py",
         "domain/prediction_evidence.py",
+        "domain/prematch_information.py",
         "domain/prospective_validation.py",
         "domain/publication.py",
         "domain/publisher.py",
@@ -5362,6 +6371,7 @@
         "models/__init__.py",
         "result_manager.py",
         "runtime/cache.py",
+        "runtime/code_version.py",
         "runtime/paths.py",
         "scripts/build_accuracy_dashboard.py",
         "storage/archive.py",
@@ -5384,11 +6394,14 @@
         "scripts/research/diag_score_attribution.py",
         "scripts/research/okooo_reliability_test.py",
         "test_competition_registry.py",
+        "test_flow_recovery_integrity.py",
         "test_lineup_lambda_adjustment.py",
         "test_model_validation.py",
+        "test_p1_regressions.py",
         "test_predict_match_e2e.py",
         "test_prediction_persistence.py",
-        "test_review_learning_adjustment.py"
+        "test_review_learning_adjustment.py",
+        "test_snapshot_league_code_binding.py"
       ],
       "literal_file_references": []
     },
@@ -5411,13 +6424,12 @@
       "executable": true,
       "description": "飞书精美卡片消息发送器",
       "imports": [
-        "domain/actuarial_calibration.py",
         "domain/external_delivery.py",
-        "domain/market_water.py",
-        "domain/publication.py"
+        "domain/publication.py",
+        "feishu_enhanced_cards.py",
+        "feishu_prediction_layout.py"
       ],
       "imported_by": [
-        "domain/external_delivery.py",
         "scripts/verify_draw_research.py",
         "test_draw_market_model.py"
       ],
@@ -5437,13 +6449,16 @@
       "imported_by": [
         "daily_auto_predict.py",
         "domain/external_delivery.py",
+        "feishu_card_sender.py",
         "presentation/prediction_html.py",
+        "scripts/build_nightly_rolling_report.py",
         "scripts/verify_draw_research.py",
         "send_feishu_prediction.py",
         "send_five_leagues_accuracy_card.py",
         "test_draw_market_model.py",
         "test_feishu_card.py",
-        "test_publication_boundary.py"
+        "test_publication_boundary.py",
+        "test_v2_external_delivery.py"
       ],
       "literal_file_references": []
     },
@@ -5470,21 +6485,31 @@
       "imports": [
         "domain/actuarial_calibration.py",
         "domain/favorite_confidence_learner.py",
+        "domain/lightweight_score_projection.py",
         "domain/market_review.py",
         "domain/market_water.py",
         "domain/publication.py",
         "domain/totals_settlement.py"
       ],
       "imported_by": [
+        "app/cli.py",
         "daily_auto_predict.py",
+        "domain/external_delivery.py",
         "domain/fourteen_issue_prediction.py",
         "domain/reporting.py",
+        "feishu_card_sender.py",
         "feishu_enhanced_cards.py",
         "presentation/prediction_html.py",
         "scripts/build_league_daily_html.py",
+        "send_fourteen_issue_card.py",
+        "test_decision_integration.py",
         "test_feishu_card.py",
+        "test_international_return.py",
         "test_league_totals_water.py",
-        "test_paired_odds.py"
+        "test_lightweight_score_projection.py",
+        "test_paired_odds.py",
+        "test_prematch_pilot.py",
+        "test_totals_experience.py"
       ],
       "literal_file_references": []
     },
@@ -5601,7 +6626,8 @@
       "imported_by": [
         "harness/__init__.py",
         "harness/football.py",
-        "harness/loop.py"
+        "harness/loop.py",
+        "test_p1_regressions.py"
       ],
       "literal_file_references": []
     },
@@ -5844,12 +6870,17 @@
       "executable": true,
       "description": "模块说明：从澳客14场胜负彩专页抓取指定期次的固定场次与 MatchID。",
       "imports": [
+        "domain/prediction_evidence.py",
+        "okooo_mobile_access.py",
         "okooo_save_snapshot.py",
-        "runtime/browser.py"
+        "runtime/browser.py",
+        "runtime/okooo_access.py"
       ],
       "imported_by": [
         "domain/fourteen_issue_prediction.py",
-        "test_force_refresh_defaults.py"
+        "domain/fourteen_market_trial.py",
+        "test_force_refresh_defaults.py",
+        "test_fourteen_market_trial.py"
       ],
       "literal_file_references": []
     },
@@ -5877,10 +6908,15 @@
       "executable": false,
       "description": "模块说明：封装单场澳客实时快照刷新流程，供预测主链按需调用。",
       "imports": [
+        "domain/evidence_records.py",
         "domain/market_indices.py",
         "domain/market_quality.py",
         "domain/market_water.py",
-        "domain/odds.py"
+        "domain/odds.py",
+        "domain/prediction_evidence.py",
+        "runtime/prediction_progress.py",
+        "runtime/processes.py",
+        "storage/_jsonio.py"
       ],
       "imported_by": [
         "collectors/odds_snapshots.py",
@@ -5896,8 +6932,10 @@
         "scripts/research/bundesliga_ev_backtest.py",
         "scripts/research/bundesliga_upset_gate_ab.py",
         "scripts/research/diag_score_attribution.py",
+        "scripts/research/research_t60_context_rerun.py",
         "test_draw_pipeline_repairs.py",
         "test_lineup_lambda_adjustment.py",
+        "test_live_refresh_service.py",
         "test_market_capture_native.py",
         "test_market_snapshot_lookup.py",
         "test_native_inference.py",
@@ -5953,7 +6991,9 @@
         "backfill_odds_dataset.py",
         "backfill_odds_snapshots_browser.py",
         "backfill_odds_snapshots_okooo.py",
+        "domain/market_capture.py",
         "domain/source_capture.py",
+        "okooo_fetch_sfc_issue.py",
         "okooo_helper_v2.py",
         "okooo_match_finder.py",
         "okooo_match_search.py",
@@ -5961,6 +7001,7 @@
         "okooo_save_snapshot.py",
         "scripts/complete_production_data.py",
         "scripts/validate_okooo_proxies.py",
+        "test_market_capture_native.py",
         "test_okooo_browser.py",
         "test_okooo_mobile_access.py",
         "test_okooo_save_snapshot.py"
@@ -6009,7 +7050,11 @@
         "okooo_match_finder.py",
         "okooo_mobile_access.py",
         "runtime/browser.py",
-        "runtime/okooo_access.py"
+        "runtime/okooo_access.py",
+        "runtime/okooo_snapshot_identity.py",
+        "runtime/prediction_progress.py",
+        "runtime/processes.py",
+        "storage/_jsonio.py"
       ],
       "imported_by": [
         "app/cli.py",
@@ -6017,16 +7062,20 @@
         "collect_wc2022_fill_gaps.py",
         "collect_wc2022_manifest.py",
         "collect_wc2022_odds.py",
+        "collectors/okooo_pilot.py",
         "daily_auto_predict.py",
         "domain/lightweight_prediction.py",
         "okooo_fetch_daily_schedule.py",
         "okooo_fetch_sfc_issue.py",
         "runtime/result_sync.py",
         "test_competition_registry.py",
+        "test_maintenance_safety.py",
         "test_market_capture_native.py",
         "test_market_change_integrity.py",
+        "test_market_repair_budget.py",
         "test_okooo_save_snapshot.py",
         "test_p1_regressions.py",
+        "test_prematch_pilot.py",
         "test_snapshot_league_code_binding.py",
         "test_water_data_contract.py"
       ],
@@ -6073,7 +7122,8 @@
       "executable": true,
       "description": "模块说明：提供兼容命令入口，内部将所有 CLI 调用转发到 app/cli.py。",
       "imports": [
-        "app/cli.py"
+        "app/cli.py",
+        "runtime/code_version.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -6209,6 +7259,7 @@
         "daily_auto_predict.py",
         "domain/conditional_outcome.py",
         "domain/draw_history.py",
+        "domain/nightly_validation.py",
         "domain/review_learning.py",
         "domain/schedule_coverage.py",
         "domain/xg_lineage.py",
@@ -6229,6 +7280,7 @@
         "scripts/betting_decision_walk_forward.py",
         "scripts/build_accuracy_dashboard.py",
         "scripts/build_league_daily_html.py",
+        "scripts/build_nightly_rolling_report.py",
         "scripts/league_optimization_walk_forward.py",
         "scripts/purge_nonreal_data.py",
         "scripts/replay_latest_accuracy.py",
@@ -6241,10 +7293,12 @@
         "test_draw_pipeline_repairs.py",
         "test_epl_ou_market_validation.py",
         "test_league_optimization_integrity.py",
+        "test_memory_transactions.py",
         "test_p1_regressions.py",
         "test_prediction_evidence.py",
         "test_prediction_persistence.py",
-        "test_result_manager.py"
+        "test_result_manager.py",
+        "test_sot_runtime.py"
       ],
       "literal_file_references": []
     },
@@ -6300,7 +7354,8 @@
         "storage/__init__.py",
         "storage/_jsonio.py",
         "storage/ratings.py",
-        "storage/revisions.py"
+        "storage/revisions.py",
+        "storage/sot_persistence.py"
       ],
       "imported_by": [
         "result_manager.py",
@@ -6324,6 +7379,7 @@
         "domain/constants.py"
       ],
       "imported_by": [
+        "domain/selection_decision.py",
         "result_manager.py",
         "result_manager_accuracy.py",
         "result_manager_archive.py",
@@ -6385,6 +7441,7 @@
         "runtime/paths.py",
         "runtime/rag_store.py",
         "storage/__init__.py",
+        "storage/_textio.py",
         "storage/ratings.py"
       ],
       "imported_by": [
@@ -6440,10 +7497,12 @@
         "scripts/refresh_paired_odds.py",
         "storage/__init__.py",
         "storage/archive.py",
-        "storage/ratings.py"
+        "storage/ratings.py",
+        "storage/sot_persistence.py"
       ],
       "imported_by": [
-        "result_manager.py"
+        "result_manager.py",
+        "scripts/audit_database_concurrency.py"
       ],
       "literal_file_references": []
     },
@@ -6544,6 +7603,7 @@
         "runtime/paths.py",
         "runtime/rag_store.py",
         "storage/__init__.py",
+        "storage/_textio.py",
         "storage/frozen_inputs.py",
         "storage/ratings.py"
       ],
@@ -6589,7 +7649,10 @@
         "runtime/paths.py",
         "runtime/rag_store.py"
       ],
-      "imported_by": [],
+      "imported_by": [
+        "test_code_version.py",
+        "test_flow_recovery_integrity.py"
+      ],
       "literal_file_references": []
     },
     {
@@ -6605,6 +7668,7 @@
         "collect_wc2022_manifest.py",
         "collect_wc2022_odds.py",
         "collectors/okooo.py",
+        "collectors/okooo_pilot.py",
         "domain/source_capture.py",
         "okooo_fetch_daily_schedule.py",
         "okooo_fetch_sfc_issue.py",
@@ -6631,6 +7695,31 @@
         "enhanced_prediction_workflow.py",
         "runtime/__init__.py",
         "test_team_strength_temporal.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "runtime/code_version.py",
+      "owner": "runtime",
+      "role": "library",
+      "executable": false,
+      "description": "Verify local executable sources before predictions; restart through entry boundaries.",
+      "imports": [
+        "runtime/prediction_progress.py"
+      ],
+      "imported_by": [
+        "app/cli.py",
+        "daily_auto_predict.py",
+        "domain/fourteen_issue_prediction.py",
+        "domain/lightweight_prediction.py",
+        "domain/predictor.py",
+        "enhanced_prediction_workflow.py",
+        "prediction_system.py",
+        "storage/run_dag.py",
+        "test_code_version.py",
+        "test_nightly_recovery.py",
+        "test_prematch_increment.py",
+        "test_v2_lifecycle.py"
       ],
       "literal_file_references": []
     },
@@ -6675,7 +7764,9 @@
       "imported_by": [
         "app/cli.py",
         "scripts/build_accuracy_dashboard.py",
-        "send_five_leagues_accuracy_card.py"
+        "scripts/research/research_current_prediction_chain.py",
+        "send_five_leagues_accuracy_card.py",
+        "test_v2_capture_statistics.py"
       ],
       "literal_file_references": []
     },
@@ -6710,6 +7801,8 @@
         "result_manager_teams_io.py",
         "result_manager_upset.py",
         "runtime/result_sync.py",
+        "scripts/migrate_shadow_store.py",
+        "scripts/repair_shadow_source_conflicts.py",
         "scripts/validate_okooo_proxies.py"
       ],
       "literal_file_references": []
@@ -6736,9 +7829,12 @@
       "executable": false,
       "description": "模块说明：把预测归档与已完赛结果同步为结构化赔率样本。",
       "imports": [
+        "domain/prediction_evidence.py",
         "result_manager.py",
         "runtime/paths.py",
         "storage/__init__.py",
+        "storage/_jsonio.py",
+        "storage/archive.py",
         "storage/frozen_inputs.py"
       ],
       "imported_by": [
@@ -6759,7 +7855,25 @@
         "result_manager_upset.py",
         "runtime/rag_store.py",
         "scripts/purge_nonreal_data.py",
-        "test_prediction_persistence.py"
+        "test_prediction_persistence.py",
+        "test_sot_runtime.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "runtime/nightly_recovery.py",
+      "owner": "runtime",
+      "role": "library",
+      "executable": false,
+      "description": "Fixed nightly inventories and bounded recovery; no prediction or remote I/O.",
+      "imports": [
+        "runtime/prematch_delivery.py",
+        "storage/_jsonio.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "daily_auto_predict.py",
+        "test_nightly_recovery.py"
       ],
       "literal_file_references": []
     },
@@ -6769,7 +7883,9 @@
       "role": "library",
       "executable": false,
       "description": "",
-      "imports": [],
+      "imports": [
+        "storage/_jsonio.py"
+      ],
       "imported_by": [
         "backfill_odds_dataset.py",
         "backfill_odds_snapshots_browser.py",
@@ -6777,14 +7893,34 @@
         "collect_wc2022_fill_europe.py",
         "collect_wc2022_fill_gaps.py",
         "collect_wc2022_odds.py",
+        "daily_auto_predict.py",
+        "domain/fourteen_market_trial.py",
+        "domain/live.py",
+        "domain/prematch_pilot.py",
+        "okooo_fetch_sfc_issue.py",
         "okooo_helper_v2.py",
         "okooo_match_finder.py",
         "okooo_match_search.py",
         "okooo_playwright_helper.py",
         "okooo_save_snapshot.py",
         "runtime/result_sync.py",
+        "test_force_refresh_defaults.py",
+        "test_fourteen_market_trial.py",
+        "test_nightly_recovery.py",
         "test_okooo_mobile_access.py",
         "test_okooo_save_snapshot.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "runtime/okooo_snapshot_identity.py",
+      "owner": "runtime",
+      "role": "library",
+      "executable": false,
+      "description": "Pure date and team-token helpers for Okooo schedule matching.",
+      "imports": [],
+      "imported_by": [
+        "okooo_save_snapshot.py"
       ],
       "literal_file_references": []
     },
@@ -6833,20 +7969,83 @@
         "scripts/audit_source_producers.py",
         "scripts/build_league_daily_html.py",
         "scripts/build_season_master_review.py",
+        "scripts/capture_fotmob_prematch_context.py",
         "scripts/refresh_repo_docs.py",
+        "scripts/research/research_t60_context_rerun.py",
         "storage/accuracy.py",
         "storage/archive.py",
         "storage/ratings.py",
+        "storage/sot_persistence.py",
         "storage/teams_md.py",
+        "test_fourteen_market_trial.py",
         "test_json_io.py",
         "test_market_evidence_gates.py",
         "test_prediction_persistence.py",
         "test_rating_service.py",
+        "test_result_sync.py",
         "tools/learn_operation_weights.py",
         "tools/monitor_upset_density.py",
         "update_five_leagues_schedule_times.py",
         "update_standings_from_gongfutiyu.py",
         "update_standings_from_teams_results.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "runtime/prediction_progress.py",
+      "owner": "runtime",
+      "role": "library",
+      "executable": false,
+      "description": "Small inherited deadline and stage trace for bounded live prediction.",
+      "imports": [],
+      "imported_by": [
+        "collectors/fotmob_prematch.py",
+        "domain/fotmob_runtime.py",
+        "domain/fourteen_market_trial.py",
+        "domain/league_market_runtime.py",
+        "domain/live.py",
+        "domain/predictor.py",
+        "okooo_live_snapshot.py",
+        "okooo_save_snapshot.py",
+        "runtime/code_version.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "runtime/prematch_delivery.py",
+      "owner": "runtime",
+      "role": "library",
+      "executable": false,
+      "description": "Durable independent card/image checkpoints; contains references, never credentials.",
+      "imports": [
+        "storage/_jsonio.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "daily_auto_predict.py",
+        "runtime/nightly_recovery.py",
+        "test_daily_auto_predict.py",
+        "test_nightly_recovery.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "runtime/processes.py",
+      "owner": "runtime",
+      "role": "library",
+      "executable": false,
+      "description": "Bounded cleanup for process groups created and owned by this application.",
+      "imports": [],
+      "imported_by": [
+        "daily_auto_predict.py",
+        "domain/fourteen_market_trial.py",
+        "okooo_live_snapshot.py",
+        "okooo_save_snapshot.py",
+        "scripts/audit_source_checkout.py",
+        "scripts/refetch_accuracy_cohort.py",
+        "scripts/refresh_repo_docs.py",
+        "scripts/run_regression.py",
+        "test_maintenance_safety.py"
       ],
       "literal_file_references": []
     },
@@ -6857,15 +8056,22 @@
       "executable": false,
       "description": "模块说明：构建并检索基于归档、滚动记忆与赛果标签的混合检索 RAG 案例库。",
       "imports": [
+        "collectors/aliasing.py",
         "domain/constants.py",
+        "domain/favorite_knowledge.py",
         "domain/market_water.py",
+        "domain/prediction_evidence.py",
         "runtime/memory_samples.py",
         "runtime/paths.py",
         "storage/__init__.py",
+        "storage/_jsonio.py",
+        "storage/archive.py",
         "storage/frozen_inputs.py",
-        "storage/ratings.py"
+        "storage/ratings.py",
+        "storage/revisions.py"
       ],
       "imported_by": [
+        "domain/favorite_knowledge.py",
         "domain/persistence.py",
         "domain/rag.py",
         "domain/recent_review.py",
@@ -6885,7 +8091,10 @@
         "scripts/build_recent_five_leagues_review.py",
         "scripts/build_season_master_review.py",
         "test_competition_registry.py",
+        "test_favorite_knowledge.py",
+        "test_flow_recovery_integrity.py",
         "test_rag_store.py",
+        "test_sot_runtime.py",
         "test_temporal_market_integrity.py"
       ],
       "literal_file_references": []
@@ -6901,7 +8110,12 @@
         "collectors/okooo.py",
         "collectors/okooo_schedule.py",
         "domain/constants.py",
+        "domain/freeze_evaluation.py",
+        "domain/freeze_scoring.py",
         "domain/market_review.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_freeze.py",
+        "domain/prematch_information.py",
         "okooo_save_snapshot.py",
         "result_manager.py",
         "runtime/match_ids.py",
@@ -6909,16 +8123,22 @@
         "runtime/paths.py",
         "storage/__init__.py",
         "storage/_jsonio.py",
+        "storage/revisions.py",
+        "storage/sot_persistence.py",
         "storage/teams_md.py",
         "tools/monitor_upset_density.py"
       ],
       "imported_by": [
         "app/cli.py",
         "domain/persistence.py",
+        "domain/prematch_freeze.py",
         "harness/loop.py",
         "result_manager_ratings.py",
+        "scripts/audit_database_concurrency.py",
         "test_competition_registry.py",
         "test_draw_pipeline_repairs.py",
+        "test_flow_recovery_integrity.py",
+        "test_freeze_scoring.py",
         "test_result_manager.py",
         "test_result_sync.py",
         "test_selection_policy.py",
@@ -7130,6 +8350,39 @@
       ]
     },
     {
+      "path": "scripts/audit_database_concurrency.py",
+      "owner": "audit",
+      "role": "audit_entry",
+      "executable": true,
+      "description": "隔离多进程并发检查。PASS=保护有效；FAIL=缺陷；ERROR=测试未完成。",
+      "imports": [
+        "domain/nightly_validation.py",
+        "domain/prediction_evidence.py",
+        "result_manager_ratings.py",
+        "runtime/result_sync.py",
+        "storage/revisions.py",
+        "storage/sot_persistence.py",
+        "storage/sot_store.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/audit_decision_freezes.py",
+      "owner": "audit",
+      "role": "audit_entry",
+      "executable": true,
+      "description": "Admit new bound decision freezes under an explicitly named, actual time window.",
+      "imports": [
+        "domain/freeze_evaluation.py",
+        "domain/freeze_scoring.py"
+      ],
+      "imported_by": [
+        "test_freeze_scoring.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/audit_direction_runtime.py",
       "owner": "audit",
       "role": "audit",
@@ -7189,6 +8442,16 @@
         "storage/input_objects.py",
         "storage/revisions.py"
       ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/audit_fotmob_prematch_context.py",
+      "owner": "audit",
+      "role": "audit_entry",
+      "executable": true,
+      "description": "Offline raw-byte/context audit independent of the capture feature implementation.",
+      "imports": [],
       "imported_by": [],
       "literal_file_references": []
     },
@@ -7353,6 +8616,18 @@
       "literal_file_references": []
     },
     {
+      "path": "scripts/audit_selection_design.py",
+      "owner": "audit",
+      "role": "audit_entry",
+      "executable": true,
+      "description": "Compare selection refactoring against the immutable 215-row D0 baseline.",
+      "imports": [
+        "domain/selection_policy.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/audit_source_bindings.py",
       "owner": "audit",
       "role": "audit_entry",
@@ -7375,12 +8650,15 @@
       "role": "source_delivery_audit",
       "executable": true,
       "description": "隔离复制交付范围，验证入口与全量回归；--install-core 使用独立核心环境。",
-      "imports": [],
+      "imports": [
+        "runtime/processes.py"
+      ],
       "imported_by": [],
       "literal_file_references": [
         "app/cli.py",
         "prediction_system.py",
-        "scripts/check_source_layout.py"
+        "scripts/check_source_layout.py",
+        "scripts/run_regression.py"
       ]
     },
     {
@@ -7479,7 +8757,9 @@
       "role": "maintenance_entry",
       "executable": true,
       "description": "一次性历史回填：把 MEMORY.md 滚动记忆里旧口径的「比分: A > B > C」归一化为模型概率序",
-      "imports": [],
+      "imports": [
+        "storage/_textio.py"
+      ],
       "imported_by": [],
       "literal_file_references": []
     },
@@ -7578,6 +8858,7 @@
       "description": "Read-only daily execution evidence report, invoked after result synchronization.",
       "imports": [
         "domain/inference.py",
+        "domain/live_validation.py",
         "domain/operational_evidence.py",
         "domain/prediction_evidence.py",
         "domain/production_feature_coverage.py",
@@ -7586,6 +8867,7 @@
         "storage/revisions.py"
       ],
       "imported_by": [
+        "scripts/build_nightly_rolling_report.py",
         "test_prospective_validation.py"
       ],
       "literal_file_references": []
@@ -7611,11 +8893,43 @@
         "scripts/verify_draw_research.py",
         "test_build_league_daily_html.py",
         "test_draw_market_model.py",
+        "test_lightweight_score_projection.py",
         "test_publication_boundary.py"
       ],
       "literal_file_references": [
         "prediction_system.py"
       ]
+    },
+    {
+      "path": "scripts/build_live_validation_report.py",
+      "owner": "delivery",
+      "role": "delivery_entry",
+      "executable": true,
+      "description": "Generate read-only rolling validation from immutable live and candidate ledgers.",
+      "imports": [
+        "domain/live_validation.py",
+        "domain/prediction_evidence.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/build_nightly_rolling_report.py",
+      "owner": "delivery",
+      "role": "report",
+      "executable": true,
+      "description": "Register a future night or review all registered candidate nights.",
+      "imports": [
+        "daily_auto_predict.py",
+        "domain/nightly_validation.py",
+        "domain/prediction_evidence.py",
+        "feishu_enhanced_cards.py",
+        "result_manager.py",
+        "scripts/build_evidence_daily_report.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
     },
     {
       "path": "scripts/build_recent_five_leagues_review.py",
@@ -7704,6 +9018,22 @@
       "literal_file_references": []
     },
     {
+      "path": "scripts/capture_fotmob_prematch_context.py",
+      "owner": "collection",
+      "role": "collection_entry",
+      "executable": true,
+      "description": "Capture optional new prematch evidence; separate from formal prediction and scheduler.",
+      "imports": [
+        "collectors/fotmob_prematch.py",
+        "domain/fotmob_history.py",
+        "domain/prediction_evidence.py",
+        "runtime/paths.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/capture_okooo_fixture_identity.py",
       "owner": "collection",
       "role": "capture",
@@ -7759,6 +9089,23 @@
       "literal_file_references": []
     },
     {
+      "path": "scripts/check_project_consistency.py",
+      "owner": "maintenance",
+      "role": "maintenance_entry",
+      "executable": true,
+      "description": "Read-only checks of current documentation, CLI options and preserved evidence.",
+      "imports": [
+        "app/cli.py",
+        "scripts/run_regression.py"
+      ],
+      "imported_by": [
+        "test_maintenance_safety.py"
+      ],
+      "literal_file_references": [
+        "app/cli.py"
+      ]
+    },
+    {
       "path": "scripts/check_source_layout.py",
       "owner": "maintenance",
       "role": "structure_check",
@@ -7778,7 +9125,8 @@
       "description": "脚本说明：清理 MEMORY.md 中的重复预测条目。",
       "imports": [
         "domain/persistence.py",
-        "runtime/memory_dedupe.py"
+        "runtime/memory_dedupe.py",
+        "storage/_textio.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -8459,6 +9807,56 @@
       "literal_file_references": []
     },
     {
+      "path": "scripts/manage_sot_cutover.py",
+      "owner": "maintenance",
+      "role": "maintenance_entry",
+      "executable": true,
+      "description": "Verify, cut over, roll back and export the SQLite prediction SoT.",
+      "imports": [
+        "scripts/migrate_sot_candidate.py",
+        "storage/archive.py",
+        "storage/sot_persistence.py",
+        "storage/sot_store.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/migrate_shadow_store.py",
+      "owner": "maintenance",
+      "role": "maintenance_entry",
+      "executable": true,
+      "description": "把现有 JSON SoT 投影到轻量 SQLite 影子库，并生成逐项核对报告。",
+      "imports": [
+        "collectors/aliasing.py",
+        "runtime/match_ids.py",
+        "storage/shadow_store.py"
+      ],
+      "imported_by": [
+        "scripts/migrate_sot_candidate.py",
+        "scripts/repair_shadow_source_conflicts.py",
+        "storage/shadow_store.py",
+        "test_shadow_store.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/migrate_sot_candidate.py",
+      "owner": "maintenance",
+      "role": "maintenance_entry",
+      "executable": true,
+      "description": "Build the SQLite v4 candidate SoT from the current read-only shadow store.",
+      "imports": [
+        "scripts/migrate_shadow_store.py",
+        "storage/sot_store.py"
+      ],
+      "imported_by": [
+        "scripts/manage_sot_cutover.py",
+        "test_sot_store.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/plot_change_research_progress.py",
       "owner": "research",
       "role": "research_entry",
@@ -8480,7 +9878,8 @@
         "domain/rag.py",
         "result_manager.py",
         "runtime/memory_samples.py",
-        "storage/_jsonio.py"
+        "storage/_jsonio.py",
+        "storage/_textio.py"
       ],
       "imported_by": [
         "app/cli.py",
@@ -8522,10 +9921,16 @@
       "executable": true,
       "description": "Refetch an entire immutable evaluation cohort into research-only storage.",
       "imports": [
-        "domain/market_quality.py"
+        "domain/market_quality.py",
+        "domain/prediction_evidence.py",
+        "runtime/processes.py"
       ],
-      "imported_by": [],
-      "literal_file_references": []
+      "imported_by": [
+        "test_v2_capture_statistics.py"
+      ],
+      "literal_file_references": [
+        "okooo_save_snapshot.py"
+      ]
     },
     {
       "path": "scripts/refresh_paired_odds.py",
@@ -8545,7 +9950,17 @@
         "result_manager_ratings.py",
         "test_paired_odds.py"
       ],
-      "literal_file_references": []
+      "literal_file_references": [
+        "domain/constants.py",
+        "domain/market_quality.py",
+        "domain/market_water.py",
+        "domain/odds.py",
+        "domain/paired_asian.py",
+        "domain/paired_odds.py",
+        "domain/prediction_evidence.py",
+        "runtime/evidence_clock.py",
+        "scripts/refresh_paired_odds.py"
+      ]
     },
     {
       "path": "scripts/refresh_repo_docs.py",
@@ -8554,7 +9969,8 @@
       "executable": true,
       "description": "Repo docs refresh helper.",
       "imports": [
-        "runtime/paths.py"
+        "runtime/paths.py",
+        "runtime/processes.py"
       ],
       "imported_by": [
         "app/cli.py",
@@ -8562,6 +9978,7 @@
       ],
       "literal_file_references": [
         "prediction_system.py",
+        "scripts/check_project_consistency.py",
         "test_season_review_builder.py"
       ]
     },
@@ -8583,6 +10000,23 @@
       ],
       "imported_by": [
         "app/cli.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/repair_shadow_source_conflicts.py",
+      "owner": "maintenance",
+      "role": "maintenance_entry",
+      "executable": true,
+      "description": "修复影子核对发现的源 JSON 身份冲突与可证明缺失字段。",
+      "imports": [
+        "collectors/aliasing.py",
+        "runtime/match_ids.py",
+        "scripts/migrate_shadow_store.py",
+        "storage/_jsonio.py"
+      ],
+      "imported_by": [
+        "test_repair_shadow_source_conflicts.py"
       ],
       "literal_file_references": []
     },
@@ -8648,7 +10082,7 @@
       "owner": "research",
       "role": "research_entry",
       "executable": true,
-      "description": "比分精度 A/B 回测：对比 λ 联合拟合大小球线（OU 锚）开关前后的比分 top1/top3 命中率与 1X2 净效果。",
+      "description": "旧世界杯方向约束比分研究：OU锚开关；不评估当前五联赛联合交付链。",
       "imports": [
         "domain/inference.py",
         "domain/score_projection.py",
@@ -9427,6 +10861,32 @@
       ]
     },
     {
+      "path": "scripts/research/research_current_prediction_chain.py",
+      "owner": "research",
+      "role": "research",
+      "executable": true,
+      "description": "Read current routes and receipt policy coverage; optionally replay a live result.",
+      "imports": [
+        "domain/__init__.py",
+        "domain/league_trial_activation.py",
+        "domain/league_trial_delivery.py",
+        "domain/nightly_validation.py",
+        "domain/paired_odds_trial.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_increment.py",
+        "domain/totals_experience.py",
+        "runtime/latest_accuracy.py",
+        "storage/_jsonio.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "daily_auto_predict.py",
+        "test_nightly_validation.py",
+        "test_v2_capture_statistics.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/research/research_direction_reliability.py",
       "owner": "research",
       "role": "research_entry",
@@ -9677,6 +11137,21 @@
       ]
     },
     {
+      "path": "scripts/research/research_favorite_anomaly.py",
+      "owner": "research",
+      "role": "research_entry",
+      "executable": true,
+      "description": "Read-only frozen replay diagnosis; never registers retrospective inference.",
+      "imports": [
+        "domain/favorite_anomaly.py",
+        "domain/league_trial_delivery.py",
+        "domain/market_settlement.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/research/research_freeze_complete_chain_experiment.py",
       "owner": "research",
       "role": "research_entry",
@@ -9689,6 +11164,25 @@
       ],
       "imported_by": [],
       "literal_file_references": []
+    },
+    {
+      "path": "scripts/research/research_increment_diagnostics.py",
+      "owner": "research",
+      "role": "research_entry",
+      "executable": true,
+      "description": "Observe fixed layer restoration on prematch-only, prior-day league folds.",
+      "imports": [
+        "domain/__init__.py",
+        "domain/league_increment_audit.py",
+        "domain/league_market_runtime.py",
+        "domain/market_quality.py",
+        "domain/prediction_evidence.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": [
+        "domain/league_increment_audit.py",
+        "domain/league_market_runtime.py"
+      ]
     },
     {
       "path": "scripts/research/research_incumbent_audit.py",
@@ -9998,9 +11492,13 @@
         "scripts/research/research_league_totals_water.py"
       ],
       "imported_by": [
+        "domain/favorite_anomaly.py",
         "domain/league_clean_shot_runtime.py",
         "domain/paired_odds_trial.py",
-        "scripts/research/research_joint_data_ablation.py"
+        "domain/totals_experience.py",
+        "scripts/research/research_joint_data_ablation.py",
+        "test_favorite_anomaly.py",
+        "test_totals_experience.py"
       ],
       "literal_file_references": [
         "domain/actuarial_calibration.py",
@@ -10185,6 +11683,7 @@
       ],
       "imported_by": [
         "domain/league_totals_runtime.py",
+        "domain/totals_experience.py",
         "scripts/research/research_joint_data_ablation.py",
         "scripts/research/research_joint_score_totals.py",
         "test_league_totals_water.py"
@@ -11323,6 +12822,21 @@
       ]
     },
     {
+      "path": "scripts/research/research_market_process.py",
+      "owner": "research",
+      "role": "research",
+      "executable": true,
+      "description": "Audit real prematch time points; optionally freeze a future observation receipt.",
+      "imports": [
+        "domain/market_process.py",
+        "domain/market_quality.py",
+        "domain/prediction_evidence.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/research/research_market_rank_core.py",
       "owner": "research",
       "role": "research_entry",
@@ -12028,6 +13542,56 @@
       ]
     },
     {
+      "path": "scripts/research/research_second_option_laliga.py",
+      "owner": "research",
+      "role": "research_entry",
+      "executable": true,
+      "description": "Fixed, label-blind cover rules on real D0 inputs; no production mutation.",
+      "imports": [
+        "domain/market_quality.py",
+        "domain/selection_policy.py"
+      ],
+      "imported_by": [
+        "scripts/research/research_second_option_laliga_v2.py"
+      ],
+      "literal_file_references": [
+        "daily_auto_predict.py",
+        "domain/market_quality.py",
+        "domain/prematch_freeze.py",
+        "domain/selection_policy.py"
+      ]
+    },
+    {
+      "path": "scripts/research/research_second_option_laliga_v2.py",
+      "owner": "research",
+      "role": "research_entry",
+      "executable": true,
+      "description": "Adaptive D0 rerun using isolated policy copies, never production globals.",
+      "imports": [
+        "scripts/research/research_second_option_laliga.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": [
+        "domain/selection_policy.py"
+      ]
+    },
+    {
+      "path": "scripts/research/research_selection_diagnostics.py",
+      "owner": "research",
+      "role": "research_entry",
+      "executable": true,
+      "description": "Fixed de-vig controls on real prematch quotes; no fitting or model activation.",
+      "imports": [
+        "domain/market_devig.py",
+        "domain/market_quality.py",
+        "domain/prediction_evidence.py"
+      ],
+      "imported_by": [
+        "test_selection_diagnostics.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/research/research_selective_prereg.py",
       "owner": "research",
       "role": "research_entry",
@@ -12171,6 +13735,26 @@
       ]
     },
     {
+      "path": "scripts/research/research_t60_context_rerun.py",
+      "owner": "research",
+      "role": "research_entry",
+      "executable": true,
+      "description": "Rerun real T60 admission and fixed-baseline comparisons without simulated lineups.",
+      "imports": [
+        "collectors/aliasing.py",
+        "collectors/fotmob_prematch.py",
+        "domain/fotmob_history.py",
+        "domain/market_chain.py",
+        "domain/prediction_evidence.py",
+        "domain/selection_policy.py",
+        "okooo_live_snapshot.py",
+        "runtime/paths.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/research/research_three_state_gain.py",
       "owner": "research",
       "role": "research_entry",
@@ -12210,6 +13794,26 @@
         "scripts/research/research_three_state_gain.py",
         "scripts/verify_change_probability_metrics.py"
       ]
+    },
+    {
+      "path": "scripts/research/research_trial_home_pace.py",
+      "owner": "research",
+      "role": "research_entry",
+      "executable": true,
+      "description": "Read-only as-of walk forward and prospective trial home/score calibration audit.",
+      "imports": [
+        "domain/fourteen_market_trial.py",
+        "domain/lightweight_score_projection.py",
+        "domain/prediction_evidence.py",
+        "domain/totals_settlement.py",
+        "domain/trial_review_learning.py",
+        "domain/trial_validation.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "test_trial_review_learning.py"
+      ],
+      "literal_file_references": []
     },
     {
       "path": "scripts/research/research_uniform_gain.py",
@@ -13562,6 +15166,26 @@
       "imports": [
         "scripts/research/research_season_league_features.py"
       ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/research/verify_second_option_laliga.py",
+      "owner": "research",
+      "role": "research_entry",
+      "executable": true,
+      "description": "Independent vectorized verification of actual D0 inputs and exported results.",
+      "imports": [],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/research/verify_second_option_laliga_v2.py",
+      "owner": "research",
+      "role": "research_entry",
+      "executable": true,
+      "description": "Independently audit real v2 decisions, budgets, signs and old evidence hashes.",
+      "imports": [],
       "imported_by": [],
       "literal_file_references": []
     },
@@ -18088,13 +19712,77 @@
       "literal_file_references": []
     },
     {
+      "path": "scripts/revalidate_candidate_delivery.py",
+      "owner": "maintenance",
+      "role": "maintenance_entry",
+      "executable": true,
+      "description": "Audit compatibility, then append unchanged frozen model packages on --apply.",
+      "imports": [
+        "domain/__init__.py",
+        "domain/league_clean_shot_runtime.py",
+        "domain/league_market_runtime.py",
+        "domain/league_trial_activation.py",
+        "domain/prediction_evidence.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "test_fotmob_history.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/review_prematch_information.py",
+      "owner": "audit",
+      "role": "audit_entry",
+      "executable": true,
+      "description": "Read or update the prospective paired validation ledger; never changes production weights.",
+      "imports": [
+        "daily_auto_predict.py",
+        "domain/freeze_scoring.py",
+        "domain/prematch_increment.py"
+      ],
+      "imported_by": [
+        "test_freeze_scoring.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/run_regression.py",
+      "owner": "maintenance",
+      "role": "maintenance_entry",
+      "executable": true,
+      "description": "Run unittest and persist its outcome before Python resource shutdown.",
+      "imports": [
+        "runtime/processes.py"
+      ],
+      "imported_by": [
+        "scripts/check_project_consistency.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "scripts/sync_archive_actual_results.py",
       "owner": "maintenance",
       "role": "maintenance_entry",
       "executable": true,
       "description": "模块说明：将已同步的比赛结果回填到 prediction_archive.json 中的 actual_result 和 actual_score 字段。",
       "imports": [
-        "storage/_jsonio.py"
+        "storage/_jsonio.py",
+        "storage/sot_persistence.py"
+      ],
+      "imported_by": [
+        "test_flow_recovery_integrity.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "scripts/sync_favorite_knowledge.py",
+      "owner": "maintenance",
+      "role": "maintenance",
+      "executable": true,
+      "description": "Revalidate and append curated observations from a preserved review.",
+      "imports": [
+        "domain/favorite_knowledge.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -18108,6 +19796,7 @@
       "imports": [
         "domain/persistence.py",
         "domain/postprocess.py",
+        "storage/_textio.py",
         "storage/archive.py"
       ],
       "imported_by": [
@@ -19356,12 +21045,20 @@
       "description": "把足彩14场某期的预测结果推送为一张飞书汇总卡片。",
       "imports": [
         "domain/external_delivery.py",
+        "domain/favorite_anomaly.py",
         "domain/fourteen_issue_prediction.py",
-        "domain/publication.py"
+        "domain/fourteen_market_trial.py",
+        "domain/prediction_evidence.py",
+        "domain/publication.py",
+        "feishu_prediction_layout.py",
+        "storage/revisions.py"
       ],
       "imported_by": [
         "domain/external_delivery.py",
         "test_force_refresh_defaults.py",
+        "test_fourteen_market_trial.py",
+        "test_lightweight_score_projection.py",
+        "test_trial_destination_delivery.py",
         "test_v2_external_delivery.py"
       ],
       "literal_file_references": []
@@ -19452,22 +21149,65 @@
         "storage/frozen_inputs.py"
       ],
       "imported_by": [
+        "daily_auto_predict.py",
         "domain/favorite_confidence_learner.py",
+        "domain/fourteen_market_trial.py",
+        "domain/freeze_scoring.py",
         "domain/operation_weight_learner.py",
+        "domain/prematch_increment.py",
+        "domain/review_bias.py",
+        "domain/review_learning.py",
         "fetch_understat_team_xg.py",
+        "okooo_live_snapshot.py",
+        "okooo_save_snapshot.py",
         "result_manager_archive.py",
+        "runtime/memory_samples.py",
+        "runtime/nightly_recovery.py",
+        "runtime/okooo_access.py",
+        "runtime/prematch_delivery.py",
+        "runtime/rag_store.py",
         "runtime/result_sync.py",
         "scripts/audit_native_leaf_qualification.py",
         "scripts/audit_native_source_facts.py",
         "scripts/audit_production_feature_coverage.py",
         "scripts/purge_nonreal_data.py",
         "scripts/refresh_paired_odds.py",
+        "scripts/repair_shadow_source_conflicts.py",
+        "scripts/research/research_current_prediction_chain.py",
         "scripts/sync_archive_actual_results.py",
+        "storage/_textio.py",
         "storage/accuracy.py",
         "storage/archive.py",
         "storage/ratings.py",
+        "storage/sot_persistence.py",
+        "test_daily_auto_predict.py",
         "test_json_io.py",
-        "test_paired_odds.py"
+        "test_okooo_mobile_access.py",
+        "test_paired_odds.py",
+        "test_sot_runtime.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "storage/_textio.py",
+      "owner": "storage",
+      "role": "library",
+      "executable": false,
+      "description": "Shared transaction and atomic replacement for mutable text facts.",
+      "imports": [
+        "storage/_jsonio.py",
+        "storage/frozen_inputs.py"
+      ],
+      "imported_by": [
+        "app/cli.py",
+        "domain/persistence.py",
+        "result_manager_memory.py",
+        "result_manager_teams_io.py",
+        "scripts/backfill_memory_md_scores.py",
+        "scripts/clean_memory_duplicates.py",
+        "scripts/purge_nonreal_data.py",
+        "scripts/sync_memory_rag_explanations.py",
+        "test_memory_transactions.py"
       ],
       "literal_file_references": []
     },
@@ -19495,16 +21235,28 @@
       "description": "模块说明：读写 prediction_archive.json 归档文件。",
       "imports": [
         "runtime/paths.py",
-        "storage/_jsonio.py"
+        "storage/_jsonio.py",
+        "storage/frozen_inputs.py",
+        "storage/sot_persistence.py",
+        "storage/sot_store.py"
       ],
       "imported_by": [
+        "domain/favorite_confidence_learner.py",
         "domain/lightweight_prediction.py",
+        "domain/operation_weight_learner.py",
+        "domain/recent_review.py",
+        "domain/review_learning.py",
         "enhanced_prediction_workflow.py",
         "result_manager.py",
         "result_manager_ratings.py",
+        "runtime/memory_samples.py",
+        "runtime/rag_store.py",
+        "scripts/manage_sot_cutover.py",
         "scripts/sync_memory_rag_explanations.py",
         "storage/__init__.py",
+        "test_flow_recovery_integrity.py",
         "test_model_validation.py",
+        "test_sot_runtime.py",
         "test_v2_capture_statistics.py"
       ],
       "literal_file_references": []
@@ -19577,6 +21329,7 @@
       "executable": false,
       "description": "稳定赛事与有证据的供应商映射；现有 teams 事实源不在此自动迁移。",
       "imports": [
+        "collectors/aliasing.py",
         "domain/prediction_evidence.py",
         "runtime/evidence_clock.py",
         "storage/revisions.py"
@@ -19593,6 +21346,7 @@
         "scripts/capture_sofascore_fixture_identity.py",
         "test_candidate_evaluation.py",
         "test_feature_transform_qualification.py",
+        "test_fixture_alias_identity.py",
         "test_historical_native.py",
         "test_league_feature_population.py",
         "test_native_fixture_helpers.py",
@@ -19656,6 +21410,8 @@
         "runtime/paths.py",
         "runtime/rag_store.py",
         "storage/_jsonio.py",
+        "storage/_textio.py",
+        "storage/archive.py",
         "storage/ratings.py",
         "storage/teams_md.py",
         "test_frozen_inputs.py",
@@ -19685,11 +21441,13 @@
         "domain/fotmob_runtime.py",
         "domain/inference_consumption.py",
         "domain/league_clean_shot_runtime.py",
+        "domain/league_increment_audit.py",
         "domain/league_market_runtime.py",
         "domain/league_score_runtime.py",
         "domain/native_inference.py",
         "domain/native_source_facts.py",
         "domain/paired_odds_trial.py",
+        "domain/prematch_information.py",
         "domain/source_capture.py",
         "domain/training_candidates.py",
         "domain/xg_lineage.py",
@@ -19710,6 +21468,25 @@
         "test_league_clean_shot_runtime.py",
         "test_native_inference.py",
         "test_native_source_backup.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "storage/market_repair_budget.py",
+      "owner": "storage",
+      "role": "library",
+      "executable": false,
+      "description": "Durable acquisition claims in the existing immutable evidence ledger.",
+      "imports": [
+        "domain/market_quality.py",
+        "domain/prediction_evidence.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "domain/live.py",
+        "domain/prematch_pilot.py",
+        "test_live_refresh_service.py",
+        "test_market_repair_budget.py"
       ],
       "literal_file_references": []
     },
@@ -19823,6 +21600,7 @@
       "imports": [],
       "imported_by": [
         "app/api.py",
+        "collectors/jingcai_sales.py",
         "daily_auto_predict.py",
         "domain/actuarial_calibration.py",
         "domain/candidate_commands.py",
@@ -19834,48 +21612,68 @@
         "domain/evidence_dependencies.py",
         "domain/evidence_records.py",
         "domain/external_delivery.py",
+        "domain/favorite_anomaly.py",
+        "domain/favorite_knowledge.py",
         "domain/feature_registry.py",
         "domain/feature_transforms.py",
         "domain/fotmob_runtime.py",
         "domain/fourteen_market_trial.py",
+        "domain/freeze_scoring.py",
         "domain/historical_native.py",
         "domain/inference_calibration.py",
         "domain/inference_consumption.py",
         "domain/inference_preparation.py",
         "domain/league_clean_shot_runtime.py",
+        "domain/league_increment_audit.py",
         "domain/league_market_runtime.py",
         "domain/league_score_runtime.py",
         "domain/league_totals_runtime.py",
         "domain/league_trial_activation.py",
         "domain/league_trial_delivery.py",
+        "domain/live.py",
+        "domain/live_validation.py",
         "domain/local_delivery.py",
         "domain/market_capture.py",
+        "domain/market_process.py",
         "domain/model_acceptance.py",
         "domain/model_manifest.py",
         "domain/native_inference.py",
         "domain/native_qualification.py",
         "domain/native_source_facts.py",
+        "domain/nightly_validation.py",
         "domain/odds.py",
         "domain/outcome_calibration.py",
         "domain/paired_odds.py",
         "domain/paired_odds_trial.py",
+        "domain/predictor.py",
+        "domain/prematch_freeze.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
+        "domain/prematch_pilot.py",
         "domain/production_feature_coverage.py",
         "domain/publication.py",
         "domain/publisher.py",
         "domain/schedule_coverage.py",
         "domain/schedule_revision_capture.py",
+        "domain/selection_decision.py",
         "domain/source_capture.py",
         "domain/team_strength.py",
         "domain/training_candidates.py",
+        "domain/trial_review_learning.py",
         "domain/uncertainty.py",
         "domain/xg_data.py",
         "domain/xg_lineage.py",
         "enhanced_prediction_workflow.py",
         "fetch_understat_team_xg.py",
         "result_manager_archive.py",
+        "runtime/nightly_recovery.py",
+        "runtime/prematch_delivery.py",
+        "runtime/rag_store.py",
+        "runtime/result_sync.py",
         "scripts/audit_candidate_artifact_adapter.py",
         "scripts/audit_candidate_execution.py",
         "scripts/audit_candidate_order.py",
+        "scripts/audit_database_concurrency.py",
         "scripts/audit_direction_runtime.py",
         "scripts/audit_feature_inputs.py",
         "scripts/audit_fotmob_market_score.py",
@@ -19893,18 +21691,28 @@
         "scripts/audit_source_producers.py",
         "scripts/audit_xg_lineage.py",
         "scripts/build_evidence_daily_report.py",
+        "scripts/build_nightly_rolling_report.py",
+        "scripts/capture_fotmob_prematch_context.py",
         "scripts/capture_okooo_fixture_identity.py",
         "scripts/capture_sofascore_fixture_identity.py",
         "scripts/capture_understat_history.py",
         "scripts/complete_production_data.py",
         "scripts/repair_direction_markets.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "scripts/research/research_favorite_anomaly.py",
+        "scripts/research/research_market_process.py",
+        "scripts/research/research_t60_context_rerun.py",
+        "scripts/research/research_trial_home_pace.py",
+        "scripts/revalidate_candidate_delivery.py",
         "scripts/train_direction_models.py",
         "scripts/train_fotmob_direction_models.py",
         "scripts/train_fotmob_market_score_models.py",
+        "send_fourteen_issue_card.py",
         "storage/backup.py",
         "storage/candidate_backup.py",
         "storage/fixtures.py",
         "storage/input_objects.py",
+        "storage/market_repair_budget.py",
         "storage/migration.py",
         "storage/native_backup.py",
         "storage/postgres_revisions.py",
@@ -19912,23 +21720,38 @@
         "storage/run_dag.py",
         "test_candidate_commands.py",
         "test_candidate_evaluation.py",
+        "test_decision_integration.py",
+        "test_favorite_knowledge.py",
         "test_feature_dependency_edges.py",
         "test_feature_transform_qualification.py",
+        "test_flow_recovery_integrity.py",
         "test_fotmob_history.py",
+        "test_fourteen_market_trial.py",
+        "test_freeze_scoring.py",
         "test_historical_native.py",
         "test_inference_consumption.py",
         "test_input_objects.py",
+        "test_international_return.py",
         "test_league_clean_shot_runtime.py",
         "test_league_feature_population.py",
         "test_league_totals_water.py",
         "test_manifest_acceptance.py",
         "test_market_capture_native.py",
+        "test_market_process.py",
+        "test_market_repair_budget.py",
         "test_missing_feature_contract.py",
         "test_native_leaf_qualification.py",
         "test_native_source_backup.py",
         "test_native_source_facts.py",
+        "test_nightly_recovery.py",
+        "test_nightly_validation.py",
         "test_okooo_native_qualification.py",
+        "test_prematch_increment.py",
+        "test_prematch_pilot.py",
         "test_quarantined_evidence.py",
+        "test_trial_destination_delivery.py",
+        "test_trial_optimization.py",
+        "test_trial_review_learning.py",
         "test_v2_capture_statistics.py",
         "test_v2_contracts.py",
         "test_v2_delivery_operations.py",
@@ -19948,6 +21771,7 @@
       "executable": false,
       "description": "持久节点账本：固定输入、租约恢复、期限和有界错误重试。",
       "imports": [
+        "runtime/code_version.py",
         "runtime/evidence_clock.py",
         "storage/revisions.py"
       ],
@@ -19958,6 +21782,66 @@
         "test_v2_capture_statistics.py",
         "test_v2_lifecycle.py",
         "test_v2_runtime_integration.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "storage/shadow_store.py",
+      "owner": "storage",
+      "role": "library",
+      "executable": false,
+      "description": "轻量预测影子库：只保存规范化摘要与源引用，不替代现有 JSON SoT。",
+      "imports": [
+        "scripts/migrate_shadow_store.py"
+      ],
+      "imported_by": [
+        "scripts/migrate_shadow_store.py",
+        "test_shadow_store.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "storage/sot_persistence.py",
+      "owner": "storage",
+      "role": "library",
+      "executable": false,
+      "description": "Runtime facade for SQLite machine-SoT writes, reads and cutover state.",
+      "imports": [
+        "domain/market_quality.py",
+        "runtime/paths.py",
+        "storage/_jsonio.py",
+        "storage/sot_store.py"
+      ],
+      "imported_by": [
+        "domain/live.py",
+        "domain/persistence.py",
+        "result_manager_archive.py",
+        "result_manager_ratings.py",
+        "runtime/result_sync.py",
+        "scripts/audit_database_concurrency.py",
+        "scripts/manage_sot_cutover.py",
+        "scripts/sync_archive_actual_results.py",
+        "storage/archive.py",
+        "test_sot_runtime.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "storage/sot_store.py",
+      "owner": "storage",
+      "role": "library",
+      "executable": false,
+      "description": "SQLite machine SoT: append-only evidence, frozen decisions and revisions.",
+      "imports": [],
+      "imported_by": [
+        "scripts/audit_database_concurrency.py",
+        "scripts/manage_sot_cutover.py",
+        "scripts/migrate_sot_candidate.py",
+        "storage/archive.py",
+        "storage/sot_persistence.py",
+        "test_flow_recovery_integrity.py",
+        "test_sot_runtime.py",
+        "test_sot_store.py"
       ],
       "literal_file_references": []
     },
@@ -20288,6 +22172,20 @@
       "literal_file_references": []
     },
     {
+      "path": "test_code_version.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "真实文件变更、旧模块重启及调度预算隔离；不访问网络或发送消息。",
+      "imports": [
+        "daily_auto_predict.py",
+        "runtime/__init__.py",
+        "runtime/code_version.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "test_competition_registry.py",
       "owner": "tests",
       "role": "test",
@@ -20328,7 +22226,9 @@
       "executable": true,
       "description": "daily_auto_predict 调度器单元测试。",
       "imports": [
-        "daily_auto_predict.py"
+        "daily_auto_predict.py",
+        "runtime/prematch_delivery.py",
+        "storage/_jsonio.py"
       ],
       "imported_by": [],
       "literal_file_references": [
@@ -20345,6 +22245,34 @@
         "data_collector.py"
       ],
       "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_decision_integration.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "Selection receipt consumption and actual-input freeze admission.",
+      "imports": [
+        "daily_auto_predict.py",
+        "domain/football_pool.py",
+        "domain/freeze_evaluation.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_freeze.py",
+        "domain/public_schema.py",
+        "domain/publication.py",
+        "domain/selection_decision.py",
+        "domain/selection_policy.py",
+        "feishu_prediction_layout.py",
+        "storage/revisions.py",
+        "test_league_clean_shot_runtime.py",
+        "test_selection_policy.py"
+      ],
+      "imported_by": [
+        "test_freeze_scoring.py",
+        "test_increment_audit.py",
+        "test_selection_diagnostics.py"
+      ],
       "literal_file_references": []
     },
     {
@@ -20522,6 +22450,42 @@
       "literal_file_references": []
     },
     {
+      "path": "test_favorite_anomaly.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "Synthetic engineering fixtures; empirical claims come only from real frozen replay.",
+      "imports": [
+        "domain/__init__.py",
+        "domain/favorite_anomaly.py",
+        "domain/lightweight_score_projection.py",
+        "domain/market_settlement.py",
+        "scripts/research/research_joint_score_totals.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_favorite_knowledge.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "",
+      "imports": [
+        "domain/favorite_anomaly.py",
+        "domain/favorite_knowledge.py",
+        "domain/lightweight_score_projection.py",
+        "domain/market_settlement.py",
+        "domain/prediction_evidence.py",
+        "domain/selection_decision.py",
+        "runtime/rag_store.py",
+        "storage/revisions.py",
+        "test_lightweight_score_projection.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "test_feature_dependency_edges.py",
       "owner": "tests",
       "role": "test",
@@ -20566,6 +22530,7 @@
         "domain/__init__.py",
         "domain/favorite_confidence_learner.py",
         "domain/market_review.py",
+        "domain/operation_weight_learner.py",
         "feishu_enhanced_cards.py",
         "feishu_prediction_layout.py"
       ],
@@ -20580,6 +22545,43 @@
       "description": "",
       "imports": [
         "feishu_image_sender.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_fixture_alias_identity.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "显式联赛别名不改变赛事身份；真实身份与时间冲突仍须阻断。",
+      "imports": [
+        "domain/evidence_records.py",
+        "domain/prediction_evidence.py",
+        "storage/fixtures.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_flow_recovery_integrity.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "隔离磁盘上的赛果、缓存与调度恢复回归；不联网、不发送消息。",
+      "imports": [
+        "daily_auto_predict.py",
+        "domain/league_market_runtime.py",
+        "domain/live.py",
+        "enhanced_prediction_workflow.py",
+        "runtime/__init__.py",
+        "runtime/rag_store.py",
+        "runtime/result_sync.py",
+        "scripts/sync_archive_actual_results.py",
+        "storage/archive.py",
+        "storage/revisions.py",
+        "storage/sot_store.py",
+        "test_sot_runtime.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -20608,6 +22610,7 @@
         "app/cli.py",
         "domain/fourteen_issue_prediction.py",
         "okooo_fetch_sfc_issue.py",
+        "runtime/okooo_access.py",
         "send_fourteen_issue_card.py"
       ],
       "imported_by": [],
@@ -20636,10 +22639,16 @@
       "imports": [
         "domain/fotmob_history.py",
         "domain/fotmob_runtime.py",
+        "domain/freeze_scoring.py",
+        "domain/league_market_runtime.py",
+        "domain/prematch_information.py",
+        "scripts/revalidate_candidate_delivery.py",
         "storage/revisions.py"
       ],
       "imported_by": [],
-      "literal_file_references": []
+      "literal_file_references": [
+        "domain/market_quality.py"
+      ]
     },
     {
       "path": "test_fourteen_issue_markdown.py",
@@ -20660,11 +22669,47 @@
       "executable": false,
       "description": "",
       "imports": [
+        "domain/external_delivery.py",
         "domain/fourteen_issue_prediction.py",
         "domain/fourteen_market_trial.py",
-        "domain/lightweight_prediction.py"
+        "domain/lightweight_prediction.py",
+        "domain/okooo_native.py",
+        "domain/prediction_evidence.py",
+        "domain/source_capture.py",
+        "okooo_fetch_sfc_issue.py",
+        "runtime/okooo_access.py",
+        "runtime/paths.py",
+        "send_fourteen_issue_card.py",
+        "storage/revisions.py"
       ],
-      "imported_by": [],
+      "imported_by": [
+        "test_trial_optimization.py",
+        "test_trial_review_learning.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_freeze_scoring.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "Ordinary frozen decisions: independent admission, native scores and revisions.",
+      "imports": [
+        "daily_auto_predict.py",
+        "domain/freeze_evaluation.py",
+        "domain/freeze_scoring.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_freeze.py",
+        "domain/selection_decision.py",
+        "runtime/result_sync.py",
+        "scripts/audit_decision_freezes.py",
+        "scripts/review_prematch_information.py",
+        "storage/revisions.py",
+        "test_decision_integration.py"
+      ],
+      "imported_by": [
+        "test_result_sync.py"
+      ],
       "literal_file_references": []
     },
     {
@@ -20746,6 +22791,21 @@
       "literal_file_references": []
     },
     {
+      "path": "test_increment_audit.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "Layer proposals, draw restoration and bound candidate observations.",
+      "imports": [
+        "domain/league_increment_audit.py",
+        "domain/selection_decision.py",
+        "domain/selection_policy.py",
+        "test_decision_integration.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "test_inference_consumption.py",
       "owner": "tests",
       "role": "test",
@@ -20794,6 +22854,30 @@
       "literal_file_references": []
     },
     {
+      "path": "test_international_return.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "Isolated synthetic evidence tests; these are not prediction-effect validation.",
+      "imports": [
+        "collectors/fotmob_international.py",
+        "collectors/fotmob_prematch.py",
+        "domain/__init__.py",
+        "domain/international_return.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
+        "domain/selection_decision.py",
+        "domain/selection_policy.py",
+        "feishu_prediction_layout.py",
+        "storage/revisions.py",
+        "test_prematch_increment.py"
+      ],
+      "imported_by": [
+        "test_prematch_pilot.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "test_json_io.py",
       "owner": "tests",
       "role": "test",
@@ -20830,11 +22914,16 @@
         "domain/__init__.py",
         "domain/league_clean_shot_runtime.py",
         "domain/league_trial_delivery.py",
+        "domain/local_delivery.py",
+        "domain/publisher.py",
+        "domain/selection_decision.py",
         "storage/input_objects.py",
         "storage/revisions.py",
         "test_league_totals_water.py"
       ],
-      "imported_by": [],
+      "imported_by": [
+        "test_decision_integration.py"
+      ],
       "literal_file_references": []
     },
     {
@@ -20886,6 +22975,7 @@
         "domain/__init__.py",
         "domain/league_trial_delivery.py",
         "domain/local_delivery.py",
+        "domain/market_quality.py",
         "domain/market_water.py",
         "domain/prediction_evidence.py",
         "domain/publication.py",
@@ -20896,7 +22986,8 @@
       ],
       "imported_by": [
         "test_league_clean_shot_runtime.py",
-        "test_paired_odds.py"
+        "test_paired_odds.py",
+        "test_totals_experience.py"
       ],
       "literal_file_references": []
     },
@@ -20909,7 +23000,29 @@
       "imports": [
         "domain/lightweight_prediction.py"
       ],
-      "imported_by": [],
+      "imported_by": [
+        "test_trial_optimization.py",
+        "test_trial_review_learning.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_lightweight_score_projection.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "",
+      "imports": [
+        "domain/fourteen_issue_prediction.py",
+        "domain/lightweight_score_projection.py",
+        "domain/totals_settlement.py",
+        "feishu_prediction_layout.py",
+        "scripts/build_league_daily_html.py",
+        "send_fourteen_issue_card.py"
+      ],
+      "imported_by": [
+        "test_favorite_knowledge.py"
+      ],
       "literal_file_references": []
     },
     {
@@ -20965,9 +23078,15 @@
         "collectors/odds_snapshots.py",
         "domain/features.py",
         "domain/live.py",
-        "domain/odds.py"
+        "domain/odds.py",
+        "domain/prematch_pilot.py",
+        "okooo_live_snapshot.py",
+        "storage/market_repair_budget.py"
       ],
-      "imported_by": [],
+      "imported_by": [
+        "test_market_repair_budget.py",
+        "test_prematch_pilot.py"
+      ],
       "literal_file_references": []
     },
     {
@@ -20982,6 +23101,23 @@
       ],
       "imported_by": [],
       "literal_file_references": []
+    },
+    {
+      "path": "test_maintenance_safety.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "Permanent regressions for rolling denominators, docs and owned subprocesses.",
+      "imports": [
+        "domain/live_validation.py",
+        "okooo_save_snapshot.py",
+        "runtime/processes.py",
+        "scripts/check_project_consistency.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": [
+        "send_five_leagues_accuracy_card.py"
+      ]
     },
     {
       "path": "test_manifest_acceptance.py",
@@ -21010,13 +23146,18 @@
         "domain/evidence_records.py",
         "domain/market_capture.py",
         "domain/market_chain.py",
+        "domain/market_quality.py",
         "domain/market_review.py",
+        "domain/paired_asian.py",
         "okooo_live_snapshot.py",
+        "okooo_mobile_access.py",
         "okooo_save_snapshot.py",
         "storage/revisions.py",
         "test_v2_contracts.py"
       ],
-      "imported_by": [],
+      "imported_by": [
+        "test_prematch_pilot.py"
+      ],
       "literal_file_references": []
     },
     {
@@ -21091,6 +23232,44 @@
       "literal_file_references": []
     },
     {
+      "path": "test_market_process.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "Isolated fixtures validate process evidence; never used as statistical samples.",
+      "imports": [
+        "domain/evidence_records.py",
+        "domain/market_process.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [
+        "test_market_repair_budget.py",
+        "test_okooo_save_snapshot.py",
+        "test_prematch_increment.py",
+        "test_prematch_pilot.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_market_repair_budget.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "Durable repair allowance, concurrent claims, and default live-route coverage.",
+      "imports": [
+        "domain/live.py",
+        "domain/market_quality.py",
+        "domain/prematch_pilot.py",
+        "okooo_save_snapshot.py",
+        "storage/market_repair_budget.py",
+        "storage/revisions.py",
+        "test_live_refresh_service.py",
+        "test_market_process.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "test_market_review_snapshot.py",
       "owner": "tests",
       "role": "test",
@@ -21125,6 +23304,20 @@
       "description": "",
       "imports": [
         "domain/intelligence.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_memory_transactions.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "Prediction and result writers share one atomic MEMORY transaction.",
+      "imports": [
+        "domain/persistence.py",
+        "result_manager.py",
+        "storage/_textio.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -21281,6 +23474,42 @@
       "literal_file_references": []
     },
     {
+      "path": "test_nightly_recovery.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "Crash recovery exercises real disk checkpoints; external prediction/send are fakes.",
+      "imports": [
+        "daily_auto_predict.py",
+        "domain/publisher.py",
+        "runtime/code_version.py",
+        "runtime/nightly_recovery.py",
+        "runtime/okooo_access.py",
+        "runtime/prematch_delivery.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": [
+        "daily_auto_predict.py"
+      ]
+    },
+    {
+      "path": "test_nightly_validation.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "固定赛程分母与时间边界；所有账本均为隔离测试数据。",
+      "imports": [
+        "domain/__init__.py",
+        "domain/nightly_validation.py",
+        "domain/prediction_evidence.py",
+        "scripts/research/research_current_prediction_chain.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "test_okooo_browser.py",
       "owner": "tests",
       "role": "test",
@@ -21324,7 +23553,8 @@
       "description": "",
       "imports": [
         "okooo_mobile_access.py",
-        "runtime/okooo_access.py"
+        "runtime/okooo_access.py",
+        "storage/_jsonio.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -21365,7 +23595,8 @@
         "okooo_live_snapshot.py",
         "okooo_mobile_access.py",
         "okooo_save_snapshot.py",
-        "runtime/okooo_access.py"
+        "runtime/okooo_access.py",
+        "test_market_process.py"
       ],
       "imported_by": [],
       "literal_file_references": [
@@ -21394,7 +23625,9 @@
       "executable": false,
       "description": "赛前均值分母、绝对大小球市场锚与亚洲盘概率口径。",
       "imports": [
+        "domain/actuarial_calibration.py",
         "domain/inference.py",
+        "domain/inference_rules/over_under.py",
         "domain/postprocess.py",
         "models/__init__.py"
       ],
@@ -21424,7 +23657,11 @@
       "description": "五项 P1 的离线回归；文件、时钟、浏览器及预测器均隔离。",
       "imports": [
         "app/api.py",
+        "app/cli.py",
+        "domain/inference_rules/xg.py",
         "domain/prediction_evidence.py",
+        "enhanced_prediction_workflow.py",
+        "harness/core.py",
         "okooo_save_snapshot.py",
         "result_manager.py"
       ],
@@ -21447,7 +23684,9 @@
         "domain/paired_asian.py",
         "domain/paired_odds.py",
         "domain/paired_odds_trial.py",
+        "domain/paired_two_step.py",
         "domain/prediction_evidence.py",
+        "domain/public_schema.py",
         "domain/publication.py",
         "domain/reporting.py",
         "feishu_prediction_layout.py",
@@ -21458,7 +23697,9 @@
         "test_league_totals_water.py"
       ],
       "imported_by": [],
-      "literal_file_references": []
+      "literal_file_references": [
+        "domain/paired_odds.py"
+      ]
     },
     {
       "path": "test_posterior_invariants.py",
@@ -21522,13 +23763,82 @@
       "literal_file_references": []
     },
     {
+      "path": "test_prematch_context.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "Prematch identity/time and cross-competition coverage boundaries.",
+      "imports": [
+        "domain/prematch_context.py"
+      ],
+      "imported_by": [
+        "test_prematch_increment.py"
+      ],
+      "literal_file_references": []
+    },
+    {
       "path": "test_prematch_freeze.py",
       "owner": "tests",
       "role": "test",
       "executable": true,
       "description": "",
       "imports": [
+        "domain/decision_record.py",
         "domain/prematch_freeze.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_prematch_increment.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "Synthetic isolated execution checks; never production training or hit-rate evidence.",
+      "imports": [
+        "collectors/fotmob_prematch.py",
+        "collectors/jingcai_sales.py",
+        "daily_auto_predict.py",
+        "domain/__init__.py",
+        "domain/predictor.py",
+        "domain/prematch_increment.py",
+        "domain/prematch_information.py",
+        "domain/selection_decision.py",
+        "domain/selection_policy.py",
+        "runtime/code_version.py",
+        "storage/revisions.py",
+        "test_market_process.py",
+        "test_prematch_context.py"
+      ],
+      "imported_by": [
+        "test_international_return.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_prematch_pilot.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "Synthetic graph execution and raw-evidence checks; no effect-estimation samples.",
+      "imports": [
+        "app/__init__.py",
+        "app/cli.py",
+        "collectors/okooo_pilot.py",
+        "domain/international_return.py",
+        "domain/live.py",
+        "domain/market_quality.py",
+        "domain/prediction_evidence.py",
+        "domain/prematch_information.py",
+        "domain/prematch_pilot.py",
+        "domain/publication.py",
+        "feishu_prediction_layout.py",
+        "okooo_save_snapshot.py",
+        "storage/revisions.py",
+        "test_international_return.py",
+        "test_live_refresh_service.py",
+        "test_market_capture_native.py",
+        "test_market_process.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -21562,9 +23872,14 @@
       "imports": [
         "app/cli.py",
         "domain/betting_decision.py",
+        "domain/lightweight_score_projection.py",
+        "domain/market_quality.py",
         "domain/persistence.py",
         "domain/prediction_evidence.py",
         "domain/publication.py",
+        "domain/publisher.py",
+        "domain/selection_decision.py",
+        "domain/selection_policy.py",
         "feishu_enhanced_cards.py",
         "scripts/build_league_daily_html.py",
         "test_v2_contracts.py"
@@ -21638,6 +23953,18 @@
       "literal_file_references": []
     },
     {
+      "path": "test_repair_shadow_source_conflicts.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "",
+      "imports": [
+        "scripts/repair_shadow_source_conflicts.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "test_research_draw_models.py",
       "owner": "tests",
       "role": "test",
@@ -21692,6 +24019,7 @@
         "domain/persistence.py",
         "result_manager.py",
         "runtime/result_sync.py",
+        "test_sot_runtime.py",
         "upset_case_library.py"
       ],
       "imported_by": [],
@@ -21704,7 +24032,11 @@
       "executable": true,
       "description": "",
       "imports": [
-        "runtime/result_sync.py"
+        "domain/prematch_freeze.py",
+        "domain/selection_decision.py",
+        "runtime/paths.py",
+        "runtime/result_sync.py",
+        "test_freeze_scoring.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -21798,6 +24130,20 @@
       "literal_file_references": []
     },
     {
+      "path": "test_selection_diagnostics.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "Fixed-market controls exclude postkickoff quotes and preserve target isolation.",
+      "imports": [
+        "domain/market_devig.py",
+        "scripts/research/research_selection_diagnostics.py",
+        "test_decision_integration.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "test_selection_policy.py",
       "owner": "tests",
       "role": "test",
@@ -21808,6 +24154,21 @@
         "domain/lightweight_prediction.py",
         "domain/selection_policy.py",
         "runtime/result_sync.py"
+      ],
+      "imported_by": [
+        "test_decision_integration.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_selection_solver.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": false,
+      "description": "",
+      "imports": [
+        "domain/selection_policy.py",
+        "domain/selection_solver.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -21841,15 +24202,68 @@
       "literal_file_references": []
     },
     {
+      "path": "test_shadow_store.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "",
+      "imports": [
+        "scripts/migrate_shadow_store.py",
+        "storage/shadow_store.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "test_snapshot_league_code_binding.py",
       "owner": "tests",
       "role": "test",
       "executable": true,
       "description": "",
       "imports": [
+        "daily_auto_predict.py",
+        "enhanced_prediction_workflow.py",
         "okooo_live_snapshot.py",
         "okooo_save_snapshot.py",
         "storage/fixtures.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_sot_runtime.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "",
+      "imports": [
+        "domain/favorite_confidence_learner.py",
+        "domain/operation_weight_learner.py",
+        "domain/recent_review.py",
+        "domain/review_learning.py",
+        "result_manager.py",
+        "runtime/memory_samples.py",
+        "runtime/rag_store.py",
+        "storage/_jsonio.py",
+        "storage/archive.py",
+        "storage/sot_persistence.py",
+        "storage/sot_store.py"
+      ],
+      "imported_by": [
+        "test_flow_recovery_integrity.py",
+        "test_result_manager.py"
+      ],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_sot_store.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "",
+      "imports": [
+        "scripts/migrate_sot_candidate.py",
+        "storage/sot_store.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -21899,6 +24313,25 @@
       "literal_file_references": []
     },
     {
+      "path": "test_totals_experience.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "OU operator experience: exact pairing, split stakes and immutable delivery.",
+      "imports": [
+        "domain/__init__.py",
+        "domain/league_clean_shot_runtime.py",
+        "domain/league_trial_delivery.py",
+        "domain/paired_odds_trial.py",
+        "domain/totals_experience.py",
+        "feishu_prediction_layout.py",
+        "scripts/research/research_joint_score_totals.py",
+        "test_league_totals_water.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
       "path": "test_training_install_boundary.py",
       "owner": "tests",
       "role": "test",
@@ -21907,6 +24340,67 @@
       "imports": [
         "scripts/train_joint_draw_models.py",
         "scripts/validate_draw_market_model.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_trial_destination_delivery.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "Offline delivery identity checks with an in-memory revision repository.",
+      "imports": [
+        "domain/fourteen_market_trial.py",
+        "send_fourteen_issue_card.py",
+        "storage/revisions.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_trial_optimization.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "",
+      "imports": [
+        "domain/fourteen_issue_prediction.py",
+        "domain/lightweight_score_projection.py",
+        "domain/prediction_evidence.py",
+        "domain/selection_decision.py",
+        "domain/totals_settlement.py",
+        "domain/trial_pool.py",
+        "domain/trial_validation.py",
+        "storage/revisions.py",
+        "test_fourteen_market_trial.py",
+        "test_lightweight_memory_prediction.py"
+      ],
+      "imported_by": [],
+      "literal_file_references": []
+    },
+    {
+      "path": "test_trial_review_learning.py",
+      "owner": "tests",
+      "role": "test",
+      "executable": true,
+      "description": "",
+      "imports": [
+        "domain/fourteen_issue_prediction.py",
+        "domain/fourteen_market_trial.py",
+        "domain/lightweight_prediction.py",
+        "domain/lightweight_score_projection.py",
+        "domain/market_score_projection.py",
+        "domain/okooo_native.py",
+        "domain/prediction_evidence.py",
+        "domain/source_capture.py",
+        "domain/totals_settlement.py",
+        "domain/trial_review_learning.py",
+        "domain/trial_validation.py",
+        "scripts/research/research_trial_home_pace.py",
+        "storage/revisions.py",
+        "test_fourteen_market_trial.py",
+        "test_lightweight_memory_prediction.py"
       ],
       "imported_by": [],
       "literal_file_references": []
@@ -21948,11 +24442,15 @@
         "domain/feature_registry.py",
         "domain/market_capture.py",
         "domain/market_chain.py",
+        "domain/nightly_validation.py",
         "domain/prediction_evidence.py",
         "domain/risk_support.py",
         "domain/schedule_revision_capture.py",
         "domain/uncertainty.py",
         "okooo_live_snapshot.py",
+        "runtime/latest_accuracy.py",
+        "scripts/refetch_accuracy_cohort.py",
+        "scripts/research/research_current_prediction_chain.py",
         "storage/archive.py",
         "storage/fixtures.py",
         "storage/revisions.py",
@@ -21960,7 +24458,9 @@
         "test_v2_contracts.py"
       ],
       "imported_by": [],
-      "literal_file_references": []
+      "literal_file_references": [
+        "okooo_save_snapshot.py"
+      ]
     },
     {
       "path": "test_v2_contracts.py",
@@ -22023,6 +24523,8 @@
       "description": "外部发送边界的隔离回归；不连接 webhook。",
       "imports": [
         "domain/external_delivery.py",
+        "domain/publisher.py",
+        "feishu_enhanced_cards.py",
         "send_fourteen_issue_card.py",
         "test_v2_delivery_operations.py"
       ],
@@ -22042,6 +24544,7 @@
         "domain/prediction_evidence.py",
         "domain/publisher.py",
         "domain/risk_support.py",
+        "runtime/code_version.py",
         "storage/fixtures.py",
         "storage/migration.py",
         "storage/revisions.py",

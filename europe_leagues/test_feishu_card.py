@@ -276,3 +276,22 @@ class MarketTierDisplayTest(unittest.TestCase):
             self.assertFalse(fcl.refresh_favorite_confidence_rows(paths, today="2026-10-31")["refreshed"])
             self.assertEqual(fcl.coefficients_for("2026-10-31", paths)["walk_forward_samples"], 0)
             self.assertEqual(fcl.coefficients_for("2026-11-01", paths)["walk_forward_samples"], 1)
+
+    def test_operation_refresh_shared_lock_supports_cold_write_and_warm_read(self):
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from domain.operation_weight_learner import OperationWeightLearner, refresh_operation_weights
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "prediction_archive.json").write_text('{"fixture": {}}')
+            paths = SimpleNamespace(runtime_file=lambda name: root / name)
+            with patch.object(OperationWeightLearner, "learn_from_archive", return_value={
+                "production_authorized": False, "weights": {"signal": {"reliability": 0.0}}
+            }) as learn, patch.object(OperationWeightLearner, "learn_ou_from_archive", return_value={}):
+                first = refresh_operation_weights(paths, league_code="la_liga", before_date="2026-11-01")
+                second = refresh_operation_weights(paths, league_code="la_liga", before_date="2026-11-01")
+                self.assertEqual(first, second)
+                self.assertEqual(learn.call_count, 1)
+                self.assertEqual(json.loads((root / "operation_weights.json").read_text()), first)

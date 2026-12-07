@@ -16,6 +16,13 @@
 状态配方目前仍依赖工作区研究目录的 `analyze.py`，缺失或漂移会显式阻断。
 它不是可以删除的临时日志，后续迁移必须先验证257场配方一致性。
 
+如果现有模型因 `market_quality.py` 等兼容性改动被散列校验阻断，先运行
+`automatic-candidate-delivery-status --json` 确认具体依赖。对已审核的兼容性改动，
+用 `scripts/revalidate_candidate_delivery.py --report <报告路径>` 离线复算历史和冻结回执；
+结果通过后，在无预测任务运行时加 `--apply` 追加路由版本并更新候选交付绑定。
+这保留原参数、训练截止与历史记录，联赛候选交付恢复以状态复读 `READY` 为准。
+赛前补发仍须重新获取真实三盘，并以原比赛、开球、目的地绑定的卡片回执核验去重。
+
 每次预测强制最新澳客三盘、最新FotMob赛程和新增完赛原文。
 当前赛季使用刷新后的事实；旧赛季使用已核验且冻结的历史事实。
 所有状态、交锋、滚动窗口及训练均排除目标北京比赛日当天与未来。
@@ -25,9 +32,11 @@
 `execution_selected=true` 只表示用户已选择实际执行模型；
 `production_qualified=false` 保留，启用不会伪造 `model_activation`。
 正式公共投影继续返回阻断状态并屏蔽结论。
-用户要求的本次试运行结果从 `league_market_inference_receipt` 的冻结候选
-生成单独报告，明确标注候选资格，不进入正式MEMORY/RAG、准确率或消息推送。
-联合比分和亚洲大小球模型未获资格，不冒充已认证的概率分布。
+11月2日试运行从 `league_market_inference_receipt` 冻结候选生成单独报告。
+此后用户已授权独立候选自动交付：公共对象、队列、飞书与网页可显示明确标注的
+试运行结果，继续不进入正式MEMORY/RAG或正式准确率。
+联合比分和亚洲大小球仍未获生产资格，当前接线与版本见
+[自动交付契约](LEAGUE_TOTALS_RUNTIME.md)。
 
 2026-11-03 用户直接切换比分组合：比分已独立接入
 [`LEAGUE_SCORE_RUNTIME`](LEAGUE_SCORE_RUNTIME.md)，不修改此处冻结的胜平负配方。

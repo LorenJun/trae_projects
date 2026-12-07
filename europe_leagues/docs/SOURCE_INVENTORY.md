@@ -5,28 +5,32 @@
 逐文件静态导入及被引用关系见 [source_inventory.json](source_inventory.json)。
 本索引不扫描虚拟环境、浏览器工具、缓存或数据文件；动态 import、子进程与外部技能须另行核对。
 
-共 1076 个 Python 文件；测试 137 个；非测试 939 个。
+共 1171 个 Python 文件；测试 166 个；非测试 1005 个。
 
 | 职责 | 文件数 |
 |---|---:|
-| 应用入口与编排 | 6 |
-| 资格与证据审计 | 31 |
-| 来源采集与比赛定位 | 26 |
-| 报表呈现与外部投递 | 15 |
+| 应用入口与编排 | 7 |
+| 资格与证据审计 | 36 |
+| 来源采集与比赛定位 | 31 |
+| 报表呈现与外部投递 | 17 |
 | 闭环编排与观测 | 4 |
-| 预测引擎、领域规则与资格 | 178 |
-| 数据迁移、回填与维护 | 23 |
+| 预测引擎、领域规则与资格 | 201 |
+| 数据迁移、回填与维护 | 31 |
 | 数学模型实现与兼容门面 | 5 |
 | 球员数据维护 | 17 |
-| 研究、诊断与离线评估 | 590 |
-| 运行路径、浏览器、同步与状态 | 13 |
-| 事实源、归档与证据存储 | 31 |
-| 隔离回归测试 | 137 |
+| 研究、诊断与离线评估 | 601 |
+| 运行路径、浏览器、同步与状态 | 19 |
+| 事实源、归档与证据存储 | 36 |
+| 隔离回归测试 | 166 |
 
 ## 已登记入口
 
 | 文件 | 类型 | 调用方式 | 说明 |
 |---|---|---|---|
+| [scripts/sync_favorite_knowledge.py](../scripts/sync_favorite_knowledge.py) | maintenance | `python scripts/sync_favorite_knowledge.py` | 复读真实赛果原文和冻结推理，追加热门赢盘/爆冷观察与对照；事后实际入库时间隔离，不生成训练权重 |
+| [scripts/research/research_current_prediction_chain.py](../scripts/research/research_current_prediction_chain.py) | research | `python scripts/research/research_current_prediction_chain.py` | 当前路由和冻结策略覆盖；--validation按联赛/授权版本监测真实赛前验收、错失与历史研究队列，独立delivery自动生成；--result不改历史时钟 |
+| [scripts/build_nightly_rolling_report.py](../scripts/build_nightly_rolling_report.py) | report | `python scripts/build_nightly_rolling_report.py` | 固定夜间赛程登记、最后有效赛前候选首选与三比分滚动结算；候选分账，不重训；--notify向既有日报渠道发送 |
+| [scripts/research/research_market_process.py](../scripts/research/research_market_process.py) | research | `python scripts/research/research_market_process.py` | 真实赛前多时点盘点与实际时钟观察冻结；采集账本自动留证，缺失不补零，不激活预测增量 |
 | [scripts/train_fotmob_market_score_models.py](../scripts/train_fotmob_market_score_models.py) | research | `python scripts/train_fotmob_market_score_models.py` | 真实三盘先验与同比分固定候选；逐日隔离及同分母对照，质量退化阻断接线 |
 | [scripts/audit_fotmob_market_score.py](../scripts/audit_fotmob_market_score.py) | audit | `python scripts/audit_fotmob_market_score.py` | 独立复算三盘同比分及日期折，在复制账本中验证冻结候选收据；不授予生产资格 |
 | [scripts/audit_direction_runtime.py](../scripts/audit_direction_runtime.py) | audit | `python scripts/audit_direction_runtime.py` | 五联赛真实制品路由、1390场独立特征复算与隔离预测入口审计；不授予线上发布资格 |
@@ -48,7 +52,7 @@
 
 ## 正式 CLI 子命令
 
-`list-leagues` · `predict-match` · `predict-fourteen-issue` · `collect-data` · `pending-results` · `save-result` · `auto-sync-results` · `result-sync-daemon` · `accuracy` · `replay-latest-accuracy` · `research-native-walkforward` · `train-direction-models` · `connect-direction-models` · `direction-model-status` · `enable-league-market-model` · `league-market-model-status` · `enable-league-score-model` · `league-score-model-status` · `enable-league-totals-model` · `league-totals-model-status` · `enable-league-clean-shot-model` · `league-clean-shot-model-status` · `enable-automatic-candidate-delivery` · `automatic-candidate-delivery-status` · `refresh-paired-odds-history` · `paired-odds-status` · `repair-direction-markets` · `apply-reanalysis` · `rag-replay-eval` · `sync-pending-results-review` · `build-season-master-review` · `refresh-repo-docs` · `purge-nonreal-data` · `rag-rebuild` · `rag-diagnose` · `sync-memory-rag` · `health-check` · `migrate-archive` · `setup-openclaw` · `harness-list` · `harness-run` · `candidate-evaluate`
+`list-leagues` · `predict-match` · `predict-fourteen-issue` · `collect-data` · `pending-results` · `save-result` · `auto-sync-results` · `result-sync-daemon` · `accuracy` · `replay-latest-accuracy` · `research-native-walkforward` · `train-direction-models` · `connect-direction-models` · `direction-model-status` · `enable-league-market-model` · `league-market-model-status` · `enable-league-score-model` · `league-score-model-status` · `enable-league-totals-model` · `league-totals-model-status` · `enable-league-clean-shot-model` · `league-clean-shot-model-status` · `enable-automatic-candidate-delivery` · `automatic-candidate-delivery-status` · `refresh-paired-odds-history` · `paired-odds-status` · `repair-direction-markets` · `apply-reanalysis` · `rag-replay-eval` · `sync-pending-results-review` · `sync-trial-reviews` · `build-season-master-review` · `refresh-repo-docs` · `purge-nonreal-data` · `rag-rebuild` · `rag-diagnose` · `sync-memory-rag` · `health-check` · `migrate-archive` · `setup-openclaw` · `harness-list` · `harness-run` · `candidate-evaluate`
 
 ## 逐文件归属
 
@@ -60,6 +64,7 @@
 | [app/api.py](../app/api.py) | 应用入口与编排 | library | 否 |
 | [app/api_server.py](../app/api_server.py) | 应用入口与编排 | local_api | 是 |
 | [app/cli.py](../app/cli.py) | 应用入口与编排 | formal_cli | 是 |
+| [app/memory_review.py](../app/memory_review.py) | 应用入口与编排 | library | 否 |
 | [audit_players_completeness.py](../audit_players_completeness.py) | 球员数据维护 | maintenance_entry | 是 |
 | [backfill_odds_dataset.py](../backfill_odds_dataset.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
 | [backfill_odds_snapshots.py](../backfill_odds_snapshots.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
@@ -80,8 +85,12 @@
 | [collect_wc2022_odds.py](../collect_wc2022_odds.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [collectors/__init__.py](../collectors/__init__.py) | 来源采集与比赛定位 | library | 否 |
 | [collectors/aliasing.py](../collectors/aliasing.py) | 来源采集与比赛定位 | library | 否 |
+| [collectors/fotmob_international.py](../collectors/fotmob_international.py) | 来源采集与比赛定位 | library | 否 |
+| [collectors/fotmob_prematch.py](../collectors/fotmob_prematch.py) | 来源采集与比赛定位 | library | 否 |
+| [collectors/jingcai_sales.py](../collectors/jingcai_sales.py) | 来源采集与比赛定位 | library | 否 |
 | [collectors/odds_snapshots.py](../collectors/odds_snapshots.py) | 来源采集与比赛定位 | library | 否 |
 | [collectors/okooo.py](../collectors/okooo.py) | 来源采集与比赛定位 | library | 否 |
+| [collectors/okooo_pilot.py](../collectors/okooo_pilot.py) | 来源采集与比赛定位 | library | 否 |
 | [collectors/okooo_schedule.py](../collectors/okooo_schedule.py) | 来源采集与比赛定位 | library | 否 |
 | [collectors/sofascore.py](../collectors/sofascore.py) | 来源采集与比赛定位 | library | 否 |
 | [collectors/sporttery.py](../collectors/sporttery.py) | 来源采集与比赛定位 | library | 否 |
@@ -101,6 +110,7 @@
 | [domain/conditional_outcome.py](../domain/conditional_outcome.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/constants.py](../domain/constants.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/convergence.py](../domain/convergence.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/decision_record.py](../domain/decision_record.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/direction_market_cohort.py](../domain/direction_market_cohort.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/direction_market_training.py](../domain/direction_market_training.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/direction_runtime.py](../domain/direction_runtime.py) | 预测引擎、领域规则与资格 | library | 否 |
@@ -118,7 +128,9 @@
 | [domain/evidence_dependencies.py](../domain/evidence_dependencies.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/evidence_records.py](../domain/evidence_records.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/external_delivery.py](../domain/external_delivery.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/favorite_anomaly.py](../domain/favorite_anomaly.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/favorite_confidence_learner.py](../domain/favorite_confidence_learner.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/favorite_knowledge.py](../domain/favorite_knowledge.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/feature_registry.py](../domain/feature_registry.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/feature_transforms.py](../domain/feature_transforms.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/features.py](../domain/features.py) | 预测引擎、领域规则与资格 | library | 否 |
@@ -127,6 +139,8 @@
 | [domain/fotmob_runtime.py](../domain/fotmob_runtime.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/fourteen_issue_prediction.py](../domain/fourteen_issue_prediction.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/fourteen_market_trial.py](../domain/fourteen_market_trial.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/freeze_evaluation.py](../domain/freeze_evaluation.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/freeze_scoring.py](../domain/freeze_scoring.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/fusion_learning.py](../domain/fusion_learning.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/group_stakes.py](../domain/group_stakes.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/historical_native.py](../domain/historical_native.py) | 预测引擎、领域规则与资格 | library | 否 |
@@ -155,9 +169,11 @@
 | [domain/inference_scores.py](../domain/inference_scores.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/inference_upset.py](../domain/inference_upset.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/intelligence.py](../domain/intelligence.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/international_return.py](../domain/international_return.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/joint_candidate.py](../domain/joint_candidate.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/joint_distribution.py](../domain/joint_distribution.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/league_clean_shot_runtime.py](../domain/league_clean_shot_runtime.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/league_increment_audit.py](../domain/league_increment_audit.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/league_market_runtime.py](../domain/league_market_runtime.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/league_model_profile.py](../domain/league_model_profile.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/league_score_runtime.py](../domain/league_score_runtime.py) | 预测引擎、领域规则与资格 | library | 否 |
@@ -187,20 +203,24 @@
 | [domain/league_trial_activation.py](../domain/league_trial_activation.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/league_trial_delivery.py](../domain/league_trial_delivery.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/lightweight_prediction.py](../domain/lightweight_prediction.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/lightweight_score_projection.py](../domain/lightweight_score_projection.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/lineup_quality.py](../domain/lineup_quality.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/live.py](../domain/live.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/live_validation.py](../domain/live_validation.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/local_delivery.py](../domain/local_delivery.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_capture.py](../domain/market_capture.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_chain.py](../domain/market_chain.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_devig.py](../domain/market_devig.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_indices.py](../domain/market_indices.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_policy.py](../domain/market_policy.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/market_process.py](../domain/market_process.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_quality.py](../domain/market_quality.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_review.py](../domain/market_review.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_roster_features.py](../domain/market_roster_features.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_score_projection.py](../domain/market_score_projection.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_settlement.py](../domain/market_settlement.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/market_water.py](../domain/market_water.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/memory_formatting.py](../domain/memory_formatting.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/model_acceptance.py](../domain/model_acceptance.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/model_manifest.py](../domain/model_manifest.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/model_validation.py](../domain/model_validation.py) | 预测引擎、领域规则与资格 | library | 否 |
@@ -208,6 +228,7 @@
 | [domain/native_name_registry.py](../domain/native_name_registry.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/native_qualification.py](../domain/native_qualification.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/native_source_facts.py](../domain/native_source_facts.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/nightly_validation.py](../domain/nightly_validation.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/note_parsing.py](../domain/note_parsing.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/odds.py](../domain/odds.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/okooo_native.py](../domain/okooo_native.py) | 预测引擎、领域规则与资格 | library | 否 |
@@ -218,6 +239,7 @@
 | [domain/paired_asian.py](../domain/paired_asian.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/paired_odds.py](../domain/paired_odds.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/paired_odds_trial.py](../domain/paired_odds_trial.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/paired_two_step.py](../domain/paired_two_step.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/persistence.py](../domain/persistence.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/postprocess.py](../domain/postprocess.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/postprocess_common.py](../domain/postprocess_common.py) | 预测引擎、领域规则与资格 | library | 否 |
@@ -231,7 +253,11 @@
 | [domain/postprocess_utils.py](../domain/postprocess_utils.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/prediction_evidence.py](../domain/prediction_evidence.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/predictor.py](../domain/predictor.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/prematch_context.py](../domain/prematch_context.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/prematch_freeze.py](../domain/prematch_freeze.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/prematch_increment.py](../domain/prematch_increment.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/prematch_information.py](../domain/prematch_information.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/prematch_pilot.py](../domain/prematch_pilot.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/production_feature_coverage.py](../domain/production_feature_coverage.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/prospective_validation.py](../domain/prospective_validation.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/public_schema.py](../domain/public_schema.py) | 预测引擎、领域规则与资格 | library | 否 |
@@ -250,12 +276,18 @@
 | [domain/schedule_revision_capture.py](../domain/schedule_revision_capture.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/score_bucket.py](../domain/score_bucket.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/score_projection.py](../domain/score_projection.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/selection_decision.py](../domain/selection_decision.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/selection_policy.py](../domain/selection_policy.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/selection_solver.py](../domain/selection_solver.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/simulation_exposure.py](../domain/simulation_exposure.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/source_capture.py](../domain/source_capture.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/team_strength.py](../domain/team_strength.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/totals_experience.py](../domain/totals_experience.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/totals_settlement.py](../domain/totals_settlement.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/training_candidates.py](../domain/training_candidates.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/trial_pool.py](../domain/trial_pool.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/trial_review_learning.py](../domain/trial_review_learning.py) | 预测引擎、领域规则与资格 | library | 否 |
+| [domain/trial_validation.py](../domain/trial_validation.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/uncertainty.py](../domain/uncertainty.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/upset.py](../domain/upset.py) | 预测引擎、领域规则与资格 | library | 否 |
 | [domain/upset_alert.py](../domain/upset_alert.py) | 预测引擎、领域规则与资格 | library | 否 |
@@ -331,14 +363,20 @@
 | [runtime/__init__.py](../runtime/__init__.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/browser.py](../runtime/browser.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/cache.py](../runtime/cache.py) | 运行路径、浏览器、同步与状态 | library | 否 |
+| [runtime/code_version.py](../runtime/code_version.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/debug_events.py](../runtime/debug_events.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/evidence_clock.py](../runtime/evidence_clock.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/latest_accuracy.py](../runtime/latest_accuracy.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/match_ids.py](../runtime/match_ids.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/memory_dedupe.py](../runtime/memory_dedupe.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/memory_samples.py](../runtime/memory_samples.py) | 运行路径、浏览器、同步与状态 | library | 否 |
+| [runtime/nightly_recovery.py](../runtime/nightly_recovery.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/okooo_access.py](../runtime/okooo_access.py) | 运行路径、浏览器、同步与状态 | library | 否 |
+| [runtime/okooo_snapshot_identity.py](../runtime/okooo_snapshot_identity.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/paths.py](../runtime/paths.py) | 运行路径、浏览器、同步与状态 | library | 否 |
+| [runtime/prediction_progress.py](../runtime/prediction_progress.py) | 运行路径、浏览器、同步与状态 | library | 否 |
+| [runtime/prematch_delivery.py](../runtime/prematch_delivery.py) | 运行路径、浏览器、同步与状态 | library | 否 |
+| [runtime/processes.py](../runtime/processes.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/rag_store.py](../runtime/rag_store.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [runtime/result_sync.py](../runtime/result_sync.py) | 运行路径、浏览器、同步与状态 | library | 否 |
 | [scripts/audit_candidate_artifact_adapter.py](../scripts/audit_candidate_artifact_adapter.py) | 资格与证据审计 | audit_entry | 是 |
@@ -352,9 +390,12 @@
 | [scripts/audit_change_latent_secondary_final.py](../scripts/audit_change_latent_secondary_final.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_change_latent_tilt_final.py](../scripts/audit_change_latent_tilt_final.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_change_secondary_market_sources.py](../scripts/audit_change_secondary_market_sources.py) | 资格与证据审计 | audit_entry | 是 |
+| [scripts/audit_database_concurrency.py](../scripts/audit_database_concurrency.py) | 资格与证据审计 | audit_entry | 是 |
+| [scripts/audit_decision_freezes.py](../scripts/audit_decision_freezes.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_direction_runtime.py](../scripts/audit_direction_runtime.py) | 资格与证据审计 | audit | 是 |
 | [scripts/audit_feature_inputs.py](../scripts/audit_feature_inputs.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_fotmob_market_score.py](../scripts/audit_fotmob_market_score.py) | 资格与证据审计 | audit | 是 |
+| [scripts/audit_fotmob_prematch_context.py](../scripts/audit_fotmob_prematch_context.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_fotmob_runtime.py](../scripts/audit_fotmob_runtime.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_inference_consumption.py](../scripts/audit_inference_consumption.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_league_clean_shot_runtime.py](../scripts/audit_league_clean_shot_runtime.py) | 资格与证据审计 | audit_entry | 是 |
@@ -365,6 +406,7 @@
 | [scripts/audit_postgres_adapter.py](../scripts/audit_postgres_adapter.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_production_feature_coverage.py](../scripts/audit_production_feature_coverage.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_quarantined_evidence.py](../scripts/audit_quarantined_evidence.py) | 资格与证据审计 | audit_entry | 是 |
+| [scripts/audit_selection_design.py](../scripts/audit_selection_design.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_source_bindings.py](../scripts/audit_source_bindings.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/audit_source_checkout.py](../scripts/audit_source_checkout.py) | 资格与证据审计 | source_delivery_audit | 是 |
 | [scripts/audit_source_conflicts.py](../scripts/audit_source_conflicts.py) | 资格与证据审计 | audit_entry | 是 |
@@ -382,14 +424,18 @@
 | [scripts/build_change_verified_report.py](../scripts/build_change_verified_report.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/build_evidence_daily_report.py](../scripts/build_evidence_daily_report.py) | 报表呈现与外部投递 | report | 是 |
 | [scripts/build_league_daily_html.py](../scripts/build_league_daily_html.py) | 报表呈现与外部投递 | delivery_entry | 是 |
+| [scripts/build_live_validation_report.py](../scripts/build_live_validation_report.py) | 报表呈现与外部投递 | delivery_entry | 是 |
+| [scripts/build_nightly_rolling_report.py](../scripts/build_nightly_rolling_report.py) | 报表呈现与外部投递 | report | 是 |
 | [scripts/build_recent_five_leagues_review.py](../scripts/build_recent_five_leagues_review.py) | 报表呈现与外部投递 | delivery_entry | 是 |
 | [scripts/build_refetched_accuracy_inputs.py](../scripts/build_refetched_accuracy_inputs.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/build_season_master_review.py](../scripts/build_season_master_review.py) | 报表呈现与外部投递 | delivery_entry | 是 |
 | [scripts/build_world_cup_daily_html.py](../scripts/build_world_cup_daily_html.py) | 报表呈现与外部投递 | report | 是 |
 | [scripts/capture_fotmob_history.py](../scripts/capture_fotmob_history.py) | 来源采集与比赛定位 | collection_entry | 是 |
+| [scripts/capture_fotmob_prematch_context.py](../scripts/capture_fotmob_prematch_context.py) | 来源采集与比赛定位 | collection_entry | 是 |
 | [scripts/capture_okooo_fixture_identity.py](../scripts/capture_okooo_fixture_identity.py) | 来源采集与比赛定位 | capture | 是 |
 | [scripts/capture_sofascore_fixture_identity.py](../scripts/capture_sofascore_fixture_identity.py) | 来源采集与比赛定位 | capture | 是 |
 | [scripts/capture_understat_history.py](../scripts/capture_understat_history.py) | 来源采集与比赛定位 | collection_entry | 是 |
+| [scripts/check_project_consistency.py](../scripts/check_project_consistency.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
 | [scripts/check_source_layout.py](../scripts/check_source_layout.py) | 数据迁移、回填与维护 | structure_check | 是 |
 | [scripts/clean_memory_duplicates.py](../scripts/clean_memory_duplicates.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
 | [scripts/complete_production_data.py](../scripts/complete_production_data.py) | 来源采集与比赛定位 | collection_entry | 是 |
@@ -429,6 +475,9 @@
 | [scripts/export_change_opportunity_gate.py](../scripts/export_change_opportunity_gate.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/fetch_promoted_players_2026.py](../scripts/fetch_promoted_players_2026.py) | 球员数据维护 | players_entry | 是 |
 | [scripts/league_optimization_walk_forward.py](../scripts/league_optimization_walk_forward.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/manage_sot_cutover.py](../scripts/manage_sot_cutover.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
+| [scripts/migrate_shadow_store.py](../scripts/migrate_shadow_store.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
+| [scripts/migrate_sot_candidate.py](../scripts/migrate_sot_candidate.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
 | [scripts/plot_change_research_progress.py](../scripts/plot_change_research_progress.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/purge_nonreal_data.py](../scripts/purge_nonreal_data.py) | 数据迁移、回填与维护 | maintenance_entry | 否 |
 | [scripts/quantify_11_collapse.py](../scripts/quantify_11_collapse.py) | 研究、诊断与离线评估 | research_entry | 是 |
@@ -437,6 +486,7 @@
 | [scripts/refresh_paired_odds.py](../scripts/refresh_paired_odds.py) | 数据迁移、回填与维护 | maintenance_entry | 否 |
 | [scripts/refresh_repo_docs.py](../scripts/refresh_repo_docs.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
 | [scripts/repair_direction_markets.py](../scripts/repair_direction_markets.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/repair_shadow_source_conflicts.py](../scripts/repair_shadow_source_conflicts.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
 | [scripts/replay_latest_accuracy.py](../scripts/replay_latest_accuracy.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/audit_joint_market_field_gaps.py](../scripts/research/audit_joint_market_field_gaps.py) | 资格与证据审计 | audit_entry | 是 |
 | [scripts/research/backtest_overall.py](../scripts/research/backtest_overall.py) | 研究、诊断与离线评估 | research_entry | 是 |
@@ -489,6 +539,7 @@
 | [scripts/research/research_clean_shot_history.py](../scripts/research/research_clean_shot_history.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_complete_chain_oof.py](../scripts/research/research_complete_chain_oof.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_complete_chain_report.py](../scripts/research/research_complete_chain_report.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/research_current_prediction_chain.py](../scripts/research/research_current_prediction_chain.py) | 研究、诊断与离线评估 | research | 是 |
 | [scripts/research/research_direction_reliability.py](../scripts/research/research_direction_reliability.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_draw_improvement_diagnosis.py](../scripts/research/research_draw_improvement_diagnosis.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_draw_local_gate.py](../scripts/research/research_draw_local_gate.py) | 研究、诊断与离线评估 | research_entry | 是 |
@@ -503,7 +554,9 @@
 | [scripts/research/research_epl_laliga_draw_features.py](../scripts/research/research_epl_laliga_draw_features.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_exposure_models.py](../scripts/research/research_exposure_models.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_exposure_pipeline.py](../scripts/research/research_exposure_pipeline.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/research_favorite_anomaly.py](../scripts/research/research_favorite_anomaly.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_freeze_complete_chain_experiment.py](../scripts/research/research_freeze_complete_chain_experiment.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/research_increment_diagnostics.py](../scripts/research/research_increment_diagnostics.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_incumbent_audit.py](../scripts/research/research_incumbent_audit.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_incumbent_branch_ablation.py](../scripts/research/research_incumbent_branch_ablation.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_incumbent_local_evidence.py](../scripts/research/research_incumbent_local_evidence.py) | 研究、诊断与离线评估 | research_entry | 是 |
@@ -581,6 +634,7 @@
 | [scripts/research/research_market_prequential_core.py](../scripts/research/research_market_prequential_core.py) | 研究、诊断与离线评估 | research_entry | 否 |
 | [scripts/research/research_market_prequential_models.py](../scripts/research/research_market_prequential_models.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_market_prequential_pipeline.py](../scripts/research/research_market_prequential_pipeline.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/research_market_process.py](../scripts/research/research_market_process.py) | 研究、诊断与离线评估 | research | 是 |
 | [scripts/research/research_market_rank_core.py](../scripts/research/research_market_rank_core.py) | 研究、诊断与离线评估 | research_entry | 否 |
 | [scripts/research/research_market_rank_models.py](../scripts/research/research_market_rank_models.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_market_rank_pipeline.py](../scripts/research/research_market_rank_pipeline.py) | 研究、诊断与离线评估 | research_entry | 是 |
@@ -613,10 +667,15 @@
 | [scripts/research/research_round161_draw_aware_families.py](../scripts/research/research_round161_draw_aware_families.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_round162_lineup_movement.py](../scripts/research/research_round162_lineup_movement.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_season_league_features.py](../scripts/research/research_season_league_features.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/research_second_option_laliga.py](../scripts/research/research_second_option_laliga.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/research_second_option_laliga_v2.py](../scripts/research/research_second_option_laliga_v2.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/research_selection_diagnostics.py](../scripts/research/research_selection_diagnostics.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_selective_prereg.py](../scripts/research/research_selective_prereg.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_state_exposure.py](../scripts/research/research_state_exposure.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/research_t60_context_rerun.py](../scripts/research/research_t60_context_rerun.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_three_state_gain.py](../scripts/research/research_three_state_gain.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_three_state_gain_pipeline.py](../scripts/research/research_three_state_gain_pipeline.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/research_trial_home_pace.py](../scripts/research/research_trial_home_pace.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_uniform_gain.py](../scripts/research/research_uniform_gain.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_uniform_gain_pipeline.py](../scripts/research/research_uniform_gain_pipeline.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/research_weak_league_protected_routes.py](../scripts/research/research_weak_league_protected_routes.py) | 研究、诊断与离线评估 | research_entry | 是 |
@@ -692,6 +751,8 @@
 | [scripts/research/verify_multiscale_fields.py](../scripts/research/verify_multiscale_fields.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/verify_multiscale_synthetic.py](../scripts/research/verify_multiscale_synthetic.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/verify_season_league_transfer.py](../scripts/research/verify_season_league_transfer.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/verify_second_option_laliga.py](../scripts/research/verify_second_option_laliga.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/research/verify_second_option_laliga_v2.py](../scripts/research/verify_second_option_laliga_v2.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/verify_secondary_synthetic.py](../scripts/research/verify_secondary_synthetic.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/verify_state_exposure.py](../scripts/research/verify_state_exposure.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research/verify_three_state_gain_synthetic.py](../scripts/research/verify_three_state_gain_synthetic.py) | 研究、诊断与离线评估 | research_entry | 是 |
@@ -883,7 +944,11 @@
 | [scripts/research_native_walkforward.py](../scripts/research_native_walkforward.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research_opponent_direction.py](../scripts/research_opponent_direction.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/research_score_calibration_direction.py](../scripts/research_score_calibration_direction.py) | 研究、诊断与离线评估 | research_entry | 是 |
+| [scripts/revalidate_candidate_delivery.py](../scripts/revalidate_candidate_delivery.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
+| [scripts/review_prematch_information.py](../scripts/review_prematch_information.py) | 资格与证据审计 | audit_entry | 是 |
+| [scripts/run_regression.py](../scripts/run_regression.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
 | [scripts/sync_archive_actual_results.py](../scripts/sync_archive_actual_results.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
+| [scripts/sync_favorite_knowledge.py](../scripts/sync_favorite_knowledge.py) | 数据迁移、回填与维护 | maintenance | 是 |
 | [scripts/sync_memory_rag_explanations.py](../scripts/sync_memory_rag_explanations.py) | 数据迁移、回填与维护 | maintenance_entry | 是 |
 | [scripts/train_change_research_packages.py](../scripts/train_change_research_packages.py) | 研究、诊断与离线评估 | research_entry | 是 |
 | [scripts/train_change_style_packages.py](../scripts/train_change_style_packages.py) | 研究、诊断与离线评估 | research_entry | 是 |
@@ -969,6 +1034,7 @@
 | [sofascore_team_context.py](../sofascore_team_context.py) | 来源采集与比赛定位 | library | 否 |
 | [storage/__init__.py](../storage/__init__.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/_jsonio.py](../storage/_jsonio.py) | 事实源、归档与证据存储 | library | 否 |
+| [storage/_textio.py](../storage/_textio.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/accuracy.py](../storage/accuracy.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/archive.py](../storage/archive.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/backup.py](../storage/backup.py) | 事实源、归档与证据存储 | library | 否 |
@@ -976,6 +1042,7 @@
 | [storage/fixtures.py](../storage/fixtures.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/frozen_inputs.py](../storage/frozen_inputs.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/input_objects.py](../storage/input_objects.py) | 事实源、归档与证据存储 | library | 否 |
+| [storage/market_repair_budget.py](../storage/market_repair_budget.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/migration.py](../storage/migration.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/native_backup.py](../storage/native_backup.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/postgres_revisions.py](../storage/postgres_revisions.py) | 事实源、归档与证据存储 | library | 否 |
@@ -983,6 +1050,9 @@
 | [storage/ratings.py](../storage/ratings.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/revisions.py](../storage/revisions.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/run_dag.py](../storage/run_dag.py) | 事实源、归档与证据存储 | library | 否 |
+| [storage/shadow_store.py](../storage/shadow_store.py) | 事实源、归档与证据存储 | library | 否 |
+| [storage/sot_persistence.py](../storage/sot_persistence.py) | 事实源、归档与证据存储 | library | 否 |
+| [storage/sot_store.py](../storage/sot_store.py) | 事实源、归档与证据存储 | library | 否 |
 | [storage/teams_md.py](../storage/teams_md.py) | 事实源、归档与证据存储 | library | 否 |
 | [supplement_rosters_and_numbers_from_sofascore.py](../supplement_rosters_and_numbers_from_sofascore.py) | 球员数据维护 | maintenance_entry | 是 |
 | [sync_other_leagues_players_from_understat.py](../sync_other_leagues_players_from_understat.py) | 球员数据维护 | maintenance_entry | 是 |
@@ -1005,10 +1075,12 @@
 | [test_causal_ratings.py](../test_causal_ratings.py) | 隔离回归测试 | test | 是 |
 | [test_cli_persistence.py](../test_cli_persistence.py) | 隔离回归测试 | test | 是 |
 | [test_club_fallback_strength.py](../test_club_fallback_strength.py) | 隔离回归测试 | test | 是 |
+| [test_code_version.py](../test_code_version.py) | 隔离回归测试 | test | 是 |
 | [test_competition_registry.py](../test_competition_registry.py) | 隔离回归测试 | test | 是 |
 | [test_convergence.py](../test_convergence.py) | 隔离回归测试 | test | 是 |
 | [test_daily_auto_predict.py](../test_daily_auto_predict.py) | 隔离回归测试 | test | 是 |
 | [test_data_collector.py](../test_data_collector.py) | 隔离回归测试 | test | 是 |
+| [test_decision_integration.py](../test_decision_integration.py) | 隔离回归测试 | test | 是 |
 | [test_direction_market_training.py](../test_direction_market_training.py) | 隔离回归测试 | test | 否 |
 | [test_draw_classifier.py](../test_draw_classifier.py) | 隔离回归测试 | test | 是 |
 | [test_draw_early_season.py](../test_draw_early_season.py) | 隔离回归测试 | test | 是 |
@@ -1019,24 +1091,31 @@
 | [test_draw_state_fusion_repair.py](../test_draw_state_fusion_repair.py) | 隔离回归测试 | test | 是 |
 | [test_epl_ou_market_validation.py](../test_epl_ou_market_validation.py) | 隔离回归测试 | test | 是 |
 | [test_euro_upset_similarity.py](../test_euro_upset_similarity.py) | 隔离回归测试 | test | 是 |
+| [test_favorite_anomaly.py](../test_favorite_anomaly.py) | 隔离回归测试 | test | 是 |
+| [test_favorite_knowledge.py](../test_favorite_knowledge.py) | 隔离回归测试 | test | 是 |
 | [test_feature_dependency_edges.py](../test_feature_dependency_edges.py) | 隔离回归测试 | test | 否 |
 | [test_feature_transform_qualification.py](../test_feature_transform_qualification.py) | 隔离回归测试 | test | 否 |
 | [test_feishu_card.py](../test_feishu_card.py) | 隔离回归测试 | test | 是 |
 | [test_feishu_image_sender.py](../test_feishu_image_sender.py) | 隔离回归测试 | test | 是 |
+| [test_fixture_alias_identity.py](../test_fixture_alias_identity.py) | 隔离回归测试 | test | 是 |
+| [test_flow_recovery_integrity.py](../test_flow_recovery_integrity.py) | 隔离回归测试 | test | 是 |
 | [test_football_pool.py](../test_football_pool.py) | 隔离回归测试 | test | 是 |
 | [test_force_refresh_defaults.py](../test_force_refresh_defaults.py) | 隔离回归测试 | test | 是 |
 | [test_format_score_ou_note.py](../test_format_score_ou_note.py) | 隔离回归测试 | test | 是 |
 | [test_fotmob_history.py](../test_fotmob_history.py) | 隔离回归测试 | test | 否 |
 | [test_fourteen_issue_markdown.py](../test_fourteen_issue_markdown.py) | 隔离回归测试 | test | 是 |
 | [test_fourteen_market_trial.py](../test_fourteen_market_trial.py) | 隔离回归测试 | test | 否 |
+| [test_freeze_scoring.py](../test_freeze_scoring.py) | 隔离回归测试 | test | 是 |
 | [test_frozen_inputs.py](../test_frozen_inputs.py) | 隔离回归测试 | test | 是 |
 | [test_fusion_learning.py](../test_fusion_learning.py) | 隔离回归测试 | test | 是 |
 | [test_goal_distribution_generation.py](../test_goal_distribution_generation.py) | 隔离回归测试 | test | 否 |
 | [test_group_stakes.py](../test_group_stakes.py) | 隔离回归测试 | test | 是 |
 | [test_historical_native.py](../test_historical_native.py) | 隔离回归测试 | test | 是 |
+| [test_increment_audit.py](../test_increment_audit.py) | 隔离回归测试 | test | 否 |
 | [test_inference_consumption.py](../test_inference_consumption.py) | 隔离回归测试 | test | 是 |
 | [test_inference_score_tail_restore.py](../test_inference_score_tail_restore.py) | 隔离回归测试 | test | 是 |
 | [test_input_objects.py](../test_input_objects.py) | 隔离回归测试 | test | 是 |
+| [test_international_return.py](../test_international_return.py) | 隔离回归测试 | test | 否 |
 | [test_json_io.py](../test_json_io.py) | 隔离回归测试 | test | 是 |
 | [test_la_liga_strategy.py](../test_la_liga_strategy.py) | 隔离回归测试 | test | 是 |
 | [test_league_clean_shot_runtime.py](../test_league_clean_shot_runtime.py) | 隔离回归测试 | test | 是 |
@@ -1044,11 +1123,13 @@
 | [test_league_optimization_integrity.py](../test_league_optimization_integrity.py) | 隔离回归测试 | test | 否 |
 | [test_league_totals_water.py](../test_league_totals_water.py) | 隔离回归测试 | test | 是 |
 | [test_lightweight_memory_prediction.py](../test_lightweight_memory_prediction.py) | 隔离回归测试 | test | 是 |
+| [test_lightweight_score_projection.py](../test_lightweight_score_projection.py) | 隔离回归测试 | test | 否 |
 | [test_ligue1_player_assets.py](../test_ligue1_player_assets.py) | 隔离回归测试 | test | 是 |
 | [test_ligue_1_strategy.py](../test_ligue_1_strategy.py) | 隔离回归测试 | test | 是 |
 | [test_lineup_lambda_adjustment.py](../test_lineup_lambda_adjustment.py) | 隔离回归测试 | test | 是 |
 | [test_live_refresh_service.py](../test_live_refresh_service.py) | 隔离回归测试 | test | 是 |
 | [test_loop_controller.py](../test_loop_controller.py) | 隔离回归测试 | test | 是 |
+| [test_maintenance_safety.py](../test_maintenance_safety.py) | 隔离回归测试 | test | 否 |
 | [test_manifest_acceptance.py](../test_manifest_acceptance.py) | 隔离回归测试 | test | 否 |
 | [test_market_capture_native.py](../test_market_capture_native.py) | 隔离回归测试 | test | 否 |
 | [test_market_change_integrity.py](../test_market_change_integrity.py) | 隔离回归测试 | test | 否 |
@@ -1056,9 +1137,12 @@
 | [test_market_evidence_gates.py](../test_market_evidence_gates.py) | 隔离回归测试 | test | 是 |
 | [test_market_fusion.py](../test_market_fusion.py) | 隔离回归测试 | test | 是 |
 | [test_market_policy.py](../test_market_policy.py) | 隔离回归测试 | test | 是 |
+| [test_market_process.py](../test_market_process.py) | 隔离回归测试 | test | 否 |
+| [test_market_repair_budget.py](../test_market_repair_budget.py) | 隔离回归测试 | test | 否 |
 | [test_market_review_snapshot.py](../test_market_review_snapshot.py) | 隔离回归测试 | test | 是 |
 | [test_market_snapshot_lookup.py](../test_market_snapshot_lookup.py) | 隔离回归测试 | test | 是 |
 | [test_match_intelligence_new_season_profile.py](../test_match_intelligence_new_season_profile.py) | 隔离回归测试 | test | 是 |
+| [test_memory_transactions.py](../test_memory_transactions.py) | 隔离回归测试 | test | 是 |
 | [test_missing_feature_contract.py](../test_missing_feature_contract.py) | 隔离回归测试 | test | 是 |
 | [test_model_validation.py](../test_model_validation.py) | 隔离回归测试 | test | 是 |
 | [test_national_fallback_strength.py](../test_national_fallback_strength.py) | 隔离回归测试 | test | 是 |
@@ -1067,6 +1151,8 @@
 | [test_native_leaf_qualification.py](../test_native_leaf_qualification.py) | 隔离回归测试 | test | 是 |
 | [test_native_source_backup.py](../test_native_source_backup.py) | 隔离回归测试 | test | 是 |
 | [test_native_source_facts.py](../test_native_source_facts.py) | 隔离回归测试 | test | 是 |
+| [test_nightly_recovery.py](../test_nightly_recovery.py) | 隔离回归测试 | test | 是 |
+| [test_nightly_validation.py](../test_nightly_validation.py) | 隔离回归测试 | test | 否 |
 | [test_okooo_browser.py](../test_okooo_browser.py) | 隔离回归测试 | test | 是 |
 | [test_okooo_fetch_daily_schedule.py](../test_okooo_fetch_daily_schedule.py) | 隔离回归测试 | test | 是 |
 | [test_okooo_injury_channel.py](../test_okooo_injury_channel.py) | 隔离回归测试 | test | 是 |
@@ -1082,7 +1168,10 @@
 | [test_predict_match_e2e.py](../test_predict_match_e2e.py) | 隔离回归测试 | test | 是 |
 | [test_prediction_evidence.py](../test_prediction_evidence.py) | 隔离回归测试 | test | 否 |
 | [test_prediction_persistence.py](../test_prediction_persistence.py) | 隔离回归测试 | test | 是 |
+| [test_prematch_context.py](../test_prematch_context.py) | 隔离回归测试 | test | 否 |
 | [test_prematch_freeze.py](../test_prematch_freeze.py) | 隔离回归测试 | test | 是 |
+| [test_prematch_increment.py](../test_prematch_increment.py) | 隔离回归测试 | test | 否 |
+| [test_prematch_pilot.py](../test_prematch_pilot.py) | 隔离回归测试 | test | 是 |
 | [test_prospective_validation.py](../test_prospective_validation.py) | 隔离回归测试 | test | 是 |
 | [test_publication_boundary.py](../test_publication_boundary.py) | 隔离回归测试 | test | 是 |
 | [test_purge_nonreal_data.py](../test_purge_nonreal_data.py) | 隔离回归测试 | test | 是 |
@@ -1090,6 +1179,7 @@
 | [test_rag_store.py](../test_rag_store.py) | 隔离回归测试 | test | 是 |
 | [test_rating_service.py](../test_rating_service.py) | 隔离回归测试 | test | 是 |
 | [test_refresh_repo_docs.py](../test_refresh_repo_docs.py) | 隔离回归测试 | test | 是 |
+| [test_repair_shadow_source_conflicts.py](../test_repair_shadow_source_conflicts.py) | 隔离回归测试 | test | 是 |
 | [test_research_draw_models.py](../test_research_draw_models.py) | 隔离回归测试 | test | 是 |
 | [test_research_dynamic_strength.py](../test_research_dynamic_strength.py) | 隔离回归测试 | test | 否 |
 | [test_research_walkforward.py](../test_research_walkforward.py) | 隔离回归测试 | test | 是 |
@@ -1101,14 +1191,23 @@
 | [test_score_bucket.py](../test_score_bucket.py) | 隔离回归测试 | test | 是 |
 | [test_score_projection_direction.py](../test_score_projection_direction.py) | 隔离回归测试 | test | 是 |
 | [test_season_review_builder.py](../test_season_review_builder.py) | 隔离回归测试 | test | 是 |
+| [test_selection_diagnostics.py](../test_selection_diagnostics.py) | 隔离回归测试 | test | 否 |
 | [test_selection_policy.py](../test_selection_policy.py) | 隔离回归测试 | test | 是 |
+| [test_selection_solver.py](../test_selection_solver.py) | 隔离回归测试 | test | 否 |
 | [test_selective_prediction_prereg.py](../test_selective_prediction_prereg.py) | 隔离回归测试 | test | 是 |
 | [test_serie_a_strategy.py](../test_serie_a_strategy.py) | 隔离回归测试 | test | 是 |
+| [test_shadow_store.py](../test_shadow_store.py) | 隔离回归测试 | test | 是 |
 | [test_snapshot_league_code_binding.py](../test_snapshot_league_code_binding.py) | 隔离回归测试 | test | 是 |
+| [test_sot_runtime.py](../test_sot_runtime.py) | 隔离回归测试 | test | 是 |
+| [test_sot_store.py](../test_sot_store.py) | 隔离回归测试 | test | 是 |
 | [test_team_alias_symbol_normalization.py](../test_team_alias_symbol_normalization.py) | 隔离回归测试 | test | 是 |
 | [test_team_strength_temporal.py](../test_team_strength_temporal.py) | 隔离回归测试 | test | 否 |
 | [test_temporal_market_integrity.py](../test_temporal_market_integrity.py) | 隔离回归测试 | test | 是 |
+| [test_totals_experience.py](../test_totals_experience.py) | 隔离回归测试 | test | 是 |
 | [test_training_install_boundary.py](../test_training_install_boundary.py) | 隔离回归测试 | test | 否 |
+| [test_trial_destination_delivery.py](../test_trial_destination_delivery.py) | 隔离回归测试 | test | 是 |
+| [test_trial_optimization.py](../test_trial_optimization.py) | 隔离回归测试 | test | 是 |
+| [test_trial_review_learning.py](../test_trial_review_learning.py) | 隔离回归测试 | test | 是 |
 | [test_update_five_leagues_schedule_times.py](../test_update_five_leagues_schedule_times.py) | 隔离回归测试 | test | 是 |
 | [test_upset_tail_coverage.py](../test_upset_tail_coverage.py) | 隔离回归测试 | test | 是 |
 | [test_v2_capture_statistics.py](../test_v2_capture_statistics.py) | 隔离回归测试 | test | 否 |

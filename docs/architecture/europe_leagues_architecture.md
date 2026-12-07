@@ -2,10 +2,17 @@
 title: Europe Leagues 项目架构与模块划分
 owner: europe_leagues
 version: v2.8
-last_updated: 2026-10-18
+last_updated: 2026-11-05
 ---
 
 # Europe Leagues 项目架构与模块划分（技术分析）
+
+2026-11-05 当前源码入口、候选交付/生产资格与最近验证统一见
+[PROJECT_STATE_CURRENT](../../europe_leagues/docs/PROJECT_STATE_CURRENT.md)。
+JSON读改写与MEMORY文本共用事务锁；Harness业务阻断停止依赖阶段。
+14场固定SFC成员、无窗口刷新、专项Markdown/JSON与冻结投递约束见
+[FOURTEEN_MARKET_TRIAL](../../europe_leagues/docs/FOURTEEN_MARKET_TRIAL.md)。
+下文保留模块演进背景，不将历史影子或研究描述作为当前模型资格。
 
 > 当前运行链、三盘质量门、联赛 v2 画像与 2026-27 严格验证以
 > [`europe_leagues/docs/PREDICTION_FLOW_CURRENT.md`](../../europe_leagues/docs/PREDICTION_FLOW_CURRENT.md)

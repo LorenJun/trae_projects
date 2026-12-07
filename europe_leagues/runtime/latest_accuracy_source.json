@@ -1,7 +1,8 @@
 {
   "season": "2026-27",
   "status": "pending",
-  "reason": "重抓遇到澳客人工验证：97场完整、1场验证阻断、295场待抓，禁止回退旧数据",
-  "fetch_manifest": "refreshed_accuracy_2026-10-28/fetch_manifest.json",
+  "reason": "历史重抓恢复已实测，完整研究队列仍待补齐；当前v2真实赛前验收单独监测，计数以带日期的fetch_manifest为准",
+  "fetch_manifest": "europe_leagues/.okooo-scraper/runtime/accuracy_recovery_20261110/fetch_manifest.json",
+  "previous_fetch_manifest": "refreshed_accuracy_2026-10-28/fetch_manifest.json",
   "legacy_directory_fallback": false
 }

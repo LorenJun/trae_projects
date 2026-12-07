@@ -1,7 +1,7 @@
 import json
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -57,12 +57,186 @@ class DummyResultManager:
         }
 
 
+class ResultSyncAdmissionTest(unittest.TestCase):
+    def test_blocked_prediction_is_not_registered(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            entry = register_prediction_result_sync(
+                temp_dir,
+                {
+                    "match_id": "123456",
+                    "prediction_blocked": True,
+                    "blocked_reason": "missing_full_real_market:大小球",
+                },
+            )
+            registry_path = (
+                Path(temp_dir)
+                / ".okooo-scraper"
+                / "runtime"
+                / "result_sync_registry.json"
+            )
+
+            self.assertEqual(entry, {})
+            self.assertFalse(registry_path.exists())
+
+
+class FrozenResultRecoveryTest(unittest.TestCase):
+    def test_orphan_publication_recovers_after_kickoff_without_json_rewrite(self):
+        from copy import deepcopy
+        from test_freeze_scoring import FreezeScoringTest
+        from domain.prematch_freeze import freeze_prematch
+        from domain.selection_decision import sha
+        from runtime.result_sync import recover_frozen_result_sync, _load_registry
+        fixture = FreezeScoringTest()
+        fixture.setUp()
+        self.addCleanup(fixture.doCleanups)
+        match = deepcopy(fixture.record["match"])
+        match["match_id"] = "la_liga_20261108_A_B"
+        match["kickoff"] = fixture.kickoff
+        with patch("runtime.result_sync._save_registry", side_effect=OSError("disk unavailable")):
+            path = freeze_prematch(fixture.base, match, "ok", "", fixture.source,
+                                  fixture.kickoff-timedelta(minutes=58))
+        original = path.read_bytes()
+        damaged = json.loads(original)
+        damaged["match"]["match_id"] = "la_liga_20261108_rejected_B"
+        damaged["decision"]["match"] = deepcopy(damaged["match"])
+        damaged["decision_sha256"] = sha(damaged["decision"])
+        damaged["snapshot_sha256"] = "tampered"
+        rejected = path.parent/"rejected.json"
+        rejected.write_text(json.dumps(damaged))
+        rejected_bytes = rejected.read_bytes()
+        fixture.now = fixture.kickoff+timedelta(days=1)
+        report = recover_frozen_result_sync(fixture.base)
+        self.assertEqual(report["registered"], [match["match_id"]])
+        self.assertIn(str(rejected.resolve()), [str(Path(p).resolve()) for p in report["rejected"]])
+        self.assertEqual(report["errors"], [])
+        self.assertEqual(path.read_bytes(), original)
+        self.assertEqual(rejected.read_bytes(), rejected_bytes)
+        self.assertEqual(list(_load_registry(fixture.base)), [match["match_id"]])
+        self.assertEqual(recover_frozen_result_sync(fixture.base)["registered"], [])
+        from runtime.result_sync import _resolve_frozen_native_result
+        league = fixture.base/"la_liga"
+        league.mkdir()
+        teams = league/"teams_2026-27.md"
+        teams.write_text("| 2026-11-08 | 22:00 | A | 0-1 | B | |\n")
+        entry = _load_registry(fixture.base)[match["match_id"]]
+        fact = fixture.fact | {"score_period": "normaltime"}
+        with patch("domain.freeze_scoring.resolve_result", return_value=({"record_id": "raw"}, fact)) as resolve:
+            admitted = _resolve_frozen_native_result(fixture.base, entry, now=fixture.now)
+        resolve.assert_called_once()
+        self.assertEqual((admitted["home_score"], admitted["away_score"]), (0, 1))
+        for resolved in (None, ({"record_id": "raw"}, fixture.fact),
+                         ({"record_id": "raw"}, fact | {"score": {"home": 1, "away": 0}})):
+            with self.subTest(result=resolved), \
+                    patch("domain.freeze_scoring.resolve_result", return_value=resolved) as resolve:
+                self.assertIsNone(_resolve_frozen_native_result(fixture.base, entry, now=fixture.now))
+            resolve.assert_called_once()
+
+
 class DummyExistingResultManager(DummyResultManager):
     def load_results(self):
         return [{"match_id": "premier_league_20260510_西汉姆联_阿森纳"}]
 
 
 class ResultSyncTest(unittest.TestCase):
+    def test_completed_teams_score_without_native_proof_stays_pending(self):
+        path = self.base_dir/".okooo-scraper/runtime/result_sync_registry.json"
+        registry = json.loads(path.read_text())
+        for entry in registry.values():
+            entry["result_only"] = True
+        path.write_text(json.dumps(registry))
+        teams = self.base_dir/"premier_league/teams_2025-26.md"
+        teams.write_text(teams.read_text().replace("| - |", "| 2-1 |").replace("进行中；", ""))
+        with patch("result_manager.ResultManager", DummyResultManager), \
+                patch("runtime.result_sync._resolve_frozen_native_result", return_value=None) as native, \
+                patch("runtime.result_sync._fetch_match_by_match_id") as fetch, \
+                patch("runtime.result_sync._fetch_finished_matches") as day:
+            report = sync_due_prediction_results(self.base_dir, now=datetime(2026, 5, 11, 6))
+        native.assert_called_once()
+        self.assertEqual(report["updated_count"], 0)
+        self.assertEqual(report["pending_count"], 1)
+        self.assertEqual(DummyResultManager.saved_calls, [])
+        self.assertEqual(next(iter(json.loads(path.read_text()).values()))["last_error"],
+                         "verified_native_normaltime_result_pending")
+        fetch.assert_not_called()
+        day.assert_not_called()
+
+    def test_default_paths_and_refresh_clock_are_used_only_without_explicit_now(self):
+        from runtime.paths import get_default_paths
+        path = self.base_dir/".okooo-scraper/runtime/result_sync_registry.json"
+        registry = json.loads(path.read_text())
+        target = {"id": "fotmob:123", "league": "premier_league", "season": "2026",
+                  "kickoff": "2026-05-10T23:30:00+08:00", "home_id": "10", "away_id": "20"}
+        for entry in registry.values():
+            entry.update(result_only=True, native_result_target=target)
+        before = datetime(2026, 5, 11, 6)
+        after = before+timedelta(minutes=5)
+        owner = self
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return owner.clock_time
+        def captured(*args):
+            owner.clock_time = after
+        native_result = {"league_code": "premier_league", "date": "2026-05-10",
+                         "home_score": 2, "away_score": 1,
+                         "result_evidence": {"score_period": "normaltime", "result_reference": "checked"}}
+        for explicit in (None, before):
+            path.write_text(json.dumps(registry))
+            self.clock_time = before
+            with self.subTest(now=explicit), \
+                    patch("runtime.result_sync.get_default_paths", return_value=get_default_paths(self.base_dir)), \
+                    patch("runtime.result_sync.datetime", Clock), \
+                    patch("result_manager.ResultManager", DummyResultManager), \
+                    patch("domain.prematch_information.capture_results", side_effect=captured) as capture, \
+                    patch("runtime.result_sync._resolve_frozen_native_result", return_value=native_result) as native:
+                report = sync_due_prediction_results(now=explicit)
+            expected = after if explicit is None else before
+            self.assertEqual(report["checked_at"], expected.isoformat())
+            capture.assert_called_once_with(self.base_dir.resolve(), [{"payload": {"target": target}}])
+            self.assertEqual(native.call_args.args[0], self.base_dir.resolve())
+            self.assertEqual(native.call_args.kwargs["now"], expected)
+            self.assertEqual(report["updated_count"], 1)
+            self.assertEqual(DummyResultManager.saved_calls[-1]["home_score"], 2)
+
+    def test_result_only_queue_keeps_unproven_scores_pending_without_legacy_fetch(self):
+        path = self.base_dir/".okooo-scraper/runtime/result_sync_registry.json"
+        registry = json.loads(path.read_text())
+        for entry in registry.values():
+            entry["result_only"] = True
+        path.write_text(json.dumps(registry))
+        DummyResultManager.reset()
+        with patch("result_manager.ResultManager", DummyResultManager), \
+                patch("runtime.result_sync._fetch_match_by_match_id") as fetch, \
+                patch("runtime.result_sync._fetch_finished_matches") as day:
+            report = sync_due_prediction_results(self.base_dir, now=datetime(2026, 5, 11, 6),
+                                                 match_ids=set(registry))
+        self.assertEqual(report["updated_count"], 0)
+        self.assertEqual(report["pending_count"], 1)
+        self.assertEqual(DummyResultManager.saved_calls, [])
+        fetch.assert_not_called()
+        day.assert_not_called()
+
+    def test_verified_native_result_precedes_legacy_network_lookup(self):
+        path = self.base_dir/".okooo-scraper/runtime/result_sync_registry.json"
+        registry = json.loads(path.read_text())
+        for entry in registry.values():
+            entry["result_only"] = True
+        path.write_text(json.dumps(registry))
+        DummyResultManager.reset()
+        native = {"league_code": "premier_league", "date": "2026-05-10",
+                  "home_score": 2, "away_score": 1,
+                  "result_evidence": {"score_period": "normaltime", "result_reference": "checked"}}
+        with patch("result_manager.ResultManager", DummyResultManager), \
+                patch("runtime.result_sync._resolve_frozen_native_result", return_value=native), \
+                patch("runtime.result_sync._fetch_match_by_match_id") as fetch:
+            report = sync_due_prediction_results(self.base_dir, now=datetime(2026, 5, 11, 6),
+                                                 match_ids=set(registry))
+        self.assertEqual(report["updated_count"], 1)
+        self.assertEqual(DummyResultManager.saved_calls[0]["home_score"], 2)
+        current = json.loads(path.read_text())
+        self.assertEqual(next(iter(current.values()))["result_evidence"], native["result_evidence"])
+        fetch.assert_not_called()
+
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
         self.base_dir = Path(self.temp_dir.name)
@@ -594,6 +768,57 @@ class ResultSyncTest(unittest.TestCase):
         entry = registry["premier_league_20260510_西汉姆联_阿森纳"]
         self.assertEqual(entry["match_date"], "2026-05-10")
         self.assertEqual(entry["match_time"], "23:30")
+
+    def test_refresh_invalidates_completed_result_when_match_id_is_postponed(self):
+        teams_file = self.base_dir / "premier_league" / "teams_2025-26.md"
+        teams_file.write_text(
+            "\n".join(
+                [
+                    "### 第36轮",
+                    "| 日期 | 时间 | 主队 | 比分 | 客队 | 备注 |",
+                    "|-----|------|-----|------|-----|------|",
+                    "| 2026-06-20 | 20:00 | 西汉姆联 | - | 阿森纳 | "
+                    "未开赛 MatchID:1326947；延期改期：2026-05-10→2026-06-20 |",
+                ]
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        registry_path = (
+            self.base_dir / ".okooo-scraper" / "runtime"
+            / "result_sync_registry.json"
+        )
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        entry = registry["premier_league_20260510_西汉姆联_阿森纳"]
+        entry.update(
+            external_match_id="1326947",
+            status="completed",
+            actual_score="0-0",
+            actual_winner="draw",
+            result_synced_at="2026-05-11T12:00:00",
+        )
+        registry_path.write_text(
+            json.dumps(registry, ensure_ascii=False, indent=2),
+            encoding="utf-8",
+        )
+
+        result = sync_due_prediction_results(
+            str(self.base_dir), now=datetime(2026, 5, 12), limit=20
+        )
+
+        self.assertEqual(result["due_count"], 0)
+        repaired = json.loads(registry_path.read_text(encoding="utf-8"))[
+            "premier_league_20260510_西汉姆联_阿森纳"
+        ]
+        self.assertEqual(repaired["status"], "pending")
+        self.assertEqual(repaired["match_date"], "2026-06-20")
+        self.assertEqual(repaired["match_time"], "20:00")
+        self.assertEqual(repaired["actual_score"], "")
+        self.assertEqual(repaired["actual_winner"], "")
+        self.assertEqual(repaired["result_synced_at"], "")
+        self.assertEqual(
+            repaired["last_error"], "result_invalidated_by_teams_sot"
+        )
 
     def test_merge_registry_entry_prefers_later_schedule_source(self):
         primary = {

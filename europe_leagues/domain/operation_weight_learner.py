@@ -16,7 +16,6 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import math
@@ -385,15 +384,17 @@ def refresh_operation_weights(paths: Any, *, max_age_days: int = 30,
                               league_code: str = '', before_date: Optional[str] = None) -> Dict[str, Any]:
     """Return fresh learned weights, rebuilding them atomically when missing or expired."""
     output_path = Path(paths.runtime_file('operation_weights.json'))
-    archive_path = Path(paths.runtime_file('prediction_archive.json'))
     max_age_seconds = max(1, int(max_age_days)) * 86400
-    from storage.frozen_inputs import read_bytes, snapshot_state
-    archive_bytes = read_bytes(archive_path) if archive_path.exists() else b'{}'
-    archive_hash = hashlib.sha256(archive_bytes).hexdigest()
-    scope = {'league_code': league_code, 'before_date': before_date, 'archive_hash': archive_hash}
+    from storage.frozen_inputs import snapshot_state
     if snapshot_state() is not None:
         frozen = safe_read_json(output_path, {})
         return frozen if isinstance(frozen, dict) else {}
+    from storage.archive import archive_source_bytes
+    archive_bytes = archive_source_bytes(
+        getattr(paths, "base_dir", None), archive_path=paths.runtime_file("prediction_archive.json")
+    )
+    archive_hash = hashlib.sha256(archive_bytes).hexdigest()
+    scope = {'league_code': league_code, 'before_date': before_date, 'archive_hash': archive_hash}
 
     def _fresh_payload() -> Optional[Dict[str, Any]]:
         if not output_path.exists():
@@ -419,35 +420,31 @@ def refresh_operation_weights(paths: Any, *, max_age_days: int = 30,
         return cached
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = output_path.with_suffix(output_path.suffix + '.lock')
-    with lock_path.open('a+', encoding='utf-8') as lock_file:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+    from storage._jsonio import json_transaction
+    with json_transaction(output_path):
+        cached = _fresh_payload()
+        if cached is not None:
+            return cached
+
         try:
-            cached = _fresh_payload()
-            if cached is not None:
-                return cached
+            archive = json.loads(archive_bytes)
+        except (ValueError, UnicodeDecodeError):
+            return {}
+        if not isinstance(archive, dict) or not archive:
+            return {}
 
-            try:
-                archive = json.loads(archive_bytes)
-            except (ValueError, UnicodeDecodeError):
-                return {}
-            if not isinstance(archive, dict) or not archive:
-                return {}
+        from domain.odds import parse_handicap_value
 
-            from domain.odds import parse_handicap_value
-
-            learner = OperationWeightLearner()
-            payload = learner.learn_from_archive(
-                archive, parse_handicap_value, league_code=league_code, before_date=before_date)
-            payload['ou_axis'] = learner.learn_ou_from_archive(
-                archive, league_code=league_code, before_date=before_date)
-            payload['updated_at'] = datetime.now().isoformat()
-            payload['feature_schema_version'] = FEATURE_SCHEMA_VERSION
-            payload['scope'] = scope
-            atomic_write_json(output_path, payload)
-            return payload
-        finally:
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+        learner = OperationWeightLearner()
+        payload = learner.learn_from_archive(
+            archive, parse_handicap_value, league_code=league_code, before_date=before_date)
+        payload['ou_axis'] = learner.learn_ou_from_archive(
+            archive, league_code=league_code, before_date=before_date)
+        payload['updated_at'] = datetime.now().isoformat()
+        payload['feature_schema_version'] = FEATURE_SCHEMA_VERSION
+        payload['scope'] = scope
+        atomic_write_json(output_path, payload)
+        return payload
 
 
 def _parse_score(text: Any) -> Optional[Tuple[int, int]]:

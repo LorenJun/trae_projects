@@ -13,9 +13,53 @@ class _DummyEwmaLearning:
 
 
 class LiveRefreshServiceTest(unittest.TestCase):
+    def test_capture_timeout_command_identity_flag_does_not_stop_shared_budget(self):
+        import subprocess
+        from datetime import datetime, timedelta, timezone
+        from storage.market_repair_budget import MarketRepairBudget
+        from domain.prematch_pilot import run_market_pilot
+        now = datetime.now(timezone.utc)
+        budget = MarketRepairBudget(self.root.name, {"kickoff": (now+timedelta(hours=2)).isoformat()})
+        realtime = self.service.build_realtime("123", "local-chrome", False)
+        with patch("domain.live.build_okooo_driver_chain", return_value=["local-chrome"]), patch(
+                "domain.live.describe_unavailable_okooo_drivers", return_value=[]), patch(
+                "domain.live.refresh_okooo_snapshot",
+                side_effect=subprocess.TimeoutExpired(["snapshot", "--strict-identity"], 240)) as fetch:
+            result = self.service.refresh_live_snapshot(
+                league_code="serie_a", home_team="Home", away_team="Away",
+                match_date="2099-11-07", current_odds={}, realtime=realtime,
+                force_refresh_odds=True, okooo_driver="local-chrome", okooo_headed=False,
+                match_time="22:00", match_id="123", repair_budget=budget)
+        self.assertTrue(realtime["okooo"]["retryable"])
+        self.assertEqual(realtime["okooo"]["refresh_status"], "capture_timeout")
+        self.assertEqual(budget.state()["stop"], "")
+        self.assertEqual(budget.state()["refreshes"], 1)
+        _, pilot = run_market_pilot(self.root.name, result, realtime,
+            kickoff=budget.state()["kickoff"], budget=budget)
+        self.assertEqual(pilot["status"], "pilot_initial_refresh_failed")
+        self.assertEqual(budget.state()["stop"], "")
+        fetch.assert_called_once()
+
+    def test_snapshot_collision_returns_bytes_for_actual_fresh_payload(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from okooo_live_snapshot import _normalize_snapshot_file, _canonical_snapshot_path
+        with TemporaryDirectory() as root:
+            fresh = Path(root) / "12345.json"
+            fresh.write_text(json.dumps({"match_id": "12345"}))
+            canonical = Path(_canonical_snapshot_path(str(fresh), "Home", "Away"))
+            canonical.write_text(json.dumps({"match_id": "111"}))
+            returned = _normalize_snapshot_file(str(fresh), home_team="Home", away_team="Away")
+            self.assertEqual(json.loads(Path(returned).read_text())["match_id"], "12345")
+            self.assertEqual(json.loads(canonical.read_text())["match_id"], "111")
+
     def setUp(self):
+        from tempfile import TemporaryDirectory
+        self.root = TemporaryDirectory()
+        self.addCleanup(self.root.cleanup)
         self.service = LiveRefreshService(
-            base_dir="/tmp",
+            base_dir=self.root.name,
             league_config={"premier_league": {"name": "英超"}},
             team_ewma_learning=_DummyEwmaLearning(),
         )
@@ -319,7 +363,7 @@ class LiveRefreshServiceTest(unittest.TestCase):
             "match_id": "1300083",
             "home_team": "门兴格拉德巴赫",
             "away_team": "霍芬海姆",
-            "match_date": "2026-05-17",
+            "match_date": "2099-05-17",
             "大小球": {"found": True, "final": {"line": 3.5}},
         }
 
@@ -332,13 +376,13 @@ class LiveRefreshServiceTest(unittest.TestCase):
                 home_team="门兴格拉德巴赫",
                 away_team="霍芬海姆",
                 league_code="bundesliga",
-                match_date="2026-05-17",
+                match_date="2099-05-17",
                 current_odds={},
                 match_id="1300078",
                 force_refresh_odds=True,
                 okooo_driver="local-chrome",
                 okooo_headed=False,
-                match_time="",
+                match_time="22:00",
                 analysis_context={},
             )
 
@@ -355,7 +399,7 @@ class LiveRefreshServiceTest(unittest.TestCase):
                 home_team="比利时",
                 away_team="突尼斯",
                 league_code="friendly",
-                match_date="2026-06-06",
+                match_date="2099-06-06",
                 current_odds={},
                 match_id="",
                 force_refresh_odds=True,
@@ -366,7 +410,7 @@ class LiveRefreshServiceTest(unittest.TestCase):
             )
 
         self.assertEqual(mock_refresh.call_args.kwargs["league_name_override"], "友谊赛")
-        self.assertEqual(mock_totals.call_args.kwargs["league_name_override"], "友谊赛")
+        mock_totals.assert_not_called()
 
     def test_refresh_report_match_odds_uses_driver_chain_instead_of_hardcoded_local_chrome(self):
         payload = {

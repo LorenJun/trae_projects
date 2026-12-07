@@ -1,6 +1,9 @@
 # 意甲全赛季市场模型（318 场有效样本版）
 
-> **历史研究基线**：本文保留 2025-26 全季盘口分桶证据。2026-27 当前 live 使用
+> 当前候选的独立模型与经验联合交付见[自动交付契约](LEAGUE_TOTALS_RUNTIME.md)；
+> 下文“正式O/U中性”及回放数值仅描述当时通用基础链，当前候选含意甲大小球经验。
+>
+> **历史研究基线**：本文保留 2025-26 全季盘口分桶证据。当时2026-27基础链使用
 > `serie_a_tactical_away_shape_v2`，比分 tail/coverage/preserve 已进入专属 strategy，
 > 正式 O/U 保持中性。严格回放 49 场：1X2 `61.22%`、Top3 `40.82%`、ECE
 > `0.088231`。现行链路见 [`PREDICTION_FLOW_CURRENT.md`](./PREDICTION_FLOW_CURRENT.md)。

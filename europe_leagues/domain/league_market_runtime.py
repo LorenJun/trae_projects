@@ -9,6 +9,7 @@ from pathlib import Path
 
 import numpy as np
 from requests import RequestException
+from runtime.prediction_progress import stage
 
 from domain.prediction_evidence import BEIJING, parse_time
 from storage.revisions import RevisionRepository, digest
@@ -242,7 +243,8 @@ def build_features(target, facts, snapshot, models, package):
     feature.update(league=target["league"], arms={"market_power": feature["market_prior"]})
     helper = helper_module(package)
     context = helper.state_context(target, history)
-    m = helper.market_context({"market_snapshot": snapshot, "kickoff": target["kickoff"],
+    adapted = company_line_snapshot(snapshot, package)
+    m = helper.market_context({"market_snapshot": adapted, "kickoff": target["kickoff"],
                                "market_binding": {}})
     previous = {}
     for side in ("home", "away"):
@@ -269,6 +271,29 @@ def build_features(target, facts, snapshot, models, package):
                          "state": context, "market_review_snapshot": m,
                          "new_evidence": expanded["new_evidence"],
                          "rolling_evidence": expanded["rolling_evidence"]}
+
+
+def company_line_snapshot(snapshot, package):
+    """Version the live field adapter; immutable legacy packages keep their original features."""
+    version = package.get("company_line_adapter")
+    if version is None:
+        return snapshot
+    if version != "native_company_line_v1":
+        raise ValueError("unsupported_company_line_adapter")
+    from domain.odds import parse_handicap_value
+    adapted = copy.deepcopy(snapshot)
+    for row in (adapted.get("亚值") or {}).get("companies") or []:
+        for key in ("initial", "final"):
+            quote = row.get(key) or {}
+            native = parse_handicap_value(quote.get("line"))
+            existing = next((value for value in (
+                parse_handicap_value(quote.get("handicap_value")),
+                parse_handicap_value(quote.get("handicap_text"))) if value is not None), None)
+            if native is not None:
+                if existing is not None and abs(existing-native) > 1e-9:
+                    raise ValueError("asian_company_line_alias_conflict")
+                quote["handicap_value"] = native
+    return adapted
 
 
 def calculate(base_dir, package, identity, source, snapshot, clock):
@@ -327,6 +352,7 @@ def prediction_result(base_dir, linked, identity, *, league, match_date, current
               "current_odds": current_odds, "realtime": realtime,
               "prediction": {}, "probabilities": {}, "execution_selected": True}
     try:
+        stage("candidate_route_check", league=league)
         package = resolve_route(base_dir, linked, league, clock)
         result.update(trained_model_name="fixed_league_market_143",
                       trained_model_status="candidate_selected",
@@ -336,7 +362,9 @@ def prediction_result(base_dir, linked, identity, *, league, match_date, current
         if not realtime.get("okooo", {}).get("refreshed"):
             raise ValueError("league_market_latest_snapshot_refresh_required")
         season = match_date.split("-")[0]
+        stage("fotmob_history_start", league=league)
         source = refresh_history(base_dir, league, season)
+        stage("fotmob_history_complete", league=league)
         clock = datetime.now(BEIJING).isoformat()
         calculated = calculate(base_dir, package, identity, source, current_odds, clock)
         inputs = {"route": linked, "identity": identity, "source": source,
@@ -354,9 +382,13 @@ def prediction_result(base_dir, linked, identity, *, league, match_date, current
     except (ValueError, KeyError, TypeError, OSError, RequestException) as exc:
         result.update(candidate_execution_status="blocked", candidate_execution_error=str(exc),
                       blocked_reason="league_market_candidate_execution_blocked")
+        failure = getattr(exc, "fotmob_refresh_failure", None)
+        if isinstance(failure, dict):
+            result["candidate_execution_failure"] = failure
         repository.append("league_market_execution_failure", league+":"+str(
             (current_odds or {}).get("match_id", "")), {
                 "route": linked, "identity": identity, "as_of": clock,
                 "error": str(exc), "realtime": realtime, "snapshot": current_odds,
+                "source_failure": failure,
                 "retry_performed": False, "production_qualified": False})
     return result

@@ -11,6 +11,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List
 from urllib.error import URLError
+from runtime.code_version import require_current_code
+from urllib.error import URLError
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
@@ -307,12 +309,19 @@ def _score_summary(result: Dict[str, Any]) -> str:
             text = str(item or "").strip()
             if text:
                 scores.append(text)
-    return " > ".join(scores) if scores else "-"
+    from feishu_prediction_layout import compact_score_protection, compact_score_text
+    protection = compact_score_protection(result)
+    summary = " > ".join(scores) if scores else "-"
+    from domain.lightweight_score_projection import SCORE_SCHEMAS
+    if result.get("score_probability_semantics") in SCORE_SCHEMAS:
+        summary = compact_score_text(result)
+    return summary + ("；" + protection if protection else "")
 
 
 def _ou_summary(result: Dict[str, Any]) -> str:
+    from domain.totals_settlement import totals_pick
     over_under = result.get("over_under") if isinstance(result.get("over_under"), dict) else {}
-    if over_under.get("ou_neutral") or over_under.get("stakes_neutral"):
+    if over_under.get("available") and totals_pick(over_under) is None:
         line = over_under.get("line")
         line_label = f"{float(line):g}" if isinstance(line, (int, float)) else "?"
         tag = "不下注" if over_under.get("neutral_reason") == "ou_neutral_policy" else (
@@ -323,10 +332,12 @@ def _ou_summary(result: Dict[str, Any]) -> str:
         line_label = f"{float(line):g}" if isinstance(line, (int, float)) else "?"
         over = float(over_under.get("over") or 0.0)
         under = float(over_under.get("under") or 0.0)
-        direction = "大球" if over > under else "小球"
-        confidence = max(over, under)
+        direction = "大球" if totals_pick(over_under)["side"] == "大" else "小球"
+        confidence = over if direction == "大球" else under
         if over_under.get("probability_semantics") == "price_implied_weight":
             return f"{direction} {line_label} (盘口权重 {confidence:.1%}，非赢盘概率)"
+        if over_under.get("probability_semantics") == "review_adjusted_stake_weight":
+            return f"{direction} {line_label} (复盘候选权重 {confidence:.1%}，非赢盘概率)"
         return f"{direction} {line_label} ({confidence:.1%})"
     reason = str(over_under.get("reason") or "").strip()
     return f"待补真实盘口({reason})" if reason else "-"
@@ -336,12 +347,24 @@ def _note_summary(result: Dict[str, Any]) -> str:
     if result.get("prediction_blocked"):
         reason = str(result.get("blocked_reason") or "missing_real_market_line").strip()
         return f"预测阻断: {reason}"
+    review = result.get("review_learning") or {}
+    review_note = ""
+    if review.get("applied"):
+        draw = float(review.get("actual_draw_shift") or 0) * 100
+        over = float(review.get("actual_over_weight_shift") or 0) * 100
+        home = float(review.get("actual_home_shift") or 0) * 100
+        pace = float((review.get("calibration") or {}).get("pace_mixture") or 0)
+        protection = ("补防平；" if draw > 0 else "") + (
+            "加强小比分保护" if over < 0 else "加强大比分保护" if over > 0 else "")
+        review_note = (f"前日复盘候选：主胜{home:+.2f}点/平局{draw:+.2f}点/"
+                       f"大球权重{over:+.2f}点；比分节奏混合{pace:.2%}；"
+                       f"{protection}；待验证。 ")
     alert = result.get("important_upset_alert") if isinstance(result.get("important_upset_alert"), dict) else build_important_upset_alert(result)
     if alert.get("available"):
         display = alert.get("display") if isinstance(alert.get("display"), dict) else {}
         note = str(display.get("note") or "").strip()
         if note:
-            return note
+            return review_note + note
     risk = result.get("upset_potential") if isinstance(result.get("upset_potential"), dict) else {}
     factors = [str(item).strip() for item in (risk.get("factors") or []) if str(item).strip()]
     euro_similarity = result.get("euro_upset_similarity")
@@ -353,9 +376,9 @@ def _note_summary(result: Dict[str, Any]) -> str:
         notes.append(f"欧赔相似盘: {euro_hint}")
     notes.extend(factors[:2])
     if notes:
-        return " / ".join(notes[:3]).replace("|", "/")
+        return review_note + " / ".join(notes[:3]).replace("|", "/")
     explanation = str(result.get("retrieved_memory_explanation") or "").strip()
-    return explanation.replace("|", "/") if explanation else "-"
+    return review_note + explanation.replace("|", "/") if explanation else review_note or "-"
 
 
 def _prediction_label(result: Dict[str, Any]) -> str:
@@ -386,10 +409,11 @@ def _final_probabilities(result: Dict[str, Any]) -> Dict[str, float]:
 
 
 def _ou_detail(result: Dict[str, Any]) -> Dict[str, Any]:
+    from domain.totals_settlement import totals_pick
     over_under = result.get("over_under") if isinstance(result.get("over_under"), dict) else {}
     if not over_under.get("available"):
         return {"available": False, "direction": "缺失", "line": None, "confidence": 0.0}
-    if over_under.get("ou_neutral") or over_under.get("stakes_neutral"):
+    if totals_pick(over_under) is None:
         return {
             "available": True,
             "neutral": True,
@@ -402,9 +426,9 @@ def _ou_detail(result: Dict[str, Any]) -> Dict[str, Any]:
     return {
         "available": True,
         "neutral": False,
-        "direction": "大球" if over > under else "小球",
+        "direction": "大球" if totals_pick(over_under)["side"] == "大" else "小球",
         "line": over_under.get("line"),
-        "confidence": max(over, under),
+        "confidence": over if totals_pick(over_under)["side"] == "大" else under,
         "probability_semantics": over_under.get("probability_semantics"),
     }
 
@@ -442,7 +466,8 @@ def _upset_reassessment(row: Dict[str, Any]) -> Dict[str, Any]:
     if policy.get("available"):
         score = int(policy.get("risk_index") or 0)
         return {
-            "level": "高" if score >= 70 else "中高" if score >= 45 else "中" if score >= 34 else "低",
+            "level": "高" if score >= 70 else "中高" if score >= 45 else "中" if (
+                score >= 34 or policy.get("forbid_single")) else "低",
             "score": score,
             "basic": _basic_surface_label(
                 str(row.get("prediction") or ""),
@@ -687,6 +712,16 @@ def _render_detailed_analysis(report: Dict[str, Any]) -> str:
                 + "\n".join("- " + line for line in comparison))
     if paired_sections:
         lines.extend(["", "#### 对子赔率自动对比", "", "\n\n".join(paired_sections)])
+    from domain.favorite_anomaly import display_lines
+    anomaly_sections = []
+    for item in predictions:
+        diagnostics = display_lines(item.get("result") or {})
+        if diagnostics:
+            anomaly_sections.append(f"第{item.get('slot')}场 {item.get('home_team')}—"
+                                    f"{item.get('away_team')}：\n\n"
+                                    + "\n".join("- " + line for line in diagnostics))
+    if anomaly_sections:
+        lines.extend(["", "#### 热门赢球与赢盘数据检测", "", "\n\n".join(anomaly_sections)])
 
     lines.extend(
         [
@@ -777,6 +812,21 @@ def _render_pool_portfolios(report: Dict[str, Any]) -> str:
     renjiu = portfolios.get("renjiu") if isinstance(portfolios.get("renjiu"), dict) else {}
     fourteen = portfolios.get("fourteen") if isinstance(portfolios.get("fourteen"), dict) else {}
     lines = ["### 组合风控方案", ""]
+    trial = portfolios.get("trial_renjiu") or {}
+    if trial and not trial.get("plans") and trial.get("reason"):
+        lines.append(f"- 任9候选档未生成：{trial['reason']}。")
+    for plan in trial.get("plans", []):
+        if not plan.get("available"):
+            lines.append(f"- 任9候选{plan['budget']}元档不可生成：{plan['reason']}。")
+            continue
+        lines.extend([
+            f"- 任9候选{plan['budget']}元档：{plan['lines']}注/{plan['cost']}元，"
+            f"联合组合覆盖率{plan['joint_combination_coverage']:.2%}。",
+            f"- {plan['coverage_note']}",
+            "- 指定联合情景：" + "；".join(
+                f"{s['assignments']}覆盖{s['covered_lines']}注（最低{s['minimum']}）"
+                for s in plan["scenario_coverage"] if s["kind"] == "joint"),
+            "", "```text", *plan["tickets"], "```", ""])
     if renjiu.get("available"):
         lines.extend(
             [
@@ -1036,6 +1086,7 @@ def load_issue_matches(
         "match_count": len(matches),
         "matches": matches,
         "warnings": sfc.get("warnings", []),
+        "source_access": sfc.get("source_access", {}),
     }
 
 
@@ -1082,6 +1133,7 @@ def analyze_issue(
     error_count = 0
 
     for match in issue_payload["matches"]:
+        require_current_code("fourteen:before_match")
         mode_info = _resolve_mode(match["league_name"])
         match_id = str(match.get("match_id") or "").strip()
         try:
@@ -1183,6 +1235,7 @@ def analyze_issue(
         "issue": issue_payload["issue"],
         "notice_url": issue_payload.get("notice_url", ""),
         "source": issue_payload.get("source", source),
+        "source_access": issue_payload.get("source_access", {}),
         "warnings": issue_payload.get("warnings", []),
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "match_count": len(issue_payload["matches"]),

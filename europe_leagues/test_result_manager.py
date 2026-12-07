@@ -1801,6 +1801,139 @@ class ResultManagerArchiveTest(ResultManagerTest):
         self.assertEqual(entry["actual_score"], "2-1")
         self.assertEqual(entry["full_prediction"]["actual_winner"], "home")
 
+    def test_blocked_prediction_cannot_bypass_persistence_service(self):
+        with self.assertRaisesRegex(
+            ValueError, "blocked_prediction_must_not_be_archived"
+        ):
+            self.manager.save_prediction_from_enhanced(
+                {
+                    "match_id": "123456",
+                    "prediction_blocked": True,
+                    "status": "blocked_shadow_prediction",
+                },
+                "la_liga",
+            )
+
+    def test_runtime_only_result_conflict_is_rejected(self):
+        archive = self.manager.prediction_archive_store.load()
+        archive["123456"] = {
+            "match_id": "123456",
+            "external_match_id": "123456",
+            "league": "europa_league",
+            "home_team": "测试主队",
+            "away_team": "测试客队",
+            "match_date": "2026-05-11",
+            "storage_mode": "runtime_only",
+        }
+        self.manager.prediction_archive_store.save(archive)
+        prediction_ref = {"match_id": "123456", "external_match_id": "123456"}
+        with patch.object(
+            self.manager,
+            "_finalize_saved_result",
+            side_effect=lambda result, **_kwargs: result,
+        ):
+            first = self.manager.save_runtime_only_result(
+                prediction_ref, 2, 1, refresh_derivatives=False
+            )
+            with self.assertRaisesRegex(ValueError, "runtime_only_result_conflict"):
+                self.manager.save_runtime_only_result(
+                    prediction_ref, 3, 1, refresh_derivatives=False
+                )
+
+        self.assertEqual(first["actual_score"], "2-1")
+        self.assertEqual(
+            self.manager.prediction_archive_store.load()["123456"]["actual_score"],
+            "2-1",
+        )
+
+
+class ResultDerivativeRetryTest(unittest.TestCase):
+    def setUp(self):
+        from test_sot_runtime import SotRuntimeTest
+        from runtime.result_sync import pending_result_derivatives
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        fixture = SotRuntimeTest()
+        self.facade = fixture.primary(self.base)
+        self.facade.record_prediction_entry(fixture.prediction())
+        self.store = self.facade.store()
+        self.manager = ResultManager(self.base)
+        self.pending = lambda: pending_result_derivatives(self.base)
+        self.version = 0
+        self.write()
+        self.original = self.pending()[0]["event_id"]
+        self.stack = contextlib.ExitStack()
+        self.addCleanup(self.stack.close)
+        dependencies = {
+            "accuracy": patch.object(self.manager, "update_accuracy_stats", return_value={}),
+            "memory": patch("result_manager_ratings.sync_prediction_memory_samples", return_value={}),
+            "rag": patch("result_manager_ratings.sync_rag_index", return_value={}),
+            "review": patch("domain.review_learning.PredictionReviewLearningService.refresh_summary",
+                            return_value={}),
+            "paired": patch("scripts.refresh_paired_odds.refresh", return_value={}),
+            "elo": patch.object(self.manager, "_update_elo_ratings", return_value={"updated": True}),
+        }
+        self.mocks = {name: self.stack.enter_context(p) for name, p in dependencies.items()}
+
+    def write(self, away=0):
+        payload = {"match_id": "fixture-1", "league": "premier_league",
+                   "home_team": "fixture-1", "away_team": "Away", "actual_score": f"2-{away}"}
+        self.version = self.store.write_result(match_id="fixture-1", status="completed", home_score=2,
+            away_score=away, winner="home", source_name="isolated", payload=payload,
+            expected_previous_version=self.version)
+        return self.version
+
+    def test_each_rebuild_failure_retains_retry_event_until_success(self):
+        for name, dependency in self.mocks.items():
+            with self.subTest(dependency=name):
+                dependency.side_effect = OSError(f"{name} failed")
+                report = self.manager._refresh_result_derivatives()
+                self.assertEqual(report["status"], "retry")
+                events = self.pending()
+                self.assertEqual([e["event_id"] for e in events], [self.original])
+                self.assertEqual(events[0]["status"], "retry")
+                self.assertIn(f"{name} failed", events[0]["last_error"])
+                dependency.side_effect = None
+        report = self.manager._refresh_result_derivatives()
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(report["pending_event_count"], 0)
+        self.assertEqual(self.pending(), [])
+        self.mocks["elo"].assert_called_with(json.loads(self.store_result_payload()))
+
+    def store_result_payload(self):
+        connection = self.store.read_connection()
+        try:
+            return connection.execute("SELECT payload_json FROM result_versions "
+                "WHERE match_id='fixture-1' ORDER BY result_version DESC LIMIT 1").fetchone()[0]
+        finally:
+            connection.close()
+
+    def test_new_event_during_rebuild_survives_exact_acknowledgement(self):
+        self.mocks["accuracy"].side_effect = lambda: self.write(1)
+        report = self.manager._refresh_result_derivatives()
+        self.assertEqual(report["status"], "pending")
+        events = self.pending()
+        self.assertEqual(len(events), 1)
+        self.assertNotEqual(events[0]["event_id"], self.original)
+        self.assertEqual(events[0]["status"], "pending")
+        self.mocks["accuracy"].side_effect = None
+        report = self.manager._refresh_result_derivatives()
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(self.pending(), [])
+        self.mocks["elo"].assert_called_with(json.loads(self.store_result_payload()))
+
+    def test_no_due_sync_retries_committed_derivatives(self):
+        from runtime.result_sync import sync_due_prediction_results
+        self.mocks["memory"].side_effect = OSError("memory failed")
+        self.assertEqual(self.manager._refresh_result_derivatives()["status"], "retry")
+        self.mocks["memory"].side_effect = None
+        with patch("result_manager.ResultManager", return_value=self.manager) as factory:
+            report = sync_due_prediction_results(self.base)
+        factory.assert_called_once_with(self.base.resolve())
+        self.assertEqual(report["due_count"], 0)
+        self.assertEqual(self.pending(), [])
+
 
 class DataCollectorTest(unittest.TestCase):
     def test_degrades_to_mock_when_browser_use_missing(self):

@@ -12,6 +12,7 @@ import importlib.util
 import json
 import os
 import re
+import shlex
 import shutil
 import sys
 from datetime import datetime
@@ -23,6 +24,8 @@ EUROPE_LEAGUES_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(EUROPE_LEAGUES_ROOT)
 sys.path.insert(0, PROJECT_ROOT)
 sys.path.insert(0, EUROPE_LEAGUES_ROOT)
+
+from runtime.code_version import require_current_code, run_entrypoint
 
 from agent_runtime_registry import get_runtime_profile
 from collectors.okooo import DEFAULT_CHROME_PATH
@@ -36,6 +39,13 @@ from domain.constants import (
 )
 from domain.features import load_analysis_context_file
 from runtime.paths import current_season
+from app.memory_review import (
+    parse_winner_from_score as _parse_winner_from_score,
+    split_predicted_scores as _split_predicted_scores,
+    parse_over_under_pick as _parse_over_under_pick,
+    extract_prediction_memory_completed_entries as _extract_prediction_memory_completed_entries,
+    parse_memory_completed_entry as _parse_memory_completed_entry,
+)
 
 
 def print_header():
@@ -63,11 +73,12 @@ def emit_response(payload, as_json=False):
     print(json.dumps(payload, ensure_ascii=False, indent=2))
 
 
-def run_quietly(func):
-    """捕获 stdout/stderr，避免 JSON 输出被模块日志污染。"""
+def run_quietly(func, *, live_stderr=False):
+    """隔离 JSON stdout；长任务可以保留实时 stderr。"""
     stdout_buffer = io.StringIO()
     stderr_buffer = io.StringIO()
-    with contextlib.redirect_stdout(stdout_buffer), contextlib.redirect_stderr(stderr_buffer):
+    stderr_context = contextlib.nullcontext() if live_stderr else contextlib.redirect_stderr(stderr_buffer)
+    with contextlib.redirect_stdout(stdout_buffer), stderr_context:
         result = func()
     return result, stdout_buffer.getvalue(), stderr_buffer.getvalue()
 
@@ -180,6 +191,16 @@ def _finalize_predict_match_result(
 ) -> dict:
     if not isinstance(result, dict):
         return result
+    if (result.get("realtime") or {}).get("prematch_pilot"):
+        result.setdefault("prematch_pilot_market", result["realtime"]["prematch_pilot"])
+    if (prepared.get("analysis_context") or {}).get("prematch_pilot") is True:
+        result.setdefault("prematch_pilot_market", (result.get("realtime") or {}).get(
+            "prematch_pilot") or {"status": "not_executed"})
+        result.setdefault("prematch_pilot_risk", {
+            "status": "not_executed", "workload": "unknown",
+            "reason": "prediction_blocked" if result.get("prediction_blocked") else
+                      "requires_current_league_candidate_receipt",
+            "production_qualified": False})
     persist = bool(prepared.get("persist")) and not bool(result.get("prediction_blocked"))
     archive_only = bool(prepared.get("archive_only"))
     reference_only = bool(prepared.get("reference_only"))
@@ -243,6 +264,7 @@ FORMAL_COMMANDS = (
     "apply-reanalysis",
     "rag-replay-eval",
     "sync-pending-results-review",
+    "sync-trial-reviews",
     "build-season-master-review",
     "refresh-repo-docs",
     "purge-nonreal-data",
@@ -288,6 +310,7 @@ COMMAND_AGENT_ROLES = {
     "apply-reanalysis": ["result_tracker"],
     "rag-replay-eval": ["result_tracker"],
     "sync-pending-results-review": ["result_tracker"],
+    "sync-trial-reviews": ["result_tracker"],
     "build-season-master-review": ["result_tracker"],
     "refresh-repo-docs": ["result_tracker"],
     "purge-nonreal-data": ["result_tracker"],
@@ -355,161 +378,6 @@ def serialize_match_data(match):
     }
 
 
-def _parse_winner_from_score(score_text):
-    match = re.match(r"^\s*(\d+)\s*-\s*(\d+)\s*$", str(score_text or ""))
-    if not match:
-        return None
-    home_score = int(match.group(1))
-    away_score = int(match.group(2))
-    if home_score > away_score:
-        return "主胜"
-    if home_score < away_score:
-        return "客胜"
-    return "平局"
-
-
-def _split_predicted_scores(raw_text):
-    raw = str(raw_text or "").strip()
-    if not raw:
-        return []
-    parts = re.split(r"\s*>\s*|\s*/\s*", raw)
-    return [re.sub(r"\s+", "", item) for item in parts if item.strip()]
-
-
-def _parse_over_under_pick(raw_text):
-    raw = str(raw_text or "").strip()
-    if not raw:
-        return None
-    match = re.search(r"([大小])球?\s*([0-9.]+)", raw)
-    if not match:
-        return None
-    return {"side": match.group(1), "line": float(match.group(2))}
-
-
-def _extract_prediction_memory_completed_entries(memory_text):
-    start_marker = "<!-- prediction-memory:start -->"
-    end_marker = "<!-- prediction-memory:end -->"
-    start_index = memory_text.find(start_marker)
-    end_index = memory_text.find(end_marker)
-    if start_index == -1 or end_index == -1 or end_index <= start_index:
-        return []
-
-    block = memory_text[start_index:end_index]
-    lines = block.splitlines()
-    in_completed = False
-    entries = []
-    current = []
-
-    for line in lines:
-        stripped = line.strip()
-        if stripped == "#### 已完赛":
-            in_completed = True
-            current = []
-            continue
-        if not in_completed:
-            continue
-        if stripped.startswith("#### ") and stripped != "#### 已完赛":
-            break
-        if line.startswith("- ["):
-            if current:
-                entries.append("\n".join(current).rstrip())
-            current = [line]
-            continue
-        if current:
-            current.append(line)
-
-    if current:
-        entries.append("\n".join(current).rstrip())
-    return [item for item in entries if item.strip()]
-
-
-def _parse_memory_completed_entry(entry_text):
-    lines = [line.rstrip() for line in entry_text.splitlines() if line.strip()]
-    if not lines:
-        return None
-
-    headline = lines[0].strip()
-    pred_line = next((line.strip() for line in lines if "预测:" in line), "")
-    result_line = next((line.strip() for line in lines if "赛果:" in line), headline)
-    meta_line = next((line.strip() for line in lines if "记忆ID:" in line), "")
-
-    memory_key = ""
-    memory_key_match = re.match(r"- \[(?P<key>[^\]]+)\]", headline)
-    if memory_key_match:
-        memory_key = memory_key_match.group("key").strip()
-    memory_id_match = re.search(r"记忆ID:\s*(.+?)(?:\s*\|\s*更新时间:|$)", meta_line)
-    memory_id = memory_id_match.group(1).strip() if memory_id_match else ""
-
-    after_bracket = headline.split("] ", 1)[1] if "] " in headline else headline.lstrip("- ").strip()
-    headline_tokens = after_bracket.split()
-    match_date = headline_tokens[0] if headline_tokens and re.match(r"\d{4}-\d{2}-\d{2}", headline_tokens[0]) else ""
-    if " vs " in after_bracket:
-        left, right = after_bracket.split(" vs ", 1)
-        away_team = re.split(r"\s+\|", right, maxsplit=1)[0].strip()
-        left_tokens = left.split()
-        home_team = " ".join(left_tokens[2:]).strip() if len(left_tokens) >= 3 else left.strip()
-    else:
-        home_team = ""
-        away_team = ""
-
-    predicted_winner_match = re.search(r"预测:\s*(主胜|客胜|平局)", pred_line)
-    predicted_winner = predicted_winner_match.group(1) if predicted_winner_match else None
-    confidence_match = re.search(r"预测:\s*(?:主胜|客胜|平局)\s*\(([\d.]+)%\)", pred_line)
-    confidence_pct = float(confidence_match.group(1)) if confidence_match else None
-
-    score_match = re.search(r"比分:\s*([^|；]+)", pred_line)
-    predicted_scores = _split_predicted_scores(score_match.group(1) if score_match else "")
-
-    ou_match = re.search(r"大小球:\s*([^|；]+)", pred_line)
-    predicted_ou = _parse_over_under_pick(ou_match.group(1) if ou_match else "")
-
-    actual_result_match = re.search(r"赛果:\s*(主胜|客胜|平局)\s+(\d+\s*-\s*\d+)", result_line)
-    actual_winner = None
-    actual_score = ""
-    if actual_result_match:
-        actual_winner = actual_result_match.group(1)
-        actual_score = re.sub(r"\s+", "", actual_result_match.group(2))
-
-    if not actual_winner and actual_score:
-        actual_winner = _parse_winner_from_score(actual_score)
-
-    win_hit = bool(predicted_winner and actual_winner and predicted_winner == actual_winner)
-    score_hit = bool(actual_score and predicted_scores and actual_score in predicted_scores)
-
-    ou_status = "缺失"
-    if predicted_ou and actual_score:
-        home_score, away_score = [int(item) for item in actual_score.split("-")]
-        total_goals = home_score + away_score
-        line = float(predicted_ou["line"])
-        if abs(total_goals - line) < 1e-9:
-            ou_status = "走水"
-        else:
-            actual_side = "大" if total_goals > line else "小"
-            ou_status = "命中" if actual_side == predicted_ou["side"] else "未中"
-
-    return {
-        "headline": headline,
-        "memory_key": memory_key,
-        "memory_id": memory_id,
-        "match_id": memory_id or memory_key,
-        "league": memory_key.split("|", 1)[0].strip() if "|" in memory_key else "",
-        "match_date": match_date,
-        "home_team": home_team,
-        "away_team": away_team,
-        "predicted_winner": predicted_winner,
-        "confidence_pct": confidence_pct,
-        "predicted_scores": predicted_scores,
-        "predicted_scores_display": " / ".join(predicted_scores) if predicted_scores else "缺失",
-        "predicted_ou": predicted_ou,
-        "predicted_ou_display": ou_match.group(1).strip() if ou_match else "缺失",
-        "actual_winner": actual_winner,
-        "actual_score": actual_score,
-        "win_hit": win_hit,
-        "score_hit": score_hit,
-        "ou_status": ou_status,
-    }
-
-
 def _build_memory_review_summary(entries, sample_limit=8):
     parsed = []
     for item in entries[: max(0, int(sample_limit or 0)) or 8]:
@@ -527,8 +395,8 @@ def _build_memory_review_summary(entries, sample_limit=8):
     win_hits = sum(1 for item in parsed if item["win_hit"])
     score_candidates = sum(1 for item in parsed if item["predicted_scores"])
     score_hits = sum(1 for item in parsed if item["score_hit"])
-    ou_candidates = sum(1 for item in parsed if item["ou_status"] in ("命中", "未中"))
-    ou_hits = sum(1 for item in parsed if item["ou_status"] == "命中")
+    ou_candidates = sum(item["ou_win_stake"] + item["ou_loss_stake"] for item in parsed)
+    ou_hits = sum(item["ou_win_stake"] for item in parsed)
 
     win_rate = round(win_hits / sample_count * 100, 1) if sample_count else 0.0
     score_rate = round(score_hits / score_candidates * 100, 1) if score_candidates else 0.0
@@ -593,7 +461,8 @@ def _build_memory_review_summary(entries, sample_limit=8):
         "",
         f"- 已完赛 `{sample_count}` 场，胜平负命中 `{win_hits}/{sample_count}`，命中率 `{win_rate}%`；核心结论：{win_summary}",
         f"- 比分命中 `{score_hits}/{score_candidates}`，命中率 `{score_rate}%`；核心结论：{score_summary}",
-        f"- 大小球命中 `{ou_hits}/{ou_candidates}`，命中率 `{ou_rate}%`；核心结论：{ou_summary}",
+        f"- 大小球赢注份额 `{ou_hits:g}/{ou_candidates:g}`，非走水注份额命中率 `{ou_rate}%`"
+        f"（四分之一盘拆注，走水份额 {sum(item['ou_push_stake'] for item in parsed):g}）；核心结论：{ou_summary}",
         f"- 样本分布：{sample_distribution_summary}",
         "",
         "#### 单场复盘",
@@ -620,6 +489,12 @@ def _build_memory_review_summary(entries, sample_limit=8):
 
 
 def _update_memory_review_section(memory_file, review_markdown):
+    from storage._textio import text_transaction
+    with text_transaction(memory_file):
+        _update_memory_review_section_locked(memory_file, review_markdown)
+
+
+def _update_memory_review_section_locked(memory_file, review_markdown):
     with open(memory_file, "r", encoding="utf-8") as handle:
         original = handle.read()
 
@@ -638,8 +513,8 @@ def _update_memory_review_section(memory_file, review_markdown):
         insert_at = marker_index + len(memory_end_marker)
         updated = original[:insert_at] + "\n\n" + review_markdown.rstrip() + "\n\n" + original[insert_at:].lstrip("\n")
 
-    with open(memory_file, "w", encoding="utf-8") as handle:
-        handle.write(updated)
+    from storage._textio import atomic_write_text
+    atomic_write_text(memory_file, updated)
 
 
 def run_openclaw_sync_pending_results_review(args):
@@ -873,11 +748,22 @@ def run_openclaw_list_leagues(json_output):
 
 
 def run_openclaw_predict_match(args):
+    require_current_code("cli:predict-match")
+    from uuid import uuid4
+    from runtime.code_version import SourceChanged
+    budget_identity = {}
     def _execute():
         from domain.predictor import DomainPredictor
 
         predictor = DomainPredictor()
         ctx = load_analysis_context_file(getattr(args, "context_file", ""))
+        if getattr(args, "market_repair_budget_id", ""):
+            ctx["market_repair_budget_id"] = args.market_repair_budget_id
+        ctx.setdefault("market_repair_budget_id",
+                       os.environ.get("PREDICT_MARKET_BUDGET_ID") or uuid4().hex)
+        budget_identity["id"] = ctx["market_repair_budget_id"]
+        if getattr(args, "prematch_pilot", False):
+            ctx["prematch_pilot"] = True
         prepared = _prepare_predict_match_runtime(
             getattr(args, "league", ""),
             ctx,
@@ -903,18 +789,27 @@ def run_openclaw_predict_match(args):
 
     def _execute_with_browser_batch():
         from okooo_save_snapshot import local_chrome_batch
-        with local_chrome_batch():
-            return _execute()
+        try:
+            with local_chrome_batch():
+                return _execute()
+        except SourceChanged:
+            if budget_identity.get("id"):
+                os.environ["PREDICT_MARKET_BUDGET_ID"] = budget_identity["id"]
+            raise
 
     if args.json:
         result, captured_stdout, captured_stderr = run_quietly(_execute_with_browser_batch)
-        emit_response(
-            build_json_result("predict-match", result, captured_stdout, captured_stderr),
-            as_json=True,
-        )
+        _emit_prediction_completion(args, "predict-match", result, captured_stdout, captured_stderr)
         return
 
     result = _execute_with_browser_batch()
+    _emit_prediction_completion(args, "predict-match", result)
+    shadow = result.get("new_information_shadow_reference")
+    if shadow or result.get("prematch_pilot_market") or result.get("prematch_pilot_risk"):
+        from domain.publication import delivery_prediction
+        from feishu_prediction_layout import new_information_lines
+        for line in new_information_lines(delivery_prediction(result)):
+            print(line)
     print(f"比赛: {result['home_team']} vs {result['away_team']}")
     print(f"联赛: {result['league_name']}  日期: {result['match_date']}")
     if result.get("prediction_blocked"):
@@ -1148,7 +1043,22 @@ def _print_top_scores(top_scores) -> None:
         print(f"比分参考 (次要, Top {len(parts)}): {' / '.join(parts)}")
 
 
+def _emit_prediction_completion(args, command, result, captured_stdout="", captured_stderr=""):
+    from domain.external_delivery import deliver_prediction_completion
+    disabled = any(getattr(args, name, False) for name in ("no_feishu", "no_write", "no_refresh_odds"))
+    delivery = deliver_prediction_completion(EUROPE_LEAGUES_ROOT, result,
+        issue=command == "predict-fourteen-issue", disabled=disabled)
+    if args.json:
+        response = build_json_result(command, result, captured_stdout, captured_stderr)
+        response["feishu_delivery"] = delivery
+        emit_response(response, as_json=True)
+    elif not disabled:
+        reason = delivery.get("error")
+        print(f"飞书交付: {delivery['status']}" + (f" ({reason})" if reason else ""))
+
+
 def run_openclaw_predict_fourteen_issue(args):
+    require_current_code("cli:predict-fourteen-issue")
     def _execute():
         from domain.fourteen_issue_prediction import analyze_issue
 
@@ -1182,11 +1092,10 @@ def run_openclaw_predict_fourteen_issue(args):
         )
 
     if args.json:
-        result, captured_stdout, captured_stderr = run_quietly(_execute)
-        emit_response(
-            build_json_result("predict-fourteen-issue", result, captured_stdout, captured_stderr),
-            as_json=True,
-        )
+        # stdout remains one JSON response; per-slot progress streams on stderr.
+        result, captured_stdout, captured_stderr = run_quietly(
+            _execute, live_stderr=bool(getattr(args, "issue_market_trial", False)))
+        _emit_prediction_completion(args, "predict-fourteen-issue", result, captured_stdout, captured_stderr)
         return
 
     result = _execute()
@@ -1195,6 +1104,7 @@ def run_openclaw_predict_fourteen_issue(args):
     print(f"成功: {result['success_count']}  阻断: {result['blocked_count']}  失败: {result['error_count']}")
     if result.get("output_path"):
         print(f"输出文件: {result['output_path']}")
+    _emit_prediction_completion(args, "predict-fourteen-issue", result)
 
 
 def run_openclaw_collect_data(args):
@@ -1849,7 +1759,7 @@ def run_openclaw_setup_guide(args):
         "project_root": PROJECT_ROOT,
         "venv_path": os.path.join(PROJECT_ROOT, ".venv"),
         "dependency_report": get_openclaw_dependency_report(),
-        "next_command": "cd /Users/bytedance/trae_projects/europe_leagues && python3 prediction_system.py health-check --json",
+        "next_command": f"cd {shlex.quote(EUROPE_LEAGUES_ROOT)} && python3 prediction_system.py health-check --json",
     }
     emit_response(build_json_result("setup-openclaw", payload), as_json=args.json)
 
@@ -1975,7 +1885,12 @@ def build_parser():
     parser_predict_match.add_argument("--okooo-headed", action="store_true", help="browser-use 以有头模式运行（仅显式指定 browser-use 时生效）")
     parser_predict_match.add_argument("--time", dest="match_time", default="", help="比赛时间 HH:MM（用于赛程精准定位）")
     parser_predict_match.add_argument("--context-file", default="", help="补充信息 JSON 文件（战术/战意/首发/临场等）")
+    parser_predict_match.add_argument("--prematch-pilot", action="store_true",
+                                     help="显式启用国家队风险核验试点；三盘定向补缺默认启用")
+    parser_predict_match.add_argument("--market-repair-budget-id", default="",
+                                     help="恢复同一比赛的持久化采集预算；重试不能重置计数")
     parser_predict_match.add_argument("--no-write", action="store_true", help="只输出预测结果，不写入 MEMORY.md/归档")
+    parser_predict_match.add_argument("--no-feishu", action="store_true", help="本次不发飞书；独立交付调用方使用")
     add_json_flag(parser_predict_match)
 
     parser_predict_fourteen = subparsers.add_parser("predict-fourteen-issue", help="按传统足彩期号预测 14 场赛事")
@@ -1994,6 +1909,7 @@ def build_parser():
     parser_predict_fourteen.add_argument("--okooo-headed", action="store_true", help="是否有头运行（仅 browser-use 生效）")
     parser_predict_fourteen.add_argument("--no-refresh-odds", action="store_true", help="仅调试/离线回归：不主动刷新澳客实时赔率，不能作为最新预测依据")
     parser_predict_fourteen.add_argument("--no-write", action="store_true", help="只输出预测结果，不写出 markdown")
+    parser_predict_fourteen.add_argument("--no-feishu", action="store_true", help="本次不发飞书")
     add_json_flag(parser_predict_fourteen)
 
     parser_collect = subparsers.add_parser("collect-data", help="抓取或降级采集比赛数据")
@@ -2088,6 +2004,7 @@ def build_parser():
     add_json_flag(parser_trial_status)
     paired_refresh_parser = subparsers.add_parser(
         "refresh-paired-odds-history", help="刷新对子赔率赛前历史")
+    paired_refresh_parser.add_argument("--full", action="store_true", help="全量重读历史快照进行独立核验")
     add_json_flag(paired_refresh_parser)
     paired_status_parser = subparsers.add_parser(
         "paired-odds-status", help="读取对子赔率调权状态")
@@ -2138,6 +2055,11 @@ def build_parser():
     parser_rag_replay_eval.add_argument("--sample-source", choices=("auto", "archive"), default="auto", help="样本来源，默认 auto")
     parser_rag_replay_eval.add_argument("--strict", action="store_true", help="遇到回放异常时直接失败，不跳过")
     add_json_flag(parser_rag_replay_eval)
+
+    parser_trial_review = subparsers.add_parser(
+        "sync-trial-reviews", help="核验14场复盘并追加候选反馈；无参数复查已登记复盘")
+    parser_trial_review.add_argument("--review", help="已核验14场赛后复盘JSON")
+    add_json_flag(parser_trial_review)
 
     parser_sync_review = subparsers.add_parser("sync-pending-results-review", help="一键执行待回填检查、结果刷新与复盘总结更新")
     parser_sync_review.add_argument("--days-back", type=int, default=30, help="向前查询的天数")
@@ -2296,7 +2218,7 @@ def main():
         emit_response(status(EUROPE_LEAGUES_ROOT), args.json)
     elif args.command == "refresh-paired-odds-history":
         from scripts.refresh_paired_odds import refresh
-        emit_response(refresh(EUROPE_LEAGUES_ROOT), args.json)
+        emit_response(refresh(EUROPE_LEAGUES_ROOT, full=args.full), args.json)
     elif args.command == "paired-odds-status":
         from domain.paired_odds import load
         value = load(EUROPE_LEAGUES_ROOT)
@@ -2362,6 +2284,13 @@ def main():
         run_openclaw_apply_reanalysis(args)
     elif args.command == "rag-replay-eval":
         run_openclaw_rag_replay_eval(args)
+    elif args.command == "sync-trial-reviews":
+        from domain.trial_review_learning import ingest_review, sync_registered_reviews
+        result = (ingest_review(EUROPE_LEAGUES_ROOT, args.review) if args.review
+                  else sync_registered_reviews(EUROPE_LEAGUES_ROOT))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        if result.get("status") == "failed":
+            raise SystemExit(1)
     elif args.command == "sync-pending-results-review":
         run_openclaw_sync_pending_results_review(args)
     elif args.command == "build-season-master-review":
@@ -2389,4 +2318,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    run_entrypoint(main)

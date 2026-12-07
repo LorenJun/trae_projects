@@ -1,5 +1,10 @@
 # 联赛独立大小球水位研究
 
+本页是11月3日固定基础模型实验，不包含11月9日分联赛经验与当前无信号联合投影。
+当前完整运行链见[自动交付契约](LEAGUE_TOTALS_RUNTIME.md)，
+源码/路由/回执层覆盖检查见
+[当前链检查入口](../scripts/research/research_current_prediction_chain.py)。
+
 2026-11-03 新增可复算研究入口：
 
 ```bash

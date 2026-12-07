@@ -55,6 +55,19 @@ def movement_snapshot():
 
 
 class TestPairedAsianMovement(unittest.TestCase):
+    def test_native_line_and_conflicting_aliases_respect_actual_handicap(self):
+        market = movement_snapshot()
+        row = market["亚值"]["companies"][0]
+        for phase in ("initial", "final"):
+            row[phase]["line"] = row[phase].pop("handicap_value")
+        item = asian.assess(market, [])["comparisons"][0]
+        self.assertEqual(item["signal"], "deepen_shorten_high_water")
+        row["final"]["handicap_value"] = -.5
+        self.assertEqual(asian.observations(market)["observations"], [])
+        row["final"].pop("handicap_value")
+        row["_matched_line"] = "A 0.90受让半/一0.90 1.05受让一/球半0.80"
+        self.assertEqual(asian.observations(market)["observations"], [])
+
     def test_deepen_high_water_is_risk_not_probability_migration(self):
         p = dict(zip(paired.KEYS, (.65, .2, .15)))
         after, diagnostic = paired.candidate(p, movement_snapshot(), "premier_league",
@@ -297,6 +310,52 @@ class TestPairedOdds(unittest.TestCase):
         self.assertEqual(diag["comparisons"][0]["pair_matches"], 1)
         self.assertFalse(diag["applied"])
 
+    def test_current_company_without_own_history_preserves_probabilities(self):
+        market = snapshot()
+        market["欧赔"]["companies"][0]["company"] = "B"
+        after, diag = paired.candidate(self.p, market, "premier_league", "2026-11-05",
+                                      self.as_of, history())
+        self.assertEqual(after, self.p)
+        self.assertFalse(diag["applied"])
+        self.assertEqual(diag["comparisons"][0]["company"], "B")
+        self.assertEqual(diag["comparisons"][0]["pair_matches"], 0)
+        self.assertEqual(diag["comparisons"][0]["control_matches"], 0)
+
+    def test_company_aliases_join_and_foreign_company_controls_stay_separate(self):
+        market, data = snapshot(), history()
+        market["欧赔"]["companies"][0]["company"] = "b365"
+        for row in data["rows"]:
+            row["quotes"][0]["company"] = (
+                "Bet365" if row["quotes"][0]["prices"][0] == "1.44" else "立博")
+        after, diag = paired.candidate(self.p, market, "premier_league", "2026-11-05",
+                                      self.as_of, data)
+        self.assertEqual(after, self.p)
+        self.assertEqual(diag["comparisons"][0]["company"], "Bet365")
+        self.assertEqual(diag["comparisons"][0]["pair_matches"], 40)
+        self.assertEqual(diag["comparisons"][0]["control_matches"], 0)
+        for row in data["rows"]:
+            row["quotes"][0]["company"] = "Bet365"
+        after, diag = paired.candidate(self.p, market, "premier_league", "2026-11-05",
+                                      self.as_of, data)
+        self.assertTrue(diag["applied"])
+        self.assertLess(after["home_win"], self.p["home_win"])
+
+    def test_invalid_history_structures_preserve_baseline_and_current_risk(self):
+        values = [[], None, {"rows": {}}, history() | {"rows": [None]}]
+        for field, replacement in (("quotes", [None]), ("quotes", [{"company": "A", "prices": None}]),
+                                   ("asian_movement", {"observations": [None]})):
+            values.append(history() | {"rows": [history()["rows"][0] | {field: replacement}]})
+        with TemporaryDirectory() as directory:
+            for value in values:
+                with self.subTest(value=value):
+                    atomic_write_json(Path(directory) / paired.DATA, value)
+                    after, diag = paired.evaluate(directory, self.p, movement_snapshot(),
+                        "premier_league", "2026-11-05", self.as_of)
+                    self.assertEqual(after, self.p)
+                    self.assertEqual(diag["reason"], "history_unavailable")
+                    self.assertIn("paired_odds_history_structure", diag["error"])
+                    self.assertTrue(diag["asian_movement"]["applied_to_risk"])
+
     def row(self, i, market, score):
         home, away = score
         return history()["rows"][i] | {
@@ -447,6 +506,86 @@ class TestPairedOdds(unittest.TestCase):
 
 
 class TestPairedHistory(unittest.TestCase):
+    def assert_same_history(self, full, incremental):
+        for key in ("rows", "audit", "registry_sha256", "league_counts",
+                    "asian_movement_schema", "asian_movement_matches", "schema", "policy"):
+            self.assertEqual(full[key], incremental[key], key)
+
+    def test_incremental_reuses_unchanged_files_and_rechecks_overwrite_and_deletion(self):
+        cold = build(self.root, incremental=True)
+        warm = build(self.root, incremental=True)
+        self.assert_same_history(build(self.root), warm)
+        self.assertEqual(cold["scan"]["files_read"], 1)
+        self.assertEqual(warm["scan"]["files_read"], 0)
+        self.assertEqual(warm["scan"]["files_reused"], 1)
+        atomic_write_json(self.path, self.market | {"大小球": {}})
+        changed = build(self.root, incremental=True)
+        self.assert_same_history(build(self.root), changed)
+        self.assertEqual(changed["scan"]["files_read"], 1)
+        self.path.unlink()
+        self.assert_same_history(build(self.root), build(self.root, incremental=True))
+
+    def test_incremental_rechecks_corrected_results_and_new_completed_match(self):
+        build(self.root, incremental=True)
+        atomic_write_json(self.registry, {"event": self.result | {"actual_score": "0-1"}})
+        corrected = build(self.root, incremental=True)
+        self.assert_same_history(build(self.root), corrected)
+        self.assertEqual(corrected["rows"][0]["actual"], "away")
+        atomic_write_json(self.registry, {})
+        self.assert_same_history(build(self.root), build(self.root, incremental=True))
+        atomic_write_json(self.registry, {"event": self.result})
+        self.assert_same_history(build(self.root), build(self.root, incremental=True))
+
+    def test_incremental_corruption_and_alias_change_fall_back_to_independent_read(self):
+        build(self.root, incremental=True)
+        cache = self.root / ".okooo-scraper/runtime/paired_history_cache.json"
+        cache.write_text('{"entries":[]}')
+        recovered = build(self.root, incremental=True)
+        self.assert_same_history(build(self.root), recovered)
+        self.assertEqual(recovered["scan"]["files_read"], 1)
+        atomic_write_json(self.root / "okooo_team_aliases.json",
+                          {"premier_league": {"A": ["Alias A"]}})
+        changed = build(self.root, incremental=True)
+        self.assert_same_history(build(self.root), changed)
+        self.assertEqual(changed["scan"]["files_read"], 1)
+        self.assertEqual(refresh(self.root, full=True)["scan"]["mode"], "full")
+
+    def test_incremental_rechecks_in_place_overwrite_with_restored_mtime(self):
+        import os
+        build(self.root, incremental=True)
+        before = self.path.stat()
+        text = self.path.read_text()
+        self.path.write_text(text.replace('"home_team": "A"', '"home_team": "C"'))
+        os.utime(self.path, ns=(before.st_atime_ns, before.st_mtime_ns))
+        self.assertEqual(self.path.stat().st_size, before.st_size)
+        changed = build(self.root, incremental=True)
+        self.assert_same_history(build(self.root), changed)
+        self.assertEqual(changed["scan"]["files_read"], 1)
+        self.assertEqual(changed["rows"], [])
+
+    def test_incremental_parser_dependency_change_forces_independent_read(self):
+        dependency = self.root / "domain/paired_odds.py"
+        dependency.parent.mkdir()
+        dependency.write_text("version = 1")
+        build(self.root, incremental=True)
+        dependency.write_text("version = 2")
+        changed = build(self.root, incremental=True)
+        self.assert_same_history(build(self.root), changed)
+        self.assertEqual(changed["scan"]["files_read"], 1)
+
+    def test_incremental_does_not_cache_transient_read_failures(self):
+        original = Path.read_bytes
+        def read(path):
+            if path == self.path:
+                raise PermissionError("temporary_read_denied")
+            return original(path)
+        with patch.object(Path, "read_bytes", read):
+            failed = build(self.root, incremental=True)
+        self.assertEqual(failed["rows"], [])
+        recovered = build(self.root, incremental=True)
+        self.assert_same_history(build(self.root), recovered)
+        self.assertEqual(recovered["scan"]["files_read"], 1)
+
     def setUp(self):
         temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
@@ -577,7 +716,15 @@ class TestOtherCompetitionPairedRoutes(unittest.TestCase):
                 self.assertTrue(entries[-1]["accepted"])
                 expected_pick = max(result["all_probabilities"], key=result["all_probabilities"].get)
                 self.assertEqual(result["prediction"], expected_pick)
-                self.assertEqual(result["score_probability_semantics"], "heuristic_rank_only")
+                self.assertEqual(result["score_probability_semantics"], "market_implied_unconditional_v1")
+                self.assertEqual(result["score_projection_status"], "complete")
+                self.assertEqual(result["top_scores"],
+                                 [list(item) for item in result["score_projection"]["global_top3"]])
+                for expected, actual in zip(
+                    (result["final_probabilities"][k] for k in paired.KEYS),
+                    result["score_projection"]["projected_marginals"],
+                ):
+                    self.assertAlmostEqual(expected, actual, places=12)
 
     def test_other_cup_and_five_league_samples_do_not_change_asian_cup_probabilities(self):
         result = self.predict("runtime_only", "亚冠二", history()["rows"] +
@@ -662,6 +809,149 @@ class TestPairedTrial(fixtures.TestTrialDelivery):
         refs["candidate_trial_refs"]["paired_odds"] = trial.score.reference(modified)
         with self.assertRaisesRegex(ValueError, "binding_conflict"):
             trial.project(self.root, refs, now=self.clock)
+
+    def test_two_step_receipt_freezes_policy_and_joint_probabilities(self):
+        from domain import paired_two_step as experience
+        rules = experience.policy()
+        rules["effective_at"] = "2000-01-01T00:00:00+08:00"
+        rules["seeds"]["A"] = deepcopy(rules["seeds"]["Bet365"])
+        with patch.object(experience, "policy", return_value=rules):
+            self.prepare_paired()
+        first = trial.project(self.root, self.source, now=self.clock)
+        self.assertTrue(first["paired_odds_adjustment"]["two_step_experience"]["applied"])
+        linked = self.source["candidate_trial_refs"]["paired_odds"]
+        body = trial.receipt(self.records, linked, "paired_odds_inference_receipt")["payload"]
+        self.assertEqual(body["two_step_policy"], rules)
+        with patch.object(experience, "POLICY", experience.policy() | {"enabled": False}):
+            self.assertEqual(first, trial.project(self.root, self.source, now=self.clock))
+        scores = first["candidate_score_projection"]
+        self.assertEqual(scores["target_marginals"], list(first["final_probabilities"].values()))
+        self.assertLess(scores["maximum_marginal_error"], 1e-10)
+
+    def test_legacy_receipt_without_experience_replays_original_diagnostic(self):
+        self.prepare_paired()
+        linked = self.source["candidate_trial_refs"]["paired_odds"]
+        row = trial.receipt(self.records, linked, "paired_odds_inference_receipt")
+        body = deepcopy(row["payload"])
+        source = trial.receipt(self.records, body["bindings"]["candidate_receipt"],
+                               "league_market_inference_receipt")["payload"]
+        body.pop("two_step_policy", None)
+        body["after"], body["diagnostic"] = paired.candidate(
+            body["before"], source["inputs"]["snapshot"], self.league,
+            self.clock.date().isoformat(), source["inputs"]["as_of"], history())
+        legacy = self.records.append(row["kind"], row["entity"], body)
+        self.source["candidate_trial_refs"]["paired_odds"] = trial.score.reference(legacy)
+        projected = trial.project(self.root, self.source, now=self.clock)
+        self.assertNotIn("two_step_experience", projected["paired_odds_adjustment"])
+        self.assertEqual(projected["final_probabilities"], body["after"])
+
+
+class TestTwoStepExperience(unittest.TestCase):
+    def market(self, *, initial=-.75, final=-1.25, name="b365", league="premier_league"):
+        value = movement_snapshot()
+        value.update(match_date="2026-11-08", captured_at="2026-11-07T20:10:00+08:00",
+                     league=league)
+        for kind in ("欧赔", "亚值"):
+            value[kind]["companies"][0]["company"] = name
+        row = value["亚值"]["companies"][0]
+        row["initial"]["handicap_value"] = initial
+        row["final"]["handicap_value"] = final
+        value["亚值"]["final"] = deepcopy(row["final"])
+        return value
+
+    def test_direct_experience_changes_live_probability_without_pair_controls(self):
+        from domain import paired_two_step as experience
+        p = dict(zip(paired.KEYS, (.60, .25, .15)))
+        market = self.market()
+        after, diag = paired.live_candidate(p, market, "premier_league", "2026-11-08",
+                                           "2026-11-07T20:11:00+08:00",
+                                           {"schema": paired.SCHEMA, "policy": paired.POLICY, "rows": []})
+        self.assertTrue(diag["applied"])
+        self.assertLess(after["home_win"], p["home_win"])
+        self.assertGreater(after["draw"], p["draw"])
+        self.assertAlmostEqual(sum(after.values()), 1)
+        self.assertLessEqual(sum(abs(after[k]-p[k]) for k in p)/2, .005 + 1e-12)
+        item = diag["two_step_experience"]["comparisons"][0]
+        inverse = [1/1.44, 1/3.5, 1/5]
+        self.assertAlmostEqual(item["implied_final"]["home_win"], inverse[0]/sum(inverse))
+        self.assertFalse(experience.POLICY["production_qualified"])
+
+    def test_retreat_keeps_giving_team_and_away_orientation(self):
+        from domain.paired_two_step import apply
+        p = dict(zip(paired.KEYS, (.20, .25, .55)))
+        value = self.market(initial=1.5, final=1., league="bundesliga")
+        euro = value["欧赔"]["companies"][0]
+        for phase in ("initial", "final"):
+            euro[phase]["home"], euro[phase]["away"] = euro[phase]["away"], euro[phase]["home"]
+        after, diag = apply(p, value, "bundesliga", "2026-11-08", "2026-11-07T20:11:00+08:00")
+        self.assertTrue(diag["applied"])
+        self.assertGreater(after["away_win"], p["away_win"])
+        self.assertEqual(diag["comparisons"][0]["upper_side"], "away")
+        self.assertEqual(diag["comparisons"][0]["win_rate"], 1.)
+
+    def test_zero_crossing_and_one_quarter_are_not_same_giver_two_steps(self):
+        from domain.paired_two_step import candidates, apply
+        p = dict(zip(paired.KEYS, (.6, .25, .15)))
+        for initial, final in ((0., -.5), (-.5, 0.), (.25, -.25)):
+            value = self.market(initial=initial, final=final)
+            self.assertEqual(candidates(value)[0]["signal"], "separate_zero_or_side_switch")
+            after, diag = apply(p, value, "premier_league", "2026-11-08", "2026-11-07T20:11:00+08:00")
+            self.assertEqual(after, p)
+            self.assertFalse(diag["applied"])
+        self.assertEqual(candidates(self.market(initial=-.75, final=-1.)), [])
+
+    def test_company_identity_duplicates_and_three_market_gate(self):
+        from domain.paired_two_step import candidates
+        value = self.market(name="okooo:27")
+        for kind in ("欧赔", "亚值"):
+            for phase in ("initial", "final"):
+                value[kind]["companies"][0][phase]["display_company"] = "b**365"
+        self.assertEqual(candidates(value)[0]["reference_company"], "Bet365")
+        value["亚值"]["companies"][0]["company"] = "okooo:28"
+        self.assertEqual(candidates(value), [])
+        value = self.market()
+        duplicate = deepcopy(value["欧赔"]["companies"][0])
+        value["欧赔"]["companies"].append(duplicate)
+        self.assertEqual(len(candidates(value)), 1)
+        duplicate["final"]["home"] = 1.45
+        self.assertEqual(candidates(value), [])
+        value = self.market()
+        value.pop("大小球")
+        self.assertEqual(candidates(value), [])
+
+    def test_effective_time_league_and_seed_date_exclude_leakage(self):
+        from domain.paired_two_step import apply, policy
+        p = dict(zip(paired.KEYS, (.6, .25, .15)))
+        value = self.market()
+        after, diag = apply(p, value, "premier_league", "2026-11-08", "2026-11-07T19:59:00+08:00")
+        self.assertEqual(after, p)
+        self.assertEqual(diag["reason"], "experience_not_yet_effective")
+        after, _ = apply(p, value, "championship", "2026-11-08", "2026-11-07T20:11:00+08:00")
+        self.assertEqual(after, p)
+        rules = policy()
+        rules["seeds"]["Bet365"]["deepen_0.50"]["premier_league"][6] = "2026-11-08"
+        after, _ = apply(p, value, "premier_league", "2026-11-08",
+                         "2026-11-07T20:11:00+08:00", experience_policy=rules)
+        self.assertEqual(after, p)
+
+    def test_shared_output_and_rejected_ledger_show_requested_and_actual(self):
+        from feishu_prediction_layout import paired_odds_lines, two_step_experience_lines
+        from domain.public_schema import nested_public_value
+        p = dict(zip(paired.KEYS, (.6, .25, .15)))
+        value = self.market()
+        _, diag = paired.live_candidate(p, value, "premier_league", "2026-11-08",
+                                       "2026-11-07T20:11:00+08:00",
+                                       {"schema": paired.SCHEMA, "policy": paired.POLICY, "rows": []})
+        projected = nested_public_value(diag, field="paired_odds_adjustment")
+        lines = paired_odds_lines({"paired_odds_adjustment": projected})
+        self.assertTrue(any("欧赔＋经验" in line for line in lines))
+        self.assertTrue(any("经验已接入" in line for line in lines))
+        self.assertEqual(len(two_step_experience_lines({"paired_odds_adjustment": projected}, compact=True)), 1)
+        paired.record_actual(diag, p, accepted=False)
+        self.assertFalse(diag["two_step_experience"]["applied"])
+        self.assertEqual(diag["two_step_experience"]["after"], p)
+        self.assertEqual(two_step_experience_lines({"paired_odds_adjustment": projected,
+                                                  "prediction_blocked": True}), [])
 
 
 if __name__ == "__main__":

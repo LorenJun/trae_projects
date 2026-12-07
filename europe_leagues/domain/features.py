@@ -470,9 +470,6 @@ class TeamEWMALearning:
                 'win_rate_5': round(win_rate(5), 3),
                 'win_rate_10': round(win_rate(10), 3),
             },
-            'form_scale': derive_form_from_recent(points[0] if points else 0, 1) if False else derive_form_from_recent(
-                self._ewma(points[:min(n5, len(points))], alpha_5), 1
-            ),
             'recent_matches': [
                 {
                     'date': row['date'],

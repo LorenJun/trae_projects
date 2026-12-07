@@ -9,6 +9,32 @@ from domain.prediction_evidence import BEIJING, persistence_time_gate
 from domain.public_schema import nested_public_value
 
 
+def _pilot_diagnostics(source, output):
+    """Observation diagnostics only; never expose raw bytes or blocked probabilities."""
+    market = source.get("prematch_pilot_market")
+    if isinstance(market, dict):
+        output["prematch_pilot_market"] = {
+            "status": str(market.get("status") or "unknown"),
+            "attempts": {k: int(v) for k, v in (market.get("attempts") or {}).items()
+                         if k in ("欧赔", "亚值", "大小球") and isinstance(v, int)},
+            "production_qualified": False}
+        if isinstance(market.get("budget_id"), str):
+            output["prematch_pilot_market"]["budget_id"] = market["budget_id"]
+    risk = source.get("prematch_pilot_risk")
+    if isinstance(risk, dict):
+        output["prematch_pilot_risk"] = {
+            k: str(risk[k]) for k in ("status", "workload", "reason", "error", "callups", "travel",
+                                      "arrival", "rotation_motivation") if k in risk}
+        output["prematch_pilot_risk"]["production_qualified"] = False
+        duty = risk.get("risk") or {}
+        # Blocked public responses carry no risk advice derived from model probabilities.
+        if duty and not output.get("prediction_blocked"):
+            output["prematch_pilot_risk"]["risk"] = {
+                k: duty[k] for k in ("important_tip", "asian_advice", "forbid_single")
+                if k in duty and isinstance(duty[k], (str, bool))}
+    return output
+
+
 def _decision_payload(result):
     # 推理和风险正文密封；持久化回执、展示persona和门复检不改推理。
     fields = (
@@ -19,12 +45,17 @@ def _decision_payload(result):
         "probability_top_scores", "risk_candidates",
         "home_team", "away_team", "market_snapshot", "market_chain_policy",
         "final_probabilities", "all_probabilities", "top_scores", "predicted_scores",
+        "score_probability_semantics", "score_projection", "score_projection_status", "score_protection",
         "prediction", "predicted_winner", "confidence", "over_under", "total_goals",
         "betting_decision", "selection_policy", "important_upset_alert", "model_manifest",
         "expires_at", "deadline", "staking", "simulation", "reliability", "mode",
         "v2_governance", "input_snapshot_gate", "forecast_argmax", "analysis_direction",
     )
-    return {key: result.get(key) for key in fields}
+    return {**{key: result.get(key) for key in fields},
+            **({"review_learning": result["review_learning"]}
+               if "review_learning" in result else {}),
+            **({"favorite_data_anomaly": result["favorite_data_anomaly"]}
+               if "favorite_data_anomaly" in result else {})}
 
 
 @dataclass(frozen=True)
@@ -148,7 +179,9 @@ def public_prediction(result, *, now=None):
             trial = project(result.get("_artifact_base_dir") or str(Path(__file__).resolve().parents[1]),
                             result, now=now)
             if trial is not None:
-                return trial
+                from domain.selection_decision import candidate
+                return _pilot_diagnostics(result, candidate(
+                    result.get("_artifact_base_dir") or str(Path(__file__).resolve().parents[1]), trial))
         except (ValueError, KeyError, TypeError, AttributeError, OSError, ImportError) as exc:
             result = deepcopy(result)
             block_prediction(result, "candidate_delivery_verification_failed:" + str(exc))
@@ -158,13 +191,15 @@ def public_prediction(result, *, now=None):
                 "publication_record_id", "publication_semantic_hash",
                 "match_id", "home_team", "away_team", "league_code", "league_name",
                 "match_date", "match_time", "timestamp", "expires_at", "runtime_league_code", "league_request",
-                "trained_model_id", "trained_model_status", "trained_model_name", "trained_model_training_rows")
+                "trained_model_id", "trained_model_status", "trained_model_name", "trained_model_training_rows",
+                "production_qualified")
     out = {key: deepcopy(result[key]) for key in identity
            if key in result and isinstance(result[key], (str, int, float, type(None)))}
     status = (result.get("publication_gate") or {}).get("status")
     blocked = bool(result.get("prediction_blocked")) or status in ("BLOCKED", "VETO")
     out.update(schema_version=1, status=status or ("BLOCKED" if blocked else "HOLD"),
                prediction_blocked=blocked)
+    _pilot_diagnostics(result, out)
     for key in ("reference_only", "archive_only"):
         if key in result:
             out[key] = bool(result[key])
@@ -177,7 +212,15 @@ def public_prediction(result, *, now=None):
         gate = result.get("market_quality_gate") or {}
         out["missing_markets"] = [str(x) for x in gate.get("missing_markets", [])]
         out["evidence_cutoff"] = result.get("run_as_of")
-        out["supplement_status"] = (result.get("market_fetch_failure") or {}).get("status", "verification_required")
+        out["supplement_status"] = (result.get("market_fetch_failure") or {}).get("status", "execution_blocked")
+        if result.get("candidate_execution_error"):
+            out["candidate_execution_error"] = str(result["candidate_execution_error"])
+        source_failure = result.get("candidate_execution_failure")
+        if isinstance(source_failure, dict):
+            out["candidate_execution_failure"] = {
+                key: deepcopy(source_failure[key]) for key in (
+                    "provider", "status", "retryable", "error_type")
+                if key in source_failure and isinstance(source_failure[key], (str, bool))}
         out["evidence_gaps"] = list((result.get("market_chain_gate") or {}).get("errors") or [])
         out["qualification_gaps"] = sorted(set(
             str(error) for name in ("manifest_gate", "inference_consumption_gate",
@@ -191,7 +234,8 @@ def public_prediction(result, *, now=None):
         return out
     fields = ("prediction", "predicted_winner", "confidence", "final_probabilities",
               "all_probabilities", "top_scores", "predicted_scores", "over_under",
-              "total_goals", "important_upset_alert", "betting_decision", "selection_policy",
+              "score_probability_semantics", "score_projection", "score_projection_status", "score_protection",
+              "total_goals", "important_upset_alert", "betting_decision", "selection_policy", "selection_decision",
               "market_review_snapshot", "risk_decision", "publication_gate", "persisted",
               "reliability", "forecast_argmax", "analysis_direction", "strategy",
               "recommended_market", "recommended_secondary_markets", "market_specialization",
@@ -203,7 +247,8 @@ def public_prediction(result, *, now=None):
               "v2_governance", "probability_top_scores", "risk_candidates",
               "expected_goals", "score_probability_audit", "market_snapshot",
               "draw_market_model", "draw_condition_observation", "q_final", "joint_audit", "market_values",
-              "paired_odds_adjustment")
+              "paired_odds_adjustment", "selection_context", "increment_audit",
+              "prematch_context", "new_information_shadow", "favorite_data_anomaly", "review_learning")
     if not result.get("paired_odds_adjustment"):
         paired = ((result.get("realtime") or {}).get("context_applied") or {}).get("paired_odds_adjustment")
         if paired:
@@ -217,6 +262,14 @@ def public_prediction(result, *, now=None):
     }
     out["simulation"] = {"enabled": False, "stake_fraction": 0.0,
                          "reason": "simulation_policy_and_daily_exposure_not_qualified"}
+    if result.get("selection_policy"):
+        from domain.selection_decision import finalize_formal, public_projection
+        # Selection runs after all risk fields; the same result goes to every channel.
+        if result.get("selection_decision"):
+            out = public_projection(result, out)
+        else:
+            out["selection_policy"] = nested_public_value(result["selection_policy"], field="selection_policy")
+            out = finalize_formal(out)
     return out
 
 
@@ -256,6 +309,15 @@ def delivery_prediction(result, *, base_dir=None, now=None, channel=None):
 def public_response(value):
     """批次中的每场也使用相同投影；容器结构不授予内部推理公开权限。"""
     if isinstance(value, dict):
+        if (value.get("execution_policy") == "user_authorized_issue_market_trial_v1"
+                and value.get("production_qualified") is False
+                and value.get("state") == "complete"):
+            from domain.fourteen_market_trial import verified_delivery_report
+            try:
+                return verified_delivery_report(value, base_dir=Path(__file__).resolve().parents[1])
+            except (ValueError, KeyError, OSError, TypeError):
+                # 无有效整期冻结证据时继续走正式失败关闭投影。
+                pass
         if value.get("mode") == "CANDIDATE_FROZEN":
             return {"schema_version": 1, "status": "BLOCKED", "prediction_blocked": True,
                     "blocked_reason": "candidate_internal_only",

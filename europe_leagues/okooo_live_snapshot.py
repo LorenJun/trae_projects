@@ -5,8 +5,13 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+import time
+from datetime import datetime, timezone
 from glob import glob
 from typing import Any, Dict, Optional, Tuple
+from runtime.processes import run_owned
+from runtime.prediction_progress import remaining_seconds, stage
 
 
 LEAGUE_CODE_TO_CN = {
@@ -165,7 +170,7 @@ def _normalize_snapshot_file(
     if not canonical_path or os.path.normpath(canonical_path) == os.path.normpath(file_path):
         return file_path
     if os.path.exists(canonical_path):
-        return canonical_path
+        return file_path
     try:
         os.replace(file_path, canonical_path)
         return canonical_path
@@ -533,10 +538,67 @@ def refresh_snapshot(
         cmd.append("--headed")
     if match_id:
         cmd.extend(["--match-id", str(match_id)])
+    stage("odds_capture_start", league=league_code, match_id=match_id)
+    def run_capture(command):
+        # A private file binds recovery to this invocation, never to an old
+        # stable-name snapshot or another worker's output.
+        root = os.path.join(base_dir, ".okooo-scraper", "runtime")
+        os.makedirs(root, exist_ok=True)
+        fd, receipt = tempfile.mkstemp(prefix="capture_result_", suffix=".json", dir=root)
+        os.close(fd)
+        started = datetime.now(timezone.utc)
+        try:
+            timeout = remaining_seconds(600, reserve=60)
+            env = dict(os.environ, OKOOO_CAPTURE_DEADLINE_MONOTONIC=str(time.monotonic() + timeout))
+            try:
+                return run_owned(command + ["--capture-result", receipt], capture_output=True,
+                                 text=True, timeout=timeout, env=env), None
+            except subprocess.TimeoutExpired as exc:
+                from domain.market_quality import assess_full_real_market, market_access_requires_verification
+                from domain.prediction_evidence import parse_time
+                saved = _read_json(receipt)
+                captured = parse_time((saved or {}).get("captured_at"))
+                if (isinstance(saved, dict)
+                        and snapshot_matches_request(saved, home_team=home_team,
+                                                     away_team=away_team, match_date=match_date)
+                        and (not match_id or str(saved.get("match_id")) == str(match_id))
+                        and saved.get("identity_verified") is True
+                        and captured is not None
+                        and started <= captured <= datetime.now(timezone.utc)
+                        and assess_full_real_market(saved)["passed"]
+                        and not any(market_access_requires_verification(saved.get(k))
+                                    for k in ("欧赔", "亚值", "大小球", "凯利"))):
+                    saved["capture_recovery"] = {
+                        "status": "complete_markets_after_timeout", "timeout": exc.timeout,
+                        "owned_cleanup": getattr(exc, "owned_cleanup", {})}
+                    stage("odds_capture_recovered", match_id=saved.get("match_id"))
+                    # Keep a unique durable file for downstream raw_uri consumers.
+                    recovered_path = receipt.replace("capture_result_", "recovered_capture_")
+                    os.replace(receipt, recovered_path)
+                    from domain.evidence_records import record_market_capture
+                    from pathlib import Path
+                    from storage._jsonio import atomic_write_json
+                    saved["evidence_record"] = record_market_capture(
+                        base_dir, saved, raw_uri=recovered_path)
+                    atomic_write_json(Path(recovered_path), saved)
+                    return None, (recovered_path, saved)
+                raise
+        finally:
+            if os.path.exists(receipt):
+                os.unlink(receipt)
+            if os.path.exists(receipt + ".lock"):
+                os.unlink(receipt + ".lock")
     try:
-        cp = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
+        cp, recovered = run_capture(cmd)
+        if recovered:
+            return recovered
+    except (subprocess.TimeoutExpired, TimeoutError) as e:
+        stage("odds_capture_failed", error_type=type(e).__name__, retryable=isinstance(e, subprocess.TimeoutExpired))
+        raise
     except Exception as e:
+        stage("odds_capture_failed", error_type=type(e).__name__)
         raise RuntimeError(f"refresh_snapshot failed to run: {e}")
+    stage("odds_capture_exit", returncode=cp.returncode)
     if cp.returncode != 0:
         tail = "\n".join([x for x in (cp.stdout or "").splitlines()[-10:] if x] + [x for x in (cp.stderr or "").splitlines()[-10:] if x])
         raise RuntimeError(f"refresh_snapshot failed: rc={cp.returncode}\n{tail}".strip())
@@ -556,7 +618,9 @@ def refresh_snapshot(
             if "--match-id" in retry_cmd:
                 idx = retry_cmd.index("--match-id")
                 del retry_cmd[idx:idx + 2]
-            cp = subprocess.run(retry_cmd, capture_output=True, text=True, timeout=600)
+            cp, recovered = run_capture(retry_cmd)
+            if recovered:
+                return recovered
             if cp.returncode == 0:
                 retry_out = (cp.stdout or "").strip().splitlines()
                 retry_path = retry_out[-1].strip() if retry_out else ""

@@ -41,6 +41,33 @@ from result_manager_common import (
 
 class _RMRatingsMixin:
 
+    def revoke_result(self, result_data: Dict[str, Any], *, reason: str) -> Dict[str, Any]:
+        from storage.sot_persistence import SotPersistenceFacade
+        facade = SotPersistenceFacade(self.base_dir)
+        receipt = facade.revoke_result(result_data, reason=reason)
+        if facade.load_state().sqlite_primary:
+            receipt["archive_export"] = facade.export_archive(self.prediction_archive_store.path)
+        else:
+            archive = self.prediction_archive_store.load()
+            identities = {str(result_data.get(key) or "") for key in
+                          ("match_id", "teams_match_id", "external_match_id")} - {""}
+            for key, entry in archive.items():
+                if not isinstance(entry, dict):
+                    continue
+                if key in identities or any(str(entry.get(field) or "") in identities
+                                             for field in ("match_id", "teams_match_id")):
+                    for target in (entry, entry.get("full_prediction", {})):
+                        if not isinstance(target, dict):
+                            continue
+                        for field in tuple(target):
+                            if field.startswith("actual_") or field in (
+                                    "result_synced_at", "result_available_at"):
+                                target.pop(field, None)
+                    entry["result_status"] = "pending"
+                    entry["result_invalidation_reason"] = reason
+            self.prediction_archive_store.save(archive)
+        return receipt
+
     def _team_seed_rating(self, league_code: str, team: str) -> float:
         """用球队当前实力派生 ELO/Glicko 初始播种值（strength*10+1500），与读取侧回退口径一致。"""
         if self._team_strength_service is None:
@@ -87,8 +114,35 @@ class _RMRatingsMixin:
 
     def _refresh_result_derivatives(self, result_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         from storage.archive import archive_report_scope
+        from runtime.result_sync import pending_result_derivatives
+        from storage.sot_persistence import SotPersistenceFacade
+        events = pending_result_derivatives(self.base_dir)
         with archive_report_scope():
-            return self._refresh_result_derivatives_snapshot(result_data)
+            try:
+                # Ratings are idempotent by match key; retry committed current facts only.
+                if events:
+                    current = {e["aggregate_id"]: e for e in events}
+                    for event in current.values():
+                        if event["result_status"] == "completed":
+                            self._update_elo_ratings(json.loads(event["result_payload_json"]))
+                refresh = self._refresh_result_derivatives_snapshot(result_data)
+            except Exception as exc:
+                refresh = {"derivative_error": str(exc)}
+        complete = (all(refresh.get(k) for k in (
+            "accuracy_refreshed", "memory_samples_synced",
+            "rag_index_synced", "review_learning_refreshed"))
+            and not any(k.endswith("_error") for k in refresh))
+        if events:
+            store = SotPersistenceFacade(self.base_dir).store()
+            # Only acknowledge the exact events observed before rebuilding.
+            for event in events:
+                if complete:
+                    store.mark_outbox_done(event["event_id"])
+                else:
+                    store.mark_outbox_retry(event["event_id"], json.dumps(refresh, ensure_ascii=False))
+        pending_count = len(pending_result_derivatives(self.base_dir))
+        return {**refresh, "status": ("pending" if pending_count else "complete") if complete else "retry",
+                "pending_event_count": pending_count}
 
     def _refresh_result_derivatives_snapshot(self, result_data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         refresh = {
@@ -145,6 +199,10 @@ class _RMRatingsMixin:
         refresh_derivatives: bool = True,
     ) -> Dict[str, Any]:
         final_result = dict(result_data)
+        from storage.sot_persistence import SotPersistenceFacade
+        final_result['sot_persistence'] = (
+            SotPersistenceFacade(self.base_dir).record_result(final_result)
+        )
         final_result['upset_sync'] = self._auto_sync_upset_case(final_result)
         from runtime.result_sync import mark_result_sync_completed
         registry_match_id = str(mark_registry_match_id or final_result.get('match_id') or '').strip()
@@ -161,6 +219,10 @@ class _RMRatingsMixin:
         self._update_memory_result_entry(final_result)
         if sync_archive:
             final_result['archive_sync'] = self._sync_prediction_archive_result(final_result)
+        else:
+            facade = SotPersistenceFacade(self.base_dir)
+            if facade.load_state().sqlite_primary:
+                final_result['archive_export'] = facade.export_archive(self.prediction_archive_store.path)
         if refresh_derivatives:
             final_result['refresh'] = self._refresh_result_derivatives(final_result)
         else:

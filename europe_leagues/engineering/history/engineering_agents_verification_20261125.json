@@ -1,0 +1,38 @@
+{
+  "isolated_source_checkout": true,
+  "fresh_core_environment": false,
+  "steps": [
+    {
+      "step": "structure",
+      "returncode": 0,
+      "seconds": 9.356
+    },
+    {
+      "step": "formal_cli",
+      "returncode": 0,
+      "seconds": 1.696
+    },
+    {
+      "step": "compatibility_cli",
+      "returncode": 0,
+      "seconds": 1.767
+    },
+    {
+      "step": "api_module",
+      "returncode": 0,
+      "seconds": 1.757
+    },
+    {
+      "step": "engineering_module",
+      "returncode": 0,
+      "seconds": 1.713
+    },
+    {
+      "step": "regression",
+      "returncode": 0,
+      "seconds": 631.081
+    }
+  ],
+  "status": "PASS",
+  "temporary_checkout_removed": true
+}

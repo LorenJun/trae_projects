@@ -13,6 +13,19 @@ from domain.market_water import normalize_water_pair
 REQUIRED_FINAL_MARKETS = ("欧赔.final", "亚值.final", "大小球.final")
 
 
+def market_access_requires_verification(block: Any) -> bool:
+    """解析失败不冒称访问验证；原文中的访问阻断仍独立生效。"""
+    if not isinstance(block, dict):
+        return False
+    document = block.get("current_quote_document") or {}
+    document = document if isinstance(document, dict) else {}
+    error = block.get("current_quote_validation_error")
+    return bool(block.get("verification_required") or
+                document.get("verification_required") or document.get("access_blocked") or
+                error == "current_capture_blocked" or
+                (block.get("blocked") and not error))
+
+
 def block_prediction(result: Dict[str, Any], reason: str) -> Dict[str, Any]:
     """清除可发布结论，保留内部影子审计；不伪造抓取错误或质量检查。"""
     from copy import deepcopy
@@ -20,12 +33,14 @@ def block_prediction(result: Dict[str, Any], reason: str) -> Dict[str, Any]:
         result["blocked_shadow_prediction"] = deepcopy({
             key: result.get(key) for key in (
                 "prediction", "predicted_winner", "confidence", "final_probabilities",
-                "top_scores", "staking", "recommended_market")
+                "top_scores", "staking", "recommended_market",
+                "score_projection", "score_protection", "score_probability_semantics")
         })
     result.update(
         prediction_blocked=True, blocked_reason=reason, prediction="数据不完整",
         predicted_winner="blocked", confidence=0.0, final_probabilities={},
         all_probabilities={}, top_scores=[], predicted_scores=[], recommended_market="",
+        score_projection={}, score_protection={}, score_projection_status="blocked",
         recommended_secondary_markets=[], market_grade="blocked", market_avoid=True,
         market_caution=True, staking={"recommended": {}, "kelly": {"available": False, "reason": reason}},
         important_upset_alert={"available": False, "reason": reason},
@@ -55,7 +70,7 @@ def asian_source_conflicts(market: Any) -> List[Dict[str, Any]]:
             block = row.get(phase) if isinstance(row.get(phase), dict) else {}
             raw = parse_handicap_value(match.group(group))
             stored = parse_handicap_value(next(
-                (block[k] for k in ("handicap_value", "handicap", "handicap_text")
+                (block[k] for k in ("handicap_value", "handicap", "handicap_text", "line")
                  if block.get(k) not in (None, "")), None))
             if raw is not None and stored is not None and abs(raw - stored) > 1e-8:
                 conflicts.append({"company": row.get("company"), "phase": phase,
@@ -76,7 +91,7 @@ def _final_block(snapshot: Dict[str, Any], *keys: str) -> Dict[str, Any]:
     for key in keys:
         block = snapshot.get(key) if isinstance(snapshot.get(key), dict) else {}
         if block.get("blocked") or block.get("verification_required"):
-            continue
+            return {}
         final = block.get("final") if isinstance(block.get("final"), dict) else {}
         if final.get("blocked") or final.get("verification_required"):
             continue
@@ -186,6 +201,8 @@ def enforce_full_real_market_gate(
             "confidence": result.get("confidence"),
             "final_probabilities": result.get("final_probabilities") or result.get("all_probabilities"),
             "top_scores": result.get("top_scores") or result.get("predicted_scores"),
+            "score_projection": result.get("score_projection"),
+            "score_protection": result.get("score_protection"),
             "staking": result.get("staking"),
             "recommended_market": result.get("recommended_market"),
             "recommended_secondary_markets": result.get("recommended_secondary_markets"),
@@ -195,8 +212,7 @@ def enforce_full_real_market_gate(
     realtime = result.get("realtime") if isinstance(result.get("realtime"), dict) else {}
     access = realtime.get("okooo") if isinstance(realtime.get("okooo"), dict) else {}
     verification = bool(access.get("verification_required")) or any(
-        isinstance(snapshot.get(key), dict)
-        and (snapshot[key].get("blocked") or snapshot[key].get("verification_required"))
+        market_access_requires_verification(snapshot.get(key))
         for key in ("欧赔", "亚值", "大小球")
     )
     prefix = (
@@ -207,7 +223,8 @@ def enforce_full_real_market_gate(
     reason = prefix + ":" + ",".join(gate["missing_markets"])
     result["market_fetch_failure"] = {
         "status": "verification_required" if verification else "incomplete_market",
-        "retryable": bool(access.get("attempted")) and not verification,
+        "retryable": bool(access.get("attempted")) and not verification
+                     and access.get("retryable") is not False,
         "message": (
             "盘口抓取遇访问验证或熔断，需恢复访问后重新抓取；不代表比赛无盘口"
             if verification else "未获取完整真实盘口，需重新抓取；不代表比赛无盘口"
@@ -224,6 +241,9 @@ def enforce_full_real_market_gate(
     result["all_probabilities"] = {}
     result["top_scores"] = []
     result["predicted_scores"] = []
+    result["score_projection"] = {}
+    result["score_protection"] = {}
+    result["score_projection_status"] = "blocked"
     result["staking"] = {
         "kelly": {
             "available": False,

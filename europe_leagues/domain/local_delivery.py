@@ -23,7 +23,8 @@ def workspace_sender(base_dir):
             current = project(base_dir, source)
             if not current or current.get("candidate_delivery_status") != "complete":
                 raise ValueError("local_trial_verification_failed")
-            envelope = current
+            from domain.selection_decision import restore_candidate
+            envelope = restore_candidate(base_dir, current, source)
             destination_root = Path(base_dir) / ".okooo-scraper/runtime/candidate_deliveries"
         elif envelope.get("prediction_blocked") or envelope.get("is_current") is not True:
             raise ValueError("local_delivery_requires_current_publication")

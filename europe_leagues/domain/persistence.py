@@ -43,7 +43,9 @@ from runtime.rag_store import sync_rag_index
 from runtime.result_sync import LEAGUE_SOT_CODES, register_prediction_result_sync
 from storage.accuracy import AccuracyStatsStore
 from storage.teams_md import TeamsMarkdownStore
+from storage.sot_persistence import SotPersistenceFacade
 from domain.market_review import build_market_review_snapshot
+from domain import memory_formatting
 
 logger = logging.getLogger(__name__)
 
@@ -521,50 +523,9 @@ class PredictionPersistenceService:
             f'大小球 {ou_acc:.1f}% ({correct_ou}/{total_ou})'
         )
 
-    @staticmethod
-    def _format_weight_changes(base_weights: Dict[str, Any], final_weights: Dict[str, Any]) -> str:
-        deltas = []
-        for model_name, final_value in (final_weights or {}).items():
-            try:
-                final_weight = float(final_value)
-                base_weight = float((base_weights or {}).get(model_name, final_weight))
-            except Exception:
-                continue
-            delta = final_weight - base_weight
-            if abs(delta) < 0.003:
-                continue
-            deltas.append((abs(delta), model_name, base_weight, final_weight))
-        if not deltas:
-            return '默认权重附近'
-        top_changes = sorted(deltas, reverse=True)[:2]
-        return ', '.join(
-            f'{model_name} {base_weight:.1%}->{final_weight:.1%}'
-            for _, model_name, base_weight, final_weight in top_changes
-        )
-
-    @classmethod
-    def _format_league_learning_summary(cls, result: Dict[str, Any]) -> str:
-        applied_weights = result.get('applied_weights') if isinstance(result.get('applied_weights'), dict) else {}
-        if not applied_weights:
-            return ''
-        total_predictions = int(applied_weights.get('league_total_predictions', 0) or 0)
-        if total_predictions <= 0:
-            return ''
-        win_accuracy = float(applied_weights.get('league_win_accuracy', 0.0) or 0.0)
-        score_accuracy = float(applied_weights.get('league_score_accuracy', 0.0) or 0.0)
-        ou_accuracy = float(applied_weights.get('league_ou_accuracy', 0.0) or 0.0)
-        league_weight_factor = float(applied_weights.get('league_weight_factor', 1.0) or 1.0)
-        base_weights = applied_weights.get('base_weights') if isinstance(applied_weights.get('base_weights'), dict) else {}
-        final_weights = applied_weights.get('final_weights') if isinstance(applied_weights.get('final_weights'), dict) else {}
-        change_summary = cls._format_weight_changes(base_weights, final_weights)
-        reason = str(applied_weights.get('weight_reason') or '').strip()
-        accuracy_summary = (
-            f'样本{total_predictions} | 胜平负{win_accuracy:.1f}%/比分{score_accuracy:.1f}%/大小球{ou_accuracy:.1f}%'
-        )
-        if applied_weights.get('model_accuracy_source') == 'frozen_verified_prematch_measured':
-            accuracy_summary = f'认证赛前配对样本{total_predictions} | 胜平负{win_accuracy:.1f}% | 比分/大小球未独立测量'
-        weight_summary = f'联赛权重{league_weight_factor:.3f} | 调权:{change_summary}'
-        return f'{accuracy_summary} | {weight_summary}' + (f' | {reason}' if reason else '')
+    # Preserve the existing methods and subclass hooks while separating presentation.
+    _format_weight_changes = staticmethod(memory_formatting.format_weight_changes)
+    _format_league_learning_summary = classmethod(memory_formatting.format_league_learning_summary)
 
     @staticmethod
     def _memory_entry_is_completed(entry: str) -> bool:
@@ -1021,69 +982,8 @@ class PredictionPersistenceService:
         parts.append(action)
         return ' | '.join(parts)
 
-    @staticmethod
-    def _fmt_num(value: Any, digits: int = 2) -> str:
-        try:
-            return f'{float(value):.{digits}f}'
-        except Exception:
-            return '?'
-
-    def format_memory_market_changes(self, result: Dict[str, Any]) -> str:
-        source = result.get('market_snapshot')
-        if not isinstance(source, dict):
-            source = {}
-        if not source and isinstance(result.get('full_prediction'), dict):
-            source = result['full_prediction'].get('market_snapshot') or {}
-        from domain.market_water import normalize_market_water
-        source = normalize_market_water(source)
-
-        parts: list[str] = []
-
-        euro = source.get('欧赔') if isinstance(source.get('欧赔'), dict) else {}
-        euro_initial = euro.get('initial') if isinstance(euro.get('initial'), dict) else {}
-        euro_final = euro.get('final') if isinstance(euro.get('final'), dict) else {}
-        if euro_initial or euro_final:
-            parts.append(
-                '欧值 '
-                f"{self._fmt_num(euro_initial.get('home'))}/{self._fmt_num(euro_initial.get('draw'))}/{self._fmt_num(euro_initial.get('away'))}"
-                '->'
-                f"{self._fmt_num(euro_final.get('home'))}/{self._fmt_num(euro_final.get('draw'))}/{self._fmt_num(euro_final.get('away'))}"
-            )
-
-        asian = source.get('亚值') if isinstance(source.get('亚值'), dict) else {}
-        asian_initial = asian.get('initial') if isinstance(asian.get('initial'), dict) else {}
-        asian_final = asian.get('final') if isinstance(asian.get('final'), dict) else {}
-        if asian_initial or asian_final:
-            parts.append(
-                '亚盘(小数赔率) '
-                f"{asian_initial.get('handicap_text') or '?'} {self._fmt_num(asian_initial.get('home_water'))}/{self._fmt_num(asian_initial.get('away_water'))}"
-                '->'
-                f"{asian_final.get('handicap_text') or '?'} {self._fmt_num(asian_final.get('home_water'))}/{self._fmt_num(asian_final.get('away_water'))}"
-            )
-
-        totals = source.get('大小球') if isinstance(source.get('大小球'), dict) else {}
-        totals_initial = totals.get('initial') if isinstance(totals.get('initial'), dict) else {}
-        totals_final = totals.get('final') if isinstance(totals.get('final'), dict) else {}
-        if totals_initial or totals_final:
-            parts.append(
-                '大小 '
-                f"{self._fmt_num(totals_initial.get('line'))} {self._fmt_num(totals_initial.get('over'))}/{self._fmt_num(totals_initial.get('under'))}"
-                '->'
-                f"{self._fmt_num(totals_final.get('line'))} {self._fmt_num(totals_final.get('over'))}/{self._fmt_num(totals_final.get('under'))}"
-            )
-
-        kelly = source.get('凯利') if isinstance(source.get('凯利'), dict) else {}
-        kelly_initial = kelly.get('initial') if isinstance(kelly.get('initial'), dict) else {}
-        kelly_final = kelly.get('final') if isinstance(kelly.get('final'), dict) else {}
-        if kelly_initial or kelly_final:
-            parts.append(
-                '凯利 '
-                f"{self._fmt_num(kelly_initial.get('home'))}/{self._fmt_num(kelly_initial.get('draw'))}/{self._fmt_num(kelly_initial.get('away'))}"
-                '->'
-                f"{self._fmt_num(kelly_final.get('home'))}/{self._fmt_num(kelly_final.get('draw'))}/{self._fmt_num(kelly_final.get('away'))}"
-            )
-
-        return ' | '.join(parts) if parts else '盘口变化待补齐'
+    _fmt_num = staticmethod(memory_formatting.fmt_num)
+    format_memory_market_changes = memory_formatting.format_memory_market_changes
 
     def format_memory_market_lines(self, result: Dict[str, Any]) -> list[str]:
         market_changes = self.format_memory_market_changes(result)
@@ -1247,6 +1147,11 @@ class PredictionPersistenceService:
         return enriched
 
     def update_prediction_memory(self, result: Dict[str, Any], *, sync_derivatives: bool = True) -> Dict[str, Any]:
+        from storage._textio import text_transaction
+        with text_transaction(self.memory_file_path()):
+            return self._update_prediction_memory_locked(result, sync_derivatives=sync_derivatives)
+
+    def _update_prediction_memory_locked(self, result: Dict[str, Any], *, sync_derivatives: bool = True) -> Dict[str, Any]:
         memory_path = self.memory_file_path()
         if not os.path.exists(memory_path):
             logger.warning('未找到 MEMORY.md，跳过预测结果记忆更新')
@@ -1325,8 +1230,8 @@ class PredictionPersistenceService:
                 last_match = footer_matches[-1]
                 content = content[: last_match.start()] + f'*预测记录更新时间: {footer_ts}*' + content[last_match.end():]
 
-            with open(memory_path, 'w', encoding='utf-8') as f:
-                f.write(content)
+            from storage._textio import atomic_write_text
+            atomic_write_text(memory_path, content)
             if sync_derivatives:
                 try:
                     sync_prediction_memory_samples(self.base_dir, limit=max_entries)
@@ -1516,11 +1421,15 @@ class PredictionPersistenceService:
         validate_for_publication(result)
         # 防御性闸门：被拦截（无真实盘口）的预测一律不落地，避免污染统计与赛程。
         if result.get('prediction_blocked'):
+            sot_audit = SotPersistenceFacade(self.base_dir).record_blocked_prediction(
+                result, league_code
+            )
             result['persisted'] = {
                 'enabled': False,
                 'archived': False,
                 'memory_updated': False,
                 'skipped_reason': str(result.get('blocked_reason') or 'prediction_blocked'),
+                'sot_audit': sot_audit,
             }
             return result
         payload = self._build_persistence_payload(result, league_code)

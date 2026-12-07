@@ -45,7 +45,12 @@ def main():
 
     base_dir = Path(args.base_dir)
     memory_path = base_dir / 'MEMORY.md'
+    from storage._textio import text_transaction
+    with text_transaction(memory_path):
+        _clean_locked(memory_path, args.dry_run)
 
+
+def _clean_locked(memory_path, dry_run):
     if not memory_path.exists():
         print(f'错误: 未找到 MEMORY.md 文件: {memory_path}')
         sys.exit(1)
@@ -94,7 +99,7 @@ def main():
             print(f'  删除: {dup}')
         print()
 
-    if args.dry_run:
+    if dry_run:
         print('(试运行模式，未实际修改文件)')
         sys.exit(0)
 
@@ -102,7 +107,8 @@ def main():
     new_content, deleted_count = clean_memory_duplicates(content)
 
     if deleted_count > 0:
-        memory_path.write_text(new_content, encoding='utf-8')
+        from storage._textio import atomic_write_text
+        atomic_write_text(memory_path, new_content)
         print(f'已清理 {deleted_count} 个重复条目')
     else:
         print('未删除任何条目')

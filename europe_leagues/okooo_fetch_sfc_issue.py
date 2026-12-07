@@ -18,13 +18,16 @@ Fetch the sporttery 14-match (胜负彩) fixture directly from okooo's dedicated
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List
+from uuid import uuid4
 
+from okooo_mobile_access import mobile_pool_summary, mobile_profile_metadata
 from runtime.browser import resolve_chrome_path
 
 
@@ -70,9 +73,34 @@ _EXTRACT_JS = r"""
     });
   });
   rows.sort((a, b) => (a.slot || 99) - (b.slot || 99));
-  return JSON.stringify({ issue, issue_conflict, count: rows.length, rows, url: location.href, title: document.title });
+  const verification_required = rows.length === 0 && [
+    "请进行验证", "请按住滑块", "拖动滑块", "滑动验证", "验证码", "访问被阻断",
+    "HTTP ERROR 403", "HTTP ERROR 405", "HTTP ERROR 429"
+  ].some(marker => body.includes(marker) || document.title.includes(marker));
+  return JSON.stringify({ issue, issue_conflict, count: rows.length, rows, url: location.href,
+    title: document.title, verification_required, body_excerpt: body.slice(0, 2000),
+    observed_dom: rows.length === 0 ? document.documentElement.outerHTML : null });
 })()
 """
+
+
+def _record_sfc_failure(base_dir: str, expected_issue: str, data: Dict[str, Any],
+                        access: Dict[str, Any], reason: str, *, attempt_count: int = 1) -> Path:
+    """Keep current failure evidence separately; never replace the valid fixture cache."""
+    from domain.prediction_evidence import BEIJING
+    directory = Path(base_dir).resolve() / ".okooo-scraper/sfc/failures"
+    directory.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.now(BEIJING)
+    path = directory / f"{expected_issue or 'current'}_{stamp.strftime('%Y%m%d_%H%M%S')}_{uuid4().hex[:8]}.json"
+    evidence = {
+        "schema": "sfc_mobile_pool_failure_v1", "expected_issue": expected_issue,
+        "captured_at": stamp.isoformat(), "error": reason, "source_access": access,
+        "page": data, "attempt_count": attempt_count, "retry_after_verification": False,
+        "observed_dom_sha256": hashlib.sha256(
+            str(data.get("observed_dom") or "").encode()).hexdigest(),
+    }
+    path.write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return path
 
 
 def _resolve_full_date(md: str, ref: datetime | None = None) -> str:
@@ -86,12 +114,21 @@ def _resolve_full_date(md: str, ref: datetime | None = None) -> str:
         return ""
     ref = ref or datetime.now()
     month, day = int(m.group(1)), int(m.group(2))
+    # Resolve the year with a leap-safe calendar anchor before validating the
+    # final date. February 29 may be valid only in the upcoming year.
     try:
-        candidate = datetime(ref.year, month, day)
+        anchor = datetime(2000, month, day)
+        reference = ref.replace(tzinfo=None)
+        try:
+            current = datetime(reference.year, month, day)
+        except ValueError:
+            current = None
+        difference = ((reference - current).days if current else
+                      (datetime(2000, reference.month, reference.day) - anchor).days)
+        year = reference.year + int(difference > 60)
+        candidate = datetime(year, month, day)
     except ValueError:
         return ""
-    if (ref - candidate).days > 60:
-        candidate = datetime(ref.year + 1, month, day)
     return candidate.strftime("%Y-%m-%d")
 
 
@@ -135,7 +172,12 @@ def fetch_sfc_issue(
     指定期次使用官网 LotteryNo 导航，源页期号不一致时拒绝；
     正式强制刷新禁止使用固定场次缓存补位。
     """
-    from okooo_save_snapshot import LocalChromeSession, _ensure_local_chrome
+    from okooo_save_snapshot import (
+        LocalChromeSession, _ensure_local_chrome, _warm_up_session, WARM_LANDING_URL,
+    )
+    from runtime.okooo_access import (
+        OkoooAccessBlocked, assert_okooo_access_allowed,
+    )
     expected_issue = str(expected_issue or "").strip().replace("第", "").replace("期", "")
     if expected_issue and not re.fullmatch(r"\d{5}", expected_issue):
         raise ValueError("sfc_issue_invalid")
@@ -146,10 +188,25 @@ def fetch_sfc_issue(
         Path(base_dir).resolve() / ".okooo-scraper" / "chrome_profile"
     )
 
+    access = {**mobile_pool_summary(), "driver": "local-chrome",
+              "retry_after_verification": False}
+    try:
+        assert_okooo_access_allowed(base_dir)
+    except OkoooAccessBlocked as exc:
+        access["access_block"] = exc.state
+        evidence = _record_sfc_failure(
+            base_dir, expected_issue, {"url": source_url, "rows": []}, access,
+            "sfc_access_site_cooldown", attempt_count=0)
+        raise RuntimeError(f"sfc_access_site_cooldown: evidence={evidence}; {exc}") from exc
     chrome = _ensure_local_chrome(chrome_port, chrome_path, chrome_user_data_dir)
     session = LocalChromeSession(int(chrome["port"]), session_name="sfc_issue")
+    session.access_base_dir = base_dir
+    access["navigation_flow"] = [WARM_LANDING_URL, source_url]
+    access["warm_up"] = {"status": "pending", "url": WARM_LANDING_URL}
     try:
+        access["warm_up"] = _warm_up_session(session)
         session.open(source_url)
+        access["mobile_profile"] = mobile_profile_metadata(getattr(session, "mobile_profile", None))
         time.sleep(2.5)
         for _ in range(3):
             session.eval_json("(()=>{window.scrollTo(0,document.body.scrollHeight);return JSON.stringify({ok:1});})()")
@@ -157,12 +214,32 @@ def fetch_sfc_issue(
         session.eval_json("(()=>{window.scrollTo(0,0);return JSON.stringify({ok:1});})()")
         time.sleep(0.4)
         data = session.eval_json(_EXTRACT_JS)
+    except OkoooAccessBlocked as exc:
+        if access["warm_up"]["status"] == "pending":
+            access["warm_up"]["status"] = "blocked"
+        access["mobile_profile"] = mobile_profile_metadata(getattr(session, "mobile_profile", None))
+        access["access_block"] = exc.state
+        count = getattr(session, "access_request_count", 0)
+        evidence = _record_sfc_failure(
+            base_dir, expected_issue,
+            {**(exc.state.get("details") or {}), "url": source_url, "rows": []},
+            access, "sfc_access_verification_required",
+            attempt_count=int(isinstance(count, int) and count > 0))
+        raise RuntimeError(f"sfc_access_verification_required: evidence={evidence}; {exc}") from exc
     finally:
         session.close()
 
     issue = str(data.get("issue") or "").strip()
+    if data.get("verification_required") is True:
+        reason = "sfc_access_verification_required"
+        # Extractor hints without transport/challenge proof stop this issue only.
+        access["verification_scope"] = "issue"
+        evidence = _record_sfc_failure(base_dir, expected_issue, data, access, reason)
+        raise RuntimeError(f"{reason}: issue={expected_issue}, evidence={evidence}")
     if data.get("issue_conflict") or (expected_issue and issue and issue != expected_issue):
-        raise RuntimeError(f"sfc_issue_identity_mismatch: expected={expected_issue}, actual={issue}")
+        reason = f"sfc_issue_identity_mismatch: expected={expected_issue}, actual={issue}"
+        evidence = _record_sfc_failure(base_dir, expected_issue, data, access, reason)
+        raise RuntimeError(f"{reason}, evidence={evidence}")
     raw_rows = data.get("rows") if isinstance(data.get("rows"), list) else []
     matches: List[Dict[str, Any]] = []
     for row in raw_rows:
@@ -187,6 +264,8 @@ def fetch_sfc_issue(
 
     warnings: List[str] = []
     if len(matches) != 14:
+        reason = f"sfc_live_fixture_table_incomplete: issue={issue}, count={len(matches)}"
+        evidence = _record_sfc_failure(base_dir, expected_issue, data, access, reason)
         warnings.append(f"专页解析到 {len(matches)} 场（预期 14），请检查专页是否已出票或结构变更。")
         cached = _load_cached_sfc_issue(base_dir, expected_issue) if allow_fixture_cache_fallback else None
         if cached is not None:
@@ -197,8 +276,9 @@ def fetch_sfc_issue(
             )
             cached["warnings"] = cached_warnings
             cached["fixture_cache_fallback"] = True
+            cached["failed_refresh_evidence"] = str(evidence)
             return cached
-        raise RuntimeError(f"sfc_live_fixture_table_incomplete: issue={issue}, count={len(matches)}")
+        raise RuntimeError(f"{reason}, evidence={evidence}")
     if (not re.fullmatch(r"\d{5}", issue)
             or {m["slot"] for m in matches} != set(range(1, 15))
             or len({m["match_id"] for m in matches}) != 14):
@@ -211,6 +291,7 @@ def fetch_sfc_issue(
         "matches": matches,
         "warnings": warnings,
         "fetched_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "source_access": access,
     }
     if save_cache:
         cache_path = _sfc_cache_path(base_dir, issue or expected_issue or "current")

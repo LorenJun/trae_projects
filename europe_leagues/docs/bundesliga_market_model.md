@@ -1,6 +1,9 @@
 # 德甲市场模型（2025-26 赛季 / 304 场 replay 口径）
 
-> **历史研究基线**：本文保留 2025-26 全季盘口分桶证据。2026-27 当前 live 使用
+> 当前候选的独立模型与经验联合交付见[自动交付契约](LEAGUE_TOTALS_RUNTIME.md)；
+> 下文画像及回放数值仅描述当时通用基础链，不能称为最新完整链成绩。
+>
+> **历史研究基线**：本文保留 2025-26 全季盘口分桶证据。当时2026-27基础链使用
 > `bundesliga_high_variance_open_v2`；outcome policy 已启用，通用 score schema
 > 仍关闭。严格回放 36 场：1X2 `55.56%`、Top3 `16.67%`、ECE `0.082946`。
 > 现行链路见 [`PREDICTION_FLOW_CURRENT.md`](./PREDICTION_FLOW_CURRENT.md)。

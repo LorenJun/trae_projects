@@ -156,12 +156,34 @@ class DeliveryOperationsTest(unittest.TestCase):
                     outcome = scheduler.run_prediction(match)
                     self.assertEqual(outcome.status, "ok", outcome.reason)
         self.assertEqual(fetch.call_count, 1)
+        self.assertTrue(fetch.call_args.args[0]["market_repair_budget_id"])
         run = self.records.list_records("dag_run")[0]["payload"]
+        self.assertNotEqual(fetch.call_args.args[0]["market_repair_budget_id"],
+                            self.records.list_records("dag_run")[0]["entity"])
         self.assertEqual(set(run["nodes"]), {"schedule", "predict", "publish", "deliver_workspace"})
         requests = self.records.list_records("delivery_request")
         self.assertEqual({row["payload"]["channel"] for row in requests},
                          {"workspace", "html", "report", "feishu_card", "fourteen_card"})
         self.assertEqual(len(self.records.list_records("delivery_event")), 1)
+
+    def test_cross_slot_prediction_retries_preserve_market_budget_id(self):
+        source = self.source()
+        match = {"league": "test_league", "home_team": "A", "away_team": "B",
+                 "match_id": "123", "fixture_id": "fixture-only",
+                 "match_date": source["match_date"], "match_time": source["match_time"]}
+        clock = [self.clock]
+        with patch.object(scheduler, "BASE_DIR", self.root), patch.object(
+                scheduler, "now_beijing", side_effect=lambda: clock[0]), patch.object(
+                scheduler, "_predict_once",
+                return_value=scheduler.PredictOutcome("blocked", None, "missing")) as fetch:
+            for minutes in (0, 10):
+                clock[0] = self.clock + timedelta(minutes=minutes)
+                with scheduler.scheduled_batch("prematch"):
+                    self.assertEqual(scheduler.run_prediction(match).status, "blocked")
+        self.assertEqual(fetch.call_count, 2)
+        self.assertEqual(fetch.call_args_list[0].args[0]["market_repair_budget_id"],
+                         fetch.call_args_list[1].args[0]["market_repair_budget_id"])
+        self.assertEqual(len(self.records.list_records("dag_run")), 2)
 
     def test_parallel_process_append_preserves_single_revision(self):
         self.records.append("seed", "schema", {})

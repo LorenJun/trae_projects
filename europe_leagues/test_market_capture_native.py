@@ -35,6 +35,146 @@ class NativeMarketCaptureTest(unittest.TestCase):
         self.assertEqual(row["qualification_errors"],
                          ["settlement_rules_unproven", "native_price_format_unproven"])
 
+    def phase_document(self, market, initial, current):
+        kinds = {
+            "欧赔": (("sheng", "ping", "fu"), ("xinsheng", "xinping", "xinfu")),
+            "亚值": (("zhu", "chu", "ke"), ("xinzhu", "xin", "xinke")),
+            "大小球": (("sort-chu-daqiu", "filter-chu", "sort-chu-xiaoqiu"),
+                        ("sort-xin-daqiu", "filter-xin", "sort-xin-xiaoqiu")),
+        }
+        attribute = "class" if market == "大小球" else "type"
+        cells = ["".join(f'<span {attribute}="{kind}">{value}</span>'
+                         for kind, value in zip(phase, values))
+                 for phase, values in zip(kinds[market], (initial, current))]
+        onclick = "" if market == "大小球" else (
+            ' onclick="window.location=\'/match/change.php?mid=12345&amp;pid=27&amp;Type='
+            + ("odds" if market == "欧赔" else "Handicap") + '\'\"')
+        body = f'<table class="matchtable"><tr{onclick}><td>B**365</td><td>{cells[0]}</td><td>{cells[1]}</td></tr></table>'
+        document = self.current_document(market=market)
+        document.update(body=body, observed_dom=body,
+                        raw_sha256=hashlib.sha256(body.encode()).hexdigest(),
+                        observed_dom_sha256=hashlib.sha256(body.encode()).hexdigest())
+        if market != "欧赔":
+            document["url"] = document["observation_url"] = document["url"].replace("odds.php", "handicap.php")
+        return document
+
+    def test_same_row_initial_current_all_markets_keep_source_time_unknown(self):
+        from domain.market_capture import bind_current_quotes
+        for market, initial, current, keys, expected in (
+            ("欧赔", ("1.42", "4.50", "6.25"), ("1.42", "5.00", "7.00"),
+             ("home", "draw", "away"), (1.42, 4.5, 6.25)),
+            ("亚值", ("1.98", "一/球半", "1.88"), ("1.93", "一/球半", "1.93"),
+             ("home_water", "line", "away_water"), (1.98, -1.25, 1.88)),
+            ("大小球", ("1.94", "3.00", "1.78"), ("1.79", "2.75", "1.93"),
+             ("over", "line", "under"), (1.94, 3., 1.78)),
+        ):
+            with self.subTest(market=market):
+                block = {"current_quote_document": self.phase_document(market, initial, current)}
+                bind_current_quotes(block, match_id="12345", market=market)
+                row = block["companies"][0]
+                self.assertEqual(tuple(row["initial"][k] for k in keys), expected)
+                self.assertEqual(row["initial"]["raw_value"], list(initial))
+                self.assertEqual(row["initial"]["bookmaker"], row["final"]["bookmaker"])
+                self.assertEqual(row["initial"]["captured_at"], block["current_quote_document"]["first_seen_at"])
+                self.assertEqual(row["initial"]["source_kind"], "page_display_initial")
+                self.assertIsNone(row["initial"]["quote_at"])
+                self.assertFalse(row["initial"]["verified"])
+                self.assertNotIn("raw_format", row["initial"])
+                self.assertNotIn("initial", row["final"])
+                if market == "大小球":
+                    self.assertIsNone(row["initial"]["bookmaker"])
+                    self.assertIn("native_company_id_unproven", row["initial"]["qualification_errors"])
+
+    def test_invalid_initial_never_inherits_prior_company_or_current_prices(self):
+        from domain.market_capture import bind_current_quotes
+        for values in ((), ("1.42",), ("nan", "4.5", "6.25"), ("1", "4.5", "6.25")):
+            with self.subTest(values=values):
+                block = {"current_quote_document": self.phase_document(
+                    "欧赔", values, ("1.42", "5", "7")),
+                    "companies": [{"company": "okooo:27", "initial": {"home": 1.01}}]}
+                bind_current_quotes(block, match_id="12345", market="欧赔")
+                self.assertEqual(block["companies"][0]["initial"], {})
+                self.assertEqual(block["companies"][0]["final"]["home"], 1.42)
+                self.assertEqual(block["companies"][0]["final"]["initial_status"], "missing_or_invalid")
+
+    def test_native_deep_handicap_and_receiving_side_are_preserved(self):
+        for text, expected in (("四/四半", -4.25), ("四球半", -4.5),
+                               ("四半/五", -4.75), ("受让四半/五", 4.75),
+                               ("五球", -5.0), ("六球", -6.0),
+                               ("受让六球", 6.0)):
+            document = self.phase_document("亚值", ("1.9", "四球", "1.9"),
+                                           ("7.50", text, "1.02"))
+            with self.subTest(text=text):
+                row = decode_current_quotes(document, match_id="12345", market="亚值")["rows"][0]
+                self.assertEqual(row["line"], expected)
+                self.assertEqual(row["raw_value"][1], text)
+                self.assertEqual(row["initial"]["line"], -4.0)
+
+    def test_wrong_market_initial_and_duplicate_values_remain_unavailable(self):
+        document = self.phase_document("大小球", ("1.94", "3", "1.78"), ("1.79", "2.75", "1.93"))
+        for damaged in (
+            document["body"].replace('class="filter-chu"', 'type="chu"'),
+            document["body"].replace('class="filter-chu">3</span>', 'class="filter-chu">一/球半</span>'),
+            document["body"].replace('>1.94</span>', '>1.94</span><span class="sort-chu-daqiu">1.95</span>'),
+        ):
+            with self.subTest(damaged=damaged):
+                changed = {**document, "body": damaged, "observed_dom": damaged,
+                           "raw_sha256": hashlib.sha256(damaged.encode()).hexdigest(),
+                           "observed_dom_sha256": hashlib.sha256(damaged.encode()).hexdigest()}
+                row = decode_current_quotes(changed, match_id="12345", market="大小球")["rows"][0]
+                self.assertEqual(row["initial"], {})
+                self.assertEqual(row["line"], 2.75)
+
+    def test_failed_document_clears_stale_company_prices(self):
+        from domain.market_capture import bind_current_quotes
+        document = self.current_document()
+        document["observed_dom"] += "tampered"
+        block = {"current_quote_document": document, "current_native_quotes": {"rows": ["old"]},
+                 "companies": [{"company": "old", "initial": {"home": 1.01}}],
+                 "final": {"home": 2.5, "draw": 3.25, "away": 3.0}}
+        with self.assertRaisesRegex(ValueError, "current_document_unverified"):
+            bind_current_quotes(block, match_id="12345", market="欧赔")
+        self.assertEqual(block["companies"], [])
+        self.assertNotIn("current_native_quotes", block)
+        self.assertTrue(block["blocked"])
+        self.assertEqual(block["final"], {})
+        from domain.market_quality import assess_full_real_market
+        self.assertIn("欧赔", assess_full_real_market({"欧赔": block,
+            "胜平负赔率": {"final": {"home": 2.5, "draw": 3.25, "away": 3.0}}})["missing_markets"])
+
+    def test_actual_producer_cache_busters_preserve_identity_validation(self):
+        from okooo_mobile_access import cache_busted_okooo_url, OKOOO_MOBILE_PROFILES
+        for profile in OKOOO_MOBILE_PROFILES[:4]:
+            document = self.current_document()
+            document["url"] = cache_busted_okooo_url(document["url"], profile=profile)
+            document["observation_url"] = document["url"]
+            self.assertEqual(decode_current_quotes(document, match_id="12345", market="欧赔")
+                             ["rows"][0]["home"], 2.5)
+            for tail in ("&unrelated=1", "&MatchID=12345"):
+                bad = {**document, "url": document["url"] + tail}
+                with self.assertRaisesRegex(ValueError, "current_market_identity_invalid"):
+                    decode_current_quotes(bad, match_id="12345", market="欧赔")
+
+    def test_bound_native_phases_feed_same_company_movement_without_false_deepening(self):
+        from domain.market_capture import bind_current_quotes
+        from domain.paired_asian import observations
+        market = {}
+        for name, initial, final in (
+            ("欧赔", ("1.42", "4.50", "6.25"), ("1.44", "5", "7")),
+            ("亚值", ("1.98", "一/球半", "1.88"), ("1.93", "一/球半", "1.93")),
+        ):
+            market[name] = {"current_quote_document": self.phase_document(name, initial, final)}
+            bind_current_quotes(market[name], match_id="12345", market=name)
+        item = observations(market)["observations"][0]
+        self.assertEqual(item["company"], "okooo:27")
+        self.assertTrue(item["usable_movement"])
+        self.assertEqual(item["upper_line_change"], "flat")
+        self.assertEqual(item["upper_euro_change"], "drift")
+        self.assertAlmostEqual(item["upper_water"], .93)
+        self.assertEqual(item["water_format_source"], "legacy_pair_inference")
+        market["亚值"]["companies"][0]["company"] = "okooo:14"
+        self.assertEqual(observations(market)["observations"], [])
+
     def test_current_wrong_fixture_type_url_and_duplicate_company_rejected(self):
         original = self.current_document()
         for field, replacement in (

@@ -16,7 +16,11 @@ from domain.prediction_evidence import certified_prediction, prematch_status
 from enhanced_prediction_workflow import EnhancedPredictor, validate_schedule_cache_payload
 from import_players_from_csv import import_csv
 from result_manager import ResultManager
-from runtime.memory_samples import build_prediction_memory_samples, sync_prediction_memory_samples
+from runtime.memory_samples import (
+    build_prediction_memory_samples,
+    load_prediction_memory_samples,
+    sync_prediction_memory_samples,
+)
 from runtime.paths import EuropeLeaguesPaths
 
 
@@ -2116,6 +2120,36 @@ class PredictionMemoryCleanupTest(unittest.TestCase):
         self.assertEqual([item["match_id"] for item in records], ["m3", "m2"])
         self.assertEqual(payload["total_candidates"], 3)
 
+    def test_build_prediction_memory_samples_excludes_quarantined_archive(self):
+        runtime_dir = self.base_dir / ".okooo-scraper" / "runtime"
+        archive_path = runtime_dir / "prediction_archive.json"
+        archive_path.write_text(
+            json.dumps(
+                {
+                    "eligible": {
+                        "match_id": "eligible",
+                        "league": "la_liga",
+                        "match_date": "2026-05-10",
+                        "market_snapshot": {"欧赔": {}, "亚值": {}, "大小球": {}},
+                    },
+                    "blocked": {
+                        "match_id": "blocked",
+                        "league": "la_liga",
+                        "match_date": "2026-05-11",
+                        "market_snapshot": {"欧赔": {}, "亚值": {}, "大小球": {}},
+                        "historical_eligibility": "quarantined",
+                        "historical_quarantine_reason": "unknown_prediction_time",
+                    },
+                },
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        payload = build_prediction_memory_samples(base_dir=str(self.base_dir))
+        records = payload["records_by_league"]["la_liga"]
+        self.assertEqual([record["match_id"] for record in records], ["eligible"])
+        self.assertEqual(payload["total_candidates"], 1)
+
     def test_build_prediction_memory_samples_matches_results_with_alias_normalization(self):
         runtime_dir = self.base_dir / ".okooo-scraper" / "runtime"
         archive_path = runtime_dir / "prediction_archive.json"
@@ -2307,6 +2341,57 @@ class PredictionMemoryCleanupTest(unittest.TestCase):
         self.assertIn("strength_diff", ref.records_by_league["la_liga"][0])
         self.assertIn("asian_line", ref.records_by_league["la_liga"][0])
         self.assertIn("euro_closing_odds", ref.records_by_league["la_liga"][0])
+
+    def test_load_prediction_memory_samples_rebuilds_after_archive_change(self):
+        runtime_dir = self.base_dir / ".okooo-scraper" / "runtime"
+        archive_path = runtime_dir / "prediction_archive.json"
+        base_entry = {
+            "league": "la_liga",
+            "match_date": "2026-05-18",
+            "home_team": "巴塞罗那",
+            "away_team": "皇家贝蒂斯",
+            "market_snapshot": {
+                "欧赔": {"final": {"home": 1.82, "draw": 3.55, "away": 4.4}},
+                "亚值": {"final": {"handicap_value": -0.75}},
+                "大小球": {"final": {"line": 2.5}},
+            },
+            "archived_at": "2026-05-18T10:00:00",
+        }
+        archive_path.write_text(
+            json.dumps({"1302913": {"match_id": "1302913", **base_entry}}),
+            encoding="utf-8",
+        )
+        first = sync_prediction_memory_samples(base_dir=str(self.base_dir), limit=100)
+        self.assertEqual(first["total_candidates"], 1)
+
+        archive_path.write_text(
+            json.dumps(
+                {
+                    "1302913": {"match_id": "1302913", **base_entry},
+                    "1302914": {
+                        "match_id": "1302914",
+                        **base_entry,
+                        "home_team": "马德里竞技",
+                        "away_team": "塞维利亚",
+                        "archived_at": "2026-05-18T11:00:00",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        refreshed = load_prediction_memory_samples(
+            base_dir=str(self.base_dir), limit=100
+        )
+
+        self.assertEqual(refreshed["total_candidates"], 2)
+        self.assertEqual(
+            {
+                row["match_id"]
+                for rows in refreshed["records_by_league"].values()
+                for row in rows
+            },
+            {"1302913", "1302914"},
+        )
 
     def test_normalize_memory_entry_layout_promotes_embedded_prediction_lines(self):
         entry = "\n".join(

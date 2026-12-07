@@ -1,0 +1,151 @@
+{
+  "schema_version": "engineering_design_validation_v1",
+  "checked_at": "2026-11-25T12:15:02.922868+00:00",
+  "status": "PASS",
+  "checks": [
+    {
+      "check": "draft_2020_12_schema_is_valid",
+      "status": "PASS"
+    },
+    {
+      "check": "initial_task_example_is_valid_and_not_accepted",
+      "status": "PASS"
+    },
+    {
+      "check": "complete_shape_is_accepted_without_claiming_actual_execution",
+      "status": "PASS"
+    },
+    {
+      "check": "cannot_accept_pending_gate",
+      "status": "PASS"
+    },
+    {
+      "check": "cannot_accept_missing_full_run",
+      "status": "PASS"
+    },
+    {
+      "check": "cannot_accept_nonzero_test_exit",
+      "status": "PASS"
+    },
+    {
+      "check": "cannot_accept_changed_source",
+      "status": "PASS"
+    },
+    {
+      "check": "cannot_accept_failed_required_case",
+      "status": "PASS"
+    },
+    {
+      "check": "cannot_exclude_without_review_reference",
+      "status": "PASS"
+    },
+    {
+      "check": "developer_cannot_issue_final_accept_decision",
+      "status": "PASS"
+    },
+    {
+      "check": "pass_gate_requires_reviewer_identity",
+      "status": "PASS"
+    },
+    {
+      "check": "fingerprint_format_is_enforced",
+      "status": "PASS"
+    },
+    {
+      "check": "cannot_accept_open_p1_defect",
+      "status": "PASS"
+    },
+    {
+      "check": "all_current_test_files_in_catalog",
+      "status": "PASS"
+    },
+    {
+      "check": "every_test_has_function_group",
+      "status": "PASS"
+    },
+    {
+      "check": "test_file_hashes_match_current_files",
+      "status": "PASS"
+    },
+    {
+      "check": "all_current_formal_commands_in_catalog",
+      "status": "PASS"
+    },
+    {
+      "check": "critical_case_ids_are_unique",
+      "status": "PASS"
+    },
+    {
+      "check": "catalog_does_not_fabricate_executed_results",
+      "status": "PASS"
+    },
+    {
+      "check": "all_catalog_source_references_exist",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:europe_leagues/docs/PREDICTION_FLOW_CURRENT.md",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:europe_leagues/docs/PROJECT_STATE_CURRENT.md",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:europe_leagues/AGENTS.md",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:agent_runtime_registry.py",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:market_repair_loop_regression_20261125.json",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:engineering_agents_design/developer_agent.md",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:engineering_agents_design/tester_agent.md",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:engineering_agents_design/reviewer_agent.md",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:engineering_agents_design/test_catalog.json",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:engineering_agents_design/workflow_contract.schema.json",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:engineering_agents_design/task_example.json",
+      "status": "PASS"
+    },
+    {
+      "check": "link:engineering_agents_design_20261125.md:engineering_agents_design/design_validation.json",
+      "status": "PASS"
+    },
+    {
+      "check": "link:developer_agent.md:../engineering_agents_design_20261125.md",
+      "status": "PASS"
+    },
+    {
+      "check": "link:tester_agent.md:test_catalog.json",
+      "status": "PASS"
+    },
+    {
+      "check": "three_distinct_role_documents_exist",
+      "status": "PASS"
+    }
+  ],
+  "scope": "design_artifacts_only",
+  "business_runtime_tests_executed": false,
+  "automatic_agent_dispatch_implemented": false,
+  "runtime_permissions_and_cross_evidence_verifier_implemented": false
+}

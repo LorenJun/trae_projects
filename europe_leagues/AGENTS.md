@@ -1,5 +1,16 @@
 # AGENTS.md — Coding Agent 引导文档
 
+> 2026-11-26 工程三角色（开发/测试/审查）改为项目内规范资产，入口为
+> [engineering/README.md](engineering/README.md)：角色提示词在 `engineering/roles/`，
+> 协作契约在 `engineering/contracts/`，测试目录与验收规则在 `engineering/acceptance/`。
+> 项目内不存在也不得新增派发模型的运行器；TRAE 作为宿主直接按规范在独立上下文分饰三角，
+> 状态、预算、四门禁与证据由宿主按契约真实核验。边界与历史证据见
+> [ENGINEERING_AGENTS_CURRENT](docs/ENGINEERING_AGENTS_CURRENT.md)。
+
+> 2026-11-25 强刷单场默认启用 LangGraph 三盘定向补缺及持久共享预算；
+> 同场同检查点跨调度槽最多整包刷新2次、各盘补1次；国家队风险仍需 `--prematch-pilot`。
+> 执行边界、未知项与验证见 [PREMATCH_LANGGRAPH_PILOT](docs/PREMATCH_LANGGRAPH_PILOT.md)。
+
 > 本文件是给 AI 编程助手（Cursor / Claude Code / TRAE 等）的**项目引导说明书**。
 >
 > 2026-10-29 最新 2.0 工程与资格边界优先见
@@ -14,19 +25,58 @@
 > [LEAGUE_SCORE_RUNTIME](docs/LEAGUE_SCORE_RUNTIME.md)，比分与胜平负分别冻结。
 > 2026-11-03 自动候选交付及西甲/德甲大小球切换见
 > [LEAGUE_TOTALS_RUNTIME](docs/LEAGUE_TOTALS_RUNTIME.md)，试运行与正式资格分开。
+> 2026-11-09 用户授权分联赛凯利/欧亚盘/大小球同类变动直接调权；
+> 规则冻结、前瞻生效、最大迁移0.5个百分点，详见该文档的经验调权章节。
+> 当前交付无信号分支也共用比分/大小球联合矩阵；新授权与回执冻结联合策略，
+> 历史控制保留原版本。只读检查入口为`scripts/research/research_current_prediction_chain.py`。
+> 当前联合策略`v2`继续使用上游分布，方向/大小球经验不能重新生成基础比分形状；
+> 已核验`v1`只有被替代的授权、无实际推理回执，用户要求后已删除该空闲分支。
+> 154份无策略历史回执继续按原算法复算。检查工具显示当前及历史策略版本。
 > 英超清洗射门固定联合分支自动候选路由见
 > [LEAGUE_CLEAN_SHOT_RUNTIME](docs/LEAGUE_CLEAN_SHOT_RUNTIME.md)，三轴交付共用联合矩阵。
 > 自动候选授权独立启用/检查入口为 `enable-automatic-candidate-delivery` /
 > `automatic-candidate-delivery-status`；授权失效显示具体原因，见大小球自动交付文档。
 > launchd 已接持久 DAG 和本地公共对象交付；外部队列登记不等价于发送成功。
 > 新会话请先读本页，再按指向跳转。目标：让你在一次有限上下文里跑完「定位 → 加载 → 理解 → 修改 → 验证」。
+> 2026-11-07 候选逐层审计与可选赛前上下文已接入决策v2，见
+> [DECISION_FREEZE_SELECTION](docs/DECISION_FREEZE_SELECTION.md)；
+> 缺少首发/跨赛事证据时保留缺失，观察接口不表示模型已消费或准确率提升。
+> 盘口多时点自动观察、真实时钟冻结及缺失边界见
+> [MARKET_PROCESS_OBSERVATION](docs/MARKET_PROCESS_OBSERVATION.md)；
+> 过程特征不授予预测增量或生产资格，展示初终盘不等于两次采集。
+> 2026-11-07 九组新信息已接入赛前真实影子推理、冻结与自动配对评分，见
+> [PREMATCH_INFORMATION_SHADOW](docs/PREMATCH_INFORMATION_SHADOW.md)；
+> 数据缺失与冷启动显式显示，不把链路通过或基线持平当作准确率提升。
+> 2026-11-22 第十组国家队归来负荷及独立深盘保护见
+> [INTERNATIONAL_RETURN_RUNTIME](docs/INTERNATIONAL_RETURN_RUNTIME.md)；只用真实赛前出场证据，
+> 风控增加覆盖不等于已证明概率或命中率改善。
+> 2026-11-17 调度前自动登记完整赛程分母及版本锁，分联赛覆盖与授权/schema
+> 隔离统计见 [PREMATCH_INFORMATION_SHADOW](docs/PREMATCH_INFORMATION_SHADOW.md)。
+> 真实采集的“六球”标签修复只作用于当前采集解析，冻结模型历史依赖保持原样。
 >
 > **文档滞后时以代码为准。** 三份配套：本页（怎么做）· [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)（架构地图）· [docs/INDEX.md](docs/INDEX.md)（场景导航）。
 
 源码归属和实际入口统一见 [SOURCE_LAYOUT](docs/SOURCE_LAYOUT.md)；
+Mac 完整迁移、运行数据库备份与新机初始化见 [MAC_MIGRATION](../docs/MAC_MIGRATION.md)。
+当前状态、验证来源与最新14场结果统一见 [PROJECT_STATE_CURRENT](docs/PROJECT_STATE_CURRENT.md)。
+盘口模式、历史案例与 LLMWiki 的只读维护边界见
+[KNOWLEDGE_MANAGEMENT](docs/KNOWLEDGE_MANAGEMENT.md)；不得把 Wiki 回顾分布直接接入概率调权。
 工作区文件保留、历史报告归档与删除边界见 [WORKSPACE_RETENTION](docs/WORKSPACE_RETENTION.md)；
 [逐文件索引](docs/SOURCE_INVENTORY.md)由 `scripts/check_source_layout.py` 生成，
 包含延迟导入、脚本名引用和声明调用者的静态路线。新增源码先登记职责，禁止把未跟踪源码视为临时产物。
+维护命令、失败状态、批量回填和回归退出核验见
+[MAINTENANCE_RELIABILITY](docs/MAINTENANCE_RELIABILITY.md)。
+赛前完整决策留证、数量/方向/排序约束与统一选择器见
+[DECISION_FREEZE_SELECTION](docs/DECISION_FREEZE_SELECTION.md)。
+候选观察决策、票池统一消费、v3推理输入绑定与真实时间窗口只读验收
+也见该文档的“接线与输入绑定”章节；不改旧T30协议或候选生产资格。
+拆分编排器时须将 `isolated_run` 留在完整预测入口；回归完成还须核对正常退出和源码指纹。
+自动交付去重须消费比赛ID、开球时间及目的地绑定的持久卡片回执；
+已接受卡片不因批次晚结束而重算为预测阻断。每场预测成功即发卡，
+网络前仍核对资格、冻结引用和开球门。最新修复见 [SCHEDULER_CURRENT](docs/SCHEDULER_CURRENT.md)。
+夜间批次须在联网操作前登记固定清单；临场轮询在共享锁内有界补跑夜间未完成场次。
+跨午夜保留原窗口，访问验证/质量阻断不反复重试，夜间与临场卡片检查点分开；
+恢复必须沿用原outbox，旧批次核验完成前不得释放候选。
 
 ---
 
@@ -73,7 +123,7 @@ europe_leagues/
 ├── runtime/               # 运行期模块 + 状态（paths/result_sync/rag_store/cache）
 ├── config/                # *.json 配置（loop_policy/market_policy/review_bias...）
 ├── feishu_*.py            # 通知层（卡片 + 网页截图）
-├── daily_auto_predict.py  # 定时调度器（nightly / prematch 两模式）
+├── daily_auto_predict.py  # 定时调度器（nightly / prematch / 独立delivery）
 ├── <league>/teams_*.md    # ★SoT 事实源（premier_league/la_liga/serie_a/bundesliga/ligue_1/world_cup）
 ├── docs/                  # 文档（INDEX 导航 / ARCHITECTURE / PRD / 各联赛市场模型）
 └── test_*.py              # unittest 测试文件（全在根目录）
@@ -145,8 +195,18 @@ OKOOO_BROWSER_E2E=1 python3 -m unittest test_okooo_browser  # 澳客浏览器（
 - **文件名/目录语义化**；新脚本别再往根目录堆，放 `scripts/` 或对应子模块。
 - **职责与入口同步**：新模块遵守 `config/source_layout.json`；核对分组后执行 `scripts/check_source_layout.py --update`，再运行默认只读检查。根文件显式登记，未知目录/脚本拒绝默认归类。
 - **仓库整洁**：不要把 AI 工具/Agent 的本地配置（`.coco/`、`.cursor/` 等）提交到远程。
+- **共享事务**：JSON读改写使用 `storage/_jsonio.py::json_transaction()`，禁止外层手工 `flock` 同一路径再调用共享接口。MEMORY统一使用文本事务，锁内重读合并。
+- **业务阻断**：Harness阶段返回失败或 `prediction_blocked` 时停止依赖阶段；可选观测隔离不允许继续持久化被阻断结论。
+- **共享口径**：亚洲四分之一盘统一拆注结算；机构凯利三路舍入相等不自动判错；世界杯历史输入同样严格排除北京比赛日当天。
+- **14场交付**：固定SFC成员、默认无窗口、强制刷新。授权试运行仅写本期Markdown/JSON与冻结证据；断点恢复不等于最新刷新。发送前复核成员/散列/页面时效/开球余量，紧凑UTF-8实际请求限20KB，回执接受不等于消息已读。
+- **14场复盘反馈**：用户授权后经 `sync-trial-reviews --review` 核验登记到独立候选账本。新试运行自动按同赛事、前日比赛及前日真实入库时点检索；平局最多0.5点、大小球权重最多2点的双向收缩，正式预测只观察。每日无参数复查已登记源，证据失效停用；新期次没有90分钟核验证据不能自动生成学习样本。规则见 `docs/FOURTEEN_MARKET_TRIAL.md`。
 
 ## 7. 关键约束与避坑（历史教训）
+
+澳客同类桌面403优先核验实际浏览器配置并按
+[配置恢复流程](docs/OKOOO_BROWSER_CONFIGURATION_RECOVERY.md)处理。
+人工窗口403不能直接代替移动采集失败证据；配置方案不改变出口IP，
+首页恢复后仍独立核验SFC和三盘，验证页立即停止本轮。
 
 1. **三盘不全不预测**：欧赔终盘、亚值终盘、大小球终盘缺一不可；别为「跑通」绕过 `prediction_blocked` 闸门。
 2. **`learning_multipliers` 是静态量**：对它直接做 EMA 无效；收敛平滑要作用在 `recommended_*_shift` 上。
@@ -173,9 +233,15 @@ OKOOO_BROWSER_E2E=1 python3 -m unittest test_okooo_browser  # 澳客浏览器（
 
 两种预测模式均经兼容入口转发到 `app/cli.py predict-match`，强制刷新三盘，显式使用
 `local-chrome`，浏览器由 `runtime/browser.py` 解析。nightly 窗口截止下一次北京时间
-06:00，全局按开球时间预测后分联赛发送；每次执行/重试前拦截已开球或缺少时间的比赛。
+06:00，全局按开球时间预测，每场成功即发卡；已接受临场回执精确去重。
+每次执行/重试前拦截已开球或缺少时间的比赛，默认为交付预留60秒。
 单次超时 360 秒，瞬时故障最多重试一次，间隔 8 秒；nightly/prematch 共用进程锁。
-launchd 每次启动重新加载磁盘代码，正在运行的进程不会热更新。运维详情与验证边界见
+2026-12-03 同检查点恢复优先复用10分钟内已核验完整三盘，完成模型恢复绑定源码/请求并复验
+冻结回执；附加信息采集最多60秒且为输出保留时间，不能将其超时记为盘口不存在。
+2026-12-06 三盘先保存请求专属结果，阵容独立标签页最多30秒；子进程超时只恢复本次调用
+内真实完整、请求/身份/时间合格且无验证墙的文件，保留原资格与共享预算门禁。
+每次预测核对磁盘代码；失配后释放资源并受控重启。临场短卡立即记回执，
+截图/赛果对照由独立delivery进程执行，不等待截图且不持有预测锁。运维详情与验证边界见
 [docs/SCHEDULER_CURRENT.md](docs/SCHEDULER_CURRENT.md)。
 
 plist 在 `~/Library/LaunchAgents/com.europeleagues.{nightly,prematch}.plist`。查状态：`launchctl print gui/$(id -u)/com.europeleagues.prematch`。日志：`launchd.{nightly,prematch}.{out,err}.log`、`auto_predict_{nightly,prematch}.log`。

@@ -8,14 +8,13 @@
 
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from storage._jsonio import atomic_write_json, safe_read_json
+from storage._jsonio import atomic_write_json, safe_read_json, json_transaction
 
 ROWS_FILE = 'favorite_confidence_rows.json'
 SEED_FILE = Path(__file__).resolve().parent.parent / 'config' / 'favorite_confidence_seed_2026.json'
@@ -98,12 +97,14 @@ def coefficients_for(match_date: Optional[str], paths: Any = None) -> Dict[str, 
 
 def refresh_favorite_confidence_rows(paths: Any, *, today: Optional[str] = None) -> Dict[str, Any]:
     """赛果回填后重建逐场残差行（按归档 sha256 缓存，原子写入）。"""
-    from storage.frozen_inputs import read_bytes, snapshot_state
+    from storage.frozen_inputs import snapshot_state
     output_path = _rows_path(paths)
     if snapshot_state() is not None:
         return {'refreshed': False, 'reason': 'frozen_snapshot_read_only'}
-    archive_path = Path(paths.runtime_file('prediction_archive.json'))
-    archive_bytes = read_bytes(archive_path) if archive_path.exists() else b'{}'
+    from storage.archive import archive_source_bytes
+    archive_bytes = archive_source_bytes(
+        getattr(paths, "base_dir", None), archive_path=paths.runtime_file("prediction_archive.json")
+    )
     archive_hash = hashlib.sha256(archive_bytes).hexdigest()
     cutoff = (datetime.strptime(today, '%Y-%m-%d') if today else datetime.now(BEIJING)).date() + timedelta(days=1)
 
@@ -115,19 +116,14 @@ def refresh_favorite_confidence_rows(paths: Any, *, today: Optional[str] = None)
         return None
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    lock_path = output_path.with_suffix(output_path.suffix + '.lock')
-    with lock_path.open('a+', encoding='utf-8') as lock_file:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-        try:
-            cached = _cached()
-            if cached is None:
-                cached = _rebuild(archive_bytes, archive_hash, cutoff.isoformat())
-                atomic_write_json(output_path, cached)
-                refreshed = True
-            else:
-                refreshed = False
-        finally:
-            fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+    with json_transaction(output_path):
+        cached = _cached()
+        if cached is None:
+            cached = _rebuild(archive_bytes, archive_hash, cutoff.isoformat())
+            atomic_write_json(output_path, cached)
+            refreshed = True
+        else:
+            refreshed = False
     latest = fit_coefficients(cached['rows'], before_date=cutoff.isoformat())
     return {'refreshed': refreshed, 'path': str(output_path), 'rows': len(cached['rows']),
             'exclusions': cached.get('exclusions', {}), 'coefficients': latest}

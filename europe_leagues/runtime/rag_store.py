@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import math
 import re
 from collections import Counter, defaultdict
@@ -11,12 +12,18 @@ from glob import glob
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from domain.constants import COMPETITION_DISPLAY_NAMES, normalize_competition_code
+from collectors.aliasing import load_team_alias_map, normalize_team_name
+from domain.constants import (
+    COMPETITION_DISPLAY_NAMES,
+    SOT_BACKED_LEAGUE_CODES,
+    normalize_competition_code,
+)
 from runtime.memory_samples import load_prediction_memory_samples
 from runtime.paths import get_default_paths
 from storage import PredictionArchiveStore
 from storage.ratings import RatingService
 from storage.frozen_inputs import read_text
+from storage._jsonio import atomic_write_json, json_transaction
 
 RAG_MODE = "hybrid-structured-bm25-v2"
 CASE_TYPES = ("prediction_case", "market_case", "upset_case")
@@ -68,6 +75,39 @@ def rag_index_path(base_dir: Optional[str] = None):
 
 def rag_registry_path(base_dir: Optional[str] = None):
     return get_default_paths(base_dir).runtime_file("rag_registry.json")
+
+
+def _rag_source_state(base_dir: Optional[str] = None) -> Dict[str, str]:
+    paths = get_default_paths(base_dir)
+    candidates = [
+        paths.runtime_file("prediction_archive.json"),
+        paths.runtime_file("prediction_memory_odds_samples.json"),
+        paths.alias_map_path,
+        *sorted(paths.base_dir.glob("*/analysis/odds/*_odds.json")),
+        *sorted(paths.snapshots_dir.glob("**/*.json")),
+    ]
+    state: Dict[str, str] = {}
+    for path in candidates:
+        if not path.is_file():
+            continue
+        try:
+            relative = str(path.resolve().relative_to(paths.base_dir.resolve()))
+        except ValueError:
+            relative = str(path.resolve())
+        stat = path.stat()
+        identity = f"{relative}\0{stat.st_size}\0{stat.st_mtime_ns}"
+        state[relative] = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    from storage.archive import archive_source_bytes
+    state["authoritative_prediction_archive"] = hashlib.sha256(
+        archive_source_bytes(paths.base_dir)
+    ).hexdigest()
+    from domain.favorite_knowledge import CASE_KIND, RULE_KIND
+    from storage.revisions import RevisionRepository, digest
+    repository = RevisionRepository(paths.base_dir)
+    state["favorite_anomaly_knowledge"] = digest([
+        (row["record_id"], row["payload_hash"], row["recorded_at"])
+        for kind in (RULE_KIND, CASE_KIND) for row in repository.list_records(kind)])
+    return state
 
 
 def _safe_float(value: Any) -> Optional[float]:
@@ -270,6 +310,9 @@ def _annotate_review_dimensions(documents: List[Dict[str, Any]], recent_days: in
     for doc in documents:
         if not isinstance(doc, dict):
             continue
+        if doc.get("case_type") == "favorite_observation":
+            doc["review_tags"] = []
+            continue
         review_tags = _derive_review_tags(doc)
         doc['review_tags'] = review_tags
         league_name = str(doc.get('league_name') or doc.get('league_code') or '').strip()
@@ -284,18 +327,152 @@ def _annotate_review_dimensions(documents: List[Dict[str, Any]], recent_days: in
         league_review_tags = [f'{league_name}-{tag}' for tag, _count in league_tag_counter.get(league_name, Counter()).most_common(4)] if league_name else []
         doc['league_review_tags'] = league_review_tags
         review_tags = doc.get('review_tags') or []
-        text = str(doc.get('text') or '').strip()
+        text = str(doc.get('_review_base_text') or doc.get('text') or '').split(" | 错因标签:", 1)[0].strip()
+        doc['_review_base_text'] = text
         review_line = f"错因标签:{'、'.join(review_tags)}" if review_tags else '错因标签:无'
         league_line = f"联赛复盘:{'、'.join(league_review_tags)}" if league_review_tags else '联赛复盘:无'
         doc['text'] = f"{text} | {review_line} | {league_line}" if text else f"{review_line} | {league_line}"
 
 
+def _market_identity_evidence(
+    base_dir: Optional[str],
+) -> Tuple[
+    Dict[str, List[Tuple[str, str, str, str, str]]],
+    Dict[str, Dict[str, str]],
+]:
+    paths = get_default_paths(base_dir)
+    evidence: Dict[str, List[Tuple[str, str, str, str, str]]] = defaultdict(list)
+    schedule_root = paths.runtime_dir.parent / "schedules"
+    for file_path in schedule_root.glob("*/*.json"):
+        try:
+            payload = json.loads(read_text(file_path, encoding="utf-8"))
+        except Exception:
+            continue
+        for match in payload.get("matches", []) if isinstance(payload, dict) else []:
+            if not isinstance(match, dict):
+                continue
+            match_id = str(match.get("match_id") or "").strip()
+            home_team = str(match.get("home_team") or "").strip()
+            away_team = str(match.get("away_team") or "").strip()
+            if not match_id.isdigit() or not home_team or not away_team:
+                continue
+            fixture = (
+                "schedule", file_path.parent.name, file_path.stem,
+                home_team, away_team,
+            )
+            if fixture not in evidence[match_id]:
+                evidence[match_id].append(fixture)
+
+    for league_code in SOT_BACKED_LEAGUE_CODES:
+        teams_path = paths.teams_file(league_code)
+        try:
+            lines = read_text(teams_path, encoding="utf-8").splitlines()
+        except Exception:
+            continue
+        for line in lines:
+            if not line.strip().startswith("|"):
+                continue
+            columns = [
+                value.strip()
+                for value in line.strip().strip("|").split("|")
+            ]
+            if len(columns) != 6:
+                continue
+            match = re.search(r"\bMatchID:(\d+)", columns[5])
+            if not match:
+                continue
+            fixture = (
+                "teams", league_code, columns[0], columns[2], columns[4]
+            )
+            if fixture not in evidence[match.group(1)]:
+                evidence[match.group(1)].append(fixture)
+    return evidence, load_team_alias_map(str(paths.base_dir))
+
+
+def _market_identity_matches(
+    record: Dict[str, Any],
+    evidence: Dict[str, List[Tuple[str, str, str, str, str]]],
+    alias_map: Dict[str, Dict[str, str]],
+) -> bool:
+    match_id = str(record.get("match_id") or "").strip()
+    candidates = evidence.get(match_id, [])
+    if not match_id.isdigit() or not candidates:
+        return True
+    league_code = str(
+        record.get("_league_code") or record.get("league_code") or ""
+    ).strip()
+    if league_code not in SOT_BACKED_LEAGUE_CODES:
+        return True
+    match_date = str(record.get("match_date") or "").strip()
+    home_team = normalize_team_name(
+        league_code, record.get("home_team"), alias_map=alias_map
+    )
+    away_team = normalize_team_name(
+        league_code, record.get("away_team"), alias_map=alias_map
+    )
+
+    def date_delta(candidate_date: str) -> Optional[int]:
+        try:
+            return abs(
+                (
+                    datetime.strptime(candidate_date, "%Y-%m-%d")
+                    - datetime.strptime(match_date, "%Y-%m-%d")
+                ).days
+            )
+        except ValueError:
+            return None
+
+    teams_candidates = [
+        candidate for candidate in candidates if candidate[0] == "teams"
+    ]
+    if teams_candidates and not any(
+        candidate[1] == league_code
+        and date_delta(candidate[2]) is not None
+        and date_delta(candidate[2]) <= 1
+        for candidate in teams_candidates
+    ):
+        return False
+    authoritative = teams_candidates + [
+        candidate for candidate in candidates if candidate[0] == "schedule"
+    ]
+    for _, candidate_league, candidate_date, candidate_home, candidate_away in authoritative:
+        if candidate_league != league_code:
+            continue
+        delta = date_delta(candidate_date)
+        if delta is None or delta > 1:
+            continue
+        expected_home = normalize_team_name(
+            league_code, candidate_home, alias_map=alias_map
+        )
+        expected_away = normalize_team_name(
+            league_code, candidate_away, alias_map=alias_map
+        )
+        home_matches = (
+            home_team == expected_home
+            or home_team.startswith(expected_home)
+            or expected_home.startswith(home_team)
+            or (len(home_team) >= 2 and home_team in expected_home)
+            or (len(expected_home) >= 2 and expected_home in home_team)
+        )
+        away_matches = (
+            away_team == expected_away
+            or away_team.startswith(expected_away)
+            or expected_away.startswith(away_team)
+            or (len(away_team) >= 2 and away_team in expected_away)
+            or (len(expected_away) >= 2 and expected_away in away_team)
+        )
+        if home_matches and away_matches:
+            return True
+    return False
+
+
 def _odds_history_records(base_dir: Optional[str]) -> List[Dict[str, Any]]:
     records: List[Dict[str, Any]] = []
     root = str(get_default_paths(base_dir).base_dir)
+    identity_evidence, alias_map = _market_identity_evidence(base_dir)
     for file_path in glob(f"{root}/*/analysis/odds/*_odds.json"):
         try:
-            payload = json.loads(open(file_path, "r", encoding="utf-8").read())
+            payload = json.loads(read_text(Path(file_path), encoding="utf-8"))
         except Exception:
             continue
         league_code = str(payload.get("league_code") or "").strip()
@@ -304,13 +481,15 @@ def _odds_history_records(base_dir: Optional[str]) -> List[Dict[str, Any]]:
                 row = dict(match)
                 row["_source_file"] = file_path
                 row["_league_code"] = league_code
-                records.append(row)
+                if _market_identity_matches(row, identity_evidence, alias_map):
+                    records.append(row)
     return records
 
 
 def _snapshot_market_records(base_dir: Optional[str]) -> List[Dict[str, Any]]:
     records: List[Dict[str, Any]] = []
     root = str(get_default_paths(base_dir).runtime_dir.parent / "snapshots")
+    identity_evidence, alias_map = _market_identity_evidence(base_dir)
     for file_path in glob(f"{root}/**/*.json", recursive=True):
         try:
             payload = json.loads(read_text(Path(file_path), encoding="utf-8"))
@@ -349,7 +528,8 @@ def _snapshot_market_records(base_dir: Optional[str]) -> List[Dict[str, Any]]:
             "competition_stage_name": "",
             "market_snapshot": market_snapshot,
         }
-        records.append(row)
+        if _market_identity_matches(row, identity_evidence, alias_map):
+            records.append(row)
     return records
 
 
@@ -699,8 +879,37 @@ def _build_index_statistics(documents: List[Dict[str, Any]]) -> Dict[str, Any]:
     }
 
 
-def build_hybrid_rag_index(base_dir: Optional[str] = None, limit: int = 200) -> Dict[str, Any]:
+def build_hybrid_rag_index(
+    base_dir: Optional[str] = None,
+    limit: int = 200,
+    *,
+    persist: bool = True,
+) -> Dict[str, Any]:
+    # A source commit during construction must never label old documents as current.
+    for _ in range(3):
+        source_state = _rag_source_state(base_dir)
+        built = _build_hybrid_rag_snapshot(base_dir, limit, source_state)
+        if source_state != _rag_source_state(base_dir):
+            continue
+        if persist:
+            with json_transaction(rag_registry_path(base_dir)):
+                if source_state != _rag_source_state(base_dir):
+                    continue
+                atomic_write_json(rag_cases_path(base_dir), {
+                    key: value for key, value in built.items() if key not in ("index", "registry")})
+                atomic_write_json(rag_index_path(base_dir), built["index"])
+                atomic_write_json(rag_registry_path(base_dir), built["registry"])
+        return built
+    raise RuntimeError("rag_sources_changed_during_build")
+
+
+def _build_hybrid_rag_snapshot(base_dir, limit, source_state) -> Dict[str, Any]:
+    from domain.prediction_evidence import historical_eligibility
     archive = PredictionArchiveStore(base_dir).load()
+    archive = {
+        key: record for key, record in archive.items()
+        if historical_eligibility(record)[0]
+    }
     memory_samples = load_prediction_memory_samples(base_dir=base_dir, limit=limit)
     memory_records_by_league = memory_samples.get("records_by_league") if isinstance(memory_samples, dict) else {}
 
@@ -708,10 +917,16 @@ def build_hybrid_rag_index(base_dir: Optional[str] = None, limit: int = 200) -> 
     if isinstance(memory_records_by_league, dict):
         for records in memory_records_by_league.values():
             for record in records or []:
-                if isinstance(record, dict) and record.get("match_id"):
+                if (
+                    isinstance(record, dict)
+                    and record.get("match_id")
+                    and historical_eligibility(record)[0]
+                ):
                     sample_index[str(record.get("match_id"))] = record
 
     documents = _iter_case_documents(archive, sample_index)
+    from domain.favorite_knowledge import rag_documents
+    documents.extend(rag_documents(base_dir or str(get_default_paths(base_dir).base_dir)))
     for index, record in enumerate(_odds_history_records(base_dir), start=1):
         doc = _market_case_from_odds_history(record, index=index)
         if doc:
@@ -737,6 +952,7 @@ def build_hybrid_rag_index(base_dir: Optional[str] = None, limit: int = 200) -> 
     registry_payload = {
         "updated_at": cases_payload["updated_at"],
         "rag_mode": RAG_MODE,
+        "source_state": source_state,
         "source_files": [
             "prediction_archive.json",
             "prediction_memory_odds_samples.json",
@@ -748,9 +964,6 @@ def build_hybrid_rag_index(base_dir: Optional[str] = None, limit: int = 200) -> 
         "memory_sample_count": len(sample_index),
         "case_type_counts": index_stats.get("case_type_counts", {}),
     }
-    rag_cases_path(base_dir).write_text(json.dumps(cases_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    rag_index_path(base_dir).write_text(json.dumps(index_payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    rag_registry_path(base_dir).write_text(json.dumps(registry_payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return {
         **cases_payload,
         "index": index_payload,
@@ -769,25 +982,38 @@ def sync_rag_index(base_dir: Optional[str] = None, limit: int = 200) -> Dict[str
 def _load_rag_artifacts(base_dir: Optional[str] = None, limit: int = 200) -> Tuple[Dict[str, Any], Dict[str, Any]]:
     cases_path = rag_cases_path(base_dir)
     index_path = rag_index_path(base_dir)
+    registry_path = rag_registry_path(base_dir)
     cases_payload: Optional[Dict[str, Any]] = None
     index_payload: Optional[Dict[str, Any]] = None
 
-    if cases_path.exists() and index_path.exists():
-        try:
-            maybe_cases = json.loads(read_text(cases_path, encoding="utf-8"))
-            maybe_index = json.loads(read_text(index_path, encoding="utf-8"))
-            if isinstance(maybe_cases, dict) and "cases" in maybe_cases:
-                cases_payload = maybe_cases
-            if isinstance(maybe_index, dict) and "document_frequencies" in maybe_index:
-                index_payload = maybe_index
-        except Exception:
-            cases_payload = None
-            index_payload = None
+    with json_transaction(registry_path):
+        if cases_path.exists() and index_path.exists() and registry_path.exists():
+            try:
+                maybe_cases = json.loads(read_text(cases_path, encoding="utf-8"))
+                maybe_index = json.loads(read_text(index_path, encoding="utf-8"))
+                registry = json.loads(read_text(registry_path, encoding="utf-8"))
+                if (
+                    isinstance(maybe_cases, dict)
+                    and "cases" in maybe_cases
+                    and isinstance(maybe_index, dict)
+                    and "document_frequencies" in maybe_index
+                    and isinstance(registry, dict)
+                    and registry.get("source_state") == _rag_source_state(base_dir)
+                ):
+                    cases_payload = maybe_cases
+                    index_payload = maybe_index
+            except Exception:
+                cases_payload = None
+                index_payload = None
 
-    if cases_payload is None or index_payload is None:
-        rebuilt = build_hybrid_rag_index(base_dir=base_dir, limit=limit)
-        cases_payload = rebuilt if isinstance(rebuilt, dict) else {}
-        index_payload = rebuilt.get("index", {}) if isinstance(rebuilt, dict) else {}
+        if cases_payload is None or index_payload is None:
+            from storage.frozen_inputs import snapshot_state
+            build_kwargs = {"base_dir": base_dir, "limit": limit}
+            if snapshot_state() is not None:
+                build_kwargs["persist"] = False
+            rebuilt = build_hybrid_rag_index(**build_kwargs)
+            cases_payload = rebuilt if isinstance(rebuilt, dict) else {}
+            index_payload = rebuilt.get("index", {}) if isinstance(rebuilt, dict) else {}
 
     return cases_payload, index_payload
 
@@ -937,7 +1163,12 @@ def _is_strictly_before_query(doc: Dict[str, Any], query: Dict[str, Any]) -> boo
     """Historical retrieval may only use cases completed before the match date."""
     query_dt = _parse_match_datetime(query.get("match_date"))
     if query_dt is None:
-        return True
+        return not doc.get("knowledge_available_at")
+    if doc.get("knowledge_available_at"):
+        from domain.prediction_evidence import parse_time, BEIJING
+        available = parse_time(doc["knowledge_available_at"])
+        if not available or available.astimezone(BEIJING).date() >= query_dt.date():
+            return False
     doc_dt = _parse_match_datetime(doc.get("match_date"))
     return doc_dt is not None and doc_dt < query_dt
 
@@ -1111,6 +1342,9 @@ def _format_doc_result(
         "season_distance": temporal_signals.get("season_distance"),
         "month_gap": temporal_signals.get("month_gap"),
         "text": doc.get("text"),
+        **({key: doc[key] for key in ("knowledge_available_at", "knowledge_reference",
+             "production_qualified", "training_eligible", "retrospective", "wdl_prediction_missed")}
+           if doc.get("knowledge_available_at") else {}),
     }
 
 
@@ -1188,6 +1422,30 @@ def retrieve_hybrid_context(
         match_date=match_date,
         analysis_context=analysis_context,
     )
+    temporal_excluded_count = 0
+    if _parse_match_datetime(query.get("match_date")) is not None:
+        # 全库派生的标签、文档频率和当前评级都不能进入历史日期查询。
+        # 先按严格比赛日过滤，再生成日期范围内的标签与BM25统计。
+        scoped = []
+        for doc in documents:
+            if not isinstance(doc, dict):
+                continue
+            if (doc.get("case_type") == "favorite_observation"
+                    and doc.get("league_code") != query.get("league_code")):
+                continue
+            if not _is_strictly_before_query(doc, query):
+                temporal_excluded_count += 1
+                continue
+            if query["match_id"] and str(doc.get("match_id") or "").strip() == query["match_id"]:
+                continue
+            row = dict(doc)
+            row["text"] = str(row.get("_review_base_text") or row.get("text") or "").split(" | 错因标签:", 1)[0]
+            for key in ("home_elo", "away_elo", "elo_diff", "review_tags", "league_review_tags"):
+                row.pop(key, None)
+            scoped.append(row)
+        _annotate_review_dimensions(scoped)
+        documents = scoped
+        index_payload = _build_index_statistics(documents)
     inferred_context = _infer_query_competition_context(
         documents,
         match_id=str(query.get("match_id") or ""),
@@ -1198,11 +1456,11 @@ def retrieve_hybrid_context(
         query["competition_bucket"] = inferred_context["competition_bucket"]
     if not query.get("competition_stage_name") and inferred_context.get("competition_stage_name"):
         query["competition_stage_name"] = inferred_context["competition_stage_name"]
-    _annotate_query_elo(query, base_dir)
+    if _parse_match_datetime(query.get("match_date")) is None:
+        _annotate_query_elo(query, base_dir)
     query_terms = _tokenize_text(query.get("text") or "")
 
     ranked_docs: List[Tuple[float, float, float, float, Dict[str, Any], Dict[str, Any]]] = []
-    temporal_excluded_count = 0
     for doc in documents:
         if not isinstance(doc, dict):
             continue
@@ -1237,6 +1495,7 @@ def retrieve_hybrid_context(
     similar_cases = _select_top_group(ranked_docs, "prediction_case", top_k=max(1, top_k), min_score=min_score)
     market_cases = _select_top_group(ranked_docs, "market_case", top_k=max(1, min(3, top_k)), min_score=min_score)
     upset_cases = _select_top_group(ranked_docs, "upset_case", top_k=max(1, min(3, top_k)), min_score=min_score)
+    knowledge_cases = _select_top_group(ranked_docs, "favorite_observation", top_k=top_k, min_score=min_score)
     summary = _build_summary(similar_cases, market_cases, upset_cases)
     summary["as_of_date"] = str(query.get("match_date") or "")
     summary["temporal_excluded_count"] = temporal_excluded_count
@@ -1247,6 +1506,7 @@ def retrieve_hybrid_context(
         "similar_cases": similar_cases,
         "market_cases": market_cases,
         "upset_cases": upset_cases,
+        "knowledge_cases": knowledge_cases,
     }
 
 

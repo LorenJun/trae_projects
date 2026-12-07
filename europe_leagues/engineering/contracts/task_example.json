@@ -1,0 +1,87 @@
+{
+  "schema_version": "engineering_agents_v1",
+  "task_id": "example-market-budget-change",
+  "revision": 0,
+  "expected_revision": 0,
+  "status": "CREATED",
+  "session_id": null,
+  "run_dir": "/tmp/europe-engineering/example-market-budget-change",
+  "workspace": "/Users/bytedance/trae_projects",
+  "application_dir": "/Users/bytedance/trae_projects/europe_leagues",
+  "requirements": [
+    {
+      "id": "REQ-001",
+      "behavior": "示例：调整共享补盘功能时不重置同任务预算",
+      "acceptance": "跨槽/重启/并发场景通过，原三盘和时间门保持真实执行"
+    },
+    {
+      "id": "REQ-002",
+      "behavior": "示例：独立QA与审查当前改动",
+      "acceptance": "相同最终指纹的专项/功能覆盖/全量、正常退出和四门禁证据齐全"
+    }
+  ],
+  "ownership": {
+    "baseline_head": null,
+    "preexisting_dirty_manifest": null,
+    "developer_paths": [
+      "europe_leagues/domain/prematch_pilot.py",
+      "europe_leagues/storage/market_repair_budget.py"
+    ],
+    "tester_paths": [
+      "europe_leagues/test_market_repair_budget.py",
+      "europe_leagues/test_prematch_pilot.py"
+    ],
+    "reviewer_output_dir": "/tmp/europe-engineering/example-market-budget-change/reviewer"
+  },
+  "policy": {
+    "full_regression_required": true,
+    "verification_scope": "offline",
+    "required_live_cases": [],
+    "max_repair_cycles": 3,
+    "max_environment_retries_per_snapshot": 1,
+    "regression_timeout_seconds": 1800,
+    "outer_cleanup_reserve_seconds": 120,
+    "external_authorizations": []
+  },
+  "budget": {
+    "repair_cycles_consumed": 0,
+    "environment_retries_consumed": 0
+  },
+  "fingerprints": null,
+  "gates": {
+    "G0": {
+      "status": "PENDING",
+      "revision": 0,
+      "reviewer_instance_id": null,
+      "evidence_ids": [],
+      "reason": ""
+    },
+    "G1": {
+      "status": "PENDING",
+      "revision": 0,
+      "reviewer_instance_id": null,
+      "evidence_ids": [],
+      "reason": ""
+    },
+    "G2": {
+      "status": "PENDING",
+      "revision": 0,
+      "reviewer_instance_id": null,
+      "evidence_ids": [],
+      "reason": ""
+    },
+    "G3": {
+      "status": "PENDING",
+      "revision": 0,
+      "reviewer_instance_id": null,
+      "evidence_ids": [],
+      "reason": ""
+    }
+  },
+  "evidence": [],
+  "reports": [],
+  "test_runs": [],
+  "coverage": [],
+  "defects": [],
+  "history": []
+}

@@ -43,12 +43,13 @@ def _asian(row, phase, market):
     block = row.get(phase) or {}
     if block.get("blocked") or block.get("verification_required"):
         return None
-    line = parse_handicap_value(next((block[k] for k in (
-        "handicap_value", "handicap", "handicap_text") if block.get(k) not in (None, "")), None))
-    text = parse_handicap_value(block.get("handicap_text"))
+    lines = [parse_handicap_value(block[k]) for k in (
+        "handicap_value", "handicap", "handicap_text", "line") if block.get(k) not in (None, "")]
+    line = lines[0] if lines else None
     if (line is None or not math.isfinite(line) or abs(line) > 20
             or abs(line * 4 - round(line * 4)) > 1e-8
-            or (text is not None and abs(line - text) > 1e-8)):
+            or any(value is None or not math.isfinite(value) or abs(line - value) > 1e-8
+                   for value in lines)):
         return None
     water = normalize_water_pair(block, ("home_water", "away_water"),
                                  row.get("format") or row.get("water_format")

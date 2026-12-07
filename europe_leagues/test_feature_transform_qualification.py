@@ -102,6 +102,8 @@ class FeatureTransformQualificationTest(unittest.TestCase):
         self.assertTrue(gate["passed"], gate)
         self.assertIsNone(self.repository.get_record(target["record_id"])["payload"]["evidence_id"])
         self.assertEqual(self.repository.get_record(reference["record_id"])["payload"]["value"], 1.)
+        from storage.backup import verify_ledger
+        self.assertGreater(verify_ledger(self.repository.path)["native_preservation"]["feature_transforms"], 0)
 
     def test_changed_value_unit_receipt_and_clock_are_rejected(self):
         from copy import deepcopy

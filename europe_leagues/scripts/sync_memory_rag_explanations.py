@@ -105,6 +105,12 @@ def _inject_explanation(line: str, explanation: str) -> str:
 
 
 def sync_memory_rag_explanations(base_dir: str, memory_path: Path, dry_run: bool = False) -> Dict[str, Any]:
+    from storage._textio import text_transaction
+    with text_transaction(memory_path):
+        return _sync_memory_rag_explanations_locked(base_dir, memory_path, dry_run)
+
+
+def _sync_memory_rag_explanations_locked(base_dir: str, memory_path: Path, dry_run: bool = False) -> Dict[str, Any]:
     from domain.persistence import PredictionPersistenceService
 
     if not memory_path.exists():
@@ -157,7 +163,8 @@ def sync_memory_rag_explanations(base_dir: str, memory_path: Path, dry_run: bool
             new_content = new_content[: last_match.start()] + f"*预测记录更新时间: {footer_ts}*" + new_content[last_match.end() :]
 
     if not dry_run and new_content != content:
-        memory_path.write_text(new_content, encoding="utf-8")
+        from storage._textio import atomic_write_text
+        atomic_write_text(memory_path, new_content)
 
     return {
         "targets_with_explanation": len(targets),

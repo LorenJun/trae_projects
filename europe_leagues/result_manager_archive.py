@@ -686,7 +686,7 @@ class _RMArchiveMixin:
             archive[match_id] = entry
 
         if migrated_count or competition_backfilled:
-            self._save_prediction_archive(archive)
+            self.prediction_archive_store.save_metadata(archive)
 
         return {
             "archive_file": self.prediction_archive_file,
@@ -701,7 +701,12 @@ class _RMArchiveMixin:
         }
 
     def _save_prediction_archive(self, archive: Dict[str, Dict[str, Any]]) -> None:
-        self.prediction_archive_store.save(archive)
+        from storage.sot_persistence import SotPersistenceFacade
+        facade = SotPersistenceFacade(self.base_dir)
+        if facade.load_state().sqlite_primary:
+            facade.export_archive(self.prediction_archive_store.path)
+        else:
+            self.prediction_archive_store.save(archive)
 
     def _archive_prediction(self, prediction_data: Dict[str, Any]) -> None:
         from storage._jsonio import json_transaction
@@ -779,6 +784,10 @@ class _RMArchiveMixin:
                           'match_date', 'match_time', 'home_team', 'away_team', 'league'):
                 if field in previous:
                     prediction_data[field] = self._json_clone(previous[field])
+        from storage.sot_persistence import SotPersistenceFacade
+        prediction_data['sot_persistence'] = (
+            SotPersistenceFacade(self.base_dir).record_prediction_entry(prediction_data)
+        )
         archive[archive_key] = prediction_data
         self._save_prediction_archive(archive)
 
@@ -812,6 +821,11 @@ class _RMArchiveMixin:
 
     def _sync_prediction_archive_result(self, result_data: Dict[str, Any]) -> Dict[str, Any]:
         """同步比赛结果到 prediction_archive.json 中的 actual_result 和 actual_score 字段。"""
+        from storage._jsonio import json_transaction
+        with json_transaction(self.prediction_archive_store.path):
+            return self._sync_prediction_archive_result_transaction(result_data)
+
+    def _sync_prediction_archive_result_transaction(self, result_data: Dict[str, Any]) -> Dict[str, Any]:
         archive = self._load_prediction_archive()
         if not archive:
             return {'status': 'skipped', 'reason': 'archive_empty'}
@@ -884,7 +898,7 @@ class _RMArchiveMixin:
             updated_count += 1
         
         if updated_count > 0:
-            self.prediction_archive_store.save(archive)
+            self._save_prediction_archive(archive)
             return {
                 'status': 'success',
                 'updated_count': updated_count,
@@ -896,6 +910,21 @@ class _RMArchiveMixin:
         return {'status': 'skipped', 'reason': 'no_matching_entry_found', 'match_id': match_id}
 
     def save_runtime_only_result(self, prediction_ref: Dict[str, Any], home_score: int, away_score: int, *, refresh_derivatives: bool = True) -> Dict[str, Any]:
+        from storage._jsonio import json_transaction
+        with json_transaction(self.prediction_archive_store.path):
+            result_data = self._save_runtime_only_result_transaction(
+                prediction_ref,
+                home_score,
+                away_score,
+            )
+        return self._finalize_saved_result(
+            result_data,
+            mark_registry_match_id=str(prediction_ref.get('match_id') or result_data['match_id']),
+            sync_archive=False,
+            refresh_derivatives=refresh_derivatives,
+        )
+
+    def _save_runtime_only_result_transaction(self, prediction_ref: Dict[str, Any], home_score: int, away_score: int) -> Dict[str, Any]:
         external_match_id = first_valid_external_match_id(
             prediction_ref.get('external_match_id'),
             prediction_ref.get('match_id'),
@@ -925,6 +954,11 @@ class _RMArchiveMixin:
 
         actual_score = f'{int(home_score)}-{int(away_score)}'
         actual_winner = self._parse_score_to_winner(actual_score)
+        existing_score = str(matched_entry.get('actual_score') or '').strip()
+        if existing_score and existing_score != actual_score:
+            raise ValueError(
+                f'runtime_only_result_conflict:{matched_key}:{existing_score}!={actual_score}'
+            )
         matched_entry['actual_score'] = actual_score
         matched_entry['actual_winner'] = actual_winner
         matched_entry['actual_result'] = self._result_text(actual_winner, actual_score).split(' ', 1)[0]
@@ -933,23 +967,21 @@ class _RMArchiveMixin:
             matched_entry['full_prediction']['actual_score'] = actual_score
             matched_entry['full_prediction']['actual_winner'] = actual_winner
         archive[matched_key] = matched_entry
-        self._save_prediction_archive(archive)
-        return self._finalize_saved_result(
-            {
-                'match_id': matched_key,
-                'league': matched_entry.get('league'),
-                'league_name': matched_entry.get('league_name'),
-                'match_date': matched_entry.get('match_date'),
-                'match_time': matched_entry.get('match_time'),
-                'home_team': matched_entry.get('home_team'),
-                'away_team': matched_entry.get('away_team'),
-                'actual_winner': actual_winner,
-                'actual_score': actual_score,
-                'saved_at': matched_entry.get('saved_at'),
-                'storage_mode': 'runtime_only',
-                'actual_result': matched_entry.get('actual_result'),
-            },
-            mark_registry_match_id=str(prediction_ref.get('match_id') or matched_key),
-            sync_archive=False,
-            refresh_derivatives=refresh_derivatives,
-        )
+        from storage.sot_persistence import SotPersistenceFacade
+        facade = SotPersistenceFacade(self.base_dir)
+        if not facade.load_state().sqlite_primary:
+            self._save_prediction_archive(archive)
+        return {
+            'match_id': matched_key,
+            'league': matched_entry.get('league'),
+            'league_name': matched_entry.get('league_name'),
+            'match_date': matched_entry.get('match_date'),
+            'match_time': matched_entry.get('match_time'),
+            'home_team': matched_entry.get('home_team'),
+            'away_team': matched_entry.get('away_team'),
+            'actual_winner': actual_winner,
+            'actual_score': actual_score,
+            'saved_at': matched_entry.get('saved_at'),
+            'storage_mode': 'runtime_only',
+            'actual_result': matched_entry.get('actual_result'),
+        }

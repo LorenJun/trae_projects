@@ -18,6 +18,24 @@
   不共享现有 site-packages，证据持久保存，临时源码与测试派生物统一清理。
   输出须为新目录；`--entries-only` 仅验证结构与帮助入口。
 
+## 数据库并发检查
+
+`../.venv/bin/python3 -B scripts/audit_database_concurrency.py --output ../database_concurrency_test.json`
+运行 11 个隔离场景：初始化、幂等追加、账本版本、赛果 CAS、并发导出、旧库迁移、
+过期赛果、注册表回退、夜间首次预登记、跨实体快照及约 30 秒的长锁超时。
+每次新建 `/tmp` 测试库并自动清理，不读取或写入在线库，也不发送外部通知。
+输出路径必须为父目录已存在的新 `.json` 文件；省略 `--output` 只打印结果。
+
+- `--workers 8` 控制正常并发场景的进程数（2–32）。
+- `--case stale_result --case stale_registry` 只跑指定场景，可重复指定。
+- `--skip-long-lock` 跳过长锁测试。
+- `PASS` 表示保护有效，`FAIL` 表示缺陷被复现，`ERROR` 表示测试未完成；
+  退出码分别为 0（全通过）、1（有缺陷）、2（执行错误或中断）。
+  有缺陷返回 1 是测试正常发现问题，不能当成整套测试通过。
+- 为稳定制造竞争，部分场景在读取或收尾后设置暂停钩子；实际写入仍走现有存储代码。
+  测试数据固定为合成赛程和盘口，不是比赛预测或模型效果验证。
+  后续重构若绕过暂停钩子，相关场景可能报 `ERROR`，应更新测试钩子后再判定修复效果。
+
 ## 历史研究实现
 
 `research/` 已承接 `backtest_overall.py`、`backtest_score_ab.py`、`backtest_wc2022.py`、
@@ -38,7 +56,10 @@
 ## 赛程更新
 - 当前正式赛程/比分更新以各联赛 `teams_2026-27.md` 为 SoT（可由 `SEASON` 覆盖；世界杯固定 `teams_2026.md`）
 - 单场预测后的正式写回入口是 `python3 prediction_system.py predict-match ...`（SoT 联赛完整写回，其他赛事走 `archive_only`）
-- 足彩 14 场用 `predict-fourteen-issue ...`；逐场固定不持久化，只按需写整期 Markdown
+- 足彩14场用 `predict-fourteen-issue --issue <期号> --issue-source sfc`；
+  逐场固定不持久化，普通分支写累计Markdown，授权盘口试运行写本期Markdown/JSON和冻结证据。
+  当前状态见 [PROJECT_STATE_CURRENT](../docs/PROJECT_STATE_CURRENT.md)，完整约束见
+  [FOURTEEN_MARKET_TRIAL](../docs/FOURTEEN_MARKET_TRIAL.md)
 - 赛后回填入口是 `python3 prediction_system.py save-result ...`、`auto-sync-results ...`、`result-sync-daemon ...`、`sync-pending-results-review ...`
 - 不再引用不存在的 `update_schedules_from_500.py`
 
@@ -109,6 +130,13 @@
 - `../.venv/bin/python3 -B scripts/build_evidence_daily_report.py`：生成当前推理版本的证据日报。
   默认北京时间当天截止，产物在 `.okooo-scraper/runtime/evidence_daily/`；
   `run_daily_review.sh` 已在赛果同步后自动调用。`latest_status.json` 标明本次运行成功或失败。
+- `scripts/build_live_validation_report.py --output <JSON>`：从不可变台账生成逐日冻结监测；
+  正式交付、内部候选和盘口试运行分账，不拟合或自动升级模型。
+- `scripts/check_project_consistency.py`：默认只读核对活动文档、CLI示例、源码计数及冻结散列。
+  `--update-state` 更新当前元数据；`--regression-report <JSON>` 只接受当前源码的完整成功回归。
+- `scripts/run_regression.py --output <JSON>`：完整unittest及正常退出核验，保留残留线程栈；
+  `audit_source_checkout.py` 已复用该runner。详细边界见
+  [维护与验证链](../docs/MAINTENANCE_RELIABILITY.md)。
 - `../.venv/bin/python3 -B scripts/audit_native_source_facts.py --source-report <已保存响应审计JSON> --output <原生事实审计JSON>`：
   从原始引用逐行登记并复读原生 ID、UTC、比分口径、xG与阵容缺项；
   不改源首次观察时间或提升跨源/模型资格。加 `--recover` 时 source-report

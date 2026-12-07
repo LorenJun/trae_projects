@@ -117,6 +117,7 @@ def verify_native_records(connection):
         if hashlib.sha256(raw).hexdigest() != body.get("transform_sha256"):
             raise ValueError("backup_feature_transform_code_invalid")
         target = reference(body.get("target_fixture"), "fixture", row)
+        mapping = None
         if body.get("target_identity"):
             mapping = reference(body["target_identity"], "fixture_evidence", target)
             identity(mapping)
@@ -157,7 +158,11 @@ def verify_native_records(connection):
                 raise ValueError("backup_feature_transform_binding_invalid")
             reference(ref, child["kind"], row)
         bound_ids = [ref["record_id"] for ref in receipt["bindings"]]
-        required = {target["record_id"], mapping["record_id"], proof_id}
+        required = {target["record_id"]}
+        if mapping:
+            required.add(mapping["record_id"])
+        if proof_id is not None:
+            required.add(proof_id)
         if body.get("transform_version") == "native_league_xg_rate_v1":
             population = source(body.get("population_source"), row)
             required.update((population["record_id"], population["payload"]["body_object"]["record_id"]))
@@ -181,18 +186,18 @@ def verify_native_records(connection):
                     continue
                 source_row = source(source_ref, leaf_identity)
                 required.update((source_row["record_id"], source_row["payload"]["body_object"]["record_id"]))
-        for source_ref in (mapping["payload"].get("source_response"),
+        for source_ref in ((mapping["payload"].get("source_response"),
                            mapping["payload"].get("corroborating_source"),
                            *(mapping["payload"].get("translation_sources") or {}).values(),
                            *(mapping["payload"].get("name_sources") or {}).values(),
-                           *(mapping["payload"].get("team_sources") or {}).values()):
+                           *(mapping["payload"].get("team_sources") or {}).values()) if mapping else ()):
             if source_ref is None and mapping["payload"].get("schema") == SCHEMA:
                 continue
             source_row = source(source_ref, mapping)
             required.update((source_row["record_id"], source_row["payload"]["body_object"]["record_id"]))
         if (len(bound_ids) != len(set(bound_ids)) or set(bound_ids) != required
-                or any(mapping["payload"].get("fixture", {}).get(key) != target["payload"].get(key)
-                       for key in ("league", "season", "home_team", "away_team", "kickoff", "status"))):
+                or (mapping is not None and any(mapping["payload"].get("fixture", {}).get(key) != target["payload"].get(key)
+                       for key in ("league", "season", "home_team", "away_team", "kickoff", "status")))):
             raise ValueError("backup_feature_transform_closure_invalid")
         counts["feature_transforms"] += 1
     current_transform = hashlib.sha256(

@@ -78,6 +78,15 @@ def parse_handicap_value(value: Any) -> Optional[float]:
         '三球半/四球': -3.75,
         '三半/四': -3.75,
         '四球': -4.0,
+        '四球/四球半': -4.25,
+        '四/四半': -4.25,
+        '四球半': -4.5,
+        '四半': -4.5,
+        '四球半/五球': -4.75,
+        '四半/五': -4.75,
+        '五球': -5.0,
+        '五球半': -5.5,
+        '五半': -5.5,
         '受让平手': 0.0,
         '受让平手/半球': 0.25,
         '受让平/半': 0.25,
@@ -105,6 +114,15 @@ def parse_handicap_value(value: Any) -> Optional[float]:
         '受让三球半/四球': 3.75,
         '受让三半/四': 3.75,
         '受让四球': 4.0,
+        '受让四球/四球半': 4.25,
+        '受让四/四半': 4.25,
+        '受让四球半': 4.5,
+        '受让四半': 4.5,
+        '受让四球半/五球': 4.75,
+        '受让四半/五': 4.75,
+        '受让五球': 5.0,
+        '受让五球半': 5.5,
+        '受让五半': 5.5,
     }
     normalized = raw.replace(' ', '')
     if normalized not in mapping and normalized.startswith('受') and not normalized.startswith('受让'):
@@ -581,7 +599,7 @@ class HistoricalOddsReference:
         from domain.market_water import comparable_water_block
         asian = comparable_water_block(odds_snapshot.get('亚值'))
         kelly = odds_snapshot.get('凯利') if isinstance(odds_snapshot.get('凯利'), dict) else {}
-        totals = odds_snapshot.get('大小球') if isinstance(odds_snapshot.get('大小球'), dict) else {}
+        totals = comparable_water_block(odds_snapshot.get('大小球'), ('over', 'under'))
 
         home_score = cls._movement_ratio(
             cls._pick_market_value(euro, 'initial', 'home'),

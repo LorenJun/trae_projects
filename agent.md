@@ -4,10 +4,14 @@ version: "1.4.0"
 author: "LorenJun"
 email: "jl.07221@qq.com"
 created_date: "2026-04-18"
-last_updated_date: "2026-10-18"
+last_updated_date: "2026-11-05"
 ---
 
 # 足球比赛预测分析Agent
+
+当前文件、源码入口、模型资格、最新14场报告与飞书接受回执统一见
+[项目当前状态](europe_leagues/docs/PROJECT_STATE_CURRENT.md)；
+候选交付READY与生产资格分别显示，旧批次保留原采集时点。
 
 盘口水位统一使用 [水位数据契约](europe_leagues/docs/WATER_DATA_CONTRACT.md)；
 原始格式、公司面板、变水方向、风险阈值与历史兼容边界均以该页及对应代码为准。
@@ -22,7 +26,7 @@ nightly/prematch 复用最新正式 `predict-match`；nightly 全局按开球时
 > 2. `prediction_system.py collect-data` 或赛程抓取定位 `match_id`  
 > 3. `prediction_system.py predict-match` 执行增强预测（足彩 14 场用 `predict-fourteen-issue`）。世界杯淘汰赛会在 `InferencePipelineService.run` 前自动注入 `world_cup_reference`（90 分钟/加时/点球晋级规则、小组赛状态、首发/常规阵容、单场淘汰战意）  
 > 4. 正式结论必须通过欧赔终盘、亚值终盘、大小球终盘三盘质量门；缺失即阻断且禁止持久化
-> 5. 单场 SoT 联赛走完整写回，非 SoT 赛事走 `archive_only`；足彩 14 场逐场固定 `persist=False`，默认仅写整期 Markdown
+> 5. 单场SoT联赛完整写回，非SoT走 `archive_only`；14场逐场 `persist=False`，普通分支写累计Markdown，授权盘口试运行写本期Markdown/JSON及冻结证据
 > 6. 赛后优先用 `prediction_system.py save-result`、`auto-sync-results`、`result-sync-daemon` 或 `sync-pending-results-review` 回填
 > 7. 结果闭环统一刷新历史派生统计 / MEMORY / RAG / review-learning；`accuracy --json` 默认展示通过指纹核验的最新代码复算。`accuracy --historical --refresh --json` 显式重建混合版本历史统计。
 > 可审计编排入口：`prediction_system.py harness-run --pipeline ... --json`  
@@ -536,10 +540,15 @@ python3 prediction_system.py predict-match --league premier_league --home-team �
 
 ```bash
 cd /Users/bytedance/trae_projects/europe_leagues
-python3 prediction_system.py predict-fourteen-issue --issue 26082 --json
+../.venv/bin/python3 -B app/cli.py predict-fourteen-issue --issue 26159 --issue-source sfc --json
 ```
 
-该命令逐场固定 `persist=False`，默认只写整期 Markdown；`--no-write` 同时关闭整期文件写入。
+具体期号是命令示例，执行时替换为目标未开球期次。逐场固定 `persist=False`；
+普通分支写累计Markdown。用户授权盘口试运行显式加 `--issue-market-trial` /
+`--issue-output <本次报告.md>`，保存专项Markdown/JSON，不授予生产资格。
+默认无窗口并重抓三盘；断点恢复不能冒称最新刷新。已有完整批次发送前source凭据，
+复核固定14场和冻结内容、页面时效及开球余量，实际UTF-8请求限20KB。
+最新结果见 [14场导航](europe_leagues/fourteen_matches/README.md)。
 
 ### Harness 入口
 

@@ -6,17 +6,25 @@
 > - **定位**：本文是 **CLI-first 执行手册**（当前全链路真相见 [`docs/PREDICTION_FLOW_CURRENT.md`](docs/PREDICTION_FLOW_CURRENT.md)，产品边界见 [`docs/PRD_足球预测系统_2026.md`](docs/PRD_足球预测系统_2026.md)）。
 > - **两条铁律**：`prediction_system.py` 只是兼容/发现入口；真正的命令与 JSON 输出 **以 `app/cli.py` 为准**。
 > - **标准工作流（7 步）**：`collect-data`（取赛程+match_id）→ `predict-match`（预测）→ 检查三盘质量门与 RAG → SoT 完整写回/非 SoT `archive_only` → `save-result`/`auto-sync-results`（赛后回填）→ `sync-pending-results-review`（批次复盘）→ 需要时 `accuracy --refresh`。
-> - **唯一单场预测命令**：所有单场预测一律用 `predict-match`。SoT-backed 正式联赛（五大联赛 + 世界杯）完整写回；其余赛事走 `archive_only`，仍会归档并登记赛果同步。足彩 14 场用 `predict-fourteen-issue`，逐场不持久化，只按需写整期 Markdown。
+> - **唯一单场预测命令**：所有单场预测一律用 `predict-match`。SoT-backed 正式联赛（五大联赛 + 世界杯）完整写回；其余赛事走 `archive_only`。足彩14场逐场不持久化；普通分支写累计Markdown，授权盘口试运行写本期Markdown/JSON。
 > - **正式三盘质量门**：欧赔终盘、亚值终盘、大小球终盘缺一不可；阻断后仅保留 `blocked_shadow_prediction` 审计影子，禁止落盘。
 > - **盘口补抓**：欧赔缺失时用 `okooo_save_snapshot.py --odds-only` 单独补抓，细节见 [`ODDS_FETCH_GUIDE.md`](ODDS_FETCH_GUIDE.md)。
-> - **撞验证墙怎么办（固定 IP 单机）**：抗封三道防线默认全开（全局频控闸 + 随机抖动 + stealth 指纹屏蔽），频繁撞墙时调大 `--min-request-interval`（默认 2.5s）放慢节奏，而不是换模型/换 UA。详见 [`ODDS_FETCH_GUIDE.md`](ODDS_FETCH_GUIDE.md)。
+> - **访问限频与验证**：实际访问遵守跨进程共享8秒闸门；进程内基础2.5秒不能绕过共享限制。验证页停止采集并留证，恢复步骤见 [`ODDS_FETCH_GUIDE.md`](ODDS_FETCH_GUIDE.md)。
 > - **`apply-reanalysis` 是高级维护流**，不是每次赛后必跑。
-> - **联赛策略状态（2026-09-26）**：五大联赛均启用独立 v2 画像；西甲保留 `false-draw suppression`，法甲启用 cutoff-safe Top1 校准，意甲 O/U 保持中性，德甲保持高方差窄规则。
-> - **找其他文档**：先看导航路由页 [`docs/INDEX.md`](docs/INDEX.md)；五大联赛市场模型总览与当前最终状态总表见 [`docs/five_leagues_market_model_overview.md`](docs/five_leagues_market_model_overview.md)；比分模板新 schema 的最终适用性结论与联赛解耦骨架当前状态见 [`docs/score_template_schema_applicability.md`](docs/score_template_schema_applicability.md)；五大联赛联立线路改造当前进度、当前最佳停点与下一步动作见 [`docs/league_strategy_rollout_status.md`](docs/league_strategy_rollout_status.md)；当前西甲 live 规则说明与各联赛画像见 [`docs/league_model_profiles_guide.md`](docs/league_model_profiles_guide.md)；英超 / 西甲 / 德甲 / 法甲 / 意甲专项市场文档分别见 [`docs/premier_league_market_model.md`](docs/premier_league_market_model.md)、[`docs/la_liga_market_model.md`](docs/la_liga_market_model.md)、[`docs/bundesliga_market_model.md`](docs/bundesliga_market_model.md)、[`docs/ligue_1_market_model.md`](docs/ligue_1_market_model.md)、[`docs/serie_a_fullseason_market_model.md`](docs/serie_a_fullseason_market_model.md)。
+> - **当前五联赛候选（2026-11-09）**：独立基础模型加欧亚配对/两档经验和分联赛大小球经验，最终比分/大小球共用联合矩阵；生产资格仍false，见 [`自动交付契约`](docs/LEAGUE_TOTALS_RUNTIME.md)。
+> - **找其他文档**：先看 [`导航路由`](docs/INDEX.md)；当前执行与核验见 [`项目状态`](docs/PROJECT_STATE_CURRENT.md)，独立方向、比分与联合大小球分别见 [`方向路由`](docs/LEAGUE_MARKET_RUNTIME.md)、[`比分路由`](docs/LEAGUE_SCORE_RUNTIME.md)、[`自动交付契约`](docs/LEAGUE_TOTALS_RUNTIME.md)。旧基础链的分桶和画像仅供历史研究，见 [`历史市场总览`](docs/five_leagues_market_model_overview.md)。
 >
 > 详细内容见下文分节。
 
 本指南面向当前 `europe_leagues/` 正式应用目录，默认以 CLI-first 方式执行。
+
+当前模型资格、代码验证与最新产物统一见 [当前状态](docs/PROJECT_STATE_CURRENT.md)。
+下文带具体日期/期号的命令是语法示例，执行时替换为目标未开球比赛；历史报告不能作为实时刷新。
+
+2026-11-07：候选决策已增加逐层增量/保护恢复审计与可选赛前上下文观察，
+并以决策v2绑定输入；阵容/跨赛事证据缺失时保留缺失，暂不增加概率权重。
+使用范围、旧版本兼容及真实赛前去水对照见
+[决策与冻结说明](docs/DECISION_FREEZE_SELECTION.md)。
 
 定时运维与2026-10-18更新见 [调度现状](docs/SCHEDULER_CURRENT.md)：
 nightly 周末18:00/工作日20:00，截止下一次北京时间06:00，全局按开球时间预测；
@@ -107,10 +115,27 @@ python3 prediction_system.py predict-match --league premier_league --home-team �
 
 ```bash
 cd /Users/bytedance/trae_projects/europe_leagues
-python3 prediction_system.py predict-fourteen-issue --issue 26082 --json
+../.venv/bin/python3 -B app/cli.py predict-fourteen-issue --issue 26159 --issue-source sfc --json
 ```
 
-`predict-fourteen-issue` 的逐场调用固定 `persist=False`，不会写 teams md、MEMORY、RAG 或单场 archive；默认只追加整期 Markdown 报告，`--no-write` 仅关闭该报告写出。
+`predict-fourteen-issue` 的逐场调用固定 `persist=False`，不会写teams、MEMORY、RAG或单场archive。
+普通分支追加累计Markdown，通过 `ctzc14:start:<issue>` / `ctzc14:end:<issue>` 定位本期。
+最新预测固定使用 `--issue-source sfc` 并刷新全部三盘，不改走联赛公告导航。
+
+用户已授权的本期盘口试运行示例：
+
+```bash
+../.venv/bin/python3 -B app/cli.py predict-fourteen-issue \
+  --issue 26159 --issue-source sfc --issue-market-trial \
+  --issue-output /Users/bytedance/trae_projects/fourteen_26159_prediction.md --json
+```
+
+试运行保存本期Markdown/JSON与独立冻结证据，标记 `production_qualified=false`。
+默认无窗口且整期重抓；`--issue-trial-resume` 只用于断点恢复，保留原时点，不能作为完整最新刷新交付。
+发送已有完整新批次前须source凭据，并复核14个固定成员、三盘散列、冻结结论、
+页面时效和网络发送前开球余量；实际UTF-8请求限20KB。具体流程见
+[14场试运行](docs/FOURTEEN_MARKET_TRIAL.md)与[采集交付审计](docs/OKOOO_SOURCE_ADAPTER.md)。
+最新26159结果及旧批次导航见 [14场目录](fourteen_matches/README.md)。
 
 ### 5. Harness 审计链路
 
@@ -118,6 +143,7 @@ python3 prediction_system.py predict-fourteen-issue --issue 26082 --json
 - `match_prediction` 会复用正式单场预测的 league 规范化、SoT/`archive_only` 写回边界、friendlies/reference-only 处理；
 - `result_recording` 会复用正式 `save-result` 的核心写回能力，支持 `--force` 与可选 `--refresh`；
 - `--json` 下外层 `success` 会正确反映 pipeline 成败。
+- 业务返回 `prediction_blocked` 或失败时停止后续依赖阶段；可选观测故障隔离不改变业务闸门。
 
 因此，**默认正式入口仍是 `predict-match` / `save-result`**；`harness-run` 更适合在你需要阶段化审计、查看 stage artifacts、排查哪一阶段失败时使用。
 
@@ -174,12 +200,19 @@ python3 prediction_system.py rag-rebuild --json
 python3 prediction_system.py rag-diagnose --json
 python3 prediction_system.py sync-memory-rag --json
 python3 prediction_system.py purge-nonreal-data --json
-python3 prediction_system.py refresh-repo-docs --json
+python3 prediction_system.py refresh-repo-docs --skip-skill-docs --json
 ```
+
+`refresh-repo-docs` 是赛季复盘聚合维护，会重建季报；它不自动同步全部入口说明或源码索引。
+文件结构维护使用 `scripts/check_source_layout.py --update` 后再执行只读检查，
+无需为修改文档运行赛果同步或重建RAG。
 
 ## 预测输出重点检查项
 
 执行预测后，优先检查这些字段：
+当前五联赛候选先检查`candidate_trial_refs`、`candidate_score_projection.global_top3`、
+`over_under.distributions`和`paired_odds_adjustment`；它们来自同一最终联合投影。
+下列`top_scores`及实时扩展字段属于基础正式链，缺失时不能据此改用旧排序。
 
 - `final_probabilities`
 - `top_scores`（文本输出中会在「主胜/平局/客胜」后罗列为 `比分参考 (Top N)`，带各比分置信度）
@@ -212,10 +245,9 @@ python3 prediction_system.py refresh-repo-docs --json
   - `overunder.php` / `daxiao.php` 是空页面，不作为来源
 - 当前阻断识别除了 `403/405` 文字页，也覆盖 `请进行验证 / 滑动到最右边 / 拖动滑块 / 验证码` 及 `verify iframe / 大图验证`（验证特征图 ≥200px）等图形验证页特征
 - 强阻断判定 `_page_blocked_now` 带「赔率数字逃生阀」：页面已渲染出 ≥6 个 `x.xx` 赔率数字时一律判为正常页、绝不判墙（真实滑块/验证墙不会渲染完整赔率表）。曾因一条过宽的 `canvas + slider/verify` 弱规则把正常 `odds.php` 误判成墙、导致欧赔/凯利长期拿不到数据，该弱规则已删除
-- 凯利解析与欧赔同构：逐公司行抽 `[初始 主/平/客][最新 主/平/客][返还率]` 取多公司共识，三路（主/平/客）应彼此不同；早期错误地只读单个 `99家平均` 聚合行导致三路被同一返还率填充（已修复）
+- 凯利按公司保留初终主/平/客指数及返还率，核对原始列映射；舍入相等本身不是异常，不用返还率填充指数
 - 命中验证页后，当前入口路径会快速返回 `verification_required` 并停止本路径重试；同时会打开基于 `match_id + market_family` 的 TTL breaker，并在市场页访问前执行最小间隔节流，避免持续撞验证页
-- hub 链路在每次整页跳转（→`handicap.php`、→`odds.php`）后及解析完四盘后都做强阻断判定，任意盘口命中验证墙都会把 `blocked` 上抛到顶层触发熔断与换池重入，避免中途撞墙被当成「没开盘」而静默丢数据
-- 欧值 `odds.php` 撞墙时仅标记欧赔/凯利 `blocked`，保留同会话已拿到的真实亚值/大小球；按 `OUZHI_RETRY_WAITS`（默认 `3,5,10`）阶梯重试，仍失败则触发换新设备指纹 odds-only 会话单独重抓；可选参数 `--market-dwell` / `--ouzhi-retry-waits` / `--no-odds-fresh-session` / `--odds-only`
+- hub整页跳转和解析后复查阻断。正式预测遇访问验证停止并报告；14场试运行关闭旧odds-only换池恢复，已取得的部分盘口仅作审计。采集器旧恢复选项不构成绕过验证的授权
 
 如果本机默认浏览器或裸 `curl` 访问 `odds.php` 返回 `403/405`，不代表正式链不可用；优先确认是否绕过了公共访问策略。
 
@@ -249,7 +281,8 @@ OKOOO_BROWSER_E2E=1 python3 -m unittest test_okooo_browser
 
 - 优先解析多家公司的欧赔明细并生成 `multi_company_consensus`
 - `99家平均` 只作为 fallback，不再是默认优先结果
-- 凯利与欧赔同构表，逐公司行抽 `[初始 主/平/客][最新 主/平/客][返还率]` 取多公司共识；`market_snapshot.凯利` 的 `initial`/`final` 三路应彼此不同并带 `consensus.company_count > 1`，若三路坍缩成同一返还率即为解析错误
+- 凯利逐公司保留初终三项指数及返还率，按原始单元格验证列映射；
+  两位小数舍入相等不自动判错，不能用返还率填充指数。定义见 [水位契约](docs/WATER_DATA_CONTRACT.md)
 - 预测输出里应优先检查：
   - `market_snapshot.欧赔.company_mode`
   - `market_snapshot.欧赔.companies`

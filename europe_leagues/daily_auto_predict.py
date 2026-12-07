@@ -4,7 +4,7 @@
 两种模式：
   --mode nightly   每晚触发（周末 18:00 / 工作日 20:00）：先同步已延期比赛（把改期比赛
                    日期回写 md 并打标记），再预测 [触发时刻-左界回溯, 隔日 06:00) 固定边界
-                   窗口内（今晚剩余 + 次日凌晨场）所有五大联赛未开赛比赛，按联赛各发一张
+                   窗口内（今晚剩余 + 次日凌晨场）所有五大联赛未开赛比赛，每场成功后立即发
                    飞书卡片。周末提前到 18:00 触发，是为覆盖部分五大联赛 18:30/19:30 的早场
                    （触发须早于最早开球才能提前预测）；左界回溯（nightly_left_grace_minutes，
                    默认 20 分钟）吸收"开球正好压在触发时刻"的边界碰撞。隔天 06:00 之后开赛的
@@ -33,9 +33,11 @@ import fcntl
 import json
 import logging
 import os
+import sqlite3
 import subprocess
 import sys
 import time
+import uuid
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -46,12 +48,16 @@ from typing import Dict, Iterator, List, NamedTuple, Optional, Tuple
 BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
 
+from runtime.code_version import require_current_code, run_entrypoint, SourceChanged, GUARD
+
 from feishu_enhanced_cards import FeishuEnhancedCardBuilder, FeishuEnhancedSender
 from feishu_image_sender import send_html_screenshot
 from result_manager import LEAGUE_NAMES, ResultManager
+from runtime.processes import run_owned
 
 logger = logging.getLogger("daily_auto_predict")
 _scheduled_batch = ContextVar("scheduled_batch", default=None)
+_prediction_priority = ContextVar("prediction_priority", default="normal")
 
 # 北京时间（东八区）。赛程表时间列即北京时间。
 BEIJING_TZ = timezone(timedelta(hours=8))
@@ -64,8 +70,9 @@ MATCHDAYS_FILE = BASE_DIR / "runtime" / "upcoming_match_days.txt"
 PREMATCH_STATE_FILE = BASE_DIR / "runtime" / "prematch_sent_state.json"
 PREMATCH_RETRY_FILE = BASE_DIR / "runtime" / "prematch_pending_retries.json"
 
-# nightly 与 prematch 共用的跨进程互斥锁。锁覆盖整轮预测、归档、统计与发送，
+# nightly 与 prematch 共用的跨进程互斥锁。锁覆盖预测、归档与逐场交付，
 # 防止两个独立 launchd 任务同时执行 read-modify-write 而丢失归档更新。
+# 正常 nightly 的补图、闭环体检和汇总在释放该锁和采集浏览器资源后处理。
 AUTO_PREDICT_LOCK_FILE = BASE_DIR / "runtime" / "auto_predict.lock"
 
 # 调度器策略配置文件（相对 BASE_DIR）。
@@ -91,9 +98,12 @@ class SchedulerConfig:
     nightly_left_grace_minutes: int = 20
     prematch_state_ttl_days: int = 2
     predict_timeout_seconds: int = 360
+    delivery_reserve_seconds: int = 60
     predict_retries: int = 1
     predict_retry_backoff_seconds: float = 8.0
     prematch_retry_polls: int = 2
+    prematch_information_horizon_minutes: int = 120
+    prematch_information_min_minutes: int = 5
     leagues: List[str] = field(
         default_factory=lambda: ["premier_league", "la_liga", "serie_a", "bundesliga", "ligue_1"]
     )
@@ -116,9 +126,12 @@ _ENV_OVERRIDES: Dict[str, Tuple[str, str]] = {
     "SCHED_NIGHTLY_LEFT_GRACE_MINUTES": ("nightly_left_grace_minutes", "int"),
     "SCHED_PREMATCH_STATE_TTL_DAYS": ("prematch_state_ttl_days", "int"),
     "SCHED_PREDICT_TIMEOUT_SECONDS": ("predict_timeout_seconds", "int"),
+    "SCHED_DELIVERY_RESERVE_SECONDS": ("delivery_reserve_seconds", "int"),
     "SCHED_PREDICT_RETRIES": ("predict_retries", "int"),
     "SCHED_PREDICT_RETRY_BACKOFF_SECONDS": ("predict_retry_backoff_seconds", "float"),
     "SCHED_PREMATCH_RETRY_POLLS": ("prematch_retry_polls", "int"),
+    "SCHED_PREMATCH_INFORMATION_HORIZON_MINUTES": ("prematch_information_horizon_minutes", "int"),
+    "SCHED_PREMATCH_INFORMATION_MIN_MINUTES": ("prematch_information_min_minutes", "int"),
     "SCHED_SEND_SUMMARY_CARD": ("send_summary_card", "bool"),
     "SCHED_SUMMARY_CARD_ON_HEALTHY": ("summary_card_on_healthy", "bool"),
     "SCHED_KEEP_PREDICTION_HTML": ("keep_prediction_html", "int"),
@@ -310,6 +323,7 @@ def iter_upcoming_matches(manager: ResultManager, leagues: Optional[List[str]] =
             # 与 result_manager 的 match_id 规则一致：{league}_{date无横线}_{home}_{away}
             "match_id": f"{row['league']}_{row['match_date'].replace('-', '')}_{row['home_team']}_{row['away_team']}",
             "fixture_id": (mapping or {}).get("fixture_id"),
+            "external_match_id": row.get("external_match_id"),
         })
     return out
 
@@ -417,6 +431,7 @@ class PredictOutcome(NamedTuple):
 
 def _predict_once(match: Dict, timeout: int) -> PredictOutcome:
     """调用一次 predict-match --json，返回分类结果（不重试）。"""
+    require_current_code("scheduler:before_child")
     cmd = [
         sys.executable, "prediction_system.py", "predict-match",
         "--league", match["league"],
@@ -425,20 +440,54 @@ def _predict_once(match: Dict, timeout: int) -> PredictOutcome:
         "--date", match["match_date"],
         "--time", match["match_time"],
         "--okooo-driver", "local-chrome",
+        "--no-feishu",
         "--json",
     ]
+    if match.get("shadow_only"):
+        cmd.append("--no-write")
+    trace = BASE_DIR / "runtime" / ("predict_trace_" + uuid.uuid4().hex + ".jsonl")
+    env = {**os.environ, "PYTHONUNBUFFERED": "1",
+           "PREDICT_TASK_PRIORITY": _prediction_priority.get() if not match.get("shadow_only") else "normal",
+           "PREDICT_DEADLINE_MONOTONIC": str(time.monotonic() + timeout),
+           "PREDICT_TRACE_PATH": str(trace)}
+    if match.get("market_repair_budget_id"):
+        env["PREDICT_MARKET_BUDGET_ID"] = match["market_repair_budget_id"]
+        env["PREDICT_CHECKPOINT_ID"] = match["market_repair_budget_id"]
     try:
-        proc = subprocess.run(
+        proc = run_owned(
             cmd, capture_output=True, text=True,
-            timeout=timeout, cwd=str(BASE_DIR),
+            timeout=timeout, cwd=str(BASE_DIR), env=env,
         )
-    except subprocess.TimeoutExpired:
-        return PredictOutcome("transient", None, "预测超时")
+    except subprocess.TimeoutExpired as exc:
+        last_stage = "stage_unavailable"
+        phase = "unknown"
+        if trace.exists():
+            lines = trace.read_text(encoding="utf-8").splitlines()
+            last_stage = lines[-1] if lines else last_stage
+            for line in lines:
+                try:
+                    event = json.loads(line)
+                except (ValueError, TypeError):
+                    continue
+                name = event.get("stage", "")
+                if name in ("candidate_route_check", "fotmob_history_start", "fotmob_history_complete"):
+                    phase = "inference"
+                elif name in ("prediction_checkpoint_saved", "prediction_checkpoint_resumed",
+                              "prematch_information_start", "prematch_information_complete"):
+                    phase = "completion"
+                elif name in ("browser_start", "markets_start", "market_attempt_start"):
+                    phase = "acquisition"
+        logger.error("预测超时 %ss；最后阶段：%s；清理：%s",
+                     timeout, last_stage, getattr(exc, "owned_cleanup", {}))
+        return PredictOutcome("transient", {"diagnostic_only": True, "trace_path": str(trace),
+                                           "failure_phase": phase},
+                              f"预测超时({timeout}s, phase={phase}): {last_stage}")
     except Exception as exc:  # noqa: BLE001
         return PredictOutcome("transient", None, f"子进程异常: {exc}")
 
     # 注意：sandbox 下 Chrome 退出可能污染 returncode，但 JSON 仍会正常产出，
     # 故不以 returncode 判定成败，而是解析 stdout 的首个 JSON 对象。
+    require_current_code("scheduler:after_child")
     out = (proc.stdout or "").strip()
     start = out.find("{")
     if start == -1:
@@ -463,18 +512,65 @@ def _predict_once(match: Dict, timeout: int) -> PredictOutcome:
                 return PredictOutcome("ok", verified, "候选自动试运行，生产验收待完成")
             data = verified
         failure = data.get("market_fetch_failure") or {}
-        reason = str(failure.get("message") or data.get("blocked_reason") or "未获取完整真实盘口，待补抓")
+        local_stop = ((data.get("realtime") or {}).get("okooo") or {}).get("local_collection_stop")
+        if local_stop:
+            return PredictOutcome("blocked", _blocked_diagnostic(data), str(local_stop))
+        reason = str(failure.get("message") or data.get("candidate_execution_error")
+                     or data.get("blocked_reason") or "未获取完整真实盘口，待补抓")
         if reason == "candidate_live_acceptance_pending":
             from domain.league_trial_activation import status
             health = status(BASE_DIR, league=data.get("league_code") or match.get("league"))
             state = health["leagues"].get(data.get("league_code") or match.get("league"), {})
             reason = state.get("error") or "candidate_trial_projection_missing"
         if failure.get("status") == "verification_required":
-            return PredictOutcome("failed", None, reason)
+            return PredictOutcome("failed", _blocked_diagnostic(data), reason)
         if failure.get("retryable"):
-            return PredictOutcome("transient", None, reason)
-        return PredictOutcome("blocked", None, reason)
+            return PredictOutcome("transient", _blocked_diagnostic(data), reason)
+        source_failure = data.get("candidate_execution_failure") or {}
+        if (source_failure.get("provider") == "fotmob"
+                and source_failure.get("status") == "transient_error"
+                and source_failure.get("retryable") is True):
+            return PredictOutcome("transient", _blocked_diagnostic(data), reason)
+        return PredictOutcome("blocked", _blocked_diagnostic(data), reason)
+    if trace.exists():
+        trace.unlink()
     return PredictOutcome("ok", data, "")
+
+
+def _blocked_diagnostic(data):
+    """Keep safe internal reasons and actual input references, never shadow scores."""
+    keys = ("match_id", "league_code", "home_team", "away_team", "match_date", "match_time",
+            "timestamp", "expires_at", "market_snapshot", "candidate_trial_refs",
+            "missing_markets", "evidence_gaps", "qualification_gaps", "market_fetch_failure",
+            "candidate_execution_status", "candidate_execution_error", "candidate_execution_failure")
+    from copy import deepcopy
+    return {**{k: deepcopy(data[k]) for k in keys if k in data},
+            "prediction_blocked": True, "blocked_reason": str(data.get("blocked_reason") or ""),
+            "diagnostic_only": True}
+
+
+def _collection_preflight(match: Dict, config: SchedulerConfig) -> Optional[PredictOutcome]:
+    """Check local eligibility before claiming an attempt or starting a child."""
+    from domain import league_market_runtime, league_trial_activation
+    from runtime.okooo_access import read_okooo_site_breaker
+
+    clock = now_beijing()
+    if (match["kickoff"] - clock).total_seconds() <= max(60, config.delivery_reserve_seconds):
+        return PredictOutcome("blocked", None, "kickoff_delivery_budget_exhausted")
+    try:
+        league = match["league"]
+        if league_market_runtime.selected_route(BASE_DIR, league):
+            health = league_trial_activation.status(BASE_DIR, league=league, now=clock)
+            item = health["leagues"][league]
+            if not item["delivery_ready"]:
+                return PredictOutcome("deferred", None, "candidate_preflight: " + item["error"])
+        site = read_okooo_site_breaker(str(BASE_DIR))
+        if site.get("open"):
+            return PredictOutcome("deferred", None, "okooo_site_cooldown: "
+                                  f"{site.get('reason')}; retry_at={site.get('expires_at')}")
+    except (OSError, RuntimeError, ValueError, KeyError, sqlite3.Error) as exc:
+        return PredictOutcome("deferred", None, f"collection_preflight_unavailable: {exc}")
+    return None
 
 
 def _run_prediction_attempts(match: Dict, config: Optional[SchedulerConfig] = None) -> PredictOutcome:
@@ -484,19 +580,27 @@ def _run_prediction_attempts(match: Dict, config: Optional[SchedulerConfig] = No
     访问验证或熔断报 failed，不立即重试；始终保留完整真实盘口质量门。
     """
     config = config or CONFIG
+    match = {**match, "market_repair_budget_id":
+             match.get("market_repair_budget_id") or uuid.uuid4().hex}
     label = f"{match['home_team']} vs {match['away_team']}"
     attempts = max(1, 1 + int(config.predict_retries))
     outcome = PredictOutcome("transient", None, "未执行")
     for attempt in range(1, attempts + 1):
         kickoff = match.get("kickoff") or parse_kickoff(match["match_date"], match["match_time"])
-        if kickoff is None or kickoff <= now_beijing():
+        clock = now_beijing()
+        if kickoff is None or kickoff <= clock:
             outcome = PredictOutcome("blocked", None, "kickoff_unavailable_or_started: 开球时间无效或已开赛")
             break
-        outcome = _predict_once(match, config.predict_timeout_seconds)
+        remaining = (kickoff - clock).total_seconds() - max(60, config.delivery_reserve_seconds)
+        if remaining <= 0:
+            outcome = PredictOutcome("blocked", None, "kickoff_delivery_budget_exhausted")
+            break
+        budget = min(config.predict_timeout_seconds, remaining)
+        outcome = _predict_once(match, budget)
         if outcome.status != "transient":
             break
         if attempt < attempts:
-            logger.warning("⏱️  抓取失败(第 %d/%d 次): %s -> %s，%.1fs 后重试",
+            logger.warning("⏱️  预测流程失败(第 %d/%d 次): %s -> %s，%.1fs 后恢复",
                            attempt, attempts, label, outcome.reason, config.predict_retry_backoff_seconds)
             time.sleep(max(0.0, config.predict_retry_backoff_seconds))
 
@@ -507,7 +611,7 @@ def _run_prediction_attempts(match: Dict, config: Optional[SchedulerConfig] = No
     elif outcome.status == "failed":
         logger.error("❌ 预测未成功: %s -> %s", label, outcome.reason)
     else:
-        logger.error("❌ 抓取失败(重试 %d 次仍失败): %s -> %s", attempts - 1, label, outcome.reason)
+        logger.error("❌ 预测流程失败(重试 %d 次仍失败): %s -> %s", attempts - 1, label, outcome.reason)
     return outcome
 
 
@@ -527,9 +631,19 @@ def run_prediction(match: Dict, config: Optional[SchedulerConfig] = None) -> Pre
     inputs = {name: match.get(name) for name in
               ("league", "home_team", "away_team", "match_date", "match_time", "match_id", "fixture_id")}
     inputs.update(kickoff=kickoff.isoformat(), scheduled_as_of=context["as_of"],
-                  mode=context["mode"], checkpoint=context["checkpoint"])
+                  mode=context["mode"], checkpoint=context["checkpoint"], code_sha256=GUARD.sha256)
     run_id = digest(["scheduler-v2-delivery", context["task_id"], inputs])
+    market_budget_id = digest(["scheduler-market-repair-v1", context["mode"],
+        context["checkpoint"], {name: match.get(name) for name in (
+            "league", "home_team", "away_team", "match_date", "match_time", "match_id", "fixture_id")}])
     as_of = context["as_of"]
+    def unfinished(execution, prefix, terminal="failed"):
+        status = execution["status"]
+        return PredictOutcome(
+            "waiting" if status in ("WAIT", "DEPENDENCY_WAIT") else
+            "transient" if status == "RETRYABLE" else
+            "blocked" if status == "CANCELLED" else terminal,
+            None, prefix + status)
     dag.create(run_id=run_id, as_of=as_of, deadline=kickoff.isoformat(),
                inputs=inputs, nodes={"schedule": [], "predict": ["schedule"],
                                     "publish": ["predict"], "deliver_workspace": ["publish"]})
@@ -539,9 +653,10 @@ def run_prediction(match: Dict, config: Optional[SchedulerConfig] = None) -> Pre
         return {"identity_hash": digest(fixed), "kickoff": fixed["kickoff"]}
     checked = dag.execute(run_id, "schedule", schedule, max_attempts=1)
     if checked["status"] != "SUCCEEDED":
-        return PredictOutcome("blocked", None, "scheduler_schedule_" + checked["status"])
+        return unfinished(checked, "scheduler_schedule_", "blocked")
     def predict(fixed, *, idempotency_key):
-        target = {**fixed, "kickoff": parse_kickoff(fixed["match_date"], fixed["match_time"])}
+        target = {**fixed, "kickoff": parse_kickoff(fixed["match_date"], fixed["match_time"]),
+                  "market_repair_budget_id": market_budget_id}
         outcome = _run_prediction_attempts(target, config)
         reference = records.append("scheduler_outcome", run_id, {
             "status": outcome.status, "data": outcome.data, "reason": outcome.reason,
@@ -549,12 +664,13 @@ def run_prediction(match: Dict, config: Optional[SchedulerConfig] = None) -> Pre
         }, idempotency_key=idempotency_key)
         return {"outcome_record_id": reference["record_id"]}
     # 子进程已有有界采集重试；DAG不额外叠加预算。
-    execution = dag.execute(run_id, "predict", predict, max_attempts=1,
+    execution = dag.execute(run_id, "predict", predict,
+                            max_attempts=1 + max(0, int(config.prematch_retry_polls))
+                            if context["mode"] == "prematch" else 3,
                             lease_seconds=max(120, config.predict_timeout_seconds *
                                               (1 + config.predict_retries) + 30))
     if execution["status"] != "SUCCEEDED":
-        return PredictOutcome("blocked" if execution["status"] == "CANCELLED" else "failed",
-                              None, "scheduler_predict_" + execution["status"])
+        return unfinished(execution, "scheduler_predict_")
     result = records.get(execution["output"]["outcome_record_id"])
     if result["status"] == "ok":
         from domain.publisher import Publisher
@@ -570,18 +686,18 @@ def run_prediction(match: Dict, config: Optional[SchedulerConfig] = None) -> Pre
                     [{"result": current}], channel="candidate_workspace", key=idempotency_key,
                     metadata={"kind": "candidate_trial"})
                 return {"outbox": outbox, "production_qualified": False}
-            published = dag.execute(run_id, "publish", publish_trial, max_attempts=1)
+            published = dag.execute(run_id, "publish", publish_trial, max_attempts=3)
             if published["status"] != "SUCCEEDED":
-                return PredictOutcome("blocked", None, "scheduler_trial_" + published["status"])
+                return unfinished(published, "scheduler_trial_", "blocked")
             def deliver_trial(fixed, *, idempotency_key):
                 outcome = publisher.deliver(published["output"]["outbox"],
                     workspace_sender(BASE_DIR), authorized_channels={"candidate_workspace"})
                 if outcome["status"] != "DELIVERED":
                     raise ValueError("scheduler_trial_local_delivery_" + outcome["status"])
                 return outcome
-            delivered = dag.execute(run_id, "deliver_workspace", deliver_trial, max_attempts=1)
+            delivered = dag.execute(run_id, "deliver_workspace", deliver_trial, max_attempts=3)
             if delivered["status"] != "SUCCEEDED":
-                return PredictOutcome("blocked", None, "scheduler_trial_delivery_" + delivered["status"])
+                return unfinished(delivered, "scheduler_trial_delivery_", "blocked")
             return PredictOutcome("ok", data, "候选自动试运行")
         publication = data.get("publication_record") or {}
         if not publication.get("published") and data.get("publication_record_id"):
@@ -602,9 +718,9 @@ def run_prediction(match: Dict, config: Optional[SchedulerConfig] = None) -> Pre
                          key=publication["record_id"] + ":" + channel)
                         for channel in ("workspace", "html", "report", "feishu_card", "fourteen_card")}
             return {"publication": publication, "outboxes": outboxes}
-        published = dag.execute(run_id, "publish", publish, max_attempts=1)
+        published = dag.execute(run_id, "publish", publish, max_attempts=3)
         if published["status"] != "SUCCEEDED":
-            return PredictOutcome("blocked", None, "scheduler_publish_" + published["status"])
+            return unfinished(published, "scheduler_publish_", "blocked")
         def deliver(fixed, *, idempotency_key):
             outcome = publisher.deliver(published["output"]["outboxes"]["workspace"],
                 workspace_sender(BASE_DIR), authorized_channels={"workspace"})
@@ -615,14 +731,14 @@ def run_prediction(match: Dict, config: Optional[SchedulerConfig] = None) -> Pre
             return outcome
         delivered = dag.execute(run_id, "deliver_workspace", deliver, max_attempts=2)
         if delivered["status"] != "SUCCEEDED":
-            return PredictOutcome("failed", None, "scheduler_delivery_" + delivered["status"])
+            return unfinished(delivered, "scheduler_delivery_")
         return PredictOutcome("ok", data, "")
     return PredictOutcome(result["status"], result.get("data"), result["reason"])
 
 
 @contextmanager
 def scheduled_batch(mode):
-    """同一个launchd时间槽崩溃重启复用任务；新的槽强制开启新采集run。"""
+    """同槽恢复DAG；跨槽新run仍共用同场同检查点的采集预算。"""
     from storage.revisions import RevisionRepository, digest
     clock = now_beijing()
     slot = clock.replace(minute=(clock.minute // 10) * 10, second=0, microsecond=0)
@@ -671,7 +787,7 @@ def _webhook_ready(webhook: str) -> bool:
 
 
 def send_league_card(league_name: str, match_date: str, matches: List[Dict],
-                     webhook: str, title_prefix: str = "") -> bool:
+                     webhook: str, title_prefix: str = "", **delivery_options) -> bool:
     """按单个联赛构建并发送一张飞书卡片。"""
     if not matches:
         return False
@@ -680,7 +796,7 @@ def send_league_card(league_name: str, match_date: str, matches: List[Dict],
     from domain.external_delivery import send_aggregate_card
     return send_aggregate_card(BASE_DIR, webhook, [{"result": match} for match in matches],
                               metadata={"layout": "enhanced", "match_date": match_date,
-                                        "league_name": title_prefix + league_name})
+                                        "league_name": title_prefix + league_name}, **delivery_options)
 
 
 def _prune_prediction_html(predictions_dir: Path, config: Optional[SchedulerConfig] = None) -> None:
@@ -710,7 +826,7 @@ def _prune_prediction_html(predictions_dir: Path, config: Optional[SchedulerConf
 
 
 def build_and_send_web_screenshot(league: str, date: str, predicted: List[Dict],
-                                  webhook: str, output_name: Optional[str] = None) -> bool:
+                                  webhook: str, output_name: Optional[str] = None, **delivery_options) -> bool:
     """用已预测的 data 列表生成每日卡片网页，截图后发飞书图片消息。
 
     - 复用 build_league_daily_html 的 render_delivery_card/render_html。
@@ -748,9 +864,11 @@ def build_and_send_web_screenshot(league: str, date: str, predicted: List[Dict],
 
     from domain.external_delivery import send_aggregate_card
     ok = send_aggregate_card(BASE_DIR, webhook, [{"result": match} for match in predicted],
-                             metadata={"layout": "screenshot", "league": league, "match_date": date})
-    reason = "accepted" if ok else "delivery_unconfirmed_or_unqualified"
-    if ok:
+                             metadata={"layout": "screenshot", "league": league, "match_date": date},
+                             **delivery_options)
+    accepted = ok.get("status") in ("ACCEPTED", "DELIVERED") if isinstance(ok, dict) else bool(ok)
+    reason = "accepted" if accepted else "delivery_unconfirmed_or_unqualified"
+    if accepted:
         logger.info("🖼️  网页截图已被 webhook 接受：%s", output.name)
     elif reason == "missing_credentials":
         logger.warning("⚠️  未配置 FEISHU_APP_ID/FEISHU_APP_SECRET，跳过网页截图发送（仅发卡片）。网页已生成：%s", output)
@@ -775,8 +893,11 @@ def load_prematch_state() -> Dict:
     if not PREMATCH_STATE_FILE.exists():
         return {}
     try:
-        return json.loads(PREMATCH_STATE_FILE.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError) as exc:
+        value = json.loads(PREMATCH_STATE_FILE.read_text(encoding="utf-8"))
+        if not isinstance(value, dict):
+            raise ValueError("prematch_state_must_be_object")
+        return value
+    except (ValueError, OSError) as exc:
         # 损坏不再静默丢弃：留一份 .corrupt 备份便于事后排查，并显式告警。
         # 否则去重表被清空后本轮会把窗口内所有比赛当"未发过"重发一遍，用户侧看到重复卡片却无线索。
         logger.warning("临场去重 state 读取失败，本轮按空去重处理（可能重复发送）：%s", exc)
@@ -790,7 +911,13 @@ def load_prematch_state() -> Dict:
 
 
 def save_prematch_state(state: Dict) -> None:
-    _atomic_write_text(PREMATCH_STATE_FILE, json.dumps(state, ensure_ascii=False, indent=2))
+    from storage._jsonio import atomic_write_json, json_transaction
+    # The delivery worker and prediction process have different execution locks.
+    # Merge their accepted matches under the same file transaction.
+    with json_transaction(PREMATCH_STATE_FILE):
+        current = prune_prematch_state(load_prematch_state())
+        current.update(state)
+        atomic_write_json(PREMATCH_STATE_FILE, current)
 
 
 def load_prematch_retries() -> Dict:
@@ -819,6 +946,7 @@ def prune_prematch_state(state: Dict, ttl_days: Optional[int] = None) -> Dict:
             ts = datetime.fromisoformat(iso)
         except (ValueError, TypeError):
             continue
+        ts = ts.replace(tzinfo=BEIJING_TZ) if ts.tzinfo is None else ts.astimezone(BEIJING_TZ)
         if ts >= cutoff:
             kept[mid] = iso
     return kept
@@ -835,8 +963,11 @@ class RunSummary:
     predicted: int = 0
     blocked: List[Tuple[str, str]] = field(default_factory=list)   # (比赛标签, 原因)
     failed: List[Tuple[str, str]] = field(default_factory=list)    # (比赛标签, 原因)
+    deferred: List[Tuple[str, str]] = field(default_factory=list)  # 未启动采集
     cards_sent: int = 0
     cards_failed: int = 0
+    cached_cards: int = 0
+    delivery_errors: List[Tuple[str, str]] = field(default_factory=list)
     loop_status: Optional[str] = None
 
     def record(self, match: Dict, outcome: PredictOutcome) -> None:
@@ -845,14 +976,23 @@ class RunSummary:
             self.predicted += 1
         elif outcome.status == "blocked":
             self.blocked.append((label, outcome.reason))
+        elif outcome.status in ("deferred", "waiting"):
+            self.deferred.append((label, outcome.reason))
         else:  # failed / transient
             self.failed.append((label, outcome.reason))
 
     def status(self) -> str:
         """汇总健康态：优先采纳 loop_status 的 degraded/watch，再叠加本轮抓取/发送故障。"""
-        if self.loop_status == "degraded" or self.failed or self.cards_failed:
+        if self.loop_status == "degraded" or self.delivery_status() == "degraded":
             return "degraded"
-        if self.loop_status == "watch" or self.blocked:
+        if self.loop_status in ("watch", "unknown") or self.delivery_status() == "watch":
+            return "watch"
+        return "healthy"
+
+    def delivery_status(self) -> str:
+        if self.failed or self.cards_failed or (self.hit and not self.cards_sent and not self.cached_cards):
+            return "degraded"
+        if self.blocked or self.deferred or self.cards_sent + self.cached_cards < self.hit:
             return "watch"
         return "healthy"
 
@@ -865,15 +1005,20 @@ def build_summary_card(summary: RunSummary, now: datetime, window_desc: str) -> 
     """构建运行汇总飞书卡片（interactive）。让被跳过的比赛与闭环告警对用户可见。"""
     status = summary.status()
     icon = _STATUS_ICON.get(status, "ℹ️")
-    mode_name = "Nightly 全量" if summary.mode == "nightly" else "临场"
+    mode_name = "每日" if summary.mode == "nightly" else "临场"
 
     lines = [
         f"**命中** {summary.hit} 场　**成功** {summary.predicted}　"
-        f"**被拦截** {len(summary.blocked)}　**抓取失败** {len(summary.failed)}",
+        f"**被拦截** {len(summary.blocked)}　**流程失败** {len(summary.failed)}",
         f"**卡片** 发送 {summary.cards_sent} 成功 / {summary.cards_failed} 失败",
     ]
+    if summary.cached_cards:
+        lines.append(f"已获接受的卡片复用 {summary.cached_cards} 场（不重复发送）")
+    lines.append(f"**逐场交付** {summary.delivery_status()}　**等待前置条件** {len(summary.deferred)} 场")
     if summary.loop_status:
-        lines.append(f"**闭环** loop_status = `{summary.loop_status}`")
+        lines.append("闭环：" + {"healthy": "正常", "watch": "需关注", "degraded": "异常",
+                                "unknown": "本次未取得体检结果"}.get(
+            summary.loop_status, summary.loop_status))
 
     elements: List[Dict] = [
         {"tag": "div", "text": {"tag": "lark_md", "content": f"🕘 {now:%Y-%m-%d %H:%M} 北京时间　窗口 {window_desc}"}},
@@ -883,15 +1028,17 @@ def build_summary_card(summary: RunSummary, now: datetime, window_desc: str) -> 
     def _detail_block(title: str, rows: List[Tuple[str, str]]) -> None:
         if not rows:
             return
-        shown = rows[:12]
-        body = "\n".join(f"- {label} —— {reason}" for label, reason in shown)
+        from feishu_prediction_layout import short
+        shown = rows[:5]
+        body = "\n".join(f"{label}：{short(reason, 100).replace('~', '～')}" for label, reason in shown)
         if len(rows) > len(shown):
-            body += f"\n- …… 其余 {len(rows) - len(shown)} 场"
-        elements.append({"tag": "hr"})
+            body += f"\n另有{len(rows) - len(shown)}场，完整原因见运行日志"
         elements.append({"tag": "div", "text": {"tag": "lark_md", "content": f"**{title}**\n{body}"}})
 
-    _detail_block("🚫 预测阻断（质量门或开赛状态，需检查原因）", summary.blocked)
-    _detail_block("❌ 抓取失败（需关注）", summary.failed)
+    _detail_block("🚫 预测阻断", summary.blocked)
+    _detail_block("等待前置条件（未启动采集）", summary.deferred)
+    _detail_block("❌ 预测流程失败", summary.failed)
+    _detail_block("❌ 卡片交付异常", summary.delivery_errors)
 
     return {
         "config": {"wide_screen_mode": True},
@@ -972,8 +1119,57 @@ def emit_loop_report(cycle, *, predicted: int) -> Optional[str]:
         return None
 
 
-def run_nightly(webhook: str, config: Optional[SchedulerConfig] = None) -> int:
-    """每晚触发：预测 [触发时刻, 隔日 cutoff:00) 窗口内所有五大联赛未开赛比赛，按联赛发卡片。
+class NightlySupplement(NamedTuple):
+    league: str
+    card_date: str
+    matches: List[Tuple[datetime, Dict]]
+
+
+class NightlySummary(NamedTuple):
+    summary: RunSummary
+    started_at: datetime
+    window_end: datetime
+    window_desc: str
+    config: SchedulerConfig
+
+
+def finish_nightly_summary(webhook: str, batch: NightlySummary, *, review: bool) -> None:
+    summary, now, window_end, window_desc, config = batch
+    if review:
+        summary.loop_status = "unknown"
+        try:
+            with scheduler_run_lock("nightly_review", BASE_DIR / "runtime" / "nightly_review.lock") as acquired:
+                if acquired:
+                    cycle = start_loop_cycle(now, window_end)
+                    summary.loop_status = emit_loop_report(cycle, predicted=summary.predicted) or "unknown"
+        except OSError as exc:
+            logger.warning("[nightly_review] 无法执行闭环体检：%s", exc)
+    logger.info("[nightly] delivery=%s loop=%s accepted=%s/%s deferred=%s",
+                summary.delivery_status(), summary.loop_status, summary.cards_sent + summary.cached_cards,
+                summary.hit, len(summary.deferred))
+    send_summary_card(summary, webhook, now, window_desc, config)
+
+
+def send_nightly_supplements(webhook: str, supplements: List[NightlySupplement]) -> None:
+    """预测锁外复用本轮已交付正文；逐联赛检查开球时间并独立处理补图失败。"""
+    for league, card_date, matches in supplements:
+        clock = now_beijing()
+        predicted = [data for kickoff, data in matches if kickoff > clock]
+        if not predicted:
+            logger.info("[nightly:supplement] %s: 无未开球的已交付比赛，跳过补充图。", league)
+            continue
+        try:
+            build_and_send_web_screenshot(league, card_date, predicted, webhook)
+        except SourceChanged:
+            raise
+        except Exception:
+            logger.exception("[nightly:supplement] %s %s 补充图处理失败", league, card_date)
+
+
+def run_nightly(webhook: str, config: Optional[SchedulerConfig] = None, *, recovery=None,
+                supplements: Optional[List[NightlySupplement]] = None,
+                summaries: Optional[List[NightlySummary]] = None) -> int:
+    """每晚触发：预测窗口内未开赛比赛，每场成功即发卡片，复用已接受的临场回执。
 
     窗口右界为固定的"下一个 nightly_cutoff_hour:00"（默认次日 06:00），只覆盖今晚剩余
     与次日凌晨场；隔天 06:00 之后的比赛不提前预测（用户要求）。
@@ -985,80 +1181,373 @@ def run_nightly(webhook: str, config: Optional[SchedulerConfig] = None) -> int:
     window_start = nightly_window_start(now, config.nightly_left_grace_minutes)
     window_end = nightly_window_end(now, config.nightly_cutoff_hour)
     summary = RunSummary(mode="nightly")
+    from runtime.nightly_recovery import NightlyRecovery
+    recovery_store = NightlyRecovery(BASE_DIR)
+    # Inventory precedes network synchronization and review: interruption there
+    # must still leave the evening window available to the periodic scheduler.
+    if recovery is None:
+        cycle = recovery_store.register(window_start, window_end,
+                                        iter_upcoming_matches(manager), webhook)
+        batch = recovery_store.read()[cycle]
+        window_start = datetime.fromisoformat(batch["start"])
+        window_end = datetime.fromisoformat(batch["end"])
+    else:
+        cycle, _, _ = recovery
+        batch = recovery_store.read()[cycle]
+        window_start = datetime.fromisoformat(batch["start"])
+        window_end = datetime.fromisoformat(batch["end"])
+    if not batch.get("legacy_reconciled", True):
+        raise ValueError("nightly_legacy_reconciliation_incomplete")
 
     # 先同步延期比赛：把已改期的比赛日期/时间回写 md，避免赛日清单/临场链
     # 对着旧日期空抓盘口。网络失败时优雅降级，不阻断后续预测。
-    postponed_count = sync_postponed_schedules()
+    postponed_count = sync_postponed_schedules() if recovery is None else 0
     if postponed_count:
         logger.info("[nightly] 已同步 %s 场延期改期。", postponed_count)
 
     # 再双向校时：把近端未开赛比赛的日期/时间对齐权威源，修正"占位时间"导致的静默漏检
     # （如整轮统一填 23:00、真实却是次日凌晨 03:00，仅延后通道救不了）。同样优雅降级。
-    corrected_count = sync_upcoming_schedules()
+    corrected_count = sync_upcoming_schedules() if recovery is None else 0
     if corrected_count:
         logger.info("[nightly] 已校时 %s 场（对齐权威源开赛时间）。", corrected_count)
 
     # 再刷新赛日清单（供 prematch 闸门用），无论今晚是否有比赛都要更新。
-    days = refresh_matchdays(manager)
+    days = refresh_matchdays(manager) if recovery is None else []
     logger.info("[nightly] 已刷新赛日清单：%s 个未开赛赛日 -> %s", len(days), MATCHDAYS_FILE.name)
 
-    # Loop-Engineering 闭环体检（Phase 1 观测先行）：先跑 SYNC（回填赛果）+ REVIEW（复盘学习）
-    # + GATE（收敛/漂移护栏，只记录不拦截），预测完成后回填 PREDICT 统计并落 LoopReport。
-    # 全程 try/except 隔离——任何异常都不阻断 nightly 主流程。
-    loop_cycle = start_loop_cycle(now, window_end)
-
-    upcoming = [m for m in iter_upcoming_matches(manager) if window_start <= m["kickoff"] < window_end]
+    all_upcoming = iter_upcoming_matches(manager)
+    register_validation_schedule(all_upcoming, now_beijing())
+    upcoming = [m for m in all_upcoming if window_start <= m["kickoff"] < window_end]
+    if recovery is None:
+        recovery_store.register(window_start, window_end, upcoming, webhook)
+    else:
+        upcoming = [recovery[2]]
     summary.hit = len(upcoming)
     window_desc = f"[{window_start:%m-%d %H:%M}, {window_end:%m-%d %H:%M})"
     logger.info("[nightly] %s 北京时间 | 窗口 %s 命中 %s 场", f"{now:%Y-%m-%d %H:%M}", window_desc, len(upcoming))
 
-    if not upcoming:
-        logger.info("[nightly] 窗口内无五大联赛比赛，跳过。")
-        summary.loop_status = emit_loop_report(loop_cycle, predicted=0)
-        send_summary_card(summary, webhook, now, window_desc, config)
+    def finish() -> int:
+        batch_summary = NightlySummary(summary, now, window_end, window_desc, config)
+        if recovery is None and summaries is not None:
+            summaries.append(batch_summary)
+        else:
+            finish_nightly_summary(webhook, batch_summary, review=False)
         return 0
 
-    # 全局按开球时间执行；全部预测完成后再分联赛发送，截图上传不占用早场预测窗口。
-    by_league: Dict[str, List[Dict]] = {}
-    predicted_by_league: Dict[str, List[Dict]] = {}
+    if not upcoming:
+        logger.info("[nightly] 窗口内无五大联赛比赛，跳过。")
+        return finish()
+
+    # 保持同一进程锁与串行采集；每场边界优先服务临场，不等整批完成。
+    first_date_by_league: Dict[str, str] = {}
+    predicted_by_league: Dict[str, List[Tuple[datetime, Dict]]] = {}
+    from runtime.prematch_delivery import PrematchDeliveries
+    deliveries = PrematchDeliveries(BASE_DIR)
+    nightly_deliveries = PrematchDeliveries(BASE_DIR, namespace="nightly")
+    serviced_slots = set()
     for m in sorted(upcoming, key=lambda x: x["kickoff"]):
-        by_league.setdefault(m["league"], []).append(m)
+        require_current_code("nightly:before_match")
+        service_due_prematches(webhook, config, serviced_slots)
+        from storage.revisions import digest
+        match_key = digest([m["match_id"], m["kickoff"].isoformat(), m["league"],
+                            m["home_team"], m["away_team"]])
+        checkpoint = deliveries.card_checkpoints([m], webhook).get(m["match_id"])
+        if checkpoint:
+            status = checkpoint["card"]["status"]
+            recovery_store.update(cycle, match_key, status=status)
+            if status in ("ACCEPTED", "DELIVERED"):
+                # 读取散列核验后的原交付数据，不重算已开球的冻结版本。
+                summary.record(m, PredictOutcome("ok", deliveries.load_data(checkpoint),
+                                                "cached_prematch_receipt"))
+                summary.cached_cards += 1
+            else:
+                summary.cards_failed += 1
+                summary.delivery_errors.append(
+                    (f"{m['home_team']} vs {m['away_team']}",
+                     "remote_acceptance_unknown: 原请求待核对，禁止自动重复发送"))
+            logger.info("[nightly] %s vs %s: 复用临场卡片检查点 %s，跳过重复预测",
+                        m["home_team"], m["away_team"], status)
+            continue
+        entry = recovery_store.read()[cycle]["matches"][match_key]
+        if entry["status"] not in recovery_store.TERMINAL and any(
+                entry["match"].get(k) and entry["match"].get(k) != m.get(k)
+                for k in ("external_match_id", "fixture_id")):
+            recovery_store.update(cycle, match_key, status="CANCELLED", error="native_fixture_changed")
+            summary.record(m, PredictOutcome("blocked", None, "native_fixture_changed"))
+            continue
+        if entry["status"] in recovery_store.TERMINAL:
+            if entry["status"] in ("ACCEPTED", "DELIVERED"):
+                summary.predicted += 1
+                summary.cached_cards += 1
+            elif entry["status"] == "UNKNOWN":
+                summary.cards_failed += 1
+                summary.delivery_errors.append(
+                    (f"{m['home_team']} vs {m['away_team']}", "remote_acceptance_unknown"))
+            elif entry["status"] in ("FAILED", "CANCELLED"):
+                summary.record(m, PredictOutcome("failed", None, entry.get("error", entry["status"])))
+            logger.info("[nightly] 持久检查点 %s: %s vs %s",
+                        entry["status"], m["home_team"], m["away_team"])
+            continue
+        # Recheck fixture identity after servicing T-1h work.
+        live = iter_upcoming_matches(manager)
+        if not any(x["match_id"] == m["match_id"] and x["kickoff"] == m["kickoff"]
+                   and x["league"] == m["league"] and x["home_team"] == m["home_team"]
+                   and x["away_team"] == m["away_team"]
+                   and all(not m.get(k) or m.get(k) == x.get(k)
+                           for k in ("external_match_id", "fixture_id"))
+                   for x in live) or m["kickoff"] <= now_beijing():
+            recovery_store.update(cycle, match_key, status="CANCELLED", error="schedule_changed_or_started")
+            summary.record(m, PredictOutcome("blocked", None, "schedule_changed_or_started"))
+            continue
+        first_date_by_league.setdefault(m["league"], m["match_date"])
         logger.info("[nightly] %s %s %s vs %s",
                     m["league_name"], m["match_time"], m["home_team"], m["away_team"])
-        outcome = run_prediction(m, config)
+        delivery_key = digest([m["match_id"], m["kickoff"].isoformat(), digest(webhook)])
+        prepared = nightly_deliveries.read().get(delivery_key)
+        if prepared:
+            clock = now_beijing()
+            slot = clock.replace(minute=clock.minute // 10 * 10,
+                                 second=0, microsecond=0).isoformat()
+            recovery_store.update(cycle, match_key, slot=slot)
+            outcome = PredictOutcome("ok", nightly_deliveries.load_data(prepared),
+                                     "pinned_nightly_delivery")
+        else:
+            gate = _collection_preflight(m, config)
+            if gate:
+                recovery_store.update(cycle, match_key, status=(
+                    "PENDING" if gate.status == "deferred" else "CANCELLED"), error=gate.reason)
+                summary.record(m, gate)
+                logger.warning("[nightly] 采集前置未通过 %s: %s", m["match_id"], gate.reason)
+                continue
+            if not recovery_store.claim(cycle, match_key, now_beijing()):
+                summary.record(m, PredictOutcome("failed", None,
+                    recovery_store.read()[cycle]["matches"][match_key].get(
+                        "error", "等待下一轮有界恢复")))
+                continue
+            outcome = run_prediction(m, config)
+            if outcome.status != "ok" or not outcome.data:
+                if outcome.status == "waiting":
+                    recovery_store.release_wait(cycle, match_key, error=outcome.reason)
+                else:
+                    recovery_store.update(cycle, match_key,
+                        status="PENDING" if outcome.status == "transient" else "FAILED",
+                        error=outcome.reason)
         summary.record(m, outcome)
         if outcome.status == "ok" and outcome.data:
             data = outcome.data
             data.setdefault("match_time", m["match_time"])
             data.setdefault("match_date", m["match_date"])
-            predicted_by_league.setdefault(m["league"], []).append(data)
+            delivery_key = nightly_deliveries.register(m, data, webhook)
+            # Nightly screenshots remain a batch supplement, not this checkpoint.
+            nightly_deliveries.update(delivery_key, "screenshot", status="CANCELLED")
+            def sender(entry, **options):
+                return send_league_card(m["league_name"], m["match_date"], [entry["data"]],
+                                        webhook, title_prefix="赛前提前·", **options)
+            delivery = nightly_deliveries.attempt(delivery_key, "card", sender)
+            status = delivery.get("status", "RETRYABLE")
+            recovery_store.update(cycle, match_key,
+                status=status if status in recovery_store.TERMINAL else "DELIVERY_PENDING",
+                error=delivery.get("error", ""))
+            ok = (delivery.get("status") in ("ACCEPTED", "DELIVERED")
+                  if isinstance(delivery, dict) else bool(delivery))
+            attempted = delivery.get("attempted_delivery", True)
+            summary.cards_sent += int(ok and attempted)
+            summary.cached_cards += int(ok and not attempted)
+            summary.cards_failed += int(not ok)
+            if ok:
+                if recovery is None and supplements is not None:
+                    predicted_by_league.setdefault(m["league"], []).append((m["kickoff"], data))
+            else:
+                reason = (f"{delivery.get('status')}: {delivery.get('error') or 'delivery_unconfirmed'}"
+                          if isinstance(delivery, dict) else "delivery_unconfirmed")
+                summary.delivery_errors.append((f"{m['home_team']} vs {m['away_team']}", reason))
+            logger.info("[nightly] 即时卡片 %s: %s vs %s",
+                        "成功" if ok else "失败", m["home_team"], m["away_team"])
+        service_due_prematches(webhook, config, serviced_slots)
 
-    for league in config.leagues:
-        matches = by_league.get(league)
-        if not matches:
-            continue
-        league_name = matches[0]["league_name"]
-        predicted = predicted_by_league.get(league, [])
-        if not predicted:
-            logger.warning("[nightly] %s: 无有效预测，跳过发送。", league_name)
-            continue
-        # 用该联赛最早一场的日期作为卡片日期
-        card_date = matches[0]["match_date"]
-        ok = send_league_card(league_name, card_date, predicted, webhook)
-        logger.info("[nightly] %s: 卡片发送 %s（%s 场）", league_name, '成功' if ok else '失败', len(predicted))
-        summary.cards_sent += 1 if ok else 0
-        summary.cards_failed += 0 if ok else 1
-        # 追加：生成每日卡片网页并把整页截图发到飞书（同款精美排版）。
-        build_and_send_web_screenshot(league, card_date, predicted, webhook)
+    if recovery is None and supplements is not None:
+        supplements.extend(NightlySupplement(league, first_date_by_league[league],
+                                            predicted_by_league[league])
+                           for league in config.leagues if league in predicted_by_league)
+    return finish()
 
-    summary.loop_status = emit_loop_report(loop_cycle, predicted=summary.predicted)
-    logger.info("[nightly] 完成，共发送 %s 张联赛卡片。", summary.cards_sent)
-    send_summary_card(summary, webhook, now, window_desc, config)
+
+def service_nightly_recovery(webhook, config):
+    """After T-1h, resume at most one missing nightly fixture per periodic poll."""
+    from runtime.nightly_recovery import NightlyRecovery
+    from storage.revisions import digest
+    clock = now_beijing()
+    upcoming = iter_upcoming_matches(ResultManager(str(BASE_DIR)))
+    store = NightlyRecovery(BASE_DIR)
+    if not any(batch["channel_hash"] == digest(webhook)
+               and datetime.fromisoformat(batch["start"]) <= clock < datetime.fromisoformat(batch["end"])
+               and batch.get("legacy_reconciled", True)
+               for batch in store.read().values()):
+        store.bootstrap_legacy(webhook, clock, upcoming, config.nightly_cutoff_hour,
+                               config.nightly_left_grace_minutes)
+    candidates = store.candidates(webhook, clock, upcoming)
+    # A single recovery can take the entire child retry budget. Leave that time
+    # before any unserved T-1h window, rather than blocking its next poll.
+    from runtime.prematch_delivery import PrematchDeliveries
+    claimed = PrematchDeliveries(BASE_DIR).claimed_matches(upcoming, webhook)
+    horizon = timedelta(minutes=config.prematch_max_minutes,
+                        seconds=config.predict_timeout_seconds * (1 + config.predict_retries)
+                        + max(0, config.predict_retry_backoff_seconds) * config.predict_retries
+                        + config.delivery_reserve_seconds)
+    if any(m["match_id"] not in claimed and clock < m["kickoff"] <= clock + horizon
+           for m in upcoming):
+        return 0
+    for candidate in candidates:
+        cycle, key, match = candidate
+        entry = store.read()[cycle]["matches"][key]
+        slot = clock.replace(minute=clock.minute // 10 * 10, second=0, microsecond=0).isoformat()
+        if entry.get("slot") == slot:
+            continue
+        if entry["status"] != "DELIVERY_PENDING":
+            gate = _collection_preflight(match, config)
+            if gate and gate.status == "deferred":
+                logger.warning("[nightly-recovery] 延后 %s: %s", match["match_id"], gate.reason)
+                continue
+        logger.info("[nightly-recovery] 补跑原晚间窗口：%s %s vs %s",
+                    match["league_name"], match["home_team"], match["away_team"])
+        with scheduled_batch("nightly_recovery"):
+            return run_nightly(webhook, config, recovery=candidate)
     return 0
 
 
-def run_prematch(webhook: str, config: Optional[SchedulerConfig] = None) -> int:
+def service_due_prematches(webhook, config, serviced_slots):
+    """持有调度锁的nightly在场次边界服务临场；独立DAG、每十分钟最多一轮。"""
+    clock = now_beijing()
+    slot = clock.replace(minute=clock.minute // 10 * 10, second=0, microsecond=0)
+    if slot in serviced_slots:
+        return
+    state = prune_prematch_state(load_prematch_state(), config.prematch_state_ttl_days)
+    pending = load_prematch_retries()
+    hi = clock + timedelta(minutes=config.prematch_max_minutes)
+    upcoming = iter_upcoming_matches(ResultManager(str(BASE_DIR)))
+    due = [m for m in upcoming if m["match_id"] not in state and clock < m["kickoff"]
+           and ((m["match_id"] not in pending and m["kickoff"] <= hi)
+                or (pending.get(m["match_id"], {}).get("kickoff") == m["kickoff"].isoformat()
+                    and pending.get(m["match_id"], {}).get("remaining", 0) > 0))]
+    if not due:
+        return
+    serviced_slots.add(slot)
+    logger.info("[nightly] 场次边界优先执行临场：%s 场", len(due))
+    with scheduled_batch("prematch"):
+        run_prematch(webhook, config, service_only=True)
+
+
+def observe_prematch_information(upcoming, excluded, config, webhook=None):
+    """One attempt per ten-minute bucket; persistent access failures stop this batch."""
+    from storage.revisions import RevisionRepository
+    repository = RevisionRepository(BASE_DIR)
+    horizon, minimum = config.prematch_information_horizon_minutes, config.prematch_information_min_minutes
+    if not (5 <= minimum < horizon <= 180):
+        logger.error("[prematch] 新信息采集窗口配置无效")
+        return
+    require_current_code("observation:before_selection")
+    clock = now_beijing()
+    candidates = sorted(
+        (m for m in upcoming if m["match_id"] not in excluded
+         and minimum <= (m["kickoff"] - clock).total_seconds() / 60 <= horizon),
+        key=lambda m: m["kickoff"])
+    serviced_slots = set()
+    if not candidates:
+        if webhook is not None:
+            service_due_prematches(webhook, config, serviced_slots)
+        logger.info("[prematch] 新信息观察空窗：未来赛程 %s 场，近端候选 0 场", len(upcoming))
+        return
+    for match in candidates:
+        # 观察也持有共享锁：每场边界先服务临场，不能等观察全批结束。
+        if webhook is not None:
+            service_due_prematches(webhook, config, serviced_slots)
+        now = now_beijing()
+        state = load_prematch_state()
+        pending = load_prematch_retries()
+        # 下一次轮询需要十分钟；观察最坏耗时也必须留在临场窗口之前。
+        reserve = 10 + config.predict_timeout_seconds / 60
+        approaching = [
+            m for m in upcoming
+            if m["match_id"] not in state and m["match_id"] not in pending
+            and 0 < (m["kickoff"] - now).total_seconds() / 60
+            <= config.prematch_max_minutes + reserve
+        ]
+        if webhook is not None and approaching:
+            logger.info("[prematch] 暂缓持续新信息观察，为 %s 场临场保留执行窗口",
+                        len(approaching))
+            return
+        minutes = (match["kickoff"]-now).total_seconds()/60
+        if match["match_id"] in excluded or not minimum <= minutes <= horizon:
+            continue
+        entity = str(match["match_id"])+":"+match["kickoff"].isoformat()
+        prior = repository.history("prematch_information_poll", entity)
+        bucket = int(minutes//10)
+        if (any(r["payload"]["bucket"] == bucket for r in prior) or
+                any(r["payload"].get("access_blocked") for r in prior)):
+            continue
+        require_current_code("observation:before_match")
+        gate = _collection_preflight(match, config)
+        if gate:
+            logger.info("[prematch] 暂不启动新信息采集 %s: %s", match["match_id"], gate.reason)
+            continue
+        # Persist attempt before launching; a killed child cannot retry indefinitely.
+        repository.append("prematch_information_poll", entity,
+                          {"bucket": bucket, "attempted_at": now.isoformat(), "status": "started"})
+        outcome = _predict_once(dict(match, shadow_only=True), config.predict_timeout_seconds)
+        reason = str(outcome.reason or "")
+        shadow = (outcome.data or {}).get("new_information_shadow") or {}
+        import re
+        native_context = (shadow.get("features") or {}).get("context") or {}
+        access = native_context.get("status") == "access_blocked" or bool(re.search(
+            r"access_blocked|verification_required|访问验证|滑块|验证码|熔断|circuit|http[_ :=-]*(401|403|429)",
+            reason, re.I))
+        repository.append("prematch_information_poll", entity,
+            {"bucket": bucket, "status": outcome.status, "reason": reason, "access_blocked": access,
+             "finished_at": now_beijing().isoformat(),
+             "shadow_reference": shadow.get("reference"), "cards_sent": False})
+        logger.info("[prematch] 持续新信息 %s %s vs %s: %s，回执=%s",
+                    match["league_name"], match["home_team"], match["away_team"],
+                    outcome.status, shadow.get("reference") or reason)
+        if access:
+            break
+    if webhook is not None:
+        service_due_prematches(webhook, config, serviced_slots)
+
+
+def review_decision_freezes(config, *, refresh_results=False):
+    """Independent ordinary-decision denominator; errors cannot stop shadow review."""
+    from domain.freeze_scoring import review
+    try:
+        result = review(BASE_DIR, protocol_name="scheduler_prematch_actual_window",
+                        minimum_minutes=config.prematch_min_minutes,
+                        maximum_minutes=config.prematch_max_minutes,
+                        refresh_results=refresh_results)
+        logger.info("[prematch] 普通决策冻结评估 %s", json.dumps(
+            {k: result[k] for k in ("total", "eligible", "scored_n", "status_counts")},
+            ensure_ascii=False))
+        return result
+    except Exception as exc:
+        logger.error("[prematch] 普通决策冻结评估失败: %s", exc)
+        return None
+
+
+def register_validation_schedule(matches, now):
+    """Observability failure is explicit and does not block an otherwise valid prediction."""
+    try:
+        from domain.nightly_validation import register_upcoming
+        rows = register_upcoming(BASE_DIR, matches, now=now)
+        for row in rows:
+            if row["status"] == "missed_preregistration":
+                logger.error("[validation] %s 完整赛程分母未及时登记", row["night"])
+        return rows
+    except Exception:
+        logger.exception("[validation] 自动完整赛程登记失败")
+        return []
+
+
+def run_prematch(webhook: str, config: Optional[SchedulerConfig] = None, *, service_only=False) -> int:
     """临场（每 10 分钟）：找开赛前约 1 小时的比赛，重抓盘口临场预测，去重发送。"""
+    require_current_code("prematch:before_selection")
     config = config or CONFIG
     _ensure_logging()
     manager = ResultManager(str(BASE_DIR))
@@ -1068,6 +1557,9 @@ def run_prematch(webhook: str, config: Optional[SchedulerConfig] = None) -> int:
     summary = RunSummary(mode="prematch")
 
     upcoming = iter_upcoming_matches(manager)
+    register_validation_schedule(upcoming, now_beijing())
+    from runtime.prematch_delivery import PrematchDeliveries
+    deliveries = PrematchDeliveries(BASE_DIR)
     pending = load_prematch_retries()
     state = prune_prematch_state(load_prematch_state(), config.prematch_state_ttl_days)
     identities = {m["match_id"]: m for m in upcoming}
@@ -1079,36 +1571,95 @@ def run_prematch(webhook: str, config: Optional[SchedulerConfig] = None) -> int:
         and isinstance(entry.get("remaining"), int) and entry["remaining"] >= 0
     }
     save_prematch_retries(pending)
-    due = [m for m in upcoming if m["match_id"] not in state
-           and ((m["match_id"] not in pending and lo <= m["kickoff"] <= hi)
+    claimed = deliveries.claimed_matches(upcoming, webhook)
+    due = [m for m in upcoming if m["match_id"] not in state and m["match_id"] not in claimed
+           and ((m["match_id"] not in pending and now < m["kickoff"] <= hi)
                 or pending.get(m["match_id"], {}).get("remaining", 0) > 0)]
     summary.hit = len(due)
 
     window_desc = f"开赛前 {config.prematch_min_minutes}-{config.prematch_max_minutes} 分钟"
     logger.info("[prematch] %s 北京时间 | %s窗口 命中 %s 场（去重后）", f"{now:%Y-%m-%d %H:%M}", window_desc, len(due))
 
+    # All result reviews run in the independent delivery worker.
     if not due:
+        if service_only:
+            return 0
+        observe_prematch_information(upcoming, set(), config, webhook)
         logger.info("[prematch] 无到点比赛，跳过。")
         return 0
 
-    for m in sorted(due, key=lambda x: x["kickoff"]):
+    attempted = set()
+    while True:
+        # Re-read both fixture identity and the clock at every match boundary.
+        now = now_beijing()
+        lo = now + timedelta(minutes=config.prematch_min_minutes)
+        hi = now + timedelta(minutes=config.prematch_max_minutes)
+        upcoming = iter_upcoming_matches(manager)
+        claimed = deliveries.claimed_matches(upcoming, webhook)
+        fresh_due = [m for m in upcoming if m["match_id"] not in state
+                     and m["match_id"] not in claimed and m["match_id"] not in attempted
+                     and now < m["kickoff"]
+                     and ((m["match_id"] not in pending and m["kickoff"] <= hi)
+                          or (pending.get(m["match_id"], {}).get("remaining", 0) > 0
+                              and pending[m["match_id"]].get("kickoff") == m["kickoff"].isoformat()))]
+        if not fresh_due:
+            break
+        m = min(fresh_due, key=lambda x: x["kickoff"])
+        attempted.add(m["match_id"])
+        require_current_code("prematch:before_retry_budget")
+        gate = _collection_preflight(m, config)
+        if gate:
+            summary.record(m, gate)
+            logger.warning("[prematch] 采集前置未通过 %s: %s", m["match_id"], gate.reason)
+            continue
+        if m["match_id"] not in pending and now < m["kickoff"] < lo:
+            logger.warning("[prematch] 漏窗补执行: %s %s vs %s，剩余 %.1f 分钟；"
+                           "本轮强刷三盘，不计入50–60分钟准点分母",
+                           m["league_name"], m["home_team"], m["away_team"],
+                           (m["kickoff"] - now).total_seconds() / 60)
         retry = pending.pop(m["match_id"], None)
         remaining = max(0, (retry["remaining"] - 1) if retry
                         else int(config.prematch_retry_polls))
         # 先扣跨轮预算并落盘，进程崩溃不能无限恢复同一次重试。
-        if retry:
-            pending[m["match_id"]] = {**retry, "remaining": remaining}
+        pending[m["match_id"]] = {**(retry or {}), "kickoff": m["kickoff"].isoformat(),
+                                 "remaining": remaining, "reason": "prediction_running"}
         save_prematch_retries(pending)
         logger.info("[prematch] 临场预测: %s %s %s vs %s",
                     m['league_name'], m['match_time'], m['home_team'], m['away_team'])
         started = now_beijing()
-        outcome = run_prediction(m, config)
+        from runtime.okooo_access import prematch_access_priority
+        token = _prediction_priority.set("prematch")
+        try:
+            with prematch_access_priority(str(BASE_DIR),
+                    seconds=min((m["kickoff"] - started).total_seconds(),
+                                config.predict_timeout_seconds * (1 + config.predict_retries)
+                                + config.predict_retry_backoff_seconds + 30)):
+                outcome = run_prediction(m, config)
+        except SourceChanged:
+            # Controlled reload is not a failed network attempt. Restore exactly
+            # the deducted poll, including the final 1 -> 0 transition.
+            if retry:
+                pending[m["match_id"]] = retry
+            else:
+                pending.pop(m["match_id"], None)
+            save_prematch_retries(pending)
+            raise
+        finally:
+            _prediction_priority.reset(token)
         summary.record(m, outcome)
+        if outcome.status == "waiting":
+            # No child was launched: restore this poll rather than charging a lease wait.
+            pending[m["match_id"]] = {
+                **(retry or {}), "kickoff": m["kickoff"].isoformat(),
+                "remaining": retry["remaining"] if retry else remaining,
+                "reason": outcome.reason}
+            save_prematch_retries(pending)
+            continue
         try:
             # 赛前冻结只做赛后复盘与选择性预测台账；被阻断场次同样存档供影子计分。
             from domain.prematch_freeze import freeze_prematch
             frozen = freeze_prematch(BASE_DIR, m, outcome.status, outcome.reason, outcome.data, started)
-            logger.info("[prematch] 赛前冻结 %s", frozen or "无本轮新快照，未存档")
+            logger.info("[prematch] 赛前冻结 %s", frozen or "无有效本轮赛前快照或已到开球，未存档")
         except Exception as exc:  # noqa: BLE001
             logger.error("[prematch] 赛前冻结失败（不影响预测）：%s", exc)
         if outcome.status != "ok" or not outcome.data:
@@ -1127,46 +1678,110 @@ def run_prematch(webhook: str, config: Optional[SchedulerConfig] = None) -> int:
         data = outcome.data
         data.setdefault("match_time", m["match_time"])
         data.setdefault("match_date", m["match_date"])
-        ok = send_league_card(m["league_name"], m["match_date"], [data], webhook, title_prefix="⏰临场·")
-        logger.info("[prematch] 卡片发送 %s", '成功' if ok else '失败')
+        key = deliveries.register(m, data, webhook)
+        def send_card(entry, **options):
+            return send_league_card(m["league_name"], m["match_date"], [entry["data"]],
+                                    webhook, title_prefix="⏰临场·", **options)
+        receipt = deliveries.attempt(key, "card", send_card)
+        ok = receipt["status"] in ("ACCEPTED", "DELIVERED")
+        logger.info("[prematch] 卡片回执 %s", receipt["status"])
         summary.cards_sent += 1 if ok else 0
-        summary.cards_failed += 0 if ok else 1
-        # 追加：单场临场网页截图（独立文件名，避免覆盖 nightly 当日聚合页）。
-        web_name = f"{m['match_id']}_prematch.html"
-        web_ok = build_and_send_web_screenshot(m["league"], m["match_date"], [data], webhook, output_name=web_name)
-        if ok or web_ok:
+        summary.cards_failed += int(not ok)
+        if not ok:
+            summary.delivery_errors.append((f"{m['home_team']} vs {m['away_team']}",
+                                            str(receipt["status"])))
+        # Independent worker prepares screenshots after releasing the prediction lock.
+        if ok:
             pending.pop(m["match_id"], None)
             state[m["match_id"]] = now.isoformat()
             try:
-                save_prematch_state(state)  # 卡片或网页任一发送成功即落盘去重，避免重复轰炸
+                save_prematch_state(state)
             except OSError as exc:
-                # 单场落盘失败不拖垮整轮：记 error 并继续下一场（下一轮轮询会重发该场，可容忍）。
+                # Durable receipt remains authoritative even if the legacy state fails.
                 logger.error("[prematch] 去重 state 落盘失败（%s vs %s）：%s", m['home_team'], m['away_team'], exc)
-        elif remaining and m["kickoff"] > now_beijing():
-            pending[m["match_id"]] = {"kickoff": m["kickoff"].isoformat(),
-                "remaining": remaining, "reason": "delivery_failed"}
-            logger.warning("[prematch] 卡片和截图均未送达，开球前剩余 %d 轮重抓并重发", remaining)
         else:
             pending[m["match_id"]] = {"kickoff": m["kickoff"].isoformat(),
-                "remaining": 0, "reason": "delivery_retry_budget_exhausted"}
+                "remaining": 0, "reason": "delivery_" + receipt["status"].lower()}
+            logger.warning("[prematch] 发送回执=%s；保留原请求交付检查点，不重新预测",
+                           receipt["status"])
         save_prematch_retries(pending)
 
+    if not service_only:
+        observe_prematch_information(upcoming, attempted | claimed, config, webhook)
     # 临场汇总：出现故障（抓取失败/卡片失败）或有被拦截（无盘口）时发一次，
     # 让"无盘口跳过"至少可见一次；正常全 ok 的轮次仍不发，避免刷屏。
-    if summary.failed or summary.cards_failed or summary.blocked:
+    logger.info("[prematch] delivery=%s accepted=%s/%s deferred=%s",
+                summary.delivery_status(), summary.cards_sent, summary.hit, len(summary.deferred))
+    if summary.failed or summary.cards_failed or summary.blocked or summary.deferred:
         send_summary_card(summary, webhook, now, window_desc, config)
     return 0
 
 
+def run_prematch_deliveries(webhook, *, include_review=True):
+    """Independent bounded worker, never holds the nightly/prematch prediction lock."""
+    ready = _webhook_ready(webhook)
+    from runtime.prematch_delivery import PrematchDeliveries
+    deliveries = PrematchDeliveries(BASE_DIR)
+    with scheduler_run_lock("delivery", BASE_DIR / "runtime" / "prematch_delivery.lock") as acquired:
+        pending = deliveries.pending(webhook) if acquired and ready else []
+        # Retry all cards before starting any screenshot work.
+        for kind, key, entry in ((kind, key, entry) for kind in ("card", "screenshot")
+                                 for key, entry, kinds in pending if kind in kinds):
+            m = entry["match"]
+            require_current_code("prematch_delivery:before_request")
+            def sender(current, **options):
+                if kind == "card":
+                    return send_league_card(m["league_name"], m["match_date"],
+                        [current["data"]], webhook, title_prefix="⏰临场·", **options)
+                return build_and_send_web_screenshot(m["league"], m["match_date"],
+                    [current["data"]], webhook,
+                    output_name=m["match_id"] + "_prematch.html", **options)
+            outcome = deliveries.attempt(key, kind, sender)
+            logger.info("[delivery] %s %s: %s (%s)", m["match_id"], kind, outcome["status"],
+                        "attempted_delivery" if outcome.get("attempted_delivery") else "cached_receipt")
+            if (kind == "card" and outcome.get("attempted_delivery")
+                    and outcome["status"] in ("ACCEPTED", "DELIVERED")):
+                state = load_prematch_state()
+                if m["match_id"] not in state:
+                    state[m["match_id"]] = outcome["received_at"]
+                    save_prematch_state(state)
+    if include_review:
+        with scheduler_run_lock("delivery_review", BASE_DIR / "runtime" / "prematch_delivery_review.lock") as acquired:
+            if acquired:
+                _review_prematch_deliveries()
+    return 0
+
+
+def _review_prematch_deliveries():
+    from domain.prematch_increment import review
+    try:
+        logger.info("[delivery_review] 新信息赛后对照 %s", json.dumps(
+            review(BASE_DIR, refresh_results=True), ensure_ascii=False))
+    except Exception as exc:
+        logger.error("[delivery_review] 新信息赛果刷新失败: %s", exc)
+    review_decision_freezes(CONFIG, refresh_results=True)
+    try:
+        from scripts.research.research_current_prediction_chain import inspect
+        from storage._jsonio import atomic_write_json
+        validation = inspect(BASE_DIR, validation=True)
+        atomic_write_json(BASE_DIR / "runtime/current_prediction_validation.json", validation)
+        logger.info("[delivery_review] 当前版本验收 %s", json.dumps(
+            validation["validation"]["current_by_league"], ensure_ascii=False))
+    except Exception as exc:
+        logger.error("[delivery_review] 当前版本验收监测失败: %s", exc)
+
+
 def main() -> int:
     _ensure_logging()
+    require_current_code("scheduler:startup")
     parser = argparse.ArgumentParser(description="五大联赛自动预测调度器")
-    parser.add_argument("--mode", choices=["nightly", "prematch"],
+    parser.add_argument("--mode", choices=["nightly", "prematch", "delivery"],
                         help="nightly=每晚全量（周末18:00/工作日20:00）；prematch=临场（每10分钟轮询）")
     parser.add_argument("--webhook", default=None,
                         help="飞书 webhook（留空则用 FEISHU_WEBHOOK_URL 环境变量；均无则跳过推送）")
     parser.add_argument("--dry-run", action="store_true",
                         help="只筛选并打印命中的比赛，不预测、不发送")
+    parser.add_argument("--delivery-only", action="store_true", help="交付worker仅处理卡片和截图，不做赛后复盘")
     parser.add_argument("--check-matchday", action="store_true",
                         help="赛日闸门：今天或明天有五大联赛比赛则 exit 0，否则 exit 1。供 prematch wrapper 使用")
     args = parser.parse_args()
@@ -1178,6 +1793,8 @@ def main() -> int:
 
     if not args.mode:
         parser.error("需要 --mode nightly|prematch（或用 --check-matchday）")
+    if args.delivery_only and args.mode != "delivery":
+        parser.error("--delivery-only 仅用于 --mode delivery")
 
     if args.dry_run:
         manager = ResultManager(str(BASE_DIR))
@@ -1198,6 +1815,10 @@ def main() -> int:
         return 0
 
     webhook = _resolve_webhook(args.webhook)
+    if args.mode == "delivery":
+        return run_prematch_deliveries(webhook, include_review=not args.delivery_only)
+    supplements: List[NightlySupplement] = []
+    summaries: List[NightlySummary] = []
     try:
         with scheduler_run_lock(args.mode) as acquired:
             if not acquired:
@@ -1205,12 +1826,21 @@ def main() -> int:
             from okooo_save_snapshot import local_chrome_batch
             with scheduled_batch(args.mode), local_chrome_batch():
                 if args.mode == "nightly":
-                    return run_nightly(webhook)
-                return run_prematch(webhook)
+                    result = run_nightly(webhook, supplements=supplements, summaries=summaries)
+                else:
+                    result = run_prematch(webhook)
+                    if result:
+                        return result
+                    return service_nightly_recovery(webhook, CONFIG)
     except OSError as exc:
         logger.error("[%s] 无法建立调度互斥锁，已中止本轮以保护归档：%s", args.mode, exc)
         return 1
+    if result == 0:
+        send_nightly_supplements(webhook, supplements)
+        for batch in summaries:
+            finish_nightly_summary(webhook, batch, review=True)
+    return result
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run_entrypoint(main))

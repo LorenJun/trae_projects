@@ -106,6 +106,12 @@ def _scan_memory(memory_path: Path, schedule_index: Dict[str, Set[Tuple[str, str
 
 
 def _rewrite_memory(memory_path: Path, entries_to_remove: Set[str]) -> int:
+    from storage._textio import text_transaction
+    with text_transaction(memory_path):
+        return _rewrite_memory_locked(memory_path, entries_to_remove)
+
+
+def _rewrite_memory_locked(memory_path: Path, entries_to_remove: Set[str]) -> int:
     lines = memory_path.read_text(encoding="utf-8").splitlines(True)
     output: List[str] = []
     removed = 0
@@ -125,7 +131,8 @@ def _rewrite_memory(memory_path: Path, entries_to_remove: Set[str]) -> int:
             continue
         output.append(lines[i])
         i += 1
-    memory_path.write_text("".join(output), encoding="utf-8")
+    from storage._textio import atomic_write_text
+    atomic_write_text(memory_path, "".join(output))
     return removed
 
 

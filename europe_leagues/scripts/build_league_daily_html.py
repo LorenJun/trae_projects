@@ -294,6 +294,10 @@ def _scores_row(d: dict) -> str:
         return ""
     from domain.actuarial_calibration import actuarial_display
     audit_text = html.escape(actuarial_display(d)).replace("\n", "<br>")
+    from feishu_prediction_layout import compact_score_protection
+    protection = html.escape(compact_score_protection(d))
+    if protection:
+        audit_text += ("<br>" if audit_text else "") + protection
     return ('<div class="scores-row">\n        ' + "\n        ".join(chips)
             + "\n      </div>" + (f'<div class="lean-row">{audit_text}</div>' if audit_text else ""))
 

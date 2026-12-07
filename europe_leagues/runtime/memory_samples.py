@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import heapq
+import hashlib
 import json
 import logging
 from datetime import datetime, timezone
@@ -10,6 +11,9 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from runtime.paths import get_default_paths
 from storage import PredictionArchiveStore
+from domain.prediction_evidence import historical_eligibility
+from storage._jsonio import atomic_write_json
+from storage.frozen_inputs import read_bytes
 
 logger = logging.getLogger(__name__)
 
@@ -31,6 +35,29 @@ RESULT_TEXT_ALIASES = {
 
 def prediction_memory_samples_path(base_dir: Optional[str] = None):
     return get_default_paths(base_dir).runtime_file('prediction_memory_odds_samples.json')
+
+
+def _memory_source_state(base_dir: Optional[str] = None) -> Dict[str, str]:
+    paths = get_default_paths(base_dir)
+    candidates = [
+        paths.runtime_file('prediction_archive.json'),
+        paths.alias_map_path,
+        *sorted(paths.base_dir.glob('*/teams_*.md')),
+    ]
+    state: Dict[str, str] = {}
+    for path in candidates:
+        if not path.is_file():
+            continue
+        try:
+            relative = str(path.resolve().relative_to(paths.base_dir.resolve()))
+        except ValueError:
+            relative = str(path.resolve())
+        state[relative] = hashlib.sha256(read_bytes(path)).hexdigest()
+    from storage.archive import archive_source_bytes
+    state["authoritative_prediction_archive"] = hashlib.sha256(
+        archive_source_bytes(paths.base_dir)
+    ).hexdigest()
+    return state
 
 
 def _load_team_alias_map(base_dir: Optional[str] = None) -> Dict[str, Dict[str, str]]:
@@ -286,6 +313,9 @@ def build_prediction_memory_samples(base_dir: Optional[str] = None, limit: int =
     for archive_key, archived in archive.items():
         if not isinstance(archived, dict):
             continue
+        eligible, _ = historical_eligibility(archived)
+        if not eligible:
+            continue
         match_id = _resolve_archive_match_id(str(archive_key), archived)
         if not match_id or match_id in seen_ids:
             continue
@@ -316,6 +346,7 @@ def build_prediction_memory_samples(base_dir: Optional[str] = None, limit: int =
 
     return {
         'updated_at': datetime.now().isoformat(),
+        'source_state': _memory_source_state(base_dir),
         'limit': limit,
         'total_candidates': total_candidates,
         'completed_samples': completed_samples,
@@ -326,7 +357,7 @@ def build_prediction_memory_samples(base_dir: Optional[str] = None, limit: int =
 def sync_prediction_memory_samples(base_dir: Optional[str] = None, limit: int = 100) -> Dict[str, Any]:
     payload = build_prediction_memory_samples(base_dir=base_dir, limit=limit)
     path = prediction_memory_samples_path(base_dir)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding='utf-8')
+    atomic_write_json(path, payload)
     return payload
 
 
@@ -345,4 +376,22 @@ def load_prediction_memory_samples(base_dir: Optional[str] = None, limit: int = 
         return sync_prediction_memory_samples(base_dir=base_dir, limit=limit)
     if not isinstance(payload, dict) or 'records_by_league' not in payload:
         return sync_prediction_memory_samples(base_dir=base_dir, limit=limit)
+    if payload.get('source_state') != _memory_source_state(base_dir):
+        return sync_prediction_memory_samples(base_dir=base_dir, limit=limit)
+    records_by_league = payload.get('records_by_league')
+    if isinstance(records_by_league, dict):
+        filtered: Dict[str, List[Dict[str, Any]]] = {}
+        excluded = 0
+        for league_code, records in records_by_league.items():
+            kept = []
+            for record in records if isinstance(records, list) else []:
+                eligible, _ = historical_eligibility(record)
+                if eligible:
+                    kept.append(record)
+                else:
+                    excluded += 1
+            filtered[league_code] = kept
+        payload = dict(payload)
+        payload['records_by_league'] = filtered
+        payload['quarantined_records_excluded'] = excluded
     return payload

@@ -13,7 +13,11 @@ from collectors.aliasing import load_team_alias_map, normalize_team_name
 from collectors.okooo_schedule import fetch_day
 from domain.constants import COMPETITION_DISPLAY_NAMES, SOT_BACKED_LEAGUE_CODES
 from domain.market_review import build_market_review_snapshot
-from runtime.match_ids import build_okooo_match_url, first_valid_external_match_id
+from runtime.match_ids import (
+    build_okooo_match_url,
+    first_valid_external_match_id,
+    normalize_external_match_id,
+)
 from runtime.okooo_access import is_okooo_blocked_text
 from runtime.paths import get_default_paths
 from storage._jsonio import atomic_write_json, read_snapshot, commit_snapshot
@@ -215,6 +219,33 @@ def _lookup_teams_row(base_dir: Optional[str], teams_match_id: str) -> Optional[
     return rows[0] if len(rows) == 1 else None
 
 
+def _lookup_teams_row_by_external_id(
+    base_dir: Optional[str],
+    league_code: str,
+    external_match_id: str,
+) -> Optional[Dict[str, str]]:
+    external_match_id = normalize_external_match_id(external_match_id)
+    if not league_code or not external_match_id:
+        return None
+    store = TeamsMarkdownStore(base_dir)
+    try:
+        lines = store.read_lines(league_code)
+    except Exception:
+        return None
+    matches = []
+    marker = re.compile(rf"\bMatchID:{re.escape(external_match_id)}\b")
+    for line in lines:
+        if not line.strip().startswith("|"):
+            continue
+        cols = [column.strip() for column in line.strip().strip("|").split("|")]
+        if len(cols) != 6 or not marker.search(cols[5]):
+            continue
+        matches.append(_row_payload(
+            league_code, cols[0], cols[1], cols[2], cols[3], cols[4], cols[5]
+        ))
+    return matches[0] if len(matches) == 1 else None
+
+
 def _parse_finished_score_text(score_text: str) -> Optional[Tuple[int, int]]:
     match = re.match(r"^\s*(\d{1,2})\s*[-:]\s*(\d{1,2})\s*$", str(score_text or ""))
     if not match:
@@ -271,6 +302,66 @@ def _resolve_finished_result_from_teams(base_dir: Optional[str], entry: Dict[str
         rows, _ = _find_matching_teams_rows(base_dir, league_code, match_date, home_team, away_team)
         row = rows[0] if len(rows) == 1 else None
     return _build_finished_result_from_teams_row(row)
+
+
+def _resolve_frozen_native_result(base_dir, entry, *, now):
+    """Admit proven native 90-minute scores through current SoT schedule and frozen identity."""
+    from pathlib import Path
+    from domain.freeze_evaluation import evaluate
+    from domain.freeze_scoring import frozen_target, resolve_result, score_decision
+    from domain.prediction_evidence import BEIJING, parse_time
+    from domain.prematch_freeze import FREEZE_DIR
+    from storage.revisions import RevisionRepository
+    base_dir = get_default_paths(base_dir).base_dir
+    teams_id = str(entry.get("teams_match_id") or entry.get("match_id") or "")
+    if entry.get("storage_mode") == "runtime_only" or not _looks_like_teams_match_id(teams_id):
+        return None
+    schedule = _lookup_teams_row(base_dir, teams_id)
+    if not schedule:
+        return None
+    existing_score = _parse_finished_score_text(schedule["score_text"])
+    kickoff, source = _parse_kickoff(schedule["match_date"], schedule["match_time"])
+    if kickoff is None or source != "scheduled_time":
+        return None
+    clock = now.replace(tzinfo=BEIJING) if now.tzinfo is None else now
+    repository = RevisionRepository(base_dir)
+    root = Path(base_dir or get_default_paths().base_dir)/FREEZE_DIR
+    admitted = []
+    for path in root.rglob(teams_id+"__*.json"):
+        try:
+            record = json.loads(path.read_text())
+            if not evaluate(record, minimum_minutes=0, maximum_minutes=525600)["eligible"]:
+                continue
+            match = record["match"]
+            if (match["match_id"] != teams_id or match["league"] != schedule["league_code"]
+                    or parse_time(record["kickoff"]) != parse_time(kickoff.isoformat())
+                    or any(match[s+"_team"] != schedule[s+"_team"] for s in ("home", "away"))):
+                continue
+            target = frozen_target(repository, record)
+            resolved = resolve_result(repository, target, as_of=clock.isoformat())
+            if resolved is None or resolved[1].get("score_period") != "normaltime":
+                continue
+            ref, fact = resolved
+            if score_decision(record, fact, target, as_of=clock.isoformat()) is None:
+                continue
+            if existing_score is not None and existing_score != (
+                    fact["score"]["home"], fact["score"]["away"]):
+                raise ValueError("frozen_native_result_teams_score_conflict")
+            admitted.append({
+                "league_code": schedule["league_code"], "date": schedule["match_date"],
+                "home_team": schedule["home_team"], "away_team": schedule["away_team"],
+                "home_score": fact["score"]["home"], "away_score": fact["score"]["away"],
+                "status": "已结束", "source": "frozen_native_normaltime_verified",
+                "result_evidence": {"result_reference": ref, "native_target": target["id"],
+                    "freeze_path": str(path), "decision_sha256": record["decision_sha256"],
+                    "score_period": "normaltime", "sot_schedule_identity_verified": True,
+                    "production_qualification_granted": False}})
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, EOFError) as exc:
+            logger.warning("冻结赛果核验未通过 %s: %s", teams_id, exc)
+    if len({(r["home_score"], r["away_score"], r["result_evidence"]["native_target"])
+            for r in admitted}) > 1:
+        raise ValueError("frozen_native_result_conflict")
+    return admitted[0] if admitted else None
 
 
 def _apply_schedule_to_entry(entry: Dict[str, Any], match_date: str, match_time: str) -> bool:
@@ -337,9 +428,35 @@ def _refresh_registry_schedule_from_teams(
         teams_match_id = str(entry.get("teams_match_id") or entry.get("match_id") or "").strip()
         row = _lookup_teams_row(base_dir, teams_match_id)
         if not row:
+            row = _lookup_teams_row_by_external_id(
+                base_dir,
+                str(entry.get("league_code") or "").strip(),
+                str(entry.get("external_match_id") or "").strip(),
+            )
+        if not row:
             continue
         if _apply_row_to_entry(entry, row):
             changed = True
+        if str(entry.get("status") or "").strip() == "completed":
+            authoritative = _build_finished_result_from_teams_row(row)
+            stored_score = _parse_finished_score_text(entry.get("actual_score"))
+            authoritative_score = (
+                (authoritative["home_score"], authoritative["away_score"])
+                if authoritative else None
+            )
+            if not authoritative_score or stored_score != authoritative_score:
+                from result_manager import ResultManager
+                ResultManager(base_dir).revoke_result(
+                    entry, reason="result_invalidated_by_teams_sot")
+                entry["completed_status_reset_reason"] = (
+                    "teams_sot_result_invalidation"
+                )
+                entry["status"] = "pending"
+                entry["actual_score"] = ""
+                entry["actual_winner"] = ""
+                entry["result_synced_at"] = ""
+                entry["last_error"] = "result_invalidated_by_teams_sot"
+                changed = True
         registry[key] = entry
     return changed
 
@@ -506,6 +623,12 @@ def _merge_registry_entry(primary: Dict[str, Any], secondary: Dict[str, Any]) ->
 
 
 def register_prediction_result_sync(base_dir: Optional[str], prediction: Dict[str, Any]) -> Dict[str, Any]:
+    if (
+        prediction.get("prediction_blocked")
+        or str(prediction.get("status") or "").strip() == "blocked_shadow_prediction"
+        or str(prediction.get("prediction_storage_status") or "").strip() == "blocked_shadow_prediction"
+    ):
+        return {}
     match_id = _build_match_id(prediction)
     if not match_id:
         return {}
@@ -585,6 +708,100 @@ def register_prediction_result_sync(base_dir: Optional[str], prediction: Dict[st
         registry.pop(teams_match_id, None)
     _save_registry(base_dir, registry)
     return entry
+
+
+def register_frozen_result_sync(base_dir, record, *, freeze_path):
+    """Register fact collection only; never persist a candidate prediction as formal."""
+    from domain.freeze_evaluation import evaluate
+    from domain.freeze_scoring import frozen_target
+    from storage.revisions import RevisionRepository
+    if not evaluate(record, minimum_minutes=0, maximum_minutes=525600)["eligible"]:
+        return {}
+    match = record["match"]
+    match_id = match["match_id"]
+    if match["league"] not in LEAGUE_SOT_CODES or not _looks_like_teams_match_id(match_id):
+        return {}
+    target = frozen_target(RevisionRepository(base_dir), record)
+    kickoff, source = _parse_kickoff(match["match_date"], match["match_time"])
+    if kickoff is None or source != "scheduled_time":
+        return {}
+    registry = _load_registry(base_dir)
+    prior = registry.get(match_id)
+    if isinstance(prior, dict):
+        if prior.get("native_target") not in (None, target["id"]):
+            raise ValueError("frozen_result_registration_identity_conflict")
+        return prior
+    entry = {
+        "match_id": match_id, "teams_match_id": match_id,
+        "external_match_id": str(match.get("external_match_id") or ""),
+        "league_code": match["league"], "match_date": match["match_date"],
+        "match_time": match["match_time"], "home_team": match["home_team"],
+        "away_team": match["away_team"], "kickoff_at": kickoff.isoformat(),
+        "kickoff_source": source, "due_at": (kickoff+timedelta(hours=4)).isoformat(),
+        "registered_at": datetime.now().isoformat(), "status": "pending",
+        "check_count": 0, "last_checked_at": "", "result_synced_at": "", "last_error": "",
+        "native_target": target["id"], "native_result_target": target, "result_only": True,
+        "prediction_scope": record["decision"]["disposition"],
+        "production_qualification_granted": False,
+        "freeze_path": str(freeze_path), "decision_sha256": record["decision_sha256"]}
+    registry[match_id] = entry
+    _save_registry(base_dir, registry)
+    return entry
+
+
+def recover_frozen_result_sync(base_dir=None, *, match_ids=None):
+    """Recover orphan freezes through original admission, including after kickoff."""
+    from domain.prematch_freeze import FREEZE_DIR
+    root = get_default_paths(base_dir).base_dir
+    registry = _load_registry(root)
+    report = {"registered": [], "rejected": [], "errors": []}
+    for path in sorted((root / FREEZE_DIR).rglob("*.json")):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(record, dict):
+                raise ValueError("frozen_record_not_an_object")
+            match_id = record.get("match", {}).get("match_id")
+            if match_id in registry or (match_ids is not None and match_id not in match_ids):
+                continue
+            entry = register_frozen_result_sync(root, record, freeze_path=path)
+            if entry:
+                registry[match_id] = entry
+                report["registered"].append(match_id)
+            else:
+                report["rejected"].append(str(path))
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            report["errors"].append({"path": str(path), "error": str(exc)})
+    return report
+
+
+def pending_result_derivatives(base_dir):
+    """Recover prior facts once, then read dedicated events which exports cannot acknowledge."""
+    from storage.sot_persistence import SotPersistenceFacade
+    facade = SotPersistenceFacade(base_dir)
+    state = facade.load_state()
+    if not state.writes_enabled:
+        return []
+    store = facade.store(state)
+    if not store.path.is_file():
+        return []
+    store.recover_result_derivative_events()
+    connection = store.read_connection()
+    try:
+        return [dict(row) for row in connection.execute(
+            "SELECT e.*, r.status AS result_status, v.payload_json AS result_payload_json "
+            "FROM outbox_events e LEFT JOIN results r ON r.match_id=e.aggregate_id "
+            "LEFT JOIN result_versions v ON v.match_id=r.match_id "
+            "AND v.result_version=r.result_version WHERE e.event_type='result.derivatives' "
+            "AND e.status IN ('pending','retry') ORDER BY e.created_at,e.event_id")]
+    finally:
+        connection.close()
+
+
+def retry_result_derivatives(base_dir):
+    if not pending_result_derivatives(base_dir):
+        return {}
+    from result_manager import ResultManager
+    return ResultManager(base_dir)._refresh_result_derivatives()
 
 
 def mark_result_sync_completed(
@@ -981,13 +1198,18 @@ def sync_due_prediction_results(
     now: Optional[datetime] = None,
     limit: int = 20,
     max_batches: int = 1,
+    match_ids=None,
 ) -> Dict[str, Any]:
+    base_dir = get_default_paths(base_dir).base_dir
+    frozen_recovery = recover_frozen_result_sync(base_dir, match_ids=match_ids)
     registry_migration = migrate_result_sync_registry_match_ids(base_dir)
     registry = _load_registry(base_dir)
     registry_changed = _refresh_registry_schedule_from_teams(base_dir, registry)
     current_time = now or datetime.now()
     due_entries: List[Tuple[str, Dict[str, Any]]] = []
     for match_id, entry in registry.items():
+        if match_ids is not None and match_id not in match_ids:
+            continue
         if not isinstance(entry, dict):
             continue
         status = str(entry.get("status") or "").strip()
@@ -1019,6 +1241,8 @@ def sync_due_prediction_results(
         return {
             "checked_at": current_time.isoformat(),
             "registry_migration": registry_migration,
+            "frozen_recovery": frozen_recovery,
+            "derivative_refresh": retry_result_derivatives(base_dir),
             "due_count": 0,
             "updated_count": 0,
             "pending_count": 0,
@@ -1032,6 +1256,18 @@ def sync_due_prediction_results(
     from result_manager import ResultManager
 
     manager = ResultManager(base_dir)
+    native_targets = [item["native_result_target"] for _, item in due_entries
+                      if item.get("result_only") and item.get("native_result_target")]
+    if native_targets:
+        try:
+            from domain.prematch_information import capture_results
+            capture_results(base_dir or str(get_default_paths().base_dir),
+                            [{"payload": {"target": t}} for t in native_targets])
+        except (ValueError, KeyError, TypeError, OSError) as exc:
+            logger.warning("原生赛果补证待恢复: %s", exc)
+        finally:
+            if now is None:
+                current_time = datetime.now()
     existing_results = {item["match_id"] for item in manager.load_results() if isinstance(item, dict) and item.get("match_id")}
     fetch_cache: Dict[Tuple[str, str], List[Dict[str, Any]]] = {}
     updates: List[Dict[str, Any]] = []
@@ -1059,7 +1295,23 @@ def sync_due_prediction_results(
         entry["check_count"] = int(entry.get("check_count") or 0) + 1
         entry["last_checked_at"] = current_time.isoformat()
 
-        matched = _resolve_finished_result_from_teams(base_dir, entry)
+        matched = (None if entry.get("result_only")
+                   else _resolve_finished_result_from_teams(base_dir, entry))
+        if not matched:
+            try:
+                matched = _resolve_frozen_native_result(base_dir, entry, now=current_time)
+            except (ValueError, KeyError, TypeError, OSError) as exc:
+                entry["status"] = "pending"
+                entry["last_error"] = str(exc)
+                registry[match_id] = entry
+                updates.append({"match_id": match_id, "updated": False, "reason": str(exc)})
+                continue
+        if not matched and entry.get("result_only"):
+            entry["status"] = "pending"
+            entry["last_error"] = "verified_native_normaltime_result_pending"
+            registry[match_id] = entry
+            updates.append({"match_id": match_id, "updated": False, "reason": entry["last_error"]})
+            continue
         if not matched:
             external_mismatch = False
             matched = _fetch_match_by_match_id(
@@ -1080,7 +1332,8 @@ def sync_due_prediction_results(
         else:
             external_mismatch = False
 
-        if not matched and (match_id in existing_results or (teams_match_id and teams_match_id in existing_results)):
+        if (not matched and not entry.get("completed_status_reset_reason")
+                and (match_id in existing_results or (teams_match_id and teams_match_id in existing_results))):
             entry["status"] = "completed"
             entry["result_synced_at"] = current_time.isoformat()
             entry["last_error"] = ""
@@ -1099,7 +1352,8 @@ def sync_due_prediction_results(
                 mismatch_reason = recanonicalize_reason
             elif external_mismatch:
                 mismatch_reason = "external_match_id_team_mismatch"
-            elif recanonicalized or recanonicalize_reason.startswith("teams_row_"):
+            elif (not entry.get("completed_status_reset_reason")
+                  and (recanonicalized or recanonicalize_reason.startswith("teams_row_"))):
                 mismatch_reason = "result_not_found_after_recanonicalization"
             if mismatch_reason:
                 entry["status"] = "mismatch"
@@ -1107,7 +1361,9 @@ def sync_due_prediction_results(
                 updates.append({"match_id": match_id, "updated": False, "reason": mismatch_reason, "rekeyed": rekeyed})
             else:
                 entry["status"] = "pending"
-                entry["last_error"] = "result_not_available_yet"
+                entry["last_error"] = (
+                    "result_invalidated_by_teams_sot" if entry.get("completed_status_reset_reason")
+                    else "result_not_available_yet")
                 updates.append({"match_id": match_id, "updated": False, "reason": "not_finished_or_not_found", "rekeyed": rekeyed})
             registry[match_id] = entry
             continue
@@ -1137,6 +1393,8 @@ def sync_due_prediction_results(
             entry["actual_score"] = result.get("actual_score")
             entry["actual_winner"] = result.get("actual_winner")
             entry["last_error"] = ""
+            if matched.get("result_evidence"):
+                entry["result_evidence"] = matched["result_evidence"]
             updates.append(
                 {
                     "match_id": match_id,
@@ -1159,7 +1417,9 @@ def sync_due_prediction_results(
     pending_count = sum(1 for item in updates if not item.get("updated") and registry.get(item.get("match_id"), {}).get("status") == "pending")
     # 每个候选本轮最多检查一次；已检查但未取得赛果的记录也计入积压。
     remaining_due_count = 0
-    for entry in registry.values():
+    for key, entry in registry.items():
+        if match_ids is not None and key not in match_ids:
+            continue
         if not isinstance(entry, dict) or entry.get("status") == "completed":
             continue
         if entry.get("status") == "mismatch" and not _can_retry_mismatch_entry(entry):
@@ -1168,10 +1428,12 @@ def sync_due_prediction_results(
             remaining_due_count += datetime.fromisoformat(str(entry.get("due_at") or "")) <= current_time
         except ValueError:
             continue
-    derivative_refresh = manager._refresh_result_derivatives() if updated_count else {}
+    derivative_refresh = (manager._refresh_result_derivatives() if updated_count
+                          else retry_result_derivatives(base_dir))
     return {
         "checked_at": current_time.isoformat(),
         "registry_migration": registry_migration,
+        "frozen_recovery": frozen_recovery,
         "due_count": len(due_entries),
         "updated_count": updated_count,
         "pending_count": pending_count,

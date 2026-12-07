@@ -10,16 +10,32 @@
 >   - 抓盘口快照：`okooo_save_snapshot.py`（可加 `--odds-only` 单独补抓欧赔）
 > - **盘口四盘**：欧赔 / 凯利 / 亚盘 / 大小球，走单会话 hub 真实导航一次拿回；解析规则与排障见 [`ODDS_FETCH_GUIDE.md`](ODDS_FETCH_GUIDE.md)。
 > - **正式三盘质量门**：欧赔终盘 / 亚值终盘 / 大小球终盘缺一不可；失败只保留 `blocked_shadow_prediction` 审计证据，清空正式结论并禁止持久化。
-> - **固定 IP 抗封（单机无代理，默认全开）**：三道防线 = 进程级全局频控闸（`_global_pace_gate`，默认 2.5s，可调 `--min-request-interval`）+ 节奏随机抖动（`_jittered` ±35%）+ stealth 指纹屏蔽（`_install_stealth_script` 抹掉 `navigator.webdriver` 等自动化特征）。无代理时把请求节奏放慢拉抖是降低撞验证墙的根因手段，换模型/换 UA 不是。
+> - **澳客共享限频**：进程内基础间隔默认2.5秒，实际访问还受跨进程共享8秒闸门控制；临场任务优先，访问验证继续阻断。配置与恢复见 [`ODDS_FETCH_GUIDE.md`](ODDS_FETCH_GUIDE.md)。
+> - **机器 SoT**：SQLite schema v5 已完成正式切换，当前状态为 `sqlite_primary` / `machine_sot=true`；JSON 与 teams Markdown 保留证据、兼容写回和回滚导出。切换硬门与命令见 [`docs/PREDICTION_FLOW_CURRENT.md`](docs/PREDICTION_FLOW_CURRENT.md)。
+> - **历史证据隔离**：迁移时识别的 286 项质量缺口是“问题记录数”，不是 286 场比赛；原始证据继续保留，但在补齐可独立核验的时间、身份、三盘或赛果证据前，不得进入训练、回放、RAG 调权、正式准确率或预测结论。
 > - **持久化边界（已收敛为二元）**：只有 SoT-backed 正式联赛（五大联赛 + 世界杯）走完整写回（teams md / `MEMORY.md` 滚动记忆 / RAG / 归档 / 赛果同步）；其余一切赛事（杯赛、欧战、友谊赛等）走 `archive_only`——**仅归档预测 + 登记赛果同步 + 刷新准确率，不写 MEMORY/RAG/teams md**（`persisted.archive_only=True`、`memory_updated=False`）。详见 [`docs/PRD_足球预测系统_2026.md`](docs/PRD_足球预测系统_2026.md) 第 5 节。
+> - **盘口知识管理**：本地 LLMWiki 只读编译当前事实与历史复盘，按联赛/赛季链接模式、案例、反例和缺口；截至 2026-11-12 为 674 条归档、94 条回顾样本、5 条严格赛前样本、77 个模式。它不参与在线预测或自动调权，见 [`知识管理契约`](docs/KNOWLEDGE_MANAGEMENT.md)。
 > - **世界杯淘汰赛上下文**：`world_cup` 预测会在核心推理前自动注入 `analysis_context.world_cup_reference`（90 分钟/加时/点球规则、小组赛状态、首发/常规阵容、战术节奏与单场淘汰战意），并写入 `realtime.context_applied.world_cup_reference` 供审计。
-> - **联赛策略状态（2026-09-26）**：五大联赛均启用独立 v2 画像；西甲保留 `false-draw suppression`，法甲启用 cutoff-safe Top1 校准，意甲 O/U 保持中性，德甲保持高方差窄规则。详见当前流程页。
+> - **五联赛当前候选链（2026-11-09）**：独立方向/比分/大小球基础模型、英超清洗射门、欧亚配对/两档经验、联合矩阵与分联赛大小球经验；无信号也同步比分与大小球，生产资格仍false。详见 [`自动交付契约`](docs/LEAGUE_TOTALS_RUNTIME.md)。
 > - **找文档**：先看当前运行真相页 [`docs/PREDICTION_FLOW_CURRENT.md`](docs/PREDICTION_FLOW_CURRENT.md)，再由 [`docs/INDEX.md`](docs/INDEX.md) 跳转到专项与历史研究文档。
-> - **凯利解析关键不变量**：主/平/客三路应彼此不同；若三路坍缩成同一个返还率即为解析 bug。
+> - **凯利解析关键不变量**：逐公司保留主/平/客指数与返还率，核对原始单元格映射；三路因两位小数舍入而相等不构成错误，定义见 [`水位数据契约`](docs/WATER_DATA_CONTRACT.md)。
 >
 > 详细内容见下文分节。
 
 本目录是当前仓库里真正运行的足球预测应用。
+
+2026-11-05 文件同步后的当前状态、模型资格、最近代码验证及最新14场产物统一见
+[PROJECT_STATE_CURRENT](docs/PROJECT_STATE_CURRENT.md)；历史批次保留原文。
+2026-11-06 的批量回填、失败观测、滚动证据、文档检查及回归退出边界见
+[维护与验证链](docs/MAINTENANCE_RELIABILITY.md)。
+盘口模式、历史案例、证据缺口和 LLM 解读采用独立只读知识层管理，入口见
+[盘口知识管理契约](docs/KNOWLEDGE_MANAGEMENT.md)和
+[本地 LLMWiki](../football_llmwiki/README.md)。
+2026-11-07 盘口采集已接自动过程观察与实际时钟冻结；
+单次采集的展示初终盘不算两个时点，缺失特征不补零，见
+[盘口过程观察](docs/MARKET_PROCESS_OBSERVATION.md)。过程特征尚未进入概率模型。
+抓盘浏览器默认无窗口；14场专项盘口试运行使用固定SFC成员，强制刷新并冻结每场结论，
+仅保存本期Markdown/JSON，不授予生产资格，见 [14场试运行](docs/FOURTEEN_MARKET_TRIAL.md)。
 
 五联赛方向路由支持 FotMob 历史xG来源：当前来源通过
 `app/cli.py direction-model-status --json` 复读不可变路由确认。
@@ -85,6 +101,13 @@
 - `domain/constants.py`：算法参数的单一事实源（SoT），收口 Dixon-Coles `RHO_MAP` / `resolve_rho`、主场系数 `HOME_ADVANTAGE_MAP` / `resolve_home_advantage`、strength→ELO 播种公式 `strength_to_seed_rating`。`inference.py` / `result_manager.py` / `ml_prediction_models.py` 统一从这里取值，避免各处复制常量产生漂移。
 - `domain/note_parsing.py`：teams md 备注列与比分文本的无状态解析函数（胜负 / 信心 / 比分 / 大小球）。`ResultManager` 的同名 `_parse_*` 方法委托到此处，便于复用与单测。
 - `storage/_jsonio.py`：JSON 落盘的原子写（`atomic_write_json`）与带损坏告警的安全读取（`safe_read_json`）。评分（`storage/ratings.py`）、准确率（`storage/accuracy.py`）、归档（`storage/archive.py`）统一走原子写，避免半写文件损坏数据。
+- `storage/sot_store.py`：SQLite schema v5、WAL/外键/事务、追加证据、冻结预测版本、质量隔离与 outbox。
+- `storage/sot_persistence.py`：在线采集、预测、赛果写入及归档主读门面；按 `sot_state.json` 执行影子、双写、SQLite 主读或 JSON 回滚模式。
+- `scripts/manage_sot_cutover.py`：机器 SoT 的硬门核验、切换、回滚和 JSON 证据导出。
+- JSON读改写共用 `json_transaction()`；调用方不要先手工 `flock` 同一路径再进入共享接口。
+  MEMORY文本写入共用 `storage/_textio.py` 的事务锁与原子替换，锁内重读合并差异。
+  Harness业务返回阻断时停止后续依赖阶段；可选观测异常隔离不允许绕过业务阻断。
+  亚洲四分之一盘由共享结算逻辑拆注；世界杯历史输入也按北京比赛日严格同日排除。
 
 ## 当前实时盘口回流链
 
@@ -95,7 +118,7 @@
 3. `okooo_save_snapshot.py` 可按 `日期 + 主客队 + 时间` 精确锁定比赛行并抓取 `欧赔 / 亚值 / 大小球 / 凯利`
 4. `domain/live.py` 与 `domain/odds.py` 会在预测前注入快照，必要时补抓真实盘口线
 5. 预测输出中的 `over_under.line_source=snapshot_final` 代表真实盘口已成功接入正式链
-6. `predict-match` 的文本输出在「主胜/平局/客胜」之后会罗列 `比分参考 (Top N)`（带各比分置信度，数据来自结果里的 `top_scores`）
+6. 当前五联赛候选比分读取 `candidate_score_projection.global_top3` / `display_text`，来自完整联合交付复算；基础正式链的 `比分参考 (Top N)` 读取 `top_scores`。不能用上游比分回执覆盖最终经验调权后的排序
 7. 世界杯淘汰赛会额外检查 `world_cup_reference_context` / `analysis_context.world_cup_reference`：小组赛状态、阵容身价/伤停、常规阵容、90 分钟/加时/点球规则必须先注入预测，再用于网页参考分析
 
 当前身份字段约定也已收敛：
@@ -255,11 +278,13 @@ python3 -c "from runtime.browser import resolve_chrome_path; print(resolve_chrom
 ```bash
 python3 prediction_system.py collect-data --league premier_league --date 2026-05-11 --json
 python3 prediction_system.py predict-match --league premier_league --home-team 曼联 --away-team 切尔西 --date 2026-05-11 --json
-python3 prediction_system.py predict-fourteen-issue --issue 26082 --json
+../.venv/bin/python3 -B app/cli.py predict-fourteen-issue --issue 26159 --issue-source sfc --json
 python3 prediction_system.py harness-run --pipeline match_prediction --league premier_league --home-team 曼联 --away-team 切尔西 --date 2026-05-11 --json
 ```
 
-> 说明：`predict-match` 仍是默认正式单场预测入口；`harness-run --pipeline match_prediction` 现在已对齐正式 `predict-match` 的 SoT / `archive_only` / friendly(reference-only) / `--no-write` 语义，但更适合在你需要查看阶段 artifacts 与 stage 审计记录时使用。
+> 具体日期和期号是语法示例，执行时替换为目标未开球比赛。14场授权试运行参数及最新产物见
+> [14场导航](fourteen_matches/README.md)。`predict-match` 是默认单场入口，
+> Harness共享写回/阻断语义，用于阶段审计。
 
 ### 结果同步与复盘
 
@@ -292,6 +317,10 @@ python3 prediction_system.py sync-memory-rag --json
 python3 prediction_system.py purge-nonreal-data --json
 python3 prediction_system.py refresh-repo-docs --json
 ```
+
+LLMWiki 与运行时 RAG 是两个独立系统：RAG 可参与正式推理但受 cutoff 和新鲜度门控制；
+LLMWiki 仅用于研究、检索和带来源解读，不写模型或 SoT。维护命令和当前质量指标见
+[`docs/KNOWLEDGE_MANAGEMENT.md`](docs/KNOWLEDGE_MANAGEMENT.md)。
 
 ## 目录概览
 
@@ -363,16 +392,20 @@ OKOOO_BROWSER_E2E=1 python3 -m unittest test_okooo_browser
 - 默认访问口径是 `iPhone Safari UA + Referer: https://m.okooo.com/`
 - 公共移动设备池由 `okooo_mobile_access.py` 统一维护，当前为 `500` 组 `iPhone Safari` profile，分布在多个 iPhone device pool 上
 - 命中验证页后，当前入口路径会快速返回 `verification_required` 并停止本路径重试；同时会打开基于 `match_id + market_family` 的 TTL breaker，并在市场页访问前执行最小间隔节流，避免持续撞验证页
-- hub 链路在每次整页跳转（→`handicap.php`、→`odds.php`）后及解析完四盘后都做强阻断判定，任意盘口命中验证墙都会把 `blocked` 上抛到顶层触发熔断与换池重入，避免中途撞墙被当成「没开盘」而静默丢数据
+- hub 链路在整页跳转后及解析结束复查阻断；正式预测遇到访问验证停止批次并保留具体原因，不能解释为没开盘
 - 强阻断判定 `_page_blocked_now` 带「赔率数字逃生阀」：页面已渲染出 ≥6 个 `x.xx` 赔率数字时一律判为正常页、绝不判墙（真实滑块/验证墙不会渲染完整赔率表），避免把解析得到的真实数据误判吞掉
-- 欧值 `odds.php` 撞墙时仅标记欧赔/凯利 `blocked`，保留同会话已拿到的真实亚值/大小球；并按 `OUZHI_RETRY_WAITS`（默认 `3,5,10`）阶梯重试，仍失败则触发换新设备指纹 odds-only 会话单独重抓（`--no-odds-fresh-session` 可关闭）
+- 采集器保留旧欧赔恢复参数；14场授权试运行显式使用 `--no-odds-fresh-session`，访问验证不自动换池重入。已取得的真实亚盘/大小球可留作审计，三盘未齐仍阻断
 - 快照脚本可选盘口参数：`--market-dwell`（每盘解析前停留秒数，默认 5，等价 `OKOOO_MARKET_DWELL`）、`--ouzhi-retry-waits`（等价 `OKOOO_OUZHI_RETRY_WAITS`）、`--odds-only`（独立冷会话只抓欧赔/凯利）
 - 固定 IP 单机抗封（默认全开、无需代理）由三道防线兜底，与代理路线互补：
-  - **进程级全局频控闸** `_global_pace_gate`：相邻深度导航强制最小间隔（`OKOOO_MIN_REQUEST_INTERVAL`，默认 `2.5s`，CLI `--min-request-interval` 可调），避免短时间高频请求触发风控
+  - **跨进程共享频控**：正式Chrome的导航及触发请求的页面动作经JSON事务锁
+    串行预留时点，共享下限默认8秒（`OKOOO_SHARED_MIN_REQUEST_INTERVAL`）。
+    HTTP403/405/429或验证页触发默认30分钟全站本地冷却
+    （`OKOOO_ACCESS_COOLDOWN_SECONDS`）；SFC启动浏览器前检查，旧逐场600秒熔断另保留。
   - **节奏随机抖动** `_jittered(±35%)`：把所有等待/间隔（暖站、重试、市场节流闸）打散成非固定值，规避「机械等长间隔」这一机器人特征
   - **stealth 指纹屏蔽** `_install_stealth_script`：在 `_connect_if_needed` 内经 CDP `Page.addScriptToEvaluateOnNewDocument` 于文档启动前注入，抹掉 `navigator.webdriver`、补 `window.chrome` / `navigator.languages` / permissions，best-effort try/except 不阻断主链
-  - 设备指纹池（`okooo_mobile_access.py` 的 `_build_profiles` / `fresh_mobile_profile`）锁定每设备 viewport+DPR、仅轮换 UA 版本，跨池干净轮换，与上述行为层抗封叠加
-  - 物理上限说明：单机固定 IP 下抗封是「降低撞墙概率 + 撞墙后自动恢复」，不是 100% 不撞；真正高频/大批量仍需代理资源
+  - 正常新会话从移动配置池选择参数；同一会话内保持设备配置，不随导航换机型。
+  - 本地冷却用于停止连续失败请求；到期不证明站点已解封，403保持访问拒绝，
+    验证页仍需人工处理。完整三盘与最新采集要求不变。
 - 正式 `predict-match` 已验证可稳定拿到真实欧赔、亚值、大小球、凯利数据
 - `premier_league / 伯恩利 vs 狼队 / 2026-05-24 / MatchID=1296105` 已验证真实盘口回流后可修正最终预测方向
 

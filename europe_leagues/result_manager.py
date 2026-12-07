@@ -143,6 +143,12 @@ class ResultManager(_RMIdentityMixin, _RMSnapshotMixin, _RMMemoryMixin, _RMRatin
 
     def save_prediction_from_enhanced(self, enhanced_pred: Dict, league_code: str):
         """兼容旧调用方，返回基于 teams 文件可推导的预测信息。"""
+        if (
+            enhanced_pred.get("prediction_blocked")
+            or str(enhanced_pred.get("status") or "").strip() == "blocked_shadow_prediction"
+            or str(enhanced_pred.get("prediction_storage_status") or "").strip() == "blocked_shadow_prediction"
+        ):
+            raise ValueError("blocked_prediction_must_not_be_archived")
         match_date = enhanced_pred.get('match_date', datetime.now().strftime('%Y-%m-%d'))
         home_team = enhanced_pred.get('home_team', '')
         away_team = enhanced_pred.get('away_team', '')
